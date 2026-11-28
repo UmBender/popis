@@ -1,7 +1,7 @@
 ---
 id: T61
 title: Evolução - teto estimado implausível
-status: review
+status: done
 depends_on: []
 branch: fix/progress-ceiling-estimate
 adrs: [ADR-T61-1]
