@@ -420,3 +420,7 @@ corrigir).
   poucas páginas lidas (marcas [P], [B] e [S] no *Roteiro*). A página de
   PAO do Art of Memory recusou a leitura (403) e ficou de fora; F8 a
   substitui.
+- 2026-11-28: testes escritos; os 9 falham porque a nota não existe. Para
+  conferir o leitor, os 9 passaram contra uma nota de mentira. Como `rm`
+  não é permitido, ela ficou no stash `batch-T55-2026-11-28`. **Não faça
+  `git stash pop`**: ela não tem conteúdo; o dono pode descartá-la.
