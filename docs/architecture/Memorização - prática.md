@@ -52,10 +52,12 @@ comparação. Reconhecimento (múltipla escolha) só como degrau fácil
 ### Espaçamento e curva de esquecimento
 
 **Evidência:** Ebbinghaus, replicado por [F6]; [F4] e [F5] sobre prática
-distribuída; agendamento expandido contra uniforme em [F7] e [F8].
+distribuída; agendamento expandido contra uniforme em [F7] e [F8] (só
+busca).
 
 **Limite:** [F6] é um só sujeito; [F4] e [F5] são recall verbal de fatos e
-palavras; expandido contra uniforme não tem diferença geral [F8].
+palavras; expandido contra uniforme não tem diferença significativa [F8]
+(só busca).
 
 **Parâmetros:** intervalo ótimo de cerca de 20–40% de um atraso de 1 semana
 a cerca de 5–10% de um atraso de 1 ano [F5]; curva medida de 20 min a 31 dias
@@ -70,28 +72,34 @@ expandidos fixos. Isso é recomendação desta pesquisa.
 **Evidência:** método 9 de [[Métricas e evolução]]; na metanálise de [F9], o
 efeito geral é moderado.
 
-**Limite:** efeito mais forte em material visual (pinturas); textos
-expositivos e palavras pedem cautela [F9].
+**Limite:** efeito mais forte em pinturas e outro material visual; pequeno
+em tarefas de matemática; ambíguo, sem efeito geral significativo, em textos
+expositivos. Em estudos com palavras, o bloco foi melhor que a intercalação
+(g = −0,39) [F9].
 
-**Parâmetros:** 59 estudos, g = 0,42 [F9]; quantos itens alternar é
-(estimativa).
+**Parâmetros:** 59 estudos, g = 0,42 no geral e g = −0,39 com palavras
+[F9]; quantos itens alternar é (estimativa).
 
-**No app:** bloco por padrão para material de palavras; comparar pelo ganho da
-própria pessoa.
+**No app:** bloco por padrão para material de palavras, porque [F9] achou
+vantagem do bloco nesse material; comparar pelo ganho da própria pessoa.
 
 ### Feedback
 
-**Evidência:** mostrar a resposta correta ajuda; feedback só de certo ou
-errado não foi melhor que nenhum feedback [F10]; em múltipla escolha, o
-feedback aumentou o efeito positivo do teste e reduziu o negativo [F11];
-feedback atrasado superou o imediato num teste adiado [F12].
+**Evidência:** dar a resposta correta depois de um erro melhorou o
+desempenho no treino e a retenção uma semana depois; feedback depois de um
+acerto fez pouca diferença [F10]. O resumo de [F10] não compara feedback só
+de certo ou errado com nenhum feedback. Em múltipla escolha, o feedback
+imediato e o atrasado aumentaram as respostas corretas e reduziram as
+intrusões num teste adiado de recall com pista, contra nenhum feedback
+[F11]; feedback atrasado superou o imediato num teste adiado [F12].
 
 **Limite:** material específico (pares de vocabulário, textos com múltipla
 escolha). A literatura sobre o momento do feedback é mista; esta é uma
 ressalva desta pesquisa.
 
-**Parâmetros:** em [F12], atraso de 10 min; mostrar a resposta correta em
-todo item errado.
+**Parâmetros:** 258 pessoas e teste final após 1 semana em [F10]; em [F12],
+atraso de 10 min [F12] (só busca), porque o resumo diz só "after delay"; mostrar
+a resposta correta em todo item errado.
 
 **No app:** correção ao fim do bloco (feedback atrasado de segundos, não o de
 [F12]), sempre com a resposta correta e a posição do erro.
@@ -99,46 +107,54 @@ todo item errado.
 ### Protocolos de campeonato
 
 **Evidência:** é descrição de regras e prática, **não** evidência de eficácia.
-O formato clássico é um decatlo (dígitos decimais, binários e falados, cartas,
-palavras, imagens, nomes e datas históricas) [F13]. A memorização vai de 5 a
-60 min, com recall duas a três vezes mais longo [F14]. O Memory League tem seis
-disciplinas digitais (dígitos, cartas, palavras, imagens, nomes e nomes
-internacionais), com até 1 min de memorização e 4 min de recall [F13]. A folha
-de números do regulamento IAM de 2019 tem 40 dígitos por linha; binários e
-nomes têm versões de 5 e 15 min; no regulamento IAM as palavras são
-memorizadas de cima para baixo [F15].
+O formato clássico é um decatlo de dez disciplinas, que o Memory League
+condensou em seis: dígitos, cartas, palavras, imagens, nomes e nomes
+internacionais [F13] (só busca). Nas disciplinas clássicas, a memorização
+vai de 5 a 60 min, com recall duas a três vezes mais longo [F13] (só busca).
+Há disciplinas de 1 e 4 segundos de memorização de dígitos [F13] (só
+busca). A velocidade de processamento dos recordes depende do tempo de
+memorização como uma lei de potência [F14]. A folha de números do
+regulamento IAM de 2019 tem 40 dígitos por linha e 25 linhas por página; a
+de binários, 30 dígitos por linha; as palavras são memorizadas de cima para
+baixo [F15] (só busca).
 
 **Limite:** pontuação. Os campeonatos pontuam por linha ou por item. As fontes
 consultadas divergem ou ficaram ilegíveis, e esta pesquisa **não** reproduz as
 fórmulas oficiais. Não há valores de pontos aqui. O regulamento do Memory
-League sem ano ficou de fora.
+League sem ano ficou de fora. Os tempos de cada disciplina do IAM (como
+5 ou 15 min) e o 1 min de memorização e 4 min de recall do Memory League não
+foram confirmados nas fontes listadas e saíram da nota.
 
-**Parâmetros:** memorização de 5 e 15 min (binários e nomes, [F15]) e até 60
-min [F14]; no Memory League, 1 min de memorização e 4 min de recall [F13];
-folha de 40 dígitos por linha [F15].
+**Parâmetros:** memorização de 5 a 60 min nas disciplinas clássicas [F13]
+(só busca); folha de 40 dígitos por linha [F15] (só busca).
 
 **No app:** o que é gerável por código: sim para dígitos decimais e binários,
 cartas, palavras (com lista embutida) e datas inventadas. Nomes, rostos e
 imagens abstratas pedem um acervo, e dígitos falados pedem áudio (inferência
-desta pesquisa). Rodada curta no formato do Memory League (inferência).
+desta pesquisa). Rodada curta, mais curta que as disciplinas clássicas
+(inferência).
 
 ### Prática deliberada aplicada à memória
 
 **Evidência:** S.F., de 7 para 79 dígitos com mais de 230 h de prática [F17];
 memória de trabalho de longo prazo, que guarda informação na memória de longo
-prazo em quem tem perícia [F18]; o ganho de S.F. ficou nos dígitos, com o
-span de letras em cerca de 7 [F19]; memorizadores superiores não se explicavam
-por inteligência nem por estrutura do cérebro, e usavam estratégia espacial
-[F20]; seis semanas de treino diário online no método dos lugares, com 51
-adultos em três grupos, melhoraram a memória, ao contrário do treino de
-memória de trabalho e do grupo sem treino, e o ganho durava cerca de quatro
-meses [F21].
+prazo em quem tem perícia [F18]; em 20 sessões de treino, o recall serial de
+dígitos vistos melhorou, sem passar para dígitos falados nem para letras
+[F19]; o ganho de S.F. ficou nos dígitos, com o span de letras em cerca de 7
+[F19] (só busca); memorizadores superiores não se explicavam por
+inteligência nem por estrutura do cérebro, e usavam estratégia espacial
+[F20]; em pessoas sem treino, seis semanas de treino mnemônico mudaram a
+conectividade cerebral na direção da dos atletas, e essa semelhança previu
+a melhora da memória até quatro meses depois [F21]. Que eram 51 adultos em
+três grupos (método dos lugares, memória de trabalho e sem treino), com
+40 sessões de 30 min, e que só o método dos lugares melhorou a memória foi
+visto só em resultado de busca [F21] (só busca).
 
 **Limite:** [F17] é um caso; [F20] é observacional; [F21] tem amostra pequena
 e não mostra transferência para capacidades gerais. Ver o método 10 de
 [[Métricas e evolução]].
 
-**Parâmetros:** mais de 230 h [F17]; seis semanas diárias [F21].
+**Parâmetros:** mais de 230 h [F17]; 20 sessões [F19]; seis semanas [F21].
 
 **No app:** meta por rodada, feedback e foco no ponto fraco; sem promessa de
 chegar a marcas de atleta.
@@ -148,17 +164,20 @@ chegar a marcas de atleta.
 **Evidência:** em 23 estudos, ganho de curto prazo em memória de trabalho,
 sem generalização para capacidade verbal, decodificação de palavras ou
 aritmética [F22]; ganho próximo sem evidência convincente de transferência
-distante contra controles ativos [F23]; em crianças e adolescentes, efeitos de
-pequenos a moderados, que diminuem com o rigor do desenho [F24]; em n-back, 33
-ensaios randomizados controlados e 203 efeitos: transferência média para
-n-back não treinado, pequena para inteligência fluida e controle cognitivo
+distante contra controles tratados [F23]; em crianças, efeitos de pequenos a
+moderados, que diminuem com a qualidade do desenho [F24]; em n-back, com
+adultos saudáveis, 33 ensaios randomizados controlados e 203 efeitos:
+transferência média para n-back não treinado, e muito pequena para outras
+tarefas de memória de trabalho, inteligência fluida e controle cognitivo
 [F25]. A capacidade da memória de trabalho em agrupamentos é de uns quatro
 itens [F29].
 
-**Limite:** as populações e as tarefas variam; "pequena" não é zero [F25].
+**Limite:** as populações e as tarefas variam; fora do próprio n-back, a
+transferência é muito pequena, e boa parte do ganho é específica da tarefa
+[F25].
 
-**Parâmetros:** 23 estudos [F22]; 33 ensaios e 203 efeitos [F25]; em crianças
-e adolescentes, efeitos de pequenos a moderados [F24].
+**Parâmetros:** 23 estudos [F22]; 33 ensaios e 203 efeitos [F25]; em
+crianças, efeitos de pequenos a moderados [F24].
 
 **No app:** n-back e *span* adaptativo, se existirem, são treino **da própria
 tarefa**, sem promessa.
@@ -170,20 +189,32 @@ diz de onde vem cada número ou a regra adotada.
 
 | Parâmetro | Valor recomendado | Fonte |
 |-----------|-------------------|-------|
-| Duração da rodada | até 5 min (estimativa) | [F13] |
-| Tempo de estudo | até 60 s por bloco | [F13] |
+| Duração da rodada | até 5 min (estimativa) | [F13] (só busca) |
+| Tempo de estudo | até 60 s por bloco (estimativa) | [F13] (só busca) |
 | Atraso até o recall | 0 s no treino; repetir o teste após 2 dias (estimativa) | [F1] [F5] |
 | Número inicial de itens | 4 | [F29] |
 | Passo de aumento | 1 item (estimativa) | [F17] |
 | Critério de subir ou descer | alvo de cerca de 85% de acerto | [[Métricas e evolução]] |
 
 A fonte da coluna é o **ponto de partida** e não prova o valor exato. [F13]
-dá os tempos do Memory League (1 min e 4 min), não a duração ótima de treino.
+dá as disciplinas clássicas de 5 a 60 min e as de poucos segundos, não a
+duração ótima de treino; os 5 min e os 60 s são estimativas desta pesquisa
+abaixo das disciplinas clássicas.
 [F29] é a capacidade da memória de trabalho em agrupamentos, não um protocolo.
 [F17] é o caso em que o span cresceu com a prática; o passo de 1 item é
 (estimativa). O alvo de 85% vem com a ressalva do método 7 de
 [[Métricas e evolução]]. O feedback vai ao fim do bloco, com a resposta correta
 ([F10] [F12]).
+
+Sobre interferência proposital (deixar a interferência entre tentativas
+crescer de propósito para dificultar), esta pesquisa não achou evidência de
+que ela ajude: num estudo com 86 jovens adultos e dez sessões, treinar um
+*span* de operações sempre com letras (mais interferência proativa) ou
+alternando letras, dígitos e palavras (menos interferência) não mudou a
+transferência por causa da interferência, e os autores explicam o padrão
+pela estratégia ligada ao tipo de estímulo [F30]. Por isso a interferência
+proposital não entra como degrau de dificuldade; o tamanho do bloco e o
+tempo de estudo bastam (recomendação desta pesquisa).
 
 ## Medida
 
@@ -266,9 +297,11 @@ não deve zerar o resto [F27]; pares para pares associados. Mostrar a razão
 
 - o app **não** promete melhora de inteligência, atenção ou "memória em geral"
   [F22] [F23] [F24] [F25];
-- o ganho esperado é no material e na tarefa treinados: os dígitos de S.F. não
-  passaram para letras [F19]; transferência próxima (outras tarefas parecidas)
-  pode aparecer [F25], a distante não tem evidência convincente [F23];
+- o ganho esperado é no material e na tarefa treinados: o treino de dígitos
+  vistos não passou para dígitos falados nem para letras [F19]; com n-back, a
+  transferência foi média só para n-back não treinado e muito pequena [F25]
+  para outras tarefas de memória de trabalho; a distante não tem evidência
+  convincente [F23];
 - as fontes não foram lidas na íntegra; parte dos parâmetros é estimativa;
 - como falar disso, no espírito do método 10 de [[Métricas e evolução]]:
   "treinar X deve ajudar em X", nunca "vai melhorar sua memória" nem "+Y%";
@@ -276,10 +309,13 @@ não deve zerar o resto [F27]; pares para pares associados. Mostrar a razão
 
 ## Fontes
 
-Marca de conferência: todas as fontes são **[S]**: URL, dados e afirmação
-vistos em resultado de busca em 2026-11-28, sem leitura do texto completo.
-F23 e F29 também se apoiam no que a T55 conferiu no mesmo lote. Muitas editoras
-recusam a leitura automática, e a conferência não insistiu nisso.
+Conferidas em 2026-11-28 por busca e de novo na
+[[T64 Memória - correção das notas de pesquisa]], afirmação por afirmação,
+contra os resumos da Europe PMC e da Crossref. Nenhum texto completo foi
+lido. A marca `(só busca)` indica uma afirmação vista só em resultado de
+busca, sem o resumo impresso; F8, F13 e F15 inteiras estão nesse caso. A
+tabela da conferência está no *Log* da T64. As chaves `[Fn]` valem só
+dentro desta nota: a [F8] daqui não é a [F8] de [[Memorização - técnicas]].
 
 - [F1] Roediger e Karpicke (2006). *Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention*. <https://pubmed.ncbi.nlm.nih.gov/16507066/>. Sustenta: em dois experimentos com textos em prosa, 1 ou 3 testes de recall livre sem feedback contra reestudo; no teste de 5 min o reestudo foi melhor; aos 2 dias e 1 semana, o teste reteve bem mais.
 - [F2] Rowland (2014). *The effect of testing versus restudy on retention: A meta-analytic review of the testing effect*. <https://doi.org/10.1037/a0037559>. Sustenta: meta-análise em que testar retém mais que reestudar; testes iniciais de recordar dão efeito maior que os de reconhecer.
@@ -287,24 +323,25 @@ recusam a leitura automática, e a conferência não insistiu nisso.
 - [F4] Cepeda, Pashler, Vul, Wixted e Rohrer (2006). *Distributed practice in verbal recall tasks: A review and quantitative synthesis*. <https://pubmed.ncbi.nlm.nih.gov/16719566/>. Sustenta: 839 medidas em 317 experimentos de 184 artigos; o intervalo entre estudos e o atraso do teste agem juntos, e o melhor intervalo cresce com o atraso.
 - [F5] Cepeda, Vul, Rohrer, Wixted e Pashler (2008). *Spacing effects in learning: a temporal ridgeline of optimal retention*. <https://pubmed.ncbi.nlm.nih.gov/19076480/>. Sustenta: mais de 1.350 pessoas aprenderam fatos, com intervalos de até 3,5 meses e teste até 1 ano; o desempenho sobe e depois cai com o intervalo; o melhor intervalo vai de cerca de 20–40% de um atraso de 1 semana a 5–10% de um de 1 ano.
 - [F6] Murre e Dros (2015). *Replication and Analysis of Ebbinghaus' Forgetting Curve*. <https://pmc.ncbi.nlm.nih.gov/articles/PMC4492928>. Sustenta: replicação com o método de economia, um sujeito, intervalos de 20 min a 31 dias, resultado próximo do de Ebbinghaus (1880s), com provável salto na marca de 24 h.
-- [F7] Karpicke e Roediger (2007). *Expanding retrieval practice promotes short-term retention, but equally spaced retrieval enhances long-term retention*. <https://profiles.wustl.edu/en/publications/expanding-retrieval-practice-promotes-short-term-retention-but-eq/>. Sustenta: com pares de vocabulário, o agendamento expandido foi melhor aos 10 min e o uniforme no longo prazo; os autores apontam o atraso da primeira recuperação como o fator.
-- [F8] Latimier, Peyre e Ramus (2021). *A Meta-Analytic Review of the Benefit of Spacing out Retrieval Practice Episodes on Retention*. <https://link.springer.com/10.1007/s10648-020-09572-8>. Sustenta: 29 estudos; recuperação espaçada contra massada, g = 0,74; expandido contra uniforme sem diferença significativa (g = 0,034); o número de exposições ajuda a explicar as diferenças entre estudos.
-- [F9] Brunmair e Richter (2019). *Similarity matters: A meta-analysis of interleaved learning and its moderators*. <https://pubmed.ncbi.nlm.nih.gov/31556629/>. Sustenta: 59 estudos; efeito geral moderado da intercalação (g = 0,42); mais forte em pinturas; textos expositivos e palavras pedem cautela.
-- [F10] Pashler, Cepeda, Wixted e Rohrer (2005). *When does feedback facilitate learning of words?* <https://www.yorku.ca/ncepeda/publications/PCWR2005.html>. Sustenta: em pares de vocabulário estrangeiro, feedback só de certo/errado não foi melhor que nenhum; mostrar a resposta correta ajudou.
-- [F11] Butler e Roediger (2008). *Feedback enhances the positive effects and reduces the negative effects of multiple-choice testing*. <https://pubmed.ncbi.nlm.nih.gov/18491500/>. Sustenta: o título; estudo de textos com teste de múltipla escolha e feedback imediato, atrasado ou nenhum.
-- [F12] Butler, Karpicke e Roediger (2007). *The effect of type and timing of feedback on learning from multiple-choice tests*. <https://learninglab.psych.purdue.edu/downloads/2007/2007_Butler_Karpicke_Roediger_JEPA.pdf>. Sustenta: feedback após uma tarefa distratora de 10 min deu melhor teste adiado de recall com pista que o imediato; responder até acertar foi equivalente ao feedback comum.
-- [F13] Wiederhold (2025). *An introduction to memory competitions, records and techniques* (preprint). <https://arxiv.org/abs/2504.06747>. Sustenta: o formato clássico é um decatlo (dígitos decimais, binários e falados, cartas, palavras, imagens, nomes e datas históricas) desde o primeiro mundial, de 1991; o Memory League condensa em seis disciplinas digitais, com no máximo 1 min de memorização e 4 min de recall, em duelos.
-- [F14] Wiederhold (2025). *The speed of information processing at memory competitions* (preprint). <https://www.biorxiv.org/content/10.1101/2025.03.31.646314v2.full.pdf>. Sustenta: memorização de 5 a 60 min, com recall duas a três vezes mais longo.
-- [F15] International Association of Memory (2019). *IAM Rulebook*. <https://www.iam-memory.org/wp-content/uploads/2019/11/IAM_Rulebook_Nov2019.pdf>. Material de campeonato; pode ter sido substituído. Sustenta: folhas de números com 40 dígitos por linha; binários e nomes e rostos com versões de 5 e 15 min de memorização; palavras memorizadas de cima para baixo.
+- [F7] Karpicke e Roediger (2007). *Expanding retrieval practice promotes short-term retention, but equally spaced retrieval enhances long-term retention*. <https://profiles.wustl.edu/en/publications/expanding-retrieval-practice-promotes-short-term-retention-but-eq/>. Sustenta: com pares de vocabulário, o agendamento expandido foi melhor aos 10 min e o uniforme 2 dias depois; os autores apontam o atraso da primeira recuperação como o fator.
+- [F8] Latimier, Peyre e Ramus (2021). *A Meta-Analytic Review of the Benefit of Spacing out Retrieval Practice Episodes on Retention*. <https://link.springer.com/10.1007/s10648-020-09572-8>. Sem resumo na Crossref. Sustenta (só busca): 29 estudos; recuperação espaçada contra massada, g = 0,74; expandido contra uniforme sem diferença significativa (g = 0,034). Retirado: "o número de exposições ajuda a explicar as diferenças entre estudos", não visto em nenhuma consulta.
+- [F9] Brunmair e Richter (2019). *Similarity matters: A meta-analysis of interleaved learning and its moderators*. <https://pubmed.ncbi.nlm.nih.gov/31556629/>. Sustenta: 59 estudos; efeito geral moderado da intercalação (g = 0,42); mais forte em pinturas (g = 0,67); pequeno em matemática (g = 0,34); ambíguo em textos expositivos; com palavras, o bloco foi melhor (g = −0,39).
+- [F10] Pashler, Cepeda, Wixted e Rohrer (2005). *When does feedback facilitate learning of words?* <https://www.yorku.ca/ncepeda/publications/PCWR2005.html>. Sustenta: 258 pessoas aprenderam pares luganda-inglês; dar a resposta correta depois de um erro melhorou o treino e a retenção após 1 semana; feedback depois de um acerto fez pouca diferença.
+- [F11] Butler e Roediger (2008). *Feedback enhances the positive effects and reduces the negative effects of multiple-choice testing*. <https://pubmed.ncbi.nlm.nih.gov/18491500/>. Sustenta: estudo de textos com teste de múltipla escolha e feedback imediato, atrasado ou nenhum; os dois feedbacks aumentaram as respostas corretas e reduziram as intrusões num teste adiado de recall com pista.
+- [F12] Butler, Karpicke e Roediger (2007). *The effect of type and timing of feedback on learning from multiple-choice tests*. <https://learninglab.psych.purdue.edu/downloads/2007/2007_Butler_Karpicke_Roediger_JEPA.pdf>. Sustenta: feedback atrasado deu melhor teste adiado de recall com pista que o imediato; responder até acertar foi equivalente ao feedback comum. O atraso de 10 min (só busca) não está no resumo.
+- [F13] Wiederhold (2025). *An introduction to memory competitions, records and techniques* (preprint). <https://arxiv.org/abs/2504.06747>. Sustenta (só busca): o Memory League condensou o decatlo clássico em seis disciplinas (dígitos, cartas, palavras, imagens, nomes e nomes internacionais); nas disciplinas clássicas, memorização de 5 a 60 min e recall duas a três vezes mais longo; disciplinas de 1 e 4 segundos de dígitos. Retirados: a lista das dez disciplinas, o ano de 1991 e o 1 min de memorização e 4 min de recall, não confirmados nesta fonte.
+- [F14] Wiederhold (2025). *The speed limits of memory* (preprint; título da Europe PMC, a versão antiga se chamava *The speed of information processing at memory competitions*). <https://doi.org/10.1101/2025.03.31.646314>. Sustenta: a velocidade de processamento dos recordes depende do tempo de memorização como uma lei de potência. A frase "memorização de 5 a 60 min, com recall duas a três vezes mais longo" não está neste resumo; ela vem de [F13].
+- [F15] International Association of Memory (2019). *IAM Rulebook*. <https://www.iam-memory.org/wp-content/uploads/2019/11/IAM_Rulebook_Nov2019.pdf>. Material de campeonato; pode ter sido substituído. Sustenta (só busca): folhas de números com 40 dígitos por linha e 25 linhas por página; binários com 30 dígitos por linha; palavras memorizadas de cima para baixo. Retirado: "binários e nomes e rostos com versões de 5 e 15 min de memorização"; a busca mostrou pares de 5/15 e 30/60 min sem ligar cada par a uma disciplina.
 - [F17] Ericsson, Chase e Faloon (1980). *Acquisition of a Memory Skill*. <https://www.science.org/doi/10.1126/science.7375930>. Sustenta: um sujeito, após mais de 230 h de prática no laboratório, foi de 7 para 79 dígitos de span.
-- [F18] Ericsson e Kintsch (1995). *Long-term working memory*. <https://doi.org/10.1037/0033-295x.102.2.211>. Sustenta: o desempenho de especialistas pede que a memória de longo prazo funcione como parte da memória de trabalho. Há crítica à teoria (Gobet, 2000), não listada como fonte.
-- [F19] Norris, Hall e Gathercole (2019). *Can short-term memory be trained?* <https://link.springer.com/article/10.3758/s13421-019-00901-z>. Sustenta: os ganhos de S.F. ficaram restritos a sequências de dígitos; o span de letras ficou em sete durante o treino.
+- [F18] Ericsson e Kintsch (1995). *Long-term working memory*. <https://doi.org/10.1037/0033-295x.102.2.211>. Sustenta: o desempenho de especialistas pede que a memória de longo prazo funcione como parte da memória de trabalho. Há crítica à teoria (Gobet, 2000), não listada como fonte e não conferida.
+- [F19] Norris, Hall e Gathercole (2019). *Can short-term memory be trained?* <https://link.springer.com/article/10.3758/s13421-019-00901-z>. Sustenta: em 20 sessões de treino adaptativo, o recall serial de dígitos vistos melhorou, sem passar para dígitos falados nem para letras vistas; o treino de detecção de mudança de cor passou para orientação de linhas. O artigo cita o caso S.F. (Chase e Ericsson, 1981): o span de dígitos foi de 7 para 79, e o de letras ficou em sete (só busca). S.F. não está no resumo.
 - [F20] Maguire, Valentine, Wilding e Kapur (2003). *Routes to remembering: the brains behind superior memory*. <https://pubmed.ncbi.nlm.nih.gov/12483214/>. Sustenta: a vantagem não vinha de inteligência maior nem de estrutura cerebral incomum; usavam uma estratégia espacial. Não cite o tamanho da amostra.
-- [F21] Dresler et al. (2017). *Mnemonic Training Reshapes Brain Networks to Support Superior Memory*. <https://pmc.ncbi.nlm.nih.gov/articles/PMC5439266>. Sustenta: 51 adultos sem treino em três grupos (método dos lugares, memória de trabalho, sem treino); seis semanas de sessões diárias online; só o método dos lugares mostrou ganho de memória, ainda presente cerca de quatro meses depois.
-- [F22] Melby-Lervåg e Hulme (2013). *Is working memory training effective? A meta-analytic review*. <https://pubmed.ncbi.nlm.nih.gov/22612437/>. Sustenta: 23 estudos; ganho de curto prazo em memória de trabalho; sem evidência de generalização para capacidade verbal, decodificação de palavras ou aritmética; vários estudos com desenho fraco.
-- [F23] Melby-Lervåg, Redick e Hulme (2016). *Working Memory Training Does Not Improve Performance on Measures of Intelligence or Other Measures of "Far Transfer"*. <https://doi.org/10.1177/1745691616635612>. Sustenta: o título; sem evidência convincente de ganho cognitivo geral.
-- [F24] Sala e Gobet (2017). *Does Far Transfer Exist? Negative Evidence From Chess, Music, and Working Memory Training*. <https://journals.sagepub.com/doi/10.1177/0963721417712760>. Sustenta: três meta-análises com crianças e jovens adolescentes; efeitos de pequenos a moderados, menores com desenho melhor; transferência distante é rara.
-- [F25] Soveri, Antfolk, Karlsson, Salo e Laine (2017). *Working memory training revisited: A multi-level meta-analysis of n-back training studies*. <https://doi.org/10.3758/s13423-016-1217-0>. Sustenta: adultos saudáveis, 203 efeitos de 33 ensaios randomizados controlados; transferência média para n-back não treinado, pequena para inteligência fluida e controle cognitivo.
+- [F21] Dresler et al. (2017). *Mnemonic Training Reshapes Brain Networks to Support Superior Memory*. <https://pmc.ncbi.nlm.nih.gov/articles/PMC5439266>. Sustenta: em controles sem treino, seis semanas de treino mnemônico mudaram a conectividade cerebral na direção da dos 23 atletas de memória, e a semelhança previu a melhora da memória até quatro meses depois. Só busca: 51 adultos em três grupos (método dos lugares, memória de trabalho com n-back, sem treino), 40 sessões de 30 min, ganho só no método dos lugares. Retirado: "sessões diárias online", não visto em nenhuma consulta.
+- [F22] Melby-Lervåg e Hulme (2013). *Is working memory training effective? A meta-analytic review*. <https://pubmed.ncbi.nlm.nih.gov/22612437/>. Sustenta: 23 estudos; ganho de curto prazo em memória de trabalho; sem evidência convincente de generalização para capacidade verbal e não verbal, inibição, decodificação de palavras ou aritmética. Retirado: "vários estudos com desenho fraco", que o resumo não diz.
+- [F23] Melby-Lervåg, Redick e Hulme (2016). *Working Memory Training Does Not Improve Performance on Measures of Intelligence or Other Measures of "Far Transfer"*. <https://doi.org/10.1177/1745691616635612>. Sustenta: 87 publicações e 145 comparações; logo após o treino, ganho em transferência intermediária (memória de trabalho verbal e visuoespacial); sem evidência convincente de transferência distante contra controles tratados.
+- [F24] Sala e Gobet (2017). *Does Far Transfer Exist? Negative Evidence From Chess, Music, and Working Memory Training*. <https://journals.sagepub.com/doi/10.1177/0963721417712760>. Sustenta: três meta-análises sobre crianças (xadrez, música e treino de memória de trabalho); efeitos de pequenos a moderados, menores com desenho melhor; transferência distante é rara. Retirado: "jovens adolescentes", que o resumo não diz.
+- [F25] Soveri, Antfolk, Karlsson, Salo e Laine (2017). *Working memory training revisited: A multi-level meta-analysis of n-back training studies*. <https://doi.org/10.3758/s13423-016-1217-0>. Sustenta: adultos saudáveis, 203 efeitos de 33 ensaios randomizados controlados; transferência média para n-back não treinado; muito pequena, e de tamanho parecido, para outras tarefas de memória de trabalho, inteligência fluida e controle cognitivo; boa parte da transferência é específica da tarefa.
 - [F26] Conway, Kane, Bunting, Hambrick, Wilhelm e Engle (2005). *Working memory span tasks: A methodological review and user's guide*. <https://doi.org/10.3758/BF03196772>. Sustenta: revisão metodológica de três tarefas de span complexo (contagem, operação, leitura), com administração e pontuação. Não cite regras de pontuação dela.
-- [F27] Gonthier (2022). *An easy way to improve scoring of memory span tasks: The edit distance, beyond "correct recall in the correct serial position"*. <https://www.pubmed.gov/35882750/>. Sustenta: o crédito parcial (acertos na posição serial correta) é o padrão atual; ex.: para ABCDE, "ABCD" vale 4 e "BCDE" vale 0; a distância de edição dá resultados próximos sem essa vulnerabilidade a deslocamentos, com propriedades psicométricas iguais ou melhores em dois conjuntos de dados (N = 1093 e N = 758).
+- [F27] Gonthier (2022). *An easy way to improve scoring of memory span tasks: The edit distance, beyond "correct recall in the correct serial position"*. <https://doi.org/10.3758/s13428-022-01908-2>. O link antigo levava a outro artigo (uma correção de Richmond et al.). Sustenta: o crédito parcial (acertos na posição serial correta) é o padrão atual; ex.: para ABCDE, "ABCD" vale 4 e "BCDE" vale 0; a distância de edição dá resultados próximos sem essa vulnerabilidade a deslocamentos, com propriedades psicométricas iguais ou melhores em dois conjuntos de dados (N = 1093 e N = 758).
 - [F29] Cowan (2001). *The magical number 4 in short-term memory: A reconsideration of mental storage capacity*. <https://doi.org/10.1017/S0140525X01003922>. Sustenta: o limite central de capacidade é, em média, de uns quatro agrupamentos.
+- [F30] Redick, Wiemers e Engle (2020). *The role of proactive interference in working memory training and transfer*. <https://doi.org/10.1007/s00426-019-01172-8>. Sustenta: 86 jovens adultos, dez sessões de *span* de operações com letras em toda tentativa ou alternando letras, dígitos e palavras, contra controle ativo; a transferência foi maior só em tarefas com letras para o grupo das letras; a interferência proativa não parece ter papel causal na transferência, que se explica melhor pela estratégia ligada ao tipo de estímulo.

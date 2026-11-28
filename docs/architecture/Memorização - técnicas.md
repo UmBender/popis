@@ -42,15 +42,20 @@ protocolo de seis semanas em [F4].
 **Evidência:** moderada. Em 13 ensaios randomizados, a maioria em
 universidades, o efeito médio foi g = 0,65 (IC 95% 0,45–0,85) [F2]. Uma
 revisão sistemática com meta-análise mais recente acha d = 0,88 (IC 95%
-0,47–1,25) para o recall serial imediato contra repetição [F3]. Um
-treino de seis semanas reorganizou as redes cerebrais de quem o fez, e a
-semelhança com o padrão dos atletas de memória previu melhora até quatro
-meses depois [F4]. Estudos com memorizadores excepcionais mostram que eles
-usavam uma estratégia espacial de aprendizagem [F5].
+0,47–1,25) para o recall serial imediato contra repetição [F3], mas
+classifica a qualidade dessa evidência como baixa a muito baixa [F3],
+principalmente pelo risco de viés alto. Um treino mnemônico de seis semanas
+reorganizou as redes cerebrais de quem o fez, e a semelhança com o padrão
+dos atletas de memória previu melhora até quatro meses depois [F4]. Estudos
+com memorizadores excepcionais mostram que eles usavam uma estratégia
+espacial de aprendizagem [F5].
 **Limite:** o efeito foi medido com listas e recall imediato em laboratório,
-e vários dos ensaios têm risco de viés alto [F2]. O protocolo de [F4] tem
-seis semanas, mas a abstract não informa o número de sessões nem os minutos
-por sessão.
+e vários dos ensaios têm risco de viés alto [F2]. O nível fica moderada, e
+não fraca, porque as duas meta-análises acham efeito médio a grande no
+mesmo sentido; a qualidade baixa a muito baixa de [F3] impede que ele suba.
+O resumo de [F4] fala de "treino mnemônico" de seis semanas e não informa o
+número de sessões; que o treino era o método dos lugares, com 40 sessões de
+30 min, foi visto só em resultado de busca [F4] (só busca).
 **Material:** dígitos e números em sequência; listas ordenadas de itens.
 **No app:** sequência sorteada de dígitos ou de itens de uma lista embutida,
 com recall serial. O app não vê nem corrige o palácio que a pessoa montou;
@@ -59,11 +64,16 @@ corrige só a sequência lembrada.
 ### Sistema major
 
 **Evidência:** fraca. Patton e Lantzy (1987) testaram o sistema fonético
-com listas de números: nas condições do estudo, quem foi treinado não lembrou
-mais que os controles, e em algumas condições lembrou menos [F6]. A
-literatura sobre ele é mista; esta nota não conclui que ele nunca funciona.
-**Limite:** um estudo antigo sobre listas de números. Aprender a tabela
-número → consoantes leva semanas (estimativa).
+com listas de números de dois, quatro e seis dígitos em três experimentos
+[F6]. No primeiro, o grupo treinado não aprendeu melhor que os controles. No
+segundo, com treino reforçado e mais tempo para o recall, lembrou
+significativamente mais que os controles. No terceiro, em que as próprias
+pessoas criaram as palavras-chave, lembrou significativamente menos [F6]. O
+resultado depende das condições; esta nota não conclui que ele nunca
+funciona nem que sempre funciona.
+**Limite:** um estudo antigo sobre listas de números, com resultados opostos
+entre os experimentos. O tempo para aprender a tabela número → consoantes
+não foi medido nas fontes desta nota.
 **Material:** dígitos e números (constantes, potências).
 **No app:** número → consoantes e consoantes → número por uma tabela fixa.
 O app sorteia um número, pede a palavra que a pessoa montou e confere pela
@@ -74,7 +84,8 @@ avaliada.
 
 **Evidência:** fraca. Bugelski, Kidd e Segmen (1968) acharam que, com uma
 lista de dez palavras, usar pinos rimados com os números de um a dez deu
-recall melhor que conhecer a rima sem usá-la [F7].
+recall melhor que conhecer a rima sem usá-la [F7] (só busca). O resumo não
+está na Crossref nem na Europe PMC; a descrição vem de fontes secundárias.
 **Limite:** é um experimento antigo e pequeno, com dez palavras; não mostra
 o efeito em listas longas.
 **Material:** listas de itens que se recordam pela posição; dígitos ligados
@@ -85,14 +96,16 @@ pela lista.
 
 ### PAO e sistemas de campeonato
 
-**Evidência:** fraca. Não há ensaio controlado com esta técnica. O preprint
-de Schmidt et al. (2023), com um atleta de memória como coautor, trata do
-PAO como prática de campeonato [F8]. É relato de prática, não evidência de
-eficácia.
+**Evidência:** fraca. Não há ensaio controlado com esta técnica nas fontes
+desta nota. O preprint de Schmidt et al. (2023) descreve a preparação e o
+desempenho nos campeonatos de memória a partir do relato do coautor Nelson
+Dellis, grande mestre do campeonato mundial [F8] (só busca). É relato de
+prática, não evidência de eficácia.
 **Limite:** material de campeonato e relato de coautor atleta. O resumo do
-preprint confirma o coautor, mas não os detalhes do método (cartas, cenas
-e palácio), que dependem do texto completo, não conferido nesta revisão. A decoração do
-mapeamento e do palácio antes da prova leva semanas (estimativa).
+preprint, visto só em busca, não cita o PAO nem os detalhes do método
+(cartas, cenas e palácio), que dependem do texto completo, não conferido. O
+tempo para decorar o mapeamento e o palácio não foi medido nas fontes desta
+nota.
 **Material:** dígitos e cartas em sequências longas.
 **No app:** treino da tabela da própria pessoa (código → pessoa, ação e
 objeto). O app sorteia um código e confere a resposta contra a tabela que a
@@ -102,8 +115,11 @@ pessoa escreveu; o conteúdo vem dela.
 
 **Evidência:** fraca. Dunlosky et al. (2013) classificam o método da
 palavra-chave como de utilidade baixa [F1]. No teste principal de Atkinson e
-Raugh (1975), com 120 palavras russas, o grupo da palavra-chave acertou mais
-que o controle [F9]. O nível fica fraca por causa de [F1].
+Raugh (1975), com 120 palavras russas, o método da palavra-chave foi muito
+eficaz em todas as medidas, contra um controle livre [F9] (só busca). O
+nível fica fraca por causa de [F1], que acrescenta que o método é difícil
+de aplicar em alguns contextos e parece ajudar com poucos tipos de material
+e em retenções curtas.
 **Limite:** a palavra-chave e a imagem são escolhas da pessoa; o estudo de
 1975 é favorável, mas a revisão de 2013 dá utilidade baixa.
 **Material:** pares associados (palavra estrangeira ↔ tradução, termo ↔
@@ -127,7 +143,9 @@ criado pela pessoa.
 ### Histórias encadeadas
 
 **Evidência:** fraca. Bower e Clark (1969) encadearam em histórias listas de
-dez substantivos sem relação, e o recall serial adiado melhorou [F11].
+dez substantivos sem relação; o recall imediato ficou perto do teto nos dois
+grupos, e no teste final, depois das doze listas, o grupo das histórias
+lembrou mais [F11] (só busca).
 **Limite:** é um experimento antigo com listas de dez palavras; não está
 claro quanto disso se mantém com material longo.
 **Material:** listas ordenadas de palavras.
@@ -152,8 +170,9 @@ mede o acerto por bloco.
 
 **Evidência:** moderada. Dunlosky et al. (2013) dão utilidade moderada à
 interrogação elaborativa, que pede o porquê de um fato [F1]. Craik e Tulving
-(1975) estudaram como a profundidade e a elaboração do processamento afetam a
-retenção de palavras [F14].
+(1975) induziram processamento de palavras em profundidades diferentes,
+com perguntas sobre elas, e a análise semântica mais profunda deu memória
+melhor [F14] (só busca).
 **Limite:** "profundidade" não tem medida independente, e a noção é criticada
 na literatura; essa crítica não foi conferida nesta revisão [F14].
 **Material:** fatos que se explicam (por que um algoritmo tem certa
@@ -164,7 +183,8 @@ posterior é.
 ### Codificação dupla
 
 **Evidência:** moderada. Clark e Paivio (1991) apresentam a codificação
-dupla, palavra e imagem, como quadro geral para a educação [F15]. Dunlosky et
+dupla, palavra e imagem, como quadro geral para a educação [F15] (só
+busca). Dunlosky et
 al. (2013) dão utilidade baixa a imagens para aprender textos [F1]. O nível
 é moderado, e não forte, porque essa utilidade baixa é para textos, e [F15]
 é uma revisão teórica sem tamanho de efeito.
@@ -175,8 +195,10 @@ texto, não o par palavra-imagem que a pessoa cria.
 
 ### Efeito de geração
 
-**Evidência:** moderada. Na meta-análise de Bertsch et al. (2007), com 86
-estudos, gerar a resposta foi melhor que só ler [F16].
+**Evidência:** moderada. Na meta-análise de Bertsch et al. (2007), com 445
+efeitos de 86 estudos, gerar a resposta foi melhor que só ler, com efeito
+médio de 0,40, quase meio desvio-padrão [F16]; a variação entre tipos de
+moderador foi grande.
 **Limite:** o efeito vem de estudos com palavras e frases; o ganho em material
 procedural não foi conferido nesta revisão.
 **Material:** procedimentos e código (completar a linha que falta, o
@@ -187,7 +209,10 @@ vez de só ler. A resposta é corrigida por comparação.
 ### Efeito de autorreferência
 
 **Evidência:** moderada. A meta-análise de Symons e Johnson (1997) confirma o
-efeito de autorreferência na memória [F17].
+efeito de autorreferência na memória: relacionar o material consigo mesmo
+lembra mais que a codificação semântica e que relacioná-lo a outra pessoa,
+e a vantagem é menor contra outra pessoa do que contra a codificação
+semântica [F17].
 **Limite:** o efeito depende de relacionar o material com a própria pessoa,
 e o app não controla isso.
 **Material:** não se aplica.
@@ -245,8 +270,9 @@ e o material é inferência desta pesquisa, salvo quando a fonte cita:
   encadeada. A história tem só evidência fraca ([F11]).
 - **Pares associados:** efeito de teste com espaçamento, por [F1], [F18] e
   [F19]. A palavra-chave tem evidência fraca ([F9]).
-- **Procedimentos e código:** efeito de teste, espaçamento e geração, por
-  [F16].
+- **Procedimentos e código:** efeito de teste, por [F1] e [F18];
+  espaçamento, por [F1] e [F19]; geração, por [F16]. Nenhuma das três
+  fontes mede material procedural; a ligação é inferência desta pesquisa.
 - **Fatos estruturados:** efeito de teste e espaçamento, por [F1] e [F19].
 
 Pergunta 3 (quanto tempo até ajudar): só há número para o método dos lugares,
@@ -273,21 +299,28 @@ nem toda versão da ideia foi testada.
 
 ### Treino de memória de trabalho
 
-Melby-Lervåg, Redick e Hulme (2016) encontram ganho em tarefas próximas logo
-após o treino, sem evidência convincente de transferência distante contra
-controles ativos [F21]. Sala e Gobet (2017) acham transferência distante
-negativa em xadrez, música e treino de memória de trabalho [F22]. O app não
-deve prometer ganho de memória geral com n-back ou *span*.
+Melby-Lervåg, Redick e Hulme (2016) encontram ganho logo após o treino em
+transferência intermediária (memória de trabalho verbal e visuoespacial),
+sem evidência convincente de transferência distante contra controles
+tratados [F21]. Sala e Gobet (2017), em três meta-análises sobre crianças
+(xadrez, música e treino de memória de trabalho), acham efeitos de pequenos
+a moderados, inversamente ligados à qualidade do desenho, e concluem que a
+transferência distante é rara [F22]. O título fala em evidência contrária
+à transferência distante, não em efeito negativo. O app não deve prometer
+ganho de memória geral com n-back ou *span*.
 
 Suplementos, sono e exercício estão fora do escopo desta pesquisa: aqui não
 se afirma que não funcionam.
 
 ## Fontes
 
-Conferidas em 2026-11-28. Os metadados e os resumos foram conferidos pela
-Europe PMC e pelo arXiv quando havia registro; os textos completos quase não
-puderam ser lidos, porque as editoras bloquearam a leitura automática. Ver o
-*Log* da task.
+Conferidas em 2026-11-28 e de novo na
+[[T64 Memória - correção das notas de pesquisa]], afirmação por afirmação,
+contra os resumos da Europe PMC e da Crossref. Nenhum texto completo foi
+lido. A marca `(só busca)` indica uma afirmação vista só em resultado de
+busca, sem o resumo impresso; F7, F8, F9, F11, F14 e F15 estão nesse caso.
+A tabela da conferência está no *Log* da T64. As chaves `[Fn]` valem só
+dentro desta nota: a [F8] daqui não é a [F8] de [[Memorização - prática]].
 
 - [F1] Dunlosky, Rawson, Marsh, Nathan e Willingham (2013). Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology. <https://doi.org/10.1177/1529100612453266>
 - [F2] Twomey e Kroneisen (2021). The effectiveness of the loci method as a mnemonic device: Meta-analysis. <https://doi.org/10.1177/1747021821993457>
