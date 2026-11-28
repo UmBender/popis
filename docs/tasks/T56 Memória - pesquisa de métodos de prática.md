@@ -128,7 +128,7 @@ O mesmo da T55 (*Formato que os testes leem*), mais:
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T56): specify memory practice research`
-- [ ] tests — `test(T56): check structure of memory practice note`
+- [x] tests — `test(T56): check structure of memory practice note`
 - [ ] models — pulado: a task não tem tipos nem código de produção.
 - [ ] behaviour — `docs(T56): write memory practice research note`
 - [ ] quality — `chore(T56): pass check`
@@ -570,3 +570,8 @@ Em texto ou lista, com citações:
   ferramenta `WebFetch` direta nesta sessão, e o lote proíbe subagentes;
   o plano aceita URL vista em resultado de busca. Nenhuma fonte foi lida
   na íntegra. F29 vem da conferência da T55.
+- 2026-11-28: testes escritos: 7 casos novos e a nota nova na lista do
+  teste de fontes. Os 8 falham porque a nota não existe; os 8 da T55
+  passam. `PRACTICE_NOTE` entrou em `NOTES`, e `field()` passou a aceitar
+  a lista de campos (padrão: a da T55). Para o passo 5: só criar a nota,
+  seguindo o *Roteiro*.
