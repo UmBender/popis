@@ -59,4 +59,20 @@ describe("learning properties", () => {
       { numRuns: Math.min(NUM_RUNS, 80) },
     );
   });
+
+  it("fitPowerLaw never returns a ceiling further than twice the fitted gain", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 47, max: 67 }), { minLength: 8, maxLength: 40 }),
+        (scores) => {
+          const fit = fitPowerLaw(scores.map((score, i) => ({ at: i * DAY_MS, score })));
+          if (fit !== null) {
+            const last = fit.predict(scores.length);
+            expect(fit.a - last).toBeLessThanOrEqual(2 * (last - fit.predict(1)) + 1e-9);
+          }
+        },
+      ),
+      { numRuns: NUM_RUNS },
+    );
+  });
 });
