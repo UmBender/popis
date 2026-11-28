@@ -54,15 +54,16 @@ Desenho da divisão, para cada módulo `<m>` (`regex`, `shell`, `vim`,
   commitada no passo de spec (é um registro, não tem teste automático).
 - **AC-2**: cada `curriculum.ts` (GDB, Shell, Regex, Vim) vira um arquivo
   por unidade mais um índice que mantém o caminho, a ordem e a API pública.
-  Testes, em `src/<m>/curriculum-split.test.ts`:
+  Testes, em `src/curriculum-split.test.ts` (uma tabela com os quatro
+  módulos; os valores fixados ficam em `src/__snapshots__/`):
   - `<m> curriculum directory has one file per unit plus shared helpers`;
   - `<m> curriculum index stays below 200 lines`;
   - `<m> curriculum index keeps the public export names`;
   - `<m> curriculum keeps unit and lesson ids in order`.
 - **AC-3**: o comportamento não muda: os testes existentes passam sem
   alteração, e o conteúdo das aulas é igual antes e depois. Teste:
-  `<m> curriculum serialised content matches the pinned hash`, em
-  `src/<m>/curriculum-split.test.ts` (SHA-256 de todos os dados exportados,
+  `<m> curriculum serialised content matches the pinned hash`, no mesmo
+  arquivo (SHA-256 de todos os dados exportados,
   com a ordem das chaves; a serialização falha se achar uma função nos
   dados, para nada ficar fora do hash). Mais os testes existentes, sem
   alteração.
