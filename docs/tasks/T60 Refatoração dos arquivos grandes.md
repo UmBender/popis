@@ -1,7 +1,7 @@
 ---
 id: T60
 title: Refatoração dos arquivos grandes
-status: in-progress
+status: review
 depends_on: []
 branch: task/T60-large-files-refactor
 adrs: []
@@ -86,12 +86,12 @@ passando. Só os dois testes de disposição dos arquivos começam vermelhos.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T60): specify curriculum split`
-- [ ] tests — `test(T60): pin curriculum content and order`
-- [ ] models — `feat(T60): …` (pular se não houver tipos novos)
-- [ ] behaviour — `refactor(T60): split curricula by unit`
-- [ ] quality — `chore(T60): pass check`
-- [ ] docs — `docs(T60): record curriculum split log`
+- [x] spec — `docs(T60): specify curriculum split`
+- [x] tests — `test(T60): pin curriculum content and order`
+- [x] models — `feat(T60): …` (pulado: não há tipos novos)
+- [x] behaviour — `refactor(T60): split curricula by unit`
+- [x] quality — `chore(T60): pass check` (pulado: nada a mudar)
+- [x] docs — `docs(T60): record curriculum split log`
 
 ## Log
 
@@ -113,5 +113,36 @@ passando. Só os dois testes de disposição dos arquivos começam vermelhos.
 - 2026-11-28 — UNATTENDED CHOICE: a ordem é Regex, Shell, Vim, GDB, a
   recomendada pelo plano do lote. Ela acompanha a medição ao contrário:
   começa pelo arquivo que menos muda, para acertar o desenho num caso
-  menor, e deixa por último o maior e mais alterado (GDB). Só o Vim e o
-  Regex trocariam de lugar numa ordem estrita por commits.
+  menor, e deixa por último o maior e mais alterado (GDB). Numa ordem
+  estritamente crescente de commits, só o Shell e o Vim trocariam de
+  lugar.
+- 2026-11-28 — Divisão feita. Os índices ficaram com 48 (Regex), 65
+  (Shell), 126 (Vim) e 114 linhas (GDB). A maior unidade é
+  `shell/curriculum/u11-controle.ts`, com 391 linhas. As unidades foram
+  copiadas à mão, sem script (regra do lote); o Prettier reformatou só
+  quebras de linha em 7 arquivos, por causa do recuo menor. Os quatro
+  hashes de conteúdo, os nomes exportados e os ids não mudaram, e nenhum
+  teste existente foi alterado.
+- 2026-11-28 — Desvios: os testes novos ficaram num arquivo só,
+  `src/curriculum-split.test.ts` (com o snapshot em
+  `src/__snapshots__/`), em vez de um por módulo, para não repetir o
+  serializador; o spec foi corrigido no commit de testes. Esse commit
+  tem 12 testes verdes (fixam o estado anterior) e 8 vermelhos
+  (disposição dos arquivos), como previsto numa refatoração. O passo de
+  modelos foi pulado: não há tipo novo, os existentes só mudaram para
+  `curriculum/shared.ts`. O passo de qualidade foi pulado: o commit da
+  divisão já passou nos gates sem outra mudança.
+- 2026-11-28 — Gates: `npm run check` verde (4777 testes);
+  `npm run coverage` sem erro de limiar (linhas 99,88%, ramos 98,19%),
+  sem mudança de limiar, já que o código só mudou de lugar;
+  `npm run test:e2e` com 71 testes verdes. Os oráculos de `scripts/` não
+  foram rodados; os caminhos que eles importam continuam os mesmos.
+- 2026-11-28 — **Para o dono:** `npm run test:fuzz` teve 300 testes
+  verdes e 1 falha, fora desta task: `parseShell(formatShell(t)) equals t
+  for script constructs`, em `src/shell/parse.prop.test.ts` (T54 AC-1).
+  Falhou depois de 16323 casos, com o contraexemplo formatado
+  `for (( ; ;  )); do "$((0))"; done; do() { [[ -f : ]]; } && a() { (( 0 )); }`.
+  Esta branch não toca o parser nem o teste. Uma função chamada `do`,
+  palavra reservada, aparece no contraexemplo e é a causa provável (não
+  confirmada). Não foi corrigido aqui: pede uma nota de bug própria, com
+  teste de regressão.
