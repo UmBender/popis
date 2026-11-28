@@ -131,8 +131,8 @@ O mesmo da T55 (*Formato que os testes leem*), mais:
 - [x] tests — `test(T56): check structure of memory practice note`
 - [ ] models — pulado: a task não tem tipos nem código de produção.
 - [x] behaviour — `docs(T56): write memory practice research note`
-- [x] quality — `chore(T56): pass check` (sem commit: nada a corrigir; ver *Log*)
-- [ ] docs — `docs(T56): record memory practice research log`
+- [ ] quality — pulado: sem commit, nada a corrigir (ver *Log*).
+- [x] docs — `docs(T56): record memory practice research log`
 
 ## Roteiro da pesquisa
 
@@ -602,3 +602,9 @@ Em texto ou lista, com citações:
 - 2026-11-28: para o dono revisar: conteúdo da nota, AC-5 (definições e
   exemplos) e AC-6 (limites honestos), e se cada fonte diz o que a nota
   afirma.
+- 2026-11-28: correção (T64): as subtasks diziam que o passo de qualidade
+  tinha o commit `chore(T56): pass check`, que não existe, e deixavam o de
+  docs desmarcado, embora `docs(T56): record memory practice research log`
+  exista. Corrigidas. As afirmações da nota foram conferidas contra os
+  resumos na [[T64 Memória - correção das notas de pesquisa]], que corrigiu
+  F9, F10, F13, F14, F15, F19, F21, F22, F24, F25 e F27 e acrescentou F30.

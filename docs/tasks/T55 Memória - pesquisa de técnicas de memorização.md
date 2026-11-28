@@ -455,3 +455,11 @@ corrigir).
 - Para o dono revisar no `review`: o conteúdo e as afirmações de F4, F6, F7,
   F9, F11, F14 e F15 (que não puderam ser lidas nesta fase) e AC-5 (o que
   o app tem hoje).
+- 2026-11-28: correção (T64): a linha "números que não bateram com o
+  resumo" acima está errada em parte. Estes dados estão nos resumos da
+  Europe PMC e voltaram à nota: o GRADE baixo a muito baixo de F3, o
+  d = 0,40 (445 efeitos) de F16, as comparações de F17 com codificação
+  semântica e com outra pessoa e o estudo com crianças de F22. O *Roteiro*
+  também errou F6: no 2º de 3 experimentos o grupo do sistema fonético
+  lembrou significativamente mais que os controles. A conferência completa
+  está no *Log* da [[T64 Memória - correção das notas de pesquisa]].
