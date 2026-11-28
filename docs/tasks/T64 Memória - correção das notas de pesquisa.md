@@ -1,7 +1,7 @@
 ---
 id: T64
 title: Memória - correção das notas de pesquisa
-status: ready
+status: in-progress
 depends_on: []
 branch: fix/memory-research-claims
 adrs: []
@@ -85,25 +85,61 @@ não foi afirmação por afirmação.
 
 O passo de spec nomeia os testes. Os achados 1–3 e 7–9 são bugs e ganham
 casos em `tests/regressions/T64-memory-research-claims.test.ts`, commitados
-vermelhos antes da correção.
+vermelhos antes da correção. Os demais critérios ganham casos no mesmo
+arquivo, no mesmo `describe("regression T64 memory-research-claims")`.
+
+Convenções usadas pelos testes:
+
+- Uma afirmação vista só em resultado de busca (sem resumo impresso nesta
+  conferência) leva a marca `(só busca)` logo depois da chave `[Fn]` ou no
+  item da fonte. As duas notas explicam a marca acima da lista de fontes.
+- O aviso da AC-7 é uma frase com "valem só dentro desta nota", na
+  introdução de `## Fontes`.
+- A tabela da AC-4 fica no *Log* desta nota, com as colunas
+  `Nota | Fonte | Afirmação | Conferida por | Trecho | Resultado`. *Nota* é
+  `técnicas` ou `prática`; *Conferida por* é `resumo`, `busca` ou
+  `não conferida`; *Resultado* é `mantida`, `corrigida` ou `retirada`. Pode
+  haver mais de uma linha por fonte (uma por afirmação).
+
+Critérios:
 
 - **AC-1**: os achados 1, 2 e 3 estão corrigidos na nota de técnicas. Se o
   nível de evidência de uma técnica mudar, o texto e a tabela mudam juntos
   e o *Log* diz por quê.
+  - `techniques note F22 says far transfer is rare, not negative, and names
+    the children studies`
+  - `techniques note F6 reports all three phonetic system experiments`
+  - `techniques note F3 reports the low to very low evidence quality`
 - **AC-2**: os achados 5 e 6 estão corrigidos.
+  - `techniques note gives no invented learning times`
+  - `techniques note cites testing and spacing sources for procedures and
+    code`
 - **AC-3**: os achados 7 a 11 estão corrigidos. Uma afirmação que nenhuma
   fonte acessível sustenta é retirada ou marcada como não conferida.
+  - `practice note F27 links the edit distance paper, not the correction
+    notice`
+  - `practice note F9 says blocking beat interleaving for words`
+  - `practice note F25 calls transfer beyond untrained n-back very small`
+  - `practice note F10 reports feedback after errors, not right or wrong
+    against none`
+  - `practice note F19 reports the 20 sessions and marks the S.F. claim as
+    search only`
 - **AC-4**: **toda** fonte das duas notas é conferida, afirmação por
   afirmação. O *Log* ganha uma tabela com uma linha por nota e fonte:
   afirmação, como foi conferida (resumo, busca ou não conferida), trecho em
   inglês que a sustenta e resultado (mantida, corrigida, retirada). Fonte
   sem resumo não é dada como conferida.
+  - `correction log has a checked row for every source of both notes`
 - **AC-5**: a nota de prática trata da interferência proposital, com fonte
   conferida ou dizendo que não achou evidência (achado 12).
+  - `practice note covers deliberate interference with a listed source`
 - **AC-6**: os registros são corrigidos (achados 4 e 13). Linhas antigas do
   *Log* da T55 não são reescritas: acrescenta-se uma linha de correção.
+  - `T55 log gains a T64 correction line and T56 subtasks match its
+    commits`
 - **AC-7**: as duas notas avisam que as chaves `[Fn]` valem só dentro da
   própria nota.
+  - `both research notes say their source keys are local to the note`
 - Os 16 testes de `tests/research-notes.test.ts` continuam passando, sem
   nenhuma alteração.
 
@@ -119,6 +155,7 @@ vermelhos antes da correção.
 - `docs/architecture/Memorização - prática.md`
 - `tests/regressions/T64-memory-research-claims.test.ts`
 - as notas da T55 e da T56 (só *Log* e subtasks)
+- esta nota (a tabela da AC-4 fica no *Log*)
 
 ## Subtasks (one commit each)
 
@@ -133,3 +170,13 @@ vermelhos antes da correção.
 
 - 2026-11-28: criada a partir da revisão da T55 e da T56, que o Haiku
   escreveu no lote desta data. Os testes delas conferem só a estrutura.
+- 2026-11-28 (batch): spec fechado na branch `fix/memory-research-claims`,
+  criada a partir de `task/T56-memory-practice-research`. Nenhum ADR: não há
+  decisão de arquitetura.
+- 2026-11-28: UNATTENDED CHOICE: conferência só pelo script
+  `.batch/fetch-abstract.py` (Europe PMC e Crossref) e por `WebSearch`. Não
+  há `WebFetch` direto nesta sessão, e o lote não permite subagentes; o que
+  só a busca mostrou leva a marca `(só busca)`.
+- 2026-11-28: UNATTENDED CHOICE: para a AC-5, entra uma fonte nova na nota
+  de prática, com a chave seguinte à última (F30): Redick, Wiemers e Engle
+  (2020), conferida pelo resumo.
