@@ -1,7 +1,7 @@
 ---
 id: T56
 title: Memória - pesquisa de métodos de prática
-status: in-progress
+status: review
 depends_on: []
 branch: task/T56-memory-practice-research
 adrs: []
@@ -130,8 +130,8 @@ O mesmo da T55 (*Formato que os testes leem*), mais:
 - [x] spec — `docs(T56): specify memory practice research`
 - [x] tests — `test(T56): check structure of memory practice note`
 - [ ] models — pulado: a task não tem tipos nem código de produção.
-- [ ] behaviour — `docs(T56): write memory practice research note`
-- [ ] quality — `chore(T56): pass check`
+- [x] behaviour — `docs(T56): write memory practice research note`
+- [x] quality — `chore(T56): pass check` (sem commit: nada a corrigir; ver *Log*)
 - [ ] docs — `docs(T56): record memory practice research log`
 
 ## Roteiro da pesquisa
@@ -575,3 +575,30 @@ Em texto ou lista, com citações:
   passam. `PRACTICE_NOTE` entrou em `NOTES`, e `field()` passou a aceitar
   a lista de campos (padrão: a da T55). Para o passo 5: só criar a nota,
   seguindo o *Roteiro*.
+- 2026-11-28: passo 4 (modelos) pulado: a task não tem tipos nem código de
+  produção. Passo 5 (comportamento): só a nota nova, commit
+  `docs(T56): write memory practice research note`. Os 16 testes de
+  `tests/research-notes.test.ts` passam (8 da T55 e 8 da T56); Prettier
+  limpo na nota.
+- 2026-11-28: UNATTENDED CHOICE: em *Protocolos de campeonato* e em
+  *Treino de memória de trabalho e transferência*, o *Roteiro* pedia
+  "Parâmetros: os tempos acima" e "os números dos estudos acima", mas a
+  AC-2 exige algarismo no campo **Parâmetros:**. Escrevi os números nos dois
+  campos (5, 15 e 60 min; 1 min e 4 min; 23 estudos; 33 ensaios e 203
+  efeitos). O teste não foi tocado.
+- 2026-11-28: UNATTENDED CHOICE: as fontes não foram abertas na íntegra nesta
+  sessão: não há `WebFetch` direto aqui, e o lote não permite subagentes. A
+  nota afirma só o que o *Roteiro* lista, conferido por busca em 2026-11-28
+  (marcado **[S]** acima de `## Fontes`). Abrir cada fonte antes de `done`
+  continua sendo tarefa do dono. Conferi à mão as 18 linhas das duas tabelas
+  de *Medida* contra as definições: todas batem.
+- 2026-11-28: passo 6 (qualidade): sem commit, nada a corrigir. `npx tsc
+  --noEmit` e `npx eslint .` sem saída (passam). `npm run check` verde
+  (prettier, 234 arquivos de teste, 4773 testes, build). `npm run coverage`
+  sem `ERROR:`, limiares intactos. `npm run test:fuzz` verde (43 arquivos,
+  301 testes, 20000 execuções por propriedade).
+- 2026-11-28: passo 7 (docs): subtasks marcadas e status `review`. Nenhum
+  ADR: não há decisão de arquitetura.
+- 2026-11-28: para o dono revisar: conteúdo da nota, AC-5 (definições e
+  exemplos) e AC-6 (limites honestos), e se cada fonte diz o que a nota
+  afirma.
