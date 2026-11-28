@@ -1,7 +1,7 @@
 ---
 id: T61
 title: Evolução - teto estimado implausível
-status: in-progress
+status: review
 depends_on: []
 branch: fix/progress-ceiling-estimate
 adrs: [ADR-T61-1]
@@ -93,12 +93,12 @@ esconde o teto quando `fit` é `null`).
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T61): specify implausible ceiling fix`
-- [ ] tests — `test(T61): add regression test for implausible ceiling`
-- [ ] models — pulado se não houver tipos novos
-- [ ] behaviour — `fix(T61): …`
-- [ ] quality — `chore(T61): pass check`
-- [ ] docs — `docs(T61): record ceiling fix log`
+- [x] spec — `docs(T61): specify implausible ceiling fix`
+- [x] tests — `test(T61): add regression test for implausible ceiling`
+- [x] models — pulado: não há tipos novos (`PowerLawFit` e a assinatura ficam como estão)
+- [x] behaviour — `feat(T61): implement ceiling rule in fitPowerLaw` (o tipo de commit é `feat`, não `fix`: o teste vermelho já foi commitado como `test`, e o passo de comportamento segue o fluxo do AGENTS.md)
+- [x] quality — pulado: nada a limpar (sem `todo`); `npm run check` e `npm run coverage` verdes, limiar de `src/stats/**` (100%) inalterado
+- [x] docs — `docs(T61): record ceiling fix log`
 
 ## Log
 
@@ -120,3 +120,21 @@ esconde o teto quando `fit` é `null`).
   `if() { $a; }`), arquivo que a T61 não toca. Pelo fluxo de regressão,
   isso pede uma task própria. As propriedades de `src/stats/` passaram no
   mesmo run.
+- 2026-11-28 — impl (sessão de lote, fase 2): a sessão da spec foi
+  interrompida por limite de uso; a retomada seguiu o estado do git, sem
+  refazer commits. Passo de comportamento: `feat(T61)` com a regra em
+  `src/stats/learning.ts` (constante `MAX_REMAINING_GAIN_RATIO`, condição
+  depois da busca e JSDoc atualizado). Os testes da spec passaram sem
+  mudança: regressão `fitPowerLaw gives no ceiling for nearly flat results
+  between 47 and 67 WPM`; `src/stats/learning.test.ts` (razões 2,05/8 e
+  1,95/0,3, e `measures the fitted gain over unassisted rounds only`);
+  `src/stats/learning.prop.test.ts` (`never returns a ceiling further than
+  twice the fitted gain`).
+- 2026-11-28 — gates: `npm run check` verde (4768 testes, build ok);
+  `npm run coverage` sem `ERROR:`, `src/stats/**` em 100%. Sem commit de
+  qualidade: nada a limpar e nenhum limiar mudou.
+- 2026-11-28 — `npm run test:fuzz`: a única falha continua sendo a de
+  `src/shell/parse.prop.test.ts` (já registrada acima, fora do escopo da
+  T61). Os testes de propriedade de `src/stats/` passaram com 20000 casos.
+- Manual para o dono: comparar a regra com os dados reais na Evolução
+  (ver UNATTENDED CHOICE acima).
