@@ -43,6 +43,27 @@ older `batch.sh`. They also install `.agents/` (the gate and a link
 ignored through `.git/info/exclude`. Commit runner changes to `main`
 before starting a run.
 
+## Split tasks (strong model specs, cheap model implements)
+
+The workflow commits the spec and the failing tests before any code, so
+the tests are an objective target. A queue line with
+`impl=<model>[/<effort>]` uses that: two sessions, one after the other.
+
+1. **spec** phase, on `model=`/`effort=`: steps 1–3, then the status
+   `spec-done`. The runner checks that the branch exists with at least
+   two commits over its base and a clean tree, records `phase=impl` in
+   `.batch/state/<ID>`, resets the attempts and starts a new session.
+2. **impl** phase, on the impl model (effort: the one after `/`, or
+   `BATCH_EFFORT`): steps 4–7 against the committed tests, ending in
+   `review` as usual. Changing a test or an open decision blocks.
+
+Rules for both phases: *Split runs* in `unattended.md`. Usage limits,
+crashes and `unblock` resume the current phase; `reset` starts over from
+the spec phase. Worth it when the hard part is deciding what to build
+(spec and tests) and the rest is following them; for a task whose code is
+the hard part (an interpreter, a tricky algorithm), one stronger session
+spends less than a cheap model failing the gates.
+
 ## What can go wrong, and what happens
 
 | Event | Handling |
@@ -60,7 +81,8 @@ before starting a run.
 | Dirty tree on a foreign branch, disk below 5 GB | The batch stops (safe) instead of mixing work. |
 
 Task statuses in `.batch/state/<ID>`: `pending`, `running`, `review`,
-`blocked`, `failed`, `skipped`. Task notes keep the workflow statuses; a
+`blocked`, `failed`, `skipped` (plus `phase=spec|impl` for a split
+task). Task notes keep the workflow statuses; a
 blocker is a *Log* line, never a new status.
 
 ## Plan phase (`plan <IDs…>`)
@@ -105,7 +127,10 @@ Do this with the owner present; it is the only time questions are allowed.
      them with the owner to spare the usage limit: the cheapest model and
      effort that the task's risk allows (mechanical or content-heavy work
      → sonnet medium; tricky logic → sonnet high; broad design judgment →
-     opus);
+     opus). `impl=<model>[/<effort>]` **splits** the task (see *Split
+     tasks*): `model=`/`effort=` then apply to steps 1–3 and the impl
+     model to steps 4–7, e.g. `T32 main model=opus effort=high
+     impl=haiku`;
    - `.batch/settings.json`: `settings.template.json` plus the extra
      allow rules (narrow patterns, never `Bash(*)`); add `git merge` /
      `git push` rules only if the policies allow them, and remove the

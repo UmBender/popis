@@ -107,6 +107,23 @@ Partial work that is red stays committed as the workflow allows (the
 `test` step is red by design); do not commit broken code just to save it,
 stash it instead.
 
+## Split runs
+
+A task may be split in two sessions on different models; the prompt
+says so and names your phase.
+
+- **Phase 1 (spec):** do steps 1–3 only (branch, spec, failing tests),
+  one commit each. You write the contract for a cheaper model: every AC
+  names its tests, the tests pin the behaviour (edge cases included), and
+  the task note names every file, type and signature to create. Settle
+  every open choice now (ADR or `UNATTENDED CHOICE:`). Then write the
+  status file with `spec-done`. Do not start step 4.
+- **Phase 2 (impl):** steps 1–3 are committed. Switch to the task branch
+  and do steps 4–7. The committed spec and tests are fixed: never change,
+  weaken or skip a test, and never edit the spec to match your code. A
+  test that looks wrong, or a decision the spec leaves open, blocks the
+  task (with the reason, so the owner can fix the spec).
+
 ## Status file: the last thing you do
 
 Write `.batch/out/<ID>.status` with the Write tool:
@@ -124,7 +141,15 @@ blocked
 <one line: the exact command, permission or decision that would unblock it>
 ```
 
+or, at the end of phase 1 of a split run (steps 1–3 committed, tree
+clean):
+
+```
+spec-done
+<one line: the ACs and tests written, choices recorded>
+```
+
 Write it only when the task really is in `review` (all steps committed,
-`npm run check` and `npm run coverage` green, task note `status: review`)
-or really blocked.
+`npm run check` and `npm run coverage` green, task note `status: review`),
+really `spec-done`, or really blocked.
 If you are interrupted before that, write nothing: the runner resumes you.

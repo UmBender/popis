@@ -21,6 +21,10 @@
 #                        agy gets --effort only from a queue line)
 #                        A queue line can override all three for its task:
 #                        `T18 after:T22 agent=agy model=gemini-4-argon-high`.
+#                        `impl=<model>[/<effort>]` splits a task in two
+#                        sessions: steps 1–3 (spec and failing tests) on
+#                        model=/effort=, then steps 4–7 on the impl model,
+#                        e.g. `T32 main model=opus effort=high impl=haiku`.
 #                        agy sessions get the allow/deny list of
 #                        .batch/settings.json through the PreToolUse hook in
 #                        .agents/hooks.json (agy-gate.py).
@@ -124,13 +128,41 @@ task_opt() { # task_opt ID KEY → value of KEY=value on ID's queue line, if any
 }
 
 task_agent() { local a; a=$(task_opt "$1" agent); echo "${a:-$AGENT}"; }
-task_model() {
-    local m; m=$(task_opt "$1" model)
+
+# A split task (`impl=<model>[/<effort>]` on its queue line) runs in two
+# phases: `spec` (steps 1–3, on model=/effort=) and then `impl` (steps 4–7,
+# on the impl model), each in its own session.
+task_split() { [[ -n $(task_opt "$1" impl) ]]; }
+task_phase() { # spec or impl for a split task, nothing otherwise
+    task_split "$1" || return 0
+    local p; p=$(get "$1" phase); echo "${p:-spec}"
+}
+phase_model() { # phase_model ID PHASE
+    local m
+    if [[ $2 == impl ]]; then m=$(task_opt "$1" impl); echo "${m%%/*}"; return; fi
+    m=$(task_opt "$1" model)
     [[ -n $m ]] && { echo "$m"; return; }
     [[ -n $MODEL ]] && { echo "$MODEL"; return; }
     [[ $(task_agent "$1") == agy ]] && echo gemini-4-hydrogen-high || echo sonnet
 }
-task_effort() { local e; e=$(task_opt "$1" effort); echo "${e:-$EFFORT}"; }
+phase_effort() { # phase_effort ID PHASE
+    local e
+    if [[ $2 == impl ]]; then
+        e=$(task_opt "$1" impl)
+        [[ $e == */* ]] && echo "${e#*/}" || echo "$EFFORT"
+        return
+    fi
+    e=$(task_opt "$1" effort); echo "${e:-$EFFORT}"
+}
+task_model() { phase_model "$1" "$(task_phase "$1")"; }
+task_effort() { phase_effort "$1" "$(task_phase "$1")"; }
+task_models() { # the model/effort line shown by check and report
+    if task_split "$1"; then
+        echo "spec $(phase_model "$1" spec)/$(phase_effort "$1" spec) → impl $(phase_model "$1" impl)/$(phase_effort "$1" impl)"
+    else
+        echo "$(task_model "$1")/$(task_effort "$1")"
+    fi
+}
 
 in_queue() { queue | awk '{print $1}' | grep -qx "$1"; }
 
@@ -225,8 +257,13 @@ cmd_check() {
             in_queue "$dep" && continue
             [[ $(front "$dep" status) == done ]] || say WARN "$id: depends on $dep, which is not done and not in the queue"
         done
-        case $(task_effort "$id") in low | medium | high | xhigh | max) ;; *) say FAIL "$id: bad effort '$(task_effort "$id")'" ;; esac
-        say ok "$id: $(get "$id" status), base $base, $(task_agent "$id") $(task_model "$id")/$(task_effort "$id")"
+        local ph
+        for ph in spec impl; do
+            [[ $ph == impl ]] && ! task_split "$id" && continue
+            case $(phase_effort "$id" "$ph") in low | medium | high | xhigh | max) ;; *) say FAIL "$id: bad effort '$(phase_effort "$id" "$ph")'" ;; esac
+        done
+        task_split "$id" && [[ -z $(phase_model "$id" impl) ]] && say FAIL "$id: impl= has no model"
+        say ok "$id: $(get "$id" status)$(task_split "$id" && echo " ($(task_phase "$id") phase)"), base $base, $(task_agent "$id") $(task_models "$id")"
     done < <(queue)
     return $ok
 }
@@ -279,16 +316,39 @@ wait_until_available() { # wait_until_available ID LOGFILE...: no cap
     log "service available again"
 }
 
+phase_note() { # phase_note ID: what a split task's session may do in its phase
+    case $(task_phase "$1") in
+        spec)
+            printf '\n\nSplit run, phase 1 of 2 (spec): do only steps 1-3 of the workflow (branch, spec, failing tests), one commit each, and stop. A second session on a cheaper model does steps 4-7 against your tests and the task note, so leave it nothing to decide: every AC names its tests, the tests pin the behaviour, and the note names every file, type and signature the implementation needs. Then write .batch/out/%s.status with the single line `spec-done` (or `blocked`, as usual). See "Split runs" in your rules.\n' "$1"
+            ;;
+        impl)
+            printf '\n\nSplit run, phase 2 of 2 (impl): an earlier session committed steps 1-3 on %s. Switch to that branch and do steps 4-7. The committed spec and tests are the contract: never change, weaken or skip a test; if one is wrong or the spec leaves a decision open, block the task. See "Split runs" in your rules.\n' "$(task_branch "$1")"
+            ;;
+    esac
+}
+
 prompt_start() { # prompt_start ID BASE
     printf '/implement-task %s\n\nUnattended batch run (skill batch-tasks). Base branch: %s. Follow the unattended rules in your system prompt and the plan section for %s in .batch/plan.md. End by writing .batch/out/%s.status.\n' "$1" "$(base_branch "$2")" "$1" "$1"
+    phase_note "$1"
 }
 
 prompt_start_agy() { # prompt_start_agy ID BASE (agy: the skill is read from its file)
     printf 'Implement task %s of this repository: read .claude/skills/implement-task/SKILL.md (skill implement-task) and follow it.\n\nUnattended batch run (skill batch-tasks). Base branch: %s. Follow the unattended rules above and the plan section for %s in .batch/plan.md. End by writing .batch/out/%s.status.\n' "$1" "$(base_branch "$2")" "$1" "$1"
+    phase_note "$1"
 }
 
 prompt_resume() { # prompt_resume ID BASE REASON
     printf 'You were interrupted (%s). Continue task %s (base branch %s) from where the repository says you are: check git status, the current branch, `git log --oneline %s..HEAD` and the task note before doing anything; never redo a committed step. Then finish and write .batch/out/%s.status.\n' "$3" "$1" "$(base_branch "$2")" "$(base_branch "$2")" "$1"
+    phase_note "$1"
+}
+
+verify_spec() { # the session says spec-done: the branch must hold the spec and tests
+    local id=$1 base=$2 branch n
+    branch=$(task_branch "$id")
+    git rev-parse --verify -q "$branch" >/dev/null || { echo "branch $branch does not exist"; return 1; }
+    tree_clean || { echo "working tree left dirty"; return 1; }
+    n=$(git rev-list --count "$(base_branch "$base")..$branch" 2>/dev/null)
+    ((${n:-0} >= 2)) || { echo "$branch has ${n:-0} commit(s) over its base; spec and tests need at least 2"; return 1; }
 }
 
 session() { # session ID BASE MODE(start|resume) REASON → exit code; output in logs
@@ -341,7 +401,7 @@ session_agy() { # session_agy ID BASE MODE REASON N OUT ERR
     # one waited 30 s and was denied. The gate hook (agy-gate.py) is the
     # authority: its deny still blocks with this flag on.
     local -a cmd=("$AGY_BIN" --dangerously-skip-permissions --output-format json --model "$(task_model "$id")")
-    e=$(task_opt "$id" effort)
+    if [[ $(task_phase "$id") == impl ]]; then e=$(task_effort "$id"); else e=$(task_opt "$id" effort); fi
     [[ -n $e ]] && cmd+=(--effort "$e")
     sid=""
     [[ $(get "$id" session_agent) == agy ]] && sid=$(get "$id" session)
@@ -417,6 +477,21 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
         if [[ -f $B/out/$id.status ]]; then
             status=$(head -1 "$B/out/$id.status" | tr -d '[:space:]')
             note=$(sed -n '2,$p' "$B/out/$id.status" | tr '\n' ' ' | cut -c1-400)
+            if [[ $status == spec-done ]]; then
+                result="the task is not in the spec phase of a split run"
+                if [[ $(task_phase "$id") == spec ]] && result=$(verify_spec "$id" "$base"); then
+                    set_state "$id" phase impl
+                    set_state "$id" attempts 0
+                    set_state "$id" session ""
+                    set_state "$id" session_agent ""
+                    log "$id: spec phase done${note:+ — $note}; implementation phase on $(task_model "$id")/$(task_effort "$id")"
+                    if tree_clean && [[ $(current_branch) != main ]]; then git switch -q main; fi
+                    mode=start reason=""
+                    continue
+                fi
+                status=blocked
+                note="session said spec-done, but $result"
+            fi
             case $status in
                 review)
                     if result=$(verify_review "$id"); then
@@ -524,7 +599,7 @@ cmd_status() {
     local id base
     printf '%-5s %-9s %-8s %s\n' TASK STATUS ATTEMPTS NOTE
     while read -r id base; do
-        printf '%-5s %-9s %-8s %s\n' "$id" "$(get "$id" status)" "$(get "$id" attempts)" "$(get "$id" note | cut -c1-100)"
+        printf '%-5s %-9s %-8s %s\n' "$id" "$(get "$id" status)$(task_split "$id" && echo "/$(task_phase "$id")")" "$(get "$id" attempts)" "$(get "$id" note | cut -c1-100)"
     done < <(queue)
     [[ -f $B/lock ]] && flock -n "$B/lock" true 2>/dev/null || echo "(a runner is active)"
 }
@@ -540,6 +615,7 @@ cmd_report() {
             echo "## $id — $(get "$id" status)"
             echo
             echo "- branch: \`$branch\` (base \`$from\`), attempts: $(get "$id" attempts), usage-limit waits: $(get "$id" limit_waits)"
+            echo "- model: $(task_models "$id")$(task_split "$id" && echo ", phase: $(task_phase "$id")")"
             [[ -n $(get "$id" note) ]] && echo "- note: $(get "$id" note)"
             echo "- logs: \`.batch/logs/$id-*\`"
             if git rev-parse --verify -q "$branch" >/dev/null; then
