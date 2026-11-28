@@ -1,7 +1,7 @@
 ---
 id: T64
 title: Memória - correção das notas de pesquisa
-status: review
+status: done
 depends_on: []
 branch: fix/memory-research-claims
 adrs: []
