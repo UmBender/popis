@@ -14,6 +14,18 @@ import {
 
 const BASE_DAY = parseDay("2026-01-01") ?? 0;
 
+/**
+ * Noiseless `60 - 20 * n^(-c)` over `n` rounds, with `c` chosen so that
+ * `(a - score(n)) / (score(n) - score(1))` equals `ratio`.
+ */
+function curveWithRemainingRatio(n: number, ratio: number): RoundPoint[] {
+  const c = Math.log((1 + ratio) / ratio) / Math.log(n);
+  return Array.from({ length: n }, (_, i) => ({
+    at: BASE_DAY + i * DAY_MS,
+    score: 60 - 20 * Math.pow(i + 1, -c),
+  }));
+}
+
 describe("parseDay", () => {
   it("parseDay round-trips civil dates with dayOf", () => {
     for (const day of ["1970-01-01", "2024-02-29", "2026-01-01", "2026-11-21", "2027-12-31"]) {
@@ -83,6 +95,47 @@ describe("fitPowerLaw", () => {
       score: 60 - i * 2,
     }));
     expect(fitPowerLaw(declining)).toBeNull();
+  });
+
+  it.each([
+    { n: 8, ratio: 2.05 },
+    { n: 20, ratio: 2.05 },
+    { n: 40, ratio: 2.05 },
+    { n: 20, ratio: 8 },
+  ])(
+    "fitPowerLaw returns null when the gain still to come is $ratio times the fitted gain over $n rounds",
+    ({ n, ratio }) => {
+      const pts = curveWithRemainingRatio(n, ratio);
+
+      expect(fitPowerLaw(pts)).toBeNull();
+    },
+  );
+
+  it.each([
+    { n: 8, ratio: 1.95 },
+    { n: 20, ratio: 1.95 },
+    { n: 40, ratio: 1.95 },
+    { n: 20, ratio: 0.3 },
+  ])(
+    "fitPowerLaw keeps the ceiling when the gain still to come is $ratio times the fitted gain over $n rounds",
+    ({ n, ratio }) => {
+      const pts = curveWithRemainingRatio(n, ratio);
+
+      const fit = fitPowerLaw(pts);
+
+      expect(fit).not.toBeNull();
+      expect(fit?.a).toBeCloseTo(60, 3);
+    },
+  );
+
+  it("fitPowerLaw measures the fitted gain over unassisted rounds only", () => {
+    // Too little of the curve is covered in 20 rounds, but would be in 40.
+    const pts: RoundPoint[] = curveWithRemainingRatio(20, 2.05).flatMap((p) => [
+      p,
+      { at: p.at + 1, score: p.score, assisted: true },
+    ]);
+
+    expect(fitPowerLaw(pts)).toBeNull();
   });
 });
 
