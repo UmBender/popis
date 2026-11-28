@@ -1,7 +1,7 @@
 ---
 id: T55
 title: Memória - pesquisa de técnicas de memorização
-status: review
+status: done
 depends_on: []
 branch: task/T55-memory-techniques-research
 adrs: []
