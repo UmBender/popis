@@ -1,7 +1,7 @@
 ---
 id: T60
 title: Refatoração dos arquivos grandes
-status: review
+status: done
 depends_on: []
 branch: task/T60-large-files-refactor
 adrs: []
