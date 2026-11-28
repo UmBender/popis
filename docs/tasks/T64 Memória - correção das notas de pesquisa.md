@@ -1,7 +1,7 @@
 ---
 id: T64
 title: Memória - correção das notas de pesquisa
-status: in-progress
+status: review
 depends_on: []
 branch: fix/memory-research-claims
 adrs: []
@@ -159,12 +159,12 @@ Critérios:
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T64): specify research note corrections`
-- [ ] tests — `test(T64): add regression test for research note claims`
+- [x] spec — `docs(T64): specify research note corrections`
+- [x] tests — `test(T64): add regression test for research note claims`
 - [ ] models — pulado: não há tipos
-- [ ] behaviour — `fix(T64): align research notes with their sources`
-- [ ] quality — `chore(T64): pass check`
-- [ ] docs — `docs(T64): record research correction log`
+- [x] behaviour — `fix(T64): align research notes with their sources`
+- [ ] quality — pulado: sem commit, nada a corrigir (ver *Log*)
+- [x] docs — `docs(T64): record research correction log`
 
 ## Log
 
@@ -254,4 +254,36 @@ Critérios:
 | prática | F27 | crédito parcial é o padrão; ABCDE; edição sem vulnerabilidade a deslocamentos; N = 1093 e 758 | resumo | "the current standard for scoring memory span tasks is the partial-credit method"; "when recalling the sequence ABCDE, "ABCD" is worth 4 points but "BCDE" is worth 0 points"; "without the corresponding vulnerability to positional shifts"; "(N = 1093 and N = 758)" | mantida |
 | prática | F29 | limite central de uns quatro agrupamentos | resumo | "A single, central capacity limit averaging about four chunks is implicated" | mantida |
 | prática | F30 | interferência proativa sem papel causal na transferência (achado 12, fonte nova) | resumo | "proactive interference does not appear to play a causal role in determining transfer from working memory training, and instead a strategy account based on stimulus content provides a more parsimonious explanation" | mantida |
+
+- 2026-11-28: níveis de evidência. Nenhum mudou, e a tabela *Comparação*
+  não foi tocada. O método dos lugares fica `moderada`: as duas
+  meta-análises (F2, F3) acham efeito médio a grande no mesmo sentido, e o
+  GRADE baixo a muito baixo de F3, agora dito no texto, impede que suba. O
+  sistema major fica `fraca`: os três experimentos de F6 dão resultados
+  opostos. A palavra-chave fica `fraca` por F1, e o resumo de F9 só foi
+  visto em busca.
+- 2026-11-28: outras correções que a revisão não listava, todas na tabela
+  acima: F4 e F21 (o resumo diz "treino mnemônico"; método dos lugares,
+  51 pessoas e 40 × 30 min só em busca; "sessões diárias online" retirado);
+  F8 da nota de técnicas (o PAO não aparece no resumo); F13, F14 e F15 da
+  nota de prática (o "5 a 60 min" é de F13, não de F14; o título de F14
+  mudou na Europe PMC; os 5 e 15 min do IAM e o 1 min e 4 min do Memory
+  League saíram); F22 e F24 da nota de prática ("desenho fraco" e "jovens
+  adolescentes" retirados); F8 da nota de prática ("número de exposições"
+  retirado). Na tabela *Parâmetros de sessão*, o tempo de estudo de 60 s
+  virou estimativa, porque o 1 min do Memory League não foi confirmado.
+- 2026-11-28: UNATTENDED CHOICE: F27 mantém o ano 2022 (publicação online,
+  como a busca mostra); a Europe PMC registra 2023, o ano do volume
+  impresso. Só o link mudou, para o DOI.
+- 2026-11-28: passo 4 (modelos) pulado: não há tipos. Passo 6
+  (qualidade) sem commit: nada a corrigir. `tests/research-notes.test.ts`
+  não foi alterado, e os 16 testes passam junto com os 14 novos. `npm run
+  check` verde (prettier, tsc e eslint sem saída, 235 arquivos de teste,
+  4787 testes, build). `npm run coverage` verde, sem `ERROR:`, limiares
+  intactos (nada em `src/` mudou). `npm run test:fuzz` e `npm run test:e2e`
+  não rodaram: não há gerador nem arquivo de `src/ui/` na task.
+- Para o dono revisar no `review`: a tabela da AC-4; as afirmações com
+  `(só busca)` (F7, F8, F9, F11, F14 e F15 da nota de técnicas e parte de
+  F4; F8, F12, F13, F15, F19 e F21 da nota de prática); nenhum nível de
+  evidência mudou; o parágrafo novo sobre interferência proposital (F30).
 
