@@ -1,0 +1,78 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`curriculum split > gdb curriculum index keeps the public export names 1`] = `"GDB_LESSONS GDB_UNITS OUTPUT_FORMAT_TABLE gdbCommandDescription gdbLessonById gdbLessonForCommand gdbLessonForOutputKey isOutputLesson"`;
+
+exports[`curriculum split > gdb curriculum keeps unit and lesson ids in order 1`] = `
+"1 u1-preparar: u1-compile u1-run u1-stop
+2 u2-breakpoints: u2-break u2-tbreak u2-info-bp u2-manage-bp
+3 u3-andar: u3-next-step u3-continue-finish u3-until-advance u3-repeat
+4 u4-olhar: u4-print u4-display u4-info-vars u4-list
+5 u5-pilha: u5-backtrace u5-frame
+6 u6-condicoes: u6-break-if u6-condition u6-ignore
+7 u7-vigias: u7-watch u7-rw-watch u7-watch-loc
+8 u8-mudar: u8-set-var u8-call
+9 u9-crash: u9-signals u9-up-user u9-catch-throw
+10 u10-formatos: u10-formats u10-twos-complement u10-char
+11 u11-expressoes: u11-div-mod u11-casts
+12 u12-arrays: u12-slices u12-repeats u12-char-arrays
+13 u13-structs: u13-structs-ptrs u13-whatis-ptype u13-nullptr
+14 u14-memoria: u14-sizeof u14-endian u14-examine"
+`;
+
+exports[`curriculum split > gdb curriculum serialised content matches the pinned hash 1`] = `"3e013973b74e1469d7f1ecb7b3466a6039c9df5c5b52fba74be357e103f4b265"`;
+
+exports[`curriculum split > regex curriculum index keeps the public export names 1`] = `"REGEX_LESSONS REGEX_UNITS regexLessonById regexLessonForToken"`;
+
+exports[`curriculum split > regex curriculum keeps unit and lesson ids in order 1`] = `
+"1 u1-literais: u1-literal u1-dot-escape
+2 u2-classes: u2-brackets u2-shorthands
+3 u3-repeticao: u3-basic-quant u3-bounds u3-greedy-lazy
+4 u4-ancoras: u4-line-anchors u4-word-boundary u4-search-fullmatch
+5 u5-grupos: u5-alt-group u5-capture u5-non-capturing
+6 u6-trocar: u6-re-sub u6-sed-e
+7 u7-terminal: u7-grep-flags u7-first-fail
+8 u8-dialetos: u8-posix u8-bre
+9 u9-lookahead: u9-lookahead-pos u9-lookahead-neg"
+`;
+
+exports[`curriculum split > regex curriculum serialised content matches the pinned hash 1`] = `"dd924478f3fecb81189f11924e7b7c41c4a0d9926aa84ecf01705ec2b0fa43f0"`;
+
+exports[`curriculum split > shell curriculum index keeps the public export names 1`] = `"SHELL_LESSONS SHELL_UNITS shellCommandDescription shellLessonById shellLessonForCommand"`;
+
+exports[`curriculum split > shell curriculum keeps unit and lesson ids in order 1`] = `
+"1 u1-arquivos: u1-nav u1-files
+2 u2-compilar: u2-judge u2-sanitizers
+3 u3-rodar: u3-redir u3-time
+4 u4-comparar: u4-diff u4-procsub
+5 u5-stress: u5-gen u5-loop
+6 u6-limites: u6-limits
+7 u7-texto: u7-slice u7-filter
+8 u8-setup: u8-bashrc
+9 u9-atalhos: u9-shortcuts
+10 u10-scripts: u10-first u10-vars u10-math u10-args u10-exit
+11 u11-controle: u11-if u11-loops u11-case u11-func u11-strict u11-prova"
+`;
+
+exports[`curriculum split > shell curriculum serialised content matches the pinned hash 1`] = `"890cac58cd8ba1877eda860acd7b13928ab399920648ad90abb0bbe043decf26"`;
+
+exports[`curriculum split > vim curriculum index keeps the public export names 1`] = `"ALL_LESSONS LESSONS UNITS commandDescription curriculumExampleFrames curriculumLessonById lessonForHelpKey nextExerciseStep nextUncompletedLesson unitStatus"`;
+
+exports[`curriculum split > vim curriculum keeps unit and lesson ids in order 1`] = `
+"1 u1-modes-hjkl: motion-hjkl edit-modes
+2 u2-words: motion-wbe motion-WBE motion-ge
+3 u3-line: motion-line
+4 u4-find: motion-find motion-repeat-find
+5 u5-counts: motion-counts
+6 u6-file: motion-file-lines motion-paragraphs motion-match
+7 u7-search: motion-search motion-search-next motion-search-word
+8 u8-operators: edit-operators edit-line-ops edit-char-ops edit-paste
+9 u9-textobjects: edit-textobj-word edit-textobj-pairs edit-textobj-quotes
+10 u10-repeat-undo: edit-dot edit-undo
+11 u11-insert: edit-insert-line edit-change-short
+12 u12-visual: edit-visual-modes edit-visual-reselect edit-visual-block
+13 u13-lines: edit-indent-join edit-substitute
+14 u14-registers: copy-block delete-debug-line paste-saved-text swap-columns
+15 u15-macros: number-lines declarations-to-cin array-initializer increment-indexes"
+`;
+
+exports[`curriculum split > vim curriculum serialised content matches the pinned hash 1`] = `"eaf43adabc99e6ad9056f4f912bd6b85d039ee4be2302d8e12a37566a97c4cb2"`;

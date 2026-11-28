@@ -1,0 +1,165 @@
+import { outEx, type GdbUnit } from "./shared";
+
+// Unit 14: Memória (T26 AC-8)
+export const U14_MEMORIA: GdbUnit = {
+  id: "u14-memoria",
+  number: 14,
+  title: "Memória",
+  lessons: [
+    {
+      id: "u14-sizeof",
+      unitId: "u14-memoria",
+      title: "sizeof, alinhamento e padding",
+      explanation:
+        "Na ABI x86-64 SysV LP64, cada campo de struct começa num deslocamento múltiplo do seu alinhamento e o tamanho total é múltiplo do maior alinhamento. Por isso struct {char; int; long long} ocupa 16 bytes (offsets 0, 4 e 8), com 3 bytes de padding após o char.",
+      helpKeys: [],
+      outputHelpKeys: ["sizeof"],
+      commands: ["p sizeof(Padded)", "p sizeof(int)", "p sizeof(long long)"],
+      example: {
+        programId: "memory-demo",
+        setup: ["break 9", "run"],
+        steps: [
+          { cmd: "p sizeof(Padded)", note: "char(0) + 3B padding + int(4) + long long(8) = 16." },
+          { cmd: "p sizeof(a)", note: "Array int[4] ocupa 4 × 4 = 16 bytes." },
+        ],
+      },
+      exercises: [
+        outEx(
+          "memory-demo",
+          9,
+          [
+            "Breakpoint 1, main () at memory.cpp:9",
+            "struct Padded { char c; int x; long long y; };",
+          ],
+          "p sizeof(Padded)",
+          "print",
+          "16",
+          "Offsets 0 (char), 4 (int, após 3B de padding) e 8 (long long): total 16 bytes.",
+        ),
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", "int a[4] = {3, 1, 4, 1};"],
+          "p sizeof(a)",
+          "print",
+          "16",
+          "Array de 4 inteiros de 4 bytes ocupa 16 bytes.",
+        ),
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", "int n = 258;"],
+          "p sizeof(&n)",
+          "print",
+          "8",
+          "Todo ponteiro em x86-64 (LP64) ocupa 8 bytes.",
+        ),
+      ],
+      practiceKinds: [],
+      practiceOutputKinds: ["sizeof"],
+    },
+    {
+      id: "u14-endian",
+      unitId: "u14-memoria",
+      title: "x/Nxb e endianness little-endian",
+      explanation:
+        "O comando x/Nfu examina N unidades de tamanho u (b=1, h=2, w=4, g=8 bytes) no formato f (x, d, u, t, c), sempre preenchendo zeros à esquerda em /x e /t. Em x86-64 little-endian, o byte menos significativo fica no menor endereço: int 258 (0x00000102) vira 0x02 0x01 0x00 0x00.",
+      helpKeys: [],
+      outputHelpKeys: ["x/Nxb"],
+      commands: ["x/4xb &n", "x/4xb &big", "x/2xh &big"],
+      example: {
+        programId: "memory-demo",
+        setup: ["break 9", "run"],
+        steps: [
+          { cmd: "x/4xb &n", note: "258 = 0x00000102 em little-endian: 0x02 0x01 0x00 0x00." },
+          { cmd: "x/4xb &big", note: "0x12345678 invertido byte a byte: 0x78 0x56 0x34 0x12." },
+          { cmd: "x/2xh &big", note: "Em halfwords (2B): 0x5678 0x1234." },
+        ],
+      },
+      exercises: [
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", "int n = 258;"],
+          "x/4xb &n",
+          "examine",
+          "0x02 0x01 0x00 0x00",
+          "Em little-endian, o byte menos significativo (0x02) vem primeiro.",
+        ),
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", "int big = 0x12345678;"],
+          "x/4xb &big",
+          "examine",
+          "0x78 0x56 0x34 0x12",
+          "Os 4 bytes de 0x12345678 aparecem do menos ao mais significativo: 0x78 0x56 0x34 0x12.",
+        ),
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", "int big = 0x12345678;"],
+          "x/2xh &big",
+          "examine",
+          "0x5678 0x1234",
+          "Cada halfword (h = 2 bytes) lê os bytes em little-endian: 0x5678 depois 0x1234.",
+        ),
+      ],
+      practiceKinds: [],
+      practiceOutputKinds: ["memoria"],
+    },
+    {
+      id: "u14-examine",
+      unitId: "u14-memoria",
+      title: "Examinar palavras com x/Ndw e strings com x/s",
+      explanation:
+        "Use x/Ndw para ler N inteiros de 4 bytes diretamente de um endereço ou array, e x/s para ler bytes até o primeiro '\\0' como string C (ao contrário de p, x/s não imprime os zeros excedentes do buffer).",
+      helpKeys: [],
+      outputHelpKeys: ["x/Ndw", "x/s"],
+      commands: ["x/4dw a", "x/s msg", "x/4cb msg"],
+      example: {
+        programId: "memory-demo",
+        setup: ["break 9", "run"],
+        steps: [
+          { cmd: "x/4dw a", note: "4 words de 4 bytes em decimal: 3 1 4 1." },
+          { cmd: "x/s msg", note: 'Lê até o primeiro \\0 e imprime apenas "abc".' },
+          {
+            cmd: "x/4cb msg",
+            note: "4 bytes individuais como char, incluindo o terminador 0 '\\000'.",
+          },
+        ],
+      },
+      exercises: [
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", "int a[4] = {3, 1, 4, 1};"],
+          "x/4dw a",
+          "examine",
+          "3 1 4 1",
+          "x/4dw lê 4 words de 4 bytes com sinal a partir de a.",
+        ),
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", 'char msg[8] = "abc";'],
+          "x/s msg",
+          "examine",
+          '"abc"',
+          'x/s para no primeiro byte nulo e mostra só "abc".',
+        ),
+        outEx(
+          "memory-demo",
+          9,
+          ["Breakpoint 1, main () at memory.cpp:9", 'char msg[8] = "abc";'],
+          "x/4cb msg",
+          "examine",
+          "97 'a' 98 'b' 99 'c' 0 '\\000'",
+          "x/4cb lê 4 bytes como caracteres, mostrando inclusive o 0 '\\000' final.",
+        ),
+      ],
+      practiceKinds: [],
+      practiceOutputKinds: ["memoria"],
+    },
+  ],
+};
