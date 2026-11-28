@@ -1,0 +1,162 @@
+import { outEx, type GdbUnit } from "./shared";
+
+// Unit 12: Arrays e strings (T26 AC-8)
+export const U12_ARRAYS: GdbUnit = {
+  id: "u12-arrays",
+  number: 12,
+  title: "Arrays e strings",
+  lessons: [
+    {
+      id: "u12-slices",
+      unitId: "u12-arrays",
+      title: "Arrays e fatias com @",
+      explanation:
+        "Imprimir um array fixo mostra todos os elementos entre chaves, separados por vírgula e espaço. Para recortar parte de um array ou inspecionar memória a partir de um ponteiro, use o operador @: a[1]@3 ou *ptr@3 imprime 3 elementos seguidos.",
+      helpKeys: [],
+      outputHelpKeys: ["@"],
+      commands: ["p a", "p a[1]@3", "p *ptr@3"],
+      example: {
+        programId: "arrays-demo",
+        setup: ["break 9", "run"],
+        steps: [
+          { cmd: "p a", note: "Array inteiro entre chaves." },
+          { cmd: "p a[1]@3", note: "Fatia de 3 elementos a partir de a[1]." },
+          { cmd: "p *ptr@3", note: "Mesma fatia via ponteiro ptr = &a[1]." },
+        ],
+      },
+      exercises: [
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", "int a[5] = {3, 1, 4, 1, 5};"],
+          "p a",
+          "print",
+          "{3, 1, 4, 1, 5}",
+          "Arrays inteiros aparecem entre chaves com elementos separados por vírgula e espaço.",
+        ),
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", "int a[5] = {3, 1, 4, 1, 5};"],
+          "p a[1]@3",
+          "print",
+          "{1, 4, 1}",
+          "a[1]@3 pega 3 elementos começando no índice 1: {1, 4, 1}.",
+        ),
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", "int* ptr = &a[1];"],
+          "p *ptr@3",
+          "print",
+          "{1, 4, 1}",
+          "*ptr@3 lê 3 inteiros consecutivos a partir de ptr (&a[1]).",
+        ),
+      ],
+      practiceKinds: [],
+      practiceOutputKinds: ["array"],
+    },
+    {
+      id: "u12-repeats",
+      unitId: "u12-arrays",
+      title: "Repetições com <repeats> e limite de 200",
+      explanation:
+        "Por padrão o gdb usa print repeats = 10 e print elements = 200. Qualquer sequência com mais de 10 elementos idênticos seguidos é compactada em valor <repeats N times>, e arrays muito longos cortam após 200 itens exibidos com reticências.",
+      helpKeys: [],
+      outputHelpKeys: ["repeats"],
+      commands: ["p z", "show print repeats", "show print elements"],
+      example: {
+        programId: "arrays-demo",
+        setup: ["break 9", "run"],
+        steps: [
+          { cmd: "p z", note: "16 zeros (> 10) viram {0 <repeats 16 times>}." },
+          { cmd: "p z[0]@10", note: "Exatamente 10 zeros ainda são listados por extenso." },
+        ],
+      },
+      exercises: [
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", "int z[16] = {0};"],
+          "p z",
+          "print",
+          "{0 <repeats 16 times>}",
+          "Mais de 10 elementos iguais (16) são compactados como {0 <repeats 16 times>}.",
+        ),
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", "int z[16] = {0};"],
+          "p z[0]@12",
+          "print",
+          "{0 <repeats 12 times>}",
+          "12 zeros seguidos excedem o limiar de 10: {0 <repeats 12 times>}.",
+        ),
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", "int z[16] = {0};"],
+          "p z[0]@3",
+          "print",
+          "{0, 0, 0}",
+          "Até 10 elementos iguais são exibidos individualmente sem <repeats>.",
+        ),
+      ],
+      practiceKinds: [],
+      practiceOutputKinds: ["array"],
+    },
+    {
+      id: "u12-char-arrays",
+      unitId: "u12-arrays",
+      title: "Arrays de char e strings com \\000",
+      explanation:
+        "Um array char[N] é impresso como string entre aspas duplas: se terminar em byte nulo, o gdb descarta apenas o último '\\0' e imprime os zeros restantes como \\000. Se sobrarem mais de 10 zeros, eles viram um segmento separado '\\000' <repeats K times>.",
+      helpKeys: [],
+      outputHelpKeys: ["char[]"],
+      commands: ["p s", "p big", "p full"],
+      example: {
+        programId: "arrays-demo",
+        setup: ["break 9", "run"],
+        steps: [
+          { cmd: "p s", note: 'char[10] com "abc" tem 7 zeros; sem o último, sobram 6 \\000.' },
+          {
+            cmd: "p big",
+            note: "char[15] deixa 11 zeros (> 10), compactados em <repeats 11 times>.",
+          },
+          { cmd: "p full", note: 'Sem \\0 final, imprime os 4 caracteres: "abcd".' },
+        ],
+      },
+      exercises: [
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", 'char s[10] = "abc";'],
+          "p s",
+          "print",
+          '"abc\\000\\000\\000\\000\\000\\000"',
+          "char[10] guarda 'a','b','c' e 7 zeros; o último é omitido e restam 6 \\000.",
+        ),
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", 'char big[15] = "abc";'],
+          "p big",
+          "print",
+          "\"abc\", '\\000' <repeats 11 times>",
+          "char[15] tem 12 zeros; removido o final, sobram 11 (> 10), compactados em <repeats 11 times>.",
+        ),
+        outEx(
+          "arrays-demo",
+          9,
+          ["Breakpoint 1, main () at arrays.cpp:9", "char full[4] = {'a', 'b', 'c', 'd'};"],
+          "p full",
+          "print",
+          '"abcd"',
+          "Quando não há \\0 no final do array de char, todos os bytes entram nas aspas.",
+        ),
+      ],
+      practiceKinds: [],
+      practiceOutputKinds: ["string"],
+    },
+  ],
+};

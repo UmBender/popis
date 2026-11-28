@@ -1,0 +1,123 @@
+import { casarEx, type RegexUnit } from "./shared";
+
+export const U2_CLASSES: RegexUnit = {
+  id: "u2-classes",
+  number: 2,
+  title: "Classes",
+  lessons: [
+    {
+      id: "u2-brackets",
+      title: "Conjuntos [abc], [a-z] e [^…]",
+      explanation:
+        "Colchetes definem um conjunto de caracteres aceitos numa única posição. Você pode usar faixas como [a-z] ou [0-9], e começar com circunflexo [^0-9] nega o conjunto inteiro. Dentro de colchetes, o ponto é literal.",
+      dialect: "python",
+      tokens: [
+        { syntax: "[abc]", desc: "casa a, b ou c numa posição" },
+        { syntax: "[0-9]", desc: "faixa de dígitos ASCII" },
+        { syntax: "[^0-9]", desc: "qualquer caractere que não seja dígito" },
+      ],
+      example: {
+        dialect: "python",
+        mode: "search",
+        lines: ["a1", "b2", "c3", "d4", "aX"],
+        steps: [
+          { pattern: "[abc]", note: "Casa apenas as letras a, b ou c." },
+          { pattern: "[abc][0-9]", note: "Exige uma letra de a-c seguida de um dígito." },
+          { pattern: "a[^0-9]", note: "Com ^ no início, casa 'a' seguido de não-dígito." },
+        ],
+      },
+      exercises: [
+        casarEx(
+          "u2-brackets-1",
+          "python",
+          "search",
+          "Casa identificadores curtos de tarefa: uma letra A, B ou C seguida de um dígito.",
+          ["A1", "B2", "C9"],
+          ["D1", "a1", "AA"],
+          "[ABC][0-9]",
+          "[ABC] aceita só as três letras e [0-9] exige um dígito.",
+        ),
+        casarEx(
+          "u2-brackets-2",
+          "python",
+          "search",
+          "Casa sinais de comparação de diff: '< ' ou '> '.",
+          ["< 10", "> 20", "< ok"],
+          ["= 10", "- 20", "a 10"],
+          "[<>] ",
+          "[<>] escolhe entre < e > antes do espaço.",
+        ),
+        casarEx(
+          "u2-brackets-3",
+          "python",
+          "search",
+          "Casa 'x' seguido de qualquer caractere que não seja dígito.",
+          ["xa", "x_", "x-"],
+          ["x0", "x5", "x9"],
+          "x[^0-9]",
+          "O ^ logo após [ inverte a classe para tudo que não é dígito.",
+        ),
+      ],
+      practiceKinds: ["casar"],
+      practiceDialect: "python",
+    },
+    {
+      id: "u2-shorthands",
+      title: "Atalhos \\d, \\w e \\s",
+      explanation:
+        "No Python, \\d casa um dígito, \\w casa letra, dígito ou sublinhado, e \\s casa espaço ou tabulação. As versões em maiúsculas (\\D, \\W, \\S) são a negação exata de cada classe. Esses atalhos deixam padrões de entrada e log muito mais curtos.",
+      dialect: "python",
+      tokens: [
+        { syntax: "\\d", desc: "dígito (equivale a [0-9] em ASCII)" },
+        { syntax: "\\w", desc: "caractere de palavra (letra, dígito ou _)" },
+        { syntax: "\\s", desc: "espaço em branco (espaço, tab)" },
+      ],
+      example: {
+        dialect: "python",
+        mode: "search",
+        lines: ["n = 7", "k = 9", "x=3", "a = b"],
+        steps: [
+          { pattern: "\\d", note: "\\d destaca cada dígito." },
+          { pattern: "\\w\\s=\\s\\d", note: "Combina palavra, espaços e dígito." },
+        ],
+      },
+      exercises: [
+        casarEx(
+          "u2-short-1",
+          "python",
+          "search",
+          "Casa 'caso ' seguido de dois dígitos.",
+          ["caso 12", "caso 07", "caso 99"],
+          ["caso ab", "caso 5", "caso _1"],
+          "caso \\d\\d",
+          "Cada \\d casa um dígito.",
+          "caso [0-9][0-9]",
+        ),
+        casarEx(
+          "u2-short-2",
+          "python",
+          "search",
+          "Casa 'id=' seguido de um caractere de palavra (letra, dígito ou '_').",
+          ["id=a", "id=_", "id=7"],
+          ["id=-", "id=!", "id= "],
+          "id=\\w",
+          "\\w inclui letras, dígitos e '_'.",
+          "id=[A-Za-z0-9_]",
+        ),
+        casarEx(
+          "u2-short-3",
+          "python",
+          "search",
+          "Casa 'OK' separado de '1' por exatamente um espaço em branco.",
+          ["OK 1", "OK\t1", "fim OK 1"],
+          ["OK1", "OK-1", "OK  1"],
+          "OK\\s1",
+          "\\s casa espaço ou tabulação numa posição.",
+          "OK[[:space:]]1",
+        ),
+      ],
+      practiceKinds: ["casar"],
+      practiceDialect: "python",
+    },
+  ],
+};
