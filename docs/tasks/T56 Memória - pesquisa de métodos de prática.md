@@ -1,7 +1,7 @@
 ---
 id: T56
 title: Memória - pesquisa de métodos de prática
-status: review
+status: done
 depends_on: []
 branch: task/T56-memory-practice-research
 adrs: []
