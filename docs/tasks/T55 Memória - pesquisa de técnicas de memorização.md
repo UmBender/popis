@@ -1,7 +1,7 @@
 ---
 id: T55
 title: Memória - pesquisa de técnicas de memorização
-status: in-progress
+status: review
 depends_on: []
 branch: task/T55-memory-techniques-research
 adrs: []
@@ -145,13 +145,14 @@ a proposta da [[T57 Memória - proposta de treinos]].
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T55): specify memory techniques research`
-- [ ] tests — `test(T55): check structure of memory techniques note`
-- [ ] models — pulado: a task não tem tipos nem código de produção.
-- [ ] behaviour — `docs(T55): write memory techniques research note`
+- [x] spec — `docs(T55): specify memory techniques research`
+- [x] tests — `test(T55): check structure of memory techniques note`
+- [x] models — pulado: a task não tem tipos nem código de produção.
+- [x] behaviour — `docs(T55): write memory techniques research note`
   (é o passo que faz os testes passarem)
-- [ ] quality — `chore(T55): pass check`
-- [ ] docs — `docs(T55): record memory techniques research log`
+- [x] quality — pulado: nenhum arquivo de código mudou; `npm run check` e
+  `npm run coverage` verdes no branch (ver *Log*), sem commit.
+- [x] docs — `docs(T55): record memory techniques research log`
 
 ## Roteiro da pesquisa
 
@@ -424,3 +425,33 @@ corrigir).
   conferir o leitor, os 9 passaram contra uma nota de mentira. Como `rm`
   não é permitido, ela ficou no stash `batch-T55-2026-11-28`. **Não faça
   `git stash pop`**: ela não tem conteúdo; o dono pode descartá-la.
+- 2026-11-28 (impl, batch): nota escrita em `docs/architecture/Memorização -
+  técnicas.md` seguindo o *Roteiro*. `tests/research-notes.test.ts`: 9/9
+  passam, sem alterar nenhum teste. Gates: `npm run check` verde (prettier,
+  vitest 234 arquivos / 4766 testes, build; tsc e eslint sem saída);
+  `npm run coverage` verde, limiares mantidos, sem `ERROR:`. Não rodei
+  `npm run test:fuzz`: não há gerador nem código novo.
+- 2026-11-28 (impl, batch): conferência das fontes nesta fase. Metadados
+  e resumos conferidos na Europe PMC (F1–F7, F9–F22) e no arXiv (F8). Textos
+  completos: quase todos bloqueados (403 ou página de login/"Loading");
+  lidos só F8 (resumo), F10 e F12 (resumo ou página). A afirmação "[P]" do
+  *Roteiro* para F3, F4 e F8 não pôde ser reproduzida nesta fase.
+- 2026-11-28: UNATTENDED CHOICE: números que não bateram com o resumo ou
+  que nenhuma fonte acessível confirmou foram retirados da nota, sem trocar
+  a afirmação. Retirados: F2 (GRADE não; g e IC mantidos); F3 (GRADE);
+  F4 (40 sessões × 30 min e controle ativo/passivo, o resumo fala só de
+  seis semanas e controles ingênuos); F8 (52 cartas em 17 cenas e "cada
+  três cartas"; o resumo não os traz); F9 (72% × 46%); F11 (efeito de
+  teto); F16 (d ≈ 0,40); F17 (comparação com codificação semântica e com
+  outra pessoa); F22 (efeito em crianças). Mantidas as afirmações
+  qualitativas confirmadas (ex.: F10 oito passos e 65 participantes; F19 317
+  experimentos em 184 artigos; F21 e F22 pelo título e resumo).
+- 2026-11-28: F4 é a única fonte com o protocolo de
+  custo (seis semanas). O resumo não dá sessões nem minutos, então a nota
+  não os cita.
+- 2026-11-28: nenhuma linha da tabela de níveis do *Roteiro* foi mudada;
+  F14 e F15 ficaram sem números, só com a descrição qualitativa do título
+  e do resumo.
+- Para o dono revisar no `review`: o conteúdo e as afirmações de F4, F6, F7,
+  F9, F11, F14 e F15 (que não puderam ser lidas nesta fase) e AC-5 (o que
+  o app tem hoje).
