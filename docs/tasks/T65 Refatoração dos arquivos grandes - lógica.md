@@ -1,7 +1,7 @@
 ---
 id: T65
 title: Refatoração dos arquivos grandes - lógica
-status: todo
+status: ready
 depends_on: [T60]
 branch: task/T65-large-logic-refactor
 adrs: []

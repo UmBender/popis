@@ -1,7 +1,7 @@
 ---
 id: T57
 title: Memória - proposta de treinos
-status: todo
+status: ready
 depends_on: [T55, T56]
 branch: task/T57-memory-drills-proposal
 adrs: []
