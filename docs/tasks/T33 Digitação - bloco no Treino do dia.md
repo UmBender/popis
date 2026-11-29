@@ -1,8 +1,8 @@
 ---
 id: T33
 title: Digitação - bloco no Treino do dia
-status: todo
-depends_on: [T30, T31, T32]
+status: ready
+depends_on: [T30, T31]
 branch: task/T33-typing-daily-block
 adrs: []
 tags: [task]
@@ -15,8 +15,7 @@ tags: [task]
 O Treino do dia (T24) ganha um **bloco curto de digitação**, de 5 min
 por padrão, que alterna:
 - pontos fracos (T30);
-- rajada e código gerado (T31);
-- os cartões vencidos do De memória (T32).
+- rajada e código gerado (T31).
 
 É o método com a melhor evidência da proposta: sessões curtas e
 espaçadas, com prática intercalada. Ideia D5 de
@@ -37,7 +36,6 @@ espaçadas, com prática intercalada. Ideia D5 de
   - duração de 3 a 15 min, com 5 por padrão;
   - os itens se alternam, e o mesmo tipo nunca aparece duas vezes
     seguidas quando há outro disponível;
-  - os cartões vencidos do De memória entram primeiro, no máximo 2;
   - sem dados para os pontos fracos, o tipo é pulado.
 - **AC-2**: **Tela:** o bloco aparece no Treino do dia com um timer
   total e passa de um item ao outro sem voltar ao menu. No fim, mostra um
@@ -59,3 +57,6 @@ espaçadas, com prática intercalada. Ideia D5 de
 - a tela do Treino do dia em `src/ui/`
 
 ## Log
+
+- 2026-11-28 — A T32 virou `dropped`: o bloco ficou sem os cartões do De
+  memória, e a task passou para `ready`.

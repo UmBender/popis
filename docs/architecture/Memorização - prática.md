@@ -25,8 +25,8 @@ fica em [[Memorização - técnicas]]. FSRS, Elo e a regra dos 85% estão em
 - [[T20 Vim - Aprender do básico ao avançado]] (`done`): ajuda retirada aos
   poucos conforme a pessoa acerta. Cobre a retirada gradual da dica. Falta:
   qualquer treino de recall.
-- [[T32 Digitação - de memória]] (`ready`): **planejada, não existe no app**;
-  nada em `src/` a implementa. Falta: tudo, por enquanto.
+- [[T32 Digitação - de memória]] (`dropped`): **não será feita, não existe no app**;
+  nada em `src/` a implementa.
 - Não há nenhuma pontuação de recall serial nem de pares associados. Técnicas
   de codificação estão em [[Memorização - técnicas]].
 

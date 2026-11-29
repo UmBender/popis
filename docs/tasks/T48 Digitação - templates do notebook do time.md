@@ -2,7 +2,7 @@
 id: T48
 title: Digitação - templates do notebook do time
 status: todo
-depends_on: [T32]
+depends_on: [T69]
 branch: task/T48-notebook-typing
 adrs: []
 tags: [task]
@@ -17,8 +17,6 @@ prova: copiar do notebook impresso para o editor, rápido e sem erro. A
 fonte é o notebook que o time usa na maratona, o **gempro-notebook**
 (`~/gempro-notebook`). Os templates entram com o título, a descrição e a
 edição de origem, e o treino mede a velocidade e os erros por template.
-Os mesmos templates também passam a ser uma biblioteca do **De memória**
-(T32), para quem quiser decorar os principais.
 
 ## O que o notebook tem (levantado em 2026-11-24)
 
@@ -55,6 +53,11 @@ Assim:
   *Log* antes de a task ir para `done`. Sem a confirmação, a branch fica
   em `review`.
 
+**2026-11-28:** o dono confirmou que o time já concorda com a publicação.
+O extrator e o importador (antes AC-1 e AC-5 desta task) passaram para a
+[[T69 Digitação - importar o gempro-notebook]], e a edição core virou a
+biblioteca padrão da T32.
+
 ## Opções que foram consideradas
 
 O popis é publicado no GitHub Pages. Se os templates entrarem no build,
@@ -72,16 +75,7 @@ motivo. Opções:
 
 ## Spec (rascunho; o passo de spec nomeia os testes que faltam)
 
-- **AC-1**: **Extrator puro** `src/typing/notebook/extract.ts`:
-  - a partir dos arquivos (`{ path, content }`), devolve
-    `{ id, category, title, summary, edition: "core" | "extended",
-    code }`;
-  - lê os `\templateentry` e o `\ifextended` dos `main.tex`, e o código
-    entre os marcadores;
-  - um arquivo sem marcadores entra inteiro (os de `contest/`); um
-    `\templateentry` cujo arquivo não existe vira um aviso no relatório,
-    não um erro.
-  - Testes: `src/typing/notebook/extract.test.ts`, com fixtures reduzidas (um `main.tex` com `\ifextended`, um `.cpp` com marcadores, um sem, um caminho que falta).
+- **AC-1**: movida para a T69.
 - **AC-2**: **Normalização para digitação:** tab vira a indentação do
   motor da T10 (auto-indent), espaços no fim da linha saem, e as linhas
   em branco seguem a regra do corpus. Templates com mais de 60 linhas
@@ -102,19 +96,9 @@ motivo. Opções:
   - Eventos da T22 com drill `typing.notebook` e KC
     `typing.notebook.<id>`.
   - Testes: `src/ui/NotebookTypingScreen.test.tsx` (relógio falso: filtro por edição, parte por parte, sequência de início de prova, histórico salvo).
-- **AC-4**: **Ligação com o De memória:** os templates do notebook
-  aparecem como uma biblioteca escolhível no De memória da T32, com o
-  mesmo id, e cada um vira um cartão do FSRS.
-  - Testes: `src/ui/` (teste do De memória com a biblioteca do notebook).
-- **AC-5**: **Importação** `npm run notebook:import -- <pasta>`
-  (`scripts/notebook-import.mjs`), no molde do `library:mine` da T34:
-  - lê os arquivos rastreados pelo git na pasta e grava os dados em
-    `src/typing/notebook/data/` com o commit de origem;
-  - grava o relatório em `docs/architecture/Templates do notebook.md`
-    (quantos templates por edição e categoria, os avisos do AC-1 e o
-    crédito);
-  - rodar duas vezes no mesmo commit não muda nada.
-  - Testes: `src/typing/notebook/data.test.ts` ("data carries the source commit and repository link", "every core template of the data has code"), `src/ui/NotebookTypingScreen.test.tsx` ("credit line links to the notebook repository").
+- **AC-4**: removido, porque a T32 virou `dropped`.
+- **AC-5**: movida para a T69. Fica aqui só o crédito na tela do treino.
+  - Testes: `src/ui/NotebookTypingScreen.test.tsx` ("credit line links to the notebook repository").
 
 ## Out of scope
 
@@ -124,11 +108,8 @@ motivo. Opções:
 
 ## Files owned
 
-- `src/typing/notebook/` (novo) e os testes
+- `src/typing/notebook/normalize.ts` (novo) e os testes
 - `src/ui/NotebookTypingScreen.tsx`, `src/ui/App.tsx`, `src/ui/shell/sections.ts`
-- tela do De memória da T32 (só a escolha de biblioteca)
-- `src/typing/notebook/data/` (gerado e commitado), `docs/architecture/Templates do notebook.md` (gerado)
-- `scripts/notebook-import.mjs`, `package.json`
 - `src/stats/event.ts`, `tests/e2e/notebook-typing.spec.ts`
 
 ## Subtasks (one commit each)
@@ -137,7 +118,10 @@ motivo. Opções:
 - [ ] tests
 - [ ] models
 - [ ] behaviour
-- [ ] quality: `npm run check`, coverage, e2e, import real do `~/gempro-notebook` com o relatório no *Log*
+- [ ] quality: `npm run check`, coverage e e2e
 - [ ] docs
 
 ## Log
+
+- 2026-11-28 — A T32 virou `dropped`. A task fica só com a cópia do
+  notebook, sem a ligação com o De memória, e depende apenas da T69.

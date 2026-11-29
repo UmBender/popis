@@ -18,9 +18,8 @@ como poderia entrar no app. A pergunta de como praticar fica na
   próxima recuperação do que já foi respondido. Cobre a parte de
   espaçamento e de recuperação. Falta: nenhuma técnica de codificação;
   o app não ensina a montar um mnemônico.
-- [[T32 Digitação - de memória]] (`ready`): **planejada, não existe no
-  app**; nada em `src/` a implementa. Como planejada, digitaria um trecho
-  de memória e compararia com o original. Falta: tudo, por enquanto.
+- [[T32 Digitação - de memória]] (`dropped`): **não será feita, não existe no
+  app**; nada em `src/` a implementa.
 - [[T20 Vim - Aprender do básico ao avançado]] (`done`): ajuda retirada
   aos poucos conforme a pessoa acerta. Cobre a retirada gradual da dica.
   Falta: qualquer mnemônico; o treino não se apoia em técnica de

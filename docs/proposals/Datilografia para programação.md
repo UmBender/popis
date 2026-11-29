@@ -143,7 +143,7 @@ As tasks:
 | D4 | [[T29 Digitação - ritmo-alvo]] |
 | D2 | [[T30 Digitação - pontos fracos]] |
 | D3 | [[T31 Digitação - código gerado e rajadas]] |
-| D6 | [[T32 Digitação - de memória]] |
+| D6 | [[T32 Digitação - de memória]] (`dropped`) |
 | D5 | [[T33 Digitação - bloco no Treino do dia]] |
 | D6 e D3 (dados) | [[T34 Digitação - trechos do repositório de CP]] |
 

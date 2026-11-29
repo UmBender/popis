@@ -59,6 +59,10 @@ Status: `todo` → `ready` → `in-progress` → `review` → `done`
 (ou `rolled-back`). Uma task fica `ready` quando todas as `depends_on`
 estão `done`.
 
+`dropped` é a task que o dono decidiu não fazer. A nota é mantida, com o
+motivo no *Log*. Quem dependia dela precisa ter o spec e o `depends_on`
+revistos.
+
 Cada passo é um commit:
 
 1. **Branch**: `git switch -c task/<ID>-<slug> main`.

@@ -1,8 +1,8 @@
 ---
 id: T32
 title: Digitação - de memória
-status: ready
-depends_on: [T24, T34]
+status: dropped
+depends_on: [T24, T69]
 branch: task/T32-typing-from-memory
 adrs: []
 tags: [task]
@@ -20,8 +20,8 @@ A ajuda é retirada aos poucos, como no Aprender do Vim:
 2. só a primeira palavra de cada linha;
 3. tela em branco.
 
-Cada trecho é um cartão do FSRS (T24). A biblioteca padrão são os trechos
-do dono, e qualquer pessoa pode fazer o upload dos próprios. Ideia D6 de
+Cada trecho é um cartão do FSRS (T24). A biblioteca padrão é a edição core
+do gempro-notebook, e qualquer pessoa pode fazer o upload dos próprios. Ideia D6 de
 [[Datilografia para programação]].
 
 ## Decisões do dono (2026-11-21)
@@ -35,17 +35,30 @@ do dono, e qualquer pessoa pode fazer o upload dos próprios. Ideia D6 de
   Limites: os trechos enviados ficam só naquele navegador, e os trechos
   padrão do dono ficam públicos junto com o site.
 
+## Decisões do dono (2026-11-28)
+
+Substituem, no que diferem, as de 2026-11-21.
+
+- A biblioteca padrão usa **apenas** códigos do gempro-notebook. O dono vai
+  mudar de forma considerável o jeito como implementa as coisas, então os
+  trechos minerados do `comp` (T34) deixam de ser usados aqui.
+- Entra a **edição core inteira** (81 entradas no commit `97f9028` do
+  notebook). A extended fica fora desta task.
+- O dono confirmou que o time já concorda com a publicação no site. A tela
+  mostra o crédito e o link do repositório.
+- Os dados vêm da [[T69 Digitação - importar o gempro-notebook]].
+- O `profile.json` da T31 continua vindo do `comp`.
+
 ## Spec
 
 - **AC-1**: **Biblioteca padrão:**
-  - os trechos do dono ficam em `src/typing/library/` como arquivos
-    `.cpp` e `.py`, gerados a partir do repositório de programação
-    competitiva dele pela [[T34 Digitação - trechos do repositório de CP]]
-    (`profile.json` não é um trecho);
-  - são importados como texto no build (`import.meta.glob` com
-    `?raw`);
-  - o nome do trecho vem do nome do arquivo.
-  - Testes: `src/typing/library.test.ts` ("every bundled snippet passes the snippet rules", "bundled snippet names are unique").
+  - são os templates da edição core dos dados gerados pela
+    [[T69 Digitação - importar o gempro-notebook]], e nenhum outro código;
+  - o nome do trecho é o id do template nesses dados, e a tela mostra o
+    título;
+  - a tela mostra "Templates do GEMPRO Notebook", com o link
+    `https://github.com/GEMPRO-CODE/gempro-notebook` e o commit de origem.
+  - Testes: `src/typing/library.test.ts` ("every bundled snippet passes the snippet rules", "bundled snippet names are unique", "bundled library is exactly the core edition"), `src/ui/LibraryPanel.test.tsx` ("credit line links to the notebook repository").
 - **AC-2**: **Regras de trecho** em `src/typing/snippet-rules.ts`,
   puras e aplicadas tanto aos trechos padrão quanto aos enviados:
   - CRLF vira LF, tab vira 4 espaços e o espaço no fim da linha é
@@ -116,7 +129,7 @@ do dono, e qualquer pessoa pode fazer o upload dos próprios. Ideia D6 de
 
 ## Files owned
 
-- `src/typing/library/` (os trechos do dono), `src/typing/library.ts`, `snippet-rules.ts`, `tokens.ts`, `memory-round.ts` (novos) e os testes
+- `src/typing/library.ts`, `snippet-rules.ts`, `tokens.ts`, `memory-round.ts` (novos) e os testes
 - `src/storage/typing-library.ts` (novo), `src/storage/review.ts`, `src/storage/backup.ts`
 - `src/stats/event.ts`
 - `src/ui/MemoryTypingScreen.tsx`, `src/ui/typing/LibraryPanel.tsx` (novos), `src/ui/App.tsx`, `src/ui/shell/sections.ts`, `src/ui/app.css`
@@ -133,9 +146,16 @@ do dono, e qualquer pessoa pode fazer o upload dos próprios. Ideia D6 de
 
 ## Notas para o batch
 
-- **Antes:** a T34 gera os trechos em `src/typing/library/`, e o dono
-  revisa a lista.
-- **Bloquear se:** a pasta estiver vazia. Não invente trechos no lugar
-  dos do dono.
+- **Antes:** a T69 gera os dados do notebook.
+- **Bloquear se:** os dados não tiverem templates da edição core. Não use
+  trechos do `comp` nem invente trechos no lugar.
 
 ## Log
+
+- 2026-11-28 — Biblioteca padrão trocada para a edição core do
+  gempro-notebook (decisão do dono). A task voltou para `todo` até a T69.
+- 2026-11-28 — `dropped` (decisão do dono). Sem transferência clara, um
+  treino de memória não se justifica no app. Em programação competitiva,
+  praticar questões do tópico é um caminho mais direto que decorar código,
+  e treinar a lembrança de ideias de questões antigas está fora do escopo
+  de uma página sem backend.

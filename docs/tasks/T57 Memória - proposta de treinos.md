@@ -1,7 +1,7 @@
 ---
 id: T57
 title: Memória - proposta de treinos
-status: ready
+status: dropped
 depends_on: [T55, T56]
 branch: task/T57-memory-drills-proposal
 adrs: []
@@ -80,3 +80,8 @@ viram tasks de implementação (as próximas tasks livres), como aconteceu com
 ## Log
 
 - 2026-11-27: task criada, `todo` até T55 e T56 estarem `done`.
+- 2026-11-28 — `dropped` (decisão do dono). Sem transferência clara, um
+  treino de memória não se justifica no app. Em programação competitiva,
+  praticar questões do tópico é um caminho mais direto que decorar código,
+  e treinar a lembrança de ideias de questões antigas está fora do escopo
+  de uma página sem backend.
