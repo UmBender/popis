@@ -1,7 +1,7 @@
 ---
 id: T66
 title: Vim - teste de tempo instável
-status: in-progress
+status: review
 depends_on: []
 branch: fix/vim-optimal-timing-flake
 adrs: [ADR-T66-1]
@@ -104,12 +104,13 @@ piores trechos. O limite de 16 ms continua igual numa execução à parte,
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T66): specify vim timing flake fix`
-- [ ] tests — `test(T66): add regression test for vim timing flake`
-- [ ] models — pulado se não houver tipos novos
-- [ ] behaviour — `fix(T66): …`
-- [ ] quality — `chore(T66): pass check`
-- [ ] docs — `docs(T66): record timing flake log`
+- [x] spec — `docs(T66): specify vim timing flake fix`
+- [x] tests — `test(T66): add regression test for vim timing flake`
+- [x] models — `feat(T66): add the solver work count type`
+- [x] behaviour — `fix(T66): judge the vim solver by its work, not the wall
+  clock`
+- [x] quality — sem commit: nada mudou (ver *Log*)
+- [x] docs — `docs(T66): record timing flake log`
 
 ## Log
 
@@ -141,3 +142,38 @@ piores trechos. O limite de 16 ms continua igual numa execução à parte,
 - 2026-11-29 — `UNATTENDED CHOICE:` (para o dono revisar no ADR-T66-1):
   duas contagens (`commands` e `scans`), orçamento por trecho igual à
   contagem medida mais 10%, e a regra para subir um orçamento.
+- 2026-11-29 — bug: o teste de 16 ms de `recalculateOptimal` falhava ao
+  acaso na `coverage`. Causa: ele media o relógio com a instrumentação do
+  V8 e a suíte em paralelo. Teste de regressão:
+  `tests/regressions/T66-vim-optimal-timing-flake.test.ts`, commitado
+  vermelho antes da correção. No commit de testes, os 6 testes de
+  comportamento falhavam porque a contagem era 0 e o `vite.config.ts` não
+  separava os arquivos de tempo. O teste das teclas devolvidas já passava:
+  ele fixa a saída da `main`, e ela não mudou.
+- 2026-11-29: o teste de 16 ms saiu de `src/vim/optimal.test.ts` para
+  `src/vim/optimal.timing.test.ts` com o mesmo corpo, limite, trechos e 5
+  execuções (decisão do dono, ADR-T66-1). No passo de modelos, `void work;`
+  segurou o `noUnusedParameters` e saiu no passo de comportamento.
+- 2026-11-29: o orçamento foi posto à prova com regressões plantadas no
+  solver e desfeitas em seguida (nada disso foi commitado). No
+  `cpp-dijkstra` (limite 733): sem a poda do último passo, 1260 comandos;
+  sem a deduplicação de estados, 904; com 3 teclas de profundidade em vez
+  de 2, 3105. As três fazem o teste do orçamento falhar.
+- 2026-11-29 — gates: `npm run check` verde (238 arquivos, 4824 testes).
+  `npm run coverage` verde, com `src/vim` em 100%; nenhum limiar mudou.
+  **`npm run test:timing` verde** (1 teste, limite de 16 ms).
+  `npm run test:e2e` verde (71 testes). `npm run test:fuzz` verde (43
+  arquivos, 302 testes). As formas com `FC_SEED` e `FC_NUM_RUNS` foram
+  recusadas pelas permissões do lote, e a execução usou uma seed sorteada,
+  que a saída verde não mostra. O passo de qualidade não mudou nenhum
+  arquivo.
+- 2026-11-29 — para o dono revisar:
+  - o ADR-T66-1 e a folga de 10%;
+  - o `test:timing` só protege se alguém o rodar. O `AGENTS.md` (*Quality
+    gates*, "Fora do `check`") ainda não o cita e está fora de *Files
+    owned*;
+  - continuam nos gates, medindo o relógio e fora do escopo: o teste de
+    16 ms de `recalculateEditPreview` (`src/vim/preview.test.ts`, que
+    também chama `recalculateOptimal`) e os de 50 ms e 250 ms de
+    `optimalSolution` (`src/vim/optimal.test.ts`). Podem falhar do mesmo
+    jeito.
