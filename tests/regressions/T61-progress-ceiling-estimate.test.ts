@@ -12,6 +12,8 @@ describe("regression T61 progress-ceiling-estimate", () => {
   it("fitPowerLaw gives no ceiling for nearly flat results between 47 and 67 WPM", () => {
     const rounds: RoundPoint[] = FLAT_WPM.map((score, i) => ({ at: i * DAY_MS, score }));
 
-    expect(fitPowerLaw(rounds)).toBeNull();
+    // T68: the fit now carries the curve. `ceiling` must be exactly `null`
+    // (a number, or no fit at all, fails).
+    expect(fitPowerLaw(rounds)?.ceiling).toBeNull();
   });
 });

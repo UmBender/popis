@@ -13,7 +13,8 @@ export type RoundPoint = {
 };
 
 export type PowerLawFit = {
-  readonly a: number;
+  /** Asymptote of the curve, or `null` when it is not reliable (ADR-T68-1). */
+  readonly ceiling: number | null;
   readonly b: number;
   readonly c: number;
   readonly predict: (n: number) => number;
@@ -116,9 +117,11 @@ function fitForAsymptote(
 /**
  * Fits `score = a - b * n^(-c)` by log-scale least squares over `a > max(score)`.
  * Requires at least `MIN_CURVE_ROUNDS` (8) unassisted rounds and a positive trend.
- * Returns `null` when the gain still to come (`a - predict(n)`, `n` unassisted
- * rounds) exceeds `MAX_REMAINING_GAIN_RATIO` times the gain already fitted
- * (`predict(n) - predict(1)`), so an implausible ceiling is never shown (ADR-T61-1).
+ * Returns `null` only when there is no such curve. `ceiling` is `null` when the
+ * gain still to come (`a - predict(n)`, `n` unassisted rounds) exceeds
+ * `MAX_REMAINING_GAIN_RATIO` times the gain already fitted
+ * (`predict(n) - predict(1)`), so an implausible ceiling is never shown
+ * (ADR-T61-1, ADR-T68-1).
  */
 export function fitPowerLaw(points: readonly RoundPoint[]): PowerLawFit | null {
   const unassisted = points.filter((p) => p.assisted !== true);
@@ -166,8 +169,8 @@ export function fitPowerLaw(points: readonly RoundPoint[]): PowerLawFit | null {
   const { a, b, c } = best;
   const predict = (n: number) => a - b * Math.pow(n, -c);
   const last = predict(ys.length);
-  if (a - last > MAX_REMAINING_GAIN_RATIO * (last - predict(1))) return null;
-  return { a, b, c, predict };
+  const reliable = a - last <= MAX_REMAINING_GAIN_RATIO * (last - predict(1));
+  return { ceiling: reliable ? a : null, b, c, predict };
 }
 
 /** Plateau when Theil–Sen slope over the last 10 unassisted rounds is `<= 0`. */

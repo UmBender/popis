@@ -47,8 +47,9 @@ export function ProgressChart({ title, unit, rounds, fit, goal }: ProgressChartP
 
   const ys = rounds.map((r) => r.score);
   const roundMaxY = Math.max(...ys);
-  const showAsymptote = fit !== null && fit.a <= roundMaxY * 1.5;
-  if (showAsymptote) ys.push(fit.a);
+  const ceiling = fit?.ceiling ?? null;
+  const asymptote = ceiling !== null && ceiling <= roundMaxY * 1.5 ? ceiling : null;
+  if (asymptote !== null) ys.push(asymptote);
   if (validGoal !== null) ys.push(validGoal.baseline, validGoal.target);
   const rawMinY = Math.min(...ys);
   const rawMaxY = Math.max(...ys);
@@ -116,13 +117,13 @@ export function ProgressChart({ title, unit, rounds, fit, goal }: ProgressChartP
           </text>
         ))}
 
-        {showAsymptote && (
+        {asymptote !== null && (
           <line
             data-series="asymptote"
             x1={PAD_L}
-            y1={py(fit.a)}
+            y1={py(asymptote)}
             x2={W - PAD_R}
-            y2={py(fit.a)}
+            y2={py(asymptote)}
             stroke="var(--accent)"
             strokeWidth={1}
             strokeDasharray="3 4"
