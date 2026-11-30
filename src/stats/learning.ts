@@ -13,7 +13,8 @@ export type RoundPoint = {
 };
 
 export type PowerLawFit = {
-  readonly a: number;
+  /** Asymptote of the curve, or `null` when it is not reliable (ADR-T68-1). */
+  readonly ceiling: number | null;
   readonly b: number;
   readonly c: number;
   readonly predict: (n: number) => number;
@@ -167,7 +168,7 @@ export function fitPowerLaw(points: readonly RoundPoint[]): PowerLawFit | null {
   const predict = (n: number) => a - b * Math.pow(n, -c);
   const last = predict(ys.length);
   if (a - last > MAX_REMAINING_GAIN_RATIO * (last - predict(1))) return null;
-  return { a, b, c, predict };
+  return { ceiling: a, b, c, predict };
 }
 
 /** Plateau when Theil–Sen slope over the last 10 unassisted rounds is `<= 0`. */
