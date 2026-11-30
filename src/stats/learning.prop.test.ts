@@ -52,7 +52,7 @@ describe("learning properties", () => {
           expect(fit).not.toBeNull();
           if (fit !== null) {
             expect(fit.predict(1)).toBeLessThan(fit.predict(n));
-            expect(fit.predict(n)).toBeLessThan(fit.a);
+            expect(fit.predict(n)).toBeLessThan(fit.ceiling as number);
           }
         },
       ),
@@ -95,9 +95,9 @@ describe("learning properties", () => {
         fc.array(fc.integer({ min: 47, max: 67 }), { minLength: 8, maxLength: 40 }),
         (scores) => {
           const fit = fitPowerLaw(scores.map((score, i) => ({ at: i * DAY_MS, score })));
-          if (fit !== null) {
+          if (fit !== null && fit.ceiling !== null) {
             const last = fit.predict(scores.length);
-            expect(fit.a - last).toBeLessThanOrEqual(2 * (last - fit.predict(1)) + 1e-9);
+            expect(fit.ceiling - last).toBeLessThanOrEqual(2 * (last - fit.predict(1)) + 1e-9);
           }
         },
       ),

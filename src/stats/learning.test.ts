@@ -67,7 +67,7 @@ describe("fitPowerLaw", () => {
     });
     const fit = fitPowerLaw(pts);
     expect(fit).not.toBeNull();
-    expect(Math.abs((fit?.a ?? 0) - trueA) / trueA).toBeLessThan(0.1);
+    expect(Math.abs((fit?.ceiling ?? 0) - trueA) / trueA).toBeLessThan(0.1);
     expect(Math.abs((fit?.c ?? 0) - trueC) / trueC).toBeLessThan(0.1);
     expect(fit?.predict(1)).toBeCloseTo(trueA - trueB, 0);
   });
@@ -103,11 +103,15 @@ describe("fitPowerLaw", () => {
     { n: 40, ratio: 2.05 },
     { n: 20, ratio: 8 },
   ])(
-    "fitPowerLaw returns null when the gain still to come is $ratio times the fitted gain over $n rounds",
+    "fitPowerLaw keeps the curve without a ceiling when the gain still to come is $ratio times the fitted gain over $n rounds",
     ({ n, ratio }) => {
       const pts = curveWithRemainingRatio(n, ratio);
 
-      expect(fitPowerLaw(pts)).toBeNull();
+      const fit = fitPowerLaw(pts);
+
+      expect(fit?.ceiling).toBeNull();
+      expect(fit?.predict(1)).toBeCloseTo(pts[0]?.score ?? 0, 3);
+      expect(fit?.predict(n)).toBeCloseTo(pts[n - 1]?.score ?? 0, 3);
     },
   );
 
@@ -124,7 +128,7 @@ describe("fitPowerLaw", () => {
       const fit = fitPowerLaw(pts);
 
       expect(fit).not.toBeNull();
-      expect(fit?.a).toBeCloseTo(60, 3);
+      expect(fit?.ceiling).toBeCloseTo(60, 3);
     },
   );
 
@@ -135,7 +139,7 @@ describe("fitPowerLaw", () => {
       { at: p.at + 1, score: p.score, assisted: true },
     ]);
 
-    expect(fitPowerLaw(pts)).toBeNull();
+    expect(fitPowerLaw(pts)?.ceiling).toBeNull();
   });
 });
 

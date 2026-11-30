@@ -117,7 +117,7 @@ describe("ProgressChart", () => {
         title="Código"
         unit="WPM"
         rounds={[{ at: BASE, score: 50 }]}
-        fit={{ a: 300, b: 250, c: 0.05, predict: () => 50 }}
+        fit={{ ceiling: 300, b: 250, c: 0.05, predict: () => 50 }}
         goal={null}
       />,
     );
