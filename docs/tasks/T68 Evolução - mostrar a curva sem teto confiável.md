@@ -1,7 +1,7 @@
 ---
 id: T68
 title: Evolução - mostrar a curva sem teto confiável
-status: review
+status: done
 depends_on: [T61]
 branch: task/T68-curve-without-ceiling
 adrs: [ADR-T68-1]
