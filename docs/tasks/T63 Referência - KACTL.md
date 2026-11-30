@@ -625,3 +625,35 @@ limiares próprios; nunca baixar).
   `data.json` gerado pelo script no passo de comportamento; os valores
   esperados foram conferidos lendo o clone (seções de cada
   `chapter.tex`, campos `License:`, includes com `keep-include`).
+- 2026-11-30 — BLOCKED (batch): o teste `data.test.ts`
+  `kactl data publishes code only under a redistributable licence`
+  contradiz o spec. A linha 198 exige `code.length > 0` em toda entrada
+  `full`, mas `various/KnuthDP.h` (CC0) no commit fixo é só o comentário
+  de cabeçalho, e pelas regras de `cleanCode` (AC-4) o código dele é `""`.
+  É a única entrada com código vazio no `data.json`. Manter o cabeçalho
+  como código quebraria `published code keeps no KACTL header, pragma or
+  include`; torná-lo só link quebraria as contagens da AC-3; inventar um
+  texto de código não é opção. Nenhum teste e nenhum trecho do spec foi
+  alterado.
+  **Correção recomendada (dono):** manter `KnuthDP.h` como `full` (CC0),
+  com código vazio. No spec, dizer na AC-3 que uma entrada `full` pode ter
+  código vazio quando o arquivo é só o cabeçalho (hoje só esse), e na
+  AC-9 que a página então omite o bloco de código e o botão `copiar`. Num
+  commit `test(T63)` próprio, trocar a linha 198 por
+  `expect(e.code === "", e.path).toBe(e.path === "various/KnuthDP.h");`,
+  de preferência com um teste de componente para a página sem código.
+- 2026-11-30: estado da fase 2. O passo 4 (modelos) está commitado. O
+  comportamento está pronto, mas fora do histórico, em
+  `git stash` com a mensagem `batch-T63-2026-11-30` (inclui o novo
+  `scripts/kactl-import.mjs`): lógica pura, blurbs, `data.json` gerado,
+  tela, CSS e `App.tsx`. Para retomar: `git stash pop` nesta branch (a
+  tela ainda mostra bloco vazio e `copiar` no `KnuthDP`; ajustar conforme
+  a decisão acima). Com o stash aplicado: `vitest run` 5006 de 5007
+  (só falha o teste acima), `npm run test:e2e` 75 de 75, `tsc`, ESLint e
+  Prettier limpos. `npm run kactl:import` publicou 122 arquivos e deixou
+  23 só link (os da AC-3); rodado de novo, não mudou o `data.json`.
+  Não rodados: `build`, `coverage` e `test:fuzz`.
+  UNATTENDED CHOICE: fora do spec, ao navegar por um link interno com o
+  topo da tela já rolado para fora, a tela volta ao topo
+  (`scrollIntoView`), para a página seguinte não abrir pela metade; esse
+  ramo não tem teste e deve ser conferido na `coverage`.
