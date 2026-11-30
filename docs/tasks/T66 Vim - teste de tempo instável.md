@@ -1,7 +1,7 @@
 ---
 id: T66
 title: Vim - teste de tempo instável
-status: review
+status: done
 depends_on: []
 branch: fix/vim-optimal-timing-flake
 adrs: [ADR-T66-1]
