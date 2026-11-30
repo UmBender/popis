@@ -287,11 +287,12 @@ ADR e em `notices.test.ts`).
 Regras, nesta ordem (os testes fixam cada uma):
 
 - **R0** Toda quebra de linha (`\r?\n`) vira um espaço.
-- **R1** Somem: `\begin{minipage}` com um `{…}` opcional logo depois,
+- **R1** `\\` vira `\n` (antes de R2, para `\\ ` não virar `\ `).
+- **R2** Somem: `\begin{minipage}` com um `{…}` opcional logo depois,
   `\end{minipage}`, `\includegraphics` com `[…]` opcional e `{…}`,
   `\vspace{…}`, `\hspace{…}`, `\displaystyle`, `\nolimits`, `\left`,
-  `\right`, `\!`. Viram um espaço: `\,`, `\;`, `\ ` (barra e espaço).
-- **R2** `\\` vira `\n`.
+  `\right`, `\!`. Os nomes casam inteiros (`\left` não casa
+  `\leftarrow`). Viram um espaço: `\,`, `\;`, `\ ` (barra e espaço).
 - **R3** Desembrulham (fica só o conteúdo, sem chaves aninhadas):
   `\texttt`, `\textbf`, `\textit`, `\emph`, `\text`, `\mathrm`,
   `\mathbf`, `\mathit`, `\operatorname`.
@@ -344,10 +345,14 @@ export function cleanCode(
   sai; com `include-line` perde a primeira ocorrência de `"// "`; marca
   `had = linha contém "///"`; corta do primeiro `///` em diante e apara
   à direita; `#pragma once` sai; `had` e vazia sai; linha que, aparada,
-  começa com `#include` e não contém `keep-include` sai e entra em
+  começa com `#include` e cuja linha **original** (antes do corte do
+  `///`) não contém `keep-include` sai e entra em
   `includes` (o resto depois de `#include`, aparado, sem `"…"` ou `<…>`
-  em volta). Depois, cada bloco `/**` … `*/` sai (não guloso, atravessa
-  linhas), e o resultado é aparado nas pontas.
+  em volta). Depois, cada bloco `/**` … `*/` sai junto com os espaços,
+  tabs e quebras de linha logo antes dele (como o `rstrip` do KACTL;
+  regex `/\s*\/\*\*[\s\S]*?\*\//g`), e o resultado é aparado nas pontas.
+  É assim que `#include <bits/extc++.h> /** keep-include */` fica
+  `#include <bits/extc++.h>`.
 - `cleanCode` com `py` ou `sh`: `code` é o conteúdo aparado, `includes`
   vazio.
 
@@ -415,7 +420,8 @@ export function importKactl(
   5. Id repetido no tópico → erro `duplicate id <topic>/<id>`. Blurb
      que não foi usado por uma entrada `link` → erro
      `unused blurb for <path>`.
-  6. Devolve `{ commit, topics }`. Mesma entrada → mesma saída.
+  6. Devolve `{ commit, topics }`. Mesma entrada → mesma saída, e a
+     ordem de `files` não importa.
 
 `blurbs.ts` — `export const LINK_ONLY_BLURBS: Readonly<Record<string, string>>`,
 caminho → uma frase em português escrita por nós (termina em `.`, até
