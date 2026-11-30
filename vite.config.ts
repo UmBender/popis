@@ -1,10 +1,15 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
-export default defineConfig({
+// Wall-clock limits, which the machine's load changes: only
+// `npm run test:timing` (`--mode timing`) runs these files (ADR-T66-1).
+const TIMING_TESTS = "src/**/*.timing.test.ts";
+
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"],
+    include: mode === "timing" ? [TIMING_TESTS] : ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"],
+    exclude: [...configDefaults.exclude, ...(mode === "timing" ? [] : [TIMING_TESTS])],
     setupFiles: ["tests/setup.ts"],
     // Room for a slow, busy machine: limits are not what the tests check (ADR-T37-1).
     testTimeout: 20_000,
@@ -41,4 +46,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

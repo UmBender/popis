@@ -5,7 +5,7 @@ import { generateTarget } from "./drills/target";
 import { pressKey } from "./engine";
 import { parseKeys } from "./keys";
 import type { Level } from "./levels";
-import { optimalSolution, recalculateOptimal } from "./optimal";
+import { optimalSolution, recalculateOptimal, type SolverWork } from "./optimal";
 import { createState, type Pos, type VimState } from "./state";
 
 // AC-5: the minimum number of keys to reach a target, and a sequence that does.
@@ -173,24 +173,92 @@ describe("recalculateOptimal (T21 AC-2, AC-3)", () => {
     const searchSol = recalculateOptimal(searchFrom, { line: 8, col: 10 }, 7);
     expect(replay(searchFrom, searchSol.keys, 7)).toEqual({ line: 8, col: 10 });
   });
+});
 
-  it("recalculateOptimal answers in under 16 ms on level 7 worst-case corpus snippets", () => {
-    const snippets = CORPUS.filter((c) => c.text.split("\n").length <= 15);
-    // Largest snippets by line count and character count represent the worst case.
-    const worst = [...snippets].sort((a, b) => b.text.length - a.text.length).slice(0, 6);
-    for (const snippet of worst) {
-      const lines = snippet.text.split("\n");
-      const midLine = Math.floor(lines.length / 2);
-      const from = createState(lines, { line: 0, col: 0 });
-      const target = {
-        line: midLine,
-        col: Math.floor((lines[midLine] ?? "").length / 2),
-      };
-      const ms = fastest(5, () => {
-        const sol = recalculateOptimal(from, target, 7);
-        expect(replay(from, sol.keys, 7)).toEqual(target);
-      });
-      expect(ms, `${snippet.id} level 7`).toBeLessThan(16);
+/** The six largest corpus snippets of up to 15 lines, with a target in the middle. */
+const WORST = CORPUS.filter((c) => c.text.split("\n").length <= 15)
+  .sort((a, b) => b.text.length - a.text.length)
+  .slice(0, 6)
+  .map(({ id, text }) => {
+    const lines = text.split("\n");
+    const midLine = Math.floor(lines.length / 2);
+    const target = { line: midLine, col: Math.floor((lines[midLine] ?? "").length / 2) };
+    return { id, lines, target };
+  });
+
+/** The counts measured when the budget was set, plus 10% rounded up (ADR-T66-1). */
+const BUDGET: Readonly<Record<string, SolverWork>> = {
+  "cpp-dijkstra": { commands: 733, scans: 3 },
+  "py-dijkstra": { commands: 273, scans: 3 },
+  "cpp-bfs": { commands: 302, scans: 3 },
+  "cpp-sieve": { commands: 938, scans: 3 },
+  "cpp-fast-io": { commands: 612, scans: 3 },
+  "cpp-dsu": { commands: 618, scans: 3 },
+};
+
+const noWork = (): SolverWork => ({ commands: 0, scans: 0 });
+
+const TOP: Pos = { line: 0, col: 0 };
+
+/** The work of the full search, with search patterns, up to `maxKeys` keys on level 7. */
+function fullSearchWork(lines: readonly string[], target: Pos, maxKeys: number): SolverWork {
+  const work = noWork();
+  optimalSolution(createState(lines, TOP), target, 7, maxKeys, work);
+  return work;
+}
+
+describe("solver work budget (T66 AC-2, AC-3)", () => {
+  it("recalculateOptimal stays within its work budget on level 7 worst-case corpus snippets", () => {
+    expect(WORST.map((w) => w.id)).toEqual(Object.keys(BUDGET));
+    for (const { id, lines, target } of WORST) {
+      const budget = BUDGET[id] as SolverWork;
+      const from = createState(lines, TOP);
+      const work = noWork();
+      const sol = recalculateOptimal(from, target, 7, undefined, work);
+      expect(replay(from, sol.keys, 7)).toEqual(target);
+      expect(work.commands, `${id} commands`).toBeGreaterThan(0);
+      expect(work.commands, `${id} commands`).toBeLessThanOrEqual(budget.commands);
+      expect(work.scans, `${id} scans`).toBeGreaterThan(0);
+      expect(work.scans, `${id} scans`).toBeLessThanOrEqual(budget.scans);
+    }
+  });
+
+  it("recalculateOptimal returns the same keys on level 7 worst-case corpus snippets", () => {
+    const keys = WORST.map(
+      ({ lines, target }) => recalculateOptimal(createState(lines, TOP), target, 7).keys,
+    );
+    expect(keys).toEqual(["7G15l", "/><CR>", "/v<CR>", "/us<CR>", "/ng<CR>", "5G24l"]);
+  });
+
+  it("the solver's work grows with each key of search depth", () => {
+    for (const { id, lines, target } of WORST) {
+      const two = fullSearchWork(lines, target, 2);
+      const three = fullSearchWork(lines, target, 3);
+      const four = fullSearchWork(lines, target, 4);
+      expect(three.commands, `${id} commands`).toBeGreaterThan(two.commands);
+      expect(four.commands, `${id} commands`).toBeGreaterThan(three.commands);
+      expect(three.scans, `${id} scans`).toBeGreaterThan(two.scans);
+      expect(four.scans, `${id} scans`).toBeGreaterThan(three.scans);
+    }
+  });
+
+  it("the work budget rejects the full search with patterns on every worst-case snippet", () => {
+    for (const { id, lines, target } of WORST) {
+      const budget = BUDGET[id] as SolverWork;
+      const work = fullSearchWork(lines, target, 4);
+      expect(work.commands, `${id} commands`).toBeGreaterThan(budget.commands);
+      expect(work.scans, `${id} scans`).toBeGreaterThan(budget.scans);
+    }
+  });
+
+  it("the solver counts the same work again when the buffer is already cached", () => {
+    for (const { id, lines, target } of WORST) {
+      // A new array: nothing of it is cached yet.
+      const buffer = [...lines];
+      const cold = fullSearchWork(buffer, target, 4);
+      const warm = fullSearchWork(buffer, target, 4);
+      expect(cold.scans, `${id} scans`).toBeGreaterThan(0);
+      expect(warm, id).toEqual(cold);
     }
   });
 });
