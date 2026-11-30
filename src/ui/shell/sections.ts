@@ -26,6 +26,7 @@ export type ItemId =
   | "guide"
   | "ref-cpp"
   | "ref-py"
+  | "ref-kactl"
   | "contests";
 
 export type TreeItem = {
@@ -138,6 +139,7 @@ const TABLE: readonly (readonly [id: string, label: string, rows: readonly Row[]
     [
       ["ref-cpp", "C++"],
       ["ref-py", "Python"],
+      ["ref-kactl", "KACTL"],
     ],
   ],
   ["agenda", "Agenda", [["contests", "Contests"]]],

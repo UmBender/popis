@@ -81,6 +81,7 @@ import type { GuideLearnItem, GuideLink } from "../guide/content";
 import { parseRefHash } from "../ref/link";
 import type { Lang } from "../ref/model";
 import { ContestsScreen } from "./ContestsScreen";
+import { KactlScreen } from "./KactlScreen";
 import { RefScreen } from "./RefScreen";
 
 export type AppProps = {
@@ -713,6 +714,8 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
         return <RefScreen key="cpp" lang="cpp" />;
       case "ref-py":
         return <RefScreen key="py" lang="py" />;
+      case "ref-kactl":
+        return <KactlScreen />;
       case "contests":
         return <ContestsScreen clock={clock} store={store} />;
       case "data":
