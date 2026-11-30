@@ -104,3 +104,18 @@ mas o gerador de nomes pode produzi-los.
 
 - 2026-11-28: criada na revisão do lote, a partir das falhas de fuzz
   registradas pela T60 e pela T61.
+- 2026-11-30 — BLOCKED (batch): falta conferir as palavras reservadas com
+  `bash -n -c '<código>'`. O modo de permissão recusou todas as chamadas,
+  inclusive `bash -n -c true`, embora `.batch/settings.json` tenha a regra
+  `Bash(bash -n -c *)`. Não rodei o bash por outro comando (`timeout`, `env`,
+  `python3`), porque isso contornaria a recusa. Feito: spec parcial e teste de
+  regressão vermelho (3 testes falham porque o parser não rejeita o nome como
+  reservado), só com os resultados de bash já registrados no plano. Parser e
+  `src/shell/parse.prop.test.ts` não mudaram; `npm run test:fuzz` não rodou.
+  Antes da mudança, `npm run check` passava na `main` (4818 testes e build).
+  Correção recomendada: fazer a sessão aceitar `bash -n -c`, ou o dono rodar
+  `bash -n -c '<nome>() { a; }'` para cada palavra pendente (ver *Decisão do
+  AC-2*) e anotar aqui quais são erro de sintaxe.
+  Observado no código: hoje o parser aceita `do() { a; }` e `in() { a; }`
+  isolados. Em `a; do() { a; }` ele para no `do`, porque a palavra está em
+  `CLOSERS`.
