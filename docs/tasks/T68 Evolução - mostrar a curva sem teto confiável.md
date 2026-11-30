@@ -1,10 +1,10 @@
 ---
 id: T68
 title: Evolução - mostrar a curva sem teto confiável
-status: ready
+status: in-progress
 depends_on: [T61]
 branch: task/T68-curve-without-ceiling
-adrs: []
+adrs: [ADR-T68-1]
 tags: [task, ui]
 ---
 
@@ -39,25 +39,51 @@ Hoje a tela usa o ajuste em três lugares:
 
 ## Spec
 
-O passo de spec define como o ajuste diz se o teto é confiável (nomes e
-tipos) e escreve um ADR que emenda o ADR-T61-1.
+O ajuste diz se o teto é confiável pelo campo
+`PowerLawFit.ceiling: number | null`, que substitui o campo `a`
+([[ADR-T68-1 O ajuste carrega a curva e o teto opcional]]). `ceiling` é a
+assíntota quando ela é confiável e `null` quando só a regra do ADR-T61-1 a
+rejeita. `ConfigSeries.fit` não muda de nome. Nenhum texto ou cor novos.
 
 - **AC-1**: quando só a regra do ADR-T61-1 rejeita o teto, `fitPowerLaw`
   devolve a curva e indica que não há teto confiável. A regra e o limiar
   não mudam.
+  - `src/stats/learning.test.ts`: `fitPowerLaw keeps the curve without a
+    ceiling when the gain still to come is $ratio times the fitted gain over
+    $n rounds`; `fitPowerLaw measures the fitted gain over unassisted rounds
+    only`; `fitPowerLaw keeps the ceiling when the gain still to come is
+    $ratio times the fitted gain over $n rounds`.
+  - `src/stats/learning.prop.test.ts`: `fitPowerLaw has no ceiling exactly
+    when the curve covered less than a third of the way`.
 - **AC-2**: nesse caso, o gráfico desenha a curva só sobre as rodadas
   observadas. Não há texto "teto estimado" nem linha do teto, e a
   assíntota não entra na escala do eixo Y.
+  - `src/ui/progress/ProgressChart.test.tsx`: `ProgressChart without a
+    reliable ceiling draws the curve over the observed rounds and keeps the
+    asymptote off the Y axis`.
+  - `src/ui/progress/ProgressScreen.test.tsx`: `ProgressScreen without a
+    reliable ceiling shows the curve and no ceiling text or line`.
 - **AC-3**: com teto confiável, a tela continua como hoje: texto, curva e
   linha do teto, esta com o mesmo limite de 1,5 vez.
+  - `src/ui/progress/ProgressChart.test.tsx`: `ProgressChart with a ceiling
+    of $ceiling over a best result of 50 draws the asymptote: $drawn`.
+  - `src/ui/progress/ProgressScreen.test.tsx`: `ProgressScreen with a
+    reliable ceiling shows the ceiling text, the curve and the ceiling
+    line`.
 - **AC-4**: nos outros casos em que hoje não há ajuste (menos de 8 rodadas
   sem ajuda, resultados todos iguais ou nenhuma curva crescente), continua
   sem curva e sem teto.
+  - `src/stats/learning.test.ts`: `fitPowerLaw returns null with fewer than
+    8 rounds`; `fitPowerLaw ignores assisted rounds when counting and
+    fitting`; `fitPowerLaw returns null when data does not improve`.
+  - `src/ui/progress/ProgressScreen.test.tsx`: `ProgressScreen without a fit
+    shows no curve and no ceiling for $case`.
 - **AC-5**: o teste de regressão da T61 continua provando que os dados
   quase planos, de 47 a 67 WPM, não geram teto.
-
-O passo de spec nomeia os testes. AC-2 e AC-3 precisam de teste de
-componente.
+  - `tests/regressions/T61-progress-ceiling-estimate.test.ts`: `fitPowerLaw
+    gives no ceiling for nearly flat results between 47 and 67 WPM`. A
+    asserção migrada exige um ajuste com `ceiling === null`; um número em
+    `ceiling` falha.
 
 ### Testes da T61
 
