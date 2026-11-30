@@ -1,7 +1,7 @@
 ---
 id: T67
 title: Shell - ida e volta do parser em scripts
-status: ready
+status: in-progress
 depends_on: []
 branch: fix/shell-script-round-trip
 adrs: []
@@ -56,6 +56,30 @@ corrigir.
   a ida e volta funciona.
 - **AC-3**: a propriedade passa no `npm run test:fuzz`; a seed usada fica
   no *Log*.
+
+### Casos reduzidos e testes
+
+Testes em `tests/regressions/T67-shell-script-round-trip.test.ts`:
+
+- **AC-1**: `the first fuzz counterexample is rejected, whole and reduced` e
+  `the second fuzz counterexample is rejected as a reserved name`. O primeiro
+  contraexemplo se reduz a `do() { [[ -f : ]]; }`; o segundo já é mínimo
+  (`if() { $a; }`).
+- **AC-2**: `parser rejects a function named with a reserved word`.
+- **AC-3**: `npm run test:fuzz` sobre `src/shell/parse.prop.test.ts`.
+
+### Decisão do AC-2 (parcial)
+
+Com o bash 5.3.9, na fase de plano, `if`, `do`, `for`, `in`, `select` e `[[`
+como `nome()` são erros de sintaxe: para essas palavras o nome é **inválido**.
+`trap() { a; }` é aceito pelo bash; o app ainda pode rejeitá-lo por estar fora
+do subconjunto (ADR-T39-1, ADR-T54-1).
+
+Pendente de conferência com `bash -n -c`: `while`, `done`, `case`, `esac`,
+`then`, `else`, `elif`, `fi`, `until`, `]]`, `{`, `}`, `getopts` e `eval`.
+O gerador só é estreitado, e a decisão fechada, depois dessa conferência.
+Vale conferir também `time` e `coproc`, que não estão em `RESERVED_WORDS`,
+mas o gerador de nomes pode produzi-los.
 
 ## Out of scope
 
