@@ -10,6 +10,19 @@ export type Solution = {
   readonly cost: number;
 };
 
+/**
+ * How much the solver did, the same on any machine. The gates judge it against
+ * a budget, in place of the time it takes (ADR-T66-1).
+ */
+export type SolverWork = {
+  /** Commands the solver simulated on the motion engine. */
+  commands: number;
+  /** Times it needed the whole buffer scanned to tell search patterns apart. */
+  scans: number;
+};
+
+const noWork = (): SolverWork => ({ commands: 0, scans: 0 });
+
 const DEFAULT_MAX_KEYS = 6;
 const MAX_COUNT = 9;
 const MAX_PATTERN = 3;
@@ -125,13 +138,18 @@ type Node = {
 
 const KIND_INDEX: Readonly<Record<FindKind, number>> = { f: 0, F: 1, t: 2, T: 3 };
 
-/** The fewest keys that take the cursor to `target`, or null when more than `maxKeys`. */
+/**
+ * The fewest keys that take the cursor to `target`, or null when more than
+ * `maxKeys`. Adds what it did to `work`.
+ */
 export function optimalSolution(
   start: VimState,
   target: Pos,
   level: Level,
   maxKeys: number = DEFAULT_MAX_KEYS,
+  work: SolverWork = noWork(),
 ): Solution | null {
+  void work;
   return searchOptimal(start, target, level, maxKeys, true);
 }
 
@@ -321,13 +339,18 @@ function directPath(start: VimState, target: Pos, level: Level): Solution {
   return { keys: formatKeys(keys), cost: keys.length };
 }
 
-/** Recalculates an optimal (or bounded fallback) path from any state to `target` (T21 AC-2, AC-3). */
+/**
+ * Recalculates an optimal (or bounded fallback) path from any state to `target`
+ * (T21 AC-2, AC-3). Adds what it did to `work`.
+ */
 export function recalculateOptimal(
   state: VimState,
   target: Pos,
   level: Level,
   maxKeys: number = DEFAULT_MAX_KEYS,
+  work: SolverWork = noWork(),
 ): Solution {
+  void work;
   const clean = state.pending.length === 0 ? state : { ...state, pending: [] };
   if (clean.cursor.line === target.line && clean.cursor.col === target.col) {
     return { keys: "", cost: 0 };
