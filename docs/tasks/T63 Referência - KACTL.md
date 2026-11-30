@@ -616,3 +616,12 @@ limiares próprios; nunca baixar).
   `LICENSE` MIT de `jaehyunp/stanfordacm` só foi lido renderizado, o
   arquivo do Simplex não abriu (HTTP 503) e o caderno junta vários
   autores. Os outros 22 só link são os sem o campo (20) e `Unknown` (2).
+- 2026-11-30: testes vermelhos (fase 1). Os 13 arquivos novos falham por
+  módulo ausente (`./license`, `./import`, `../ref/kactl`…) e
+  `sections.test.ts` falha nas três asserções da árvore sem o item
+  KACTL. `sections.test.ts` mudou de propósito: a árvore esperada ganha
+  `ref-kactl` e o título do teste da pasta Referência cita o KACTL; nada
+  foi afrouxado. Os testes de dados (`data.test.ts`) dependem do
+  `data.json` gerado pelo script no passo de comportamento; os valores
+  esperados foram conferidos lendo o clone (seções de cada
+  `chapter.tex`, campos `License:`, includes com `keep-include`).

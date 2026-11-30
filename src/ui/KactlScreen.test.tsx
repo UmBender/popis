@@ -1,0 +1,329 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { manualClock } from "../core/clock";
+import { KACTL_DATA } from "../ref/kactl";
+import type { KactlEntry, KactlFull, KactlLink } from "../ref/kactl/model";
+import { NOTICE_TEXTS } from "../ref/kactl/notices";
+import { allRows, countOf, findEntry, searchKactl, summary } from "../ref/kactl/query";
+import { treeUrl } from "../ref/kactl/source";
+import { memoryStore } from "../storage/history";
+import { App } from "./App";
+import { KactlScreen } from "./KactlScreen";
+
+// T63 AC-9: the KACTL area of the reference: topics, topic, algorithm, link-only page,
+// licence notices, search, path back and hash links.
+
+beforeEach(() => {
+  history.replaceState(null, "", "/");
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  history.replaceState(null, "", "/");
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, "clipboard");
+});
+
+const entryAt = (topic: string, id: string): KactlEntry => {
+  const entry = findEntry(KACTL_DATA, topic, id);
+  if (entry === null) throw new Error(`no entry ${topic}/${id}`);
+  return entry;
+};
+const fullAt = (topic: string, id: string): KactlFull => {
+  const entry = entryAt(topic, id);
+  if (entry.kind !== "full") throw new Error(`${id} is link-only`);
+  return entry;
+};
+const linkAt = (topic: string, id: string): KactlLink => {
+  const entry = entryAt(topic, id);
+  if (entry.kind !== "link") throw new Error(`${id} is published`);
+  return entry;
+};
+const algorithms = (n: number) => `${String(n)} ${n === 1 ? "algoritmo" : "algoritmos"}`;
+
+const search = () => screen.getByRole("searchbox", { name: "Buscar no KACTL" });
+const article = (name: string) => screen.getByRole("article", { name });
+const h2 = () => screen.getByRole("heading", { level: 2 }).textContent;
+const go = (hash: string) => {
+  act(() => {
+    history.replaceState(null, "", `/${hash}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+};
+const openAt = (hash: string) => {
+  history.replaceState(null, "", `/${hash}`);
+  render(<KactlScreen />);
+};
+const credits = (name: string) => within(article(name)).getByLabelText("Créditos");
+const pathNav = () => screen.getByRole("navigation", { name: "Caminho" });
+
+const FLOYD = fullAt("graph", "floydwarshall");
+
+describe("KactlScreen home", () => {
+  it("home lists every topic with its algorithm count", () => {
+    render(<KactlScreen />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("KACTL");
+    expect(screen.getByTestId("kactl-screen").textContent).toContain(
+      "KTH Algorithm Competition Template Library, versão a699a7a.",
+    );
+    expect(screen.getByTestId("kactl-count").textContent).toBe("145 algoritmos");
+    const list = screen.getByRole("list", { name: "Tópicos" });
+    const links = within(list).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(KACTL_DATA.topics.map((t) => t.title));
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(
+      KACTL_DATA.topics.map((t) => `#kactl/${t.id}`),
+    );
+    const items = within(list).getAllByRole("listitem");
+    KACTL_DATA.topics.forEach((t, i) => {
+      expect(items[i]?.textContent, t.id).toContain(algorithms(countOf(t)));
+    });
+    expect(items.at(-1)?.textContent).toContain("1 algoritmo");
+    expect(items.at(-1)?.textContent).not.toContain("1 algoritmos");
+    expect(screen.queryByRole("navigation", { name: "Caminho" })).toBeNull();
+  });
+
+  it("home links the repository at the pinned commit", () => {
+    render(<KactlScreen />);
+    const repo = screen.getByRole("link", { name: "repositório" });
+    expect(repo.getAttribute("href")).toBe(treeUrl(KACTL_DATA.commit));
+    expect(repo.getAttribute("target")).toBe("_blank");
+    expect(repo.getAttribute("rel")).toBe("noreferrer");
+  });
+});
+
+describe("KactlScreen topic", () => {
+  it("topic link opens the topic with its sections and compact rows", () => {
+    render(<KactlScreen />);
+    fireEvent.click(screen.getByRole("link", { name: "Grafos" }));
+    expect(window.location.hash).toBe("#kactl/graph");
+    expect(h2()).toBe("Grafos");
+    const graph = KACTL_DATA.topics.find((t) => t.id === "graph");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
+      graph?.sections.map((s) => s.title),
+    );
+    const floyd = screen.getByRole("link", { name: "FloydWarshall" });
+    expect(floyd.getAttribute("href")).toBe("#kactl/graph/floydwarshall");
+    const floydRow = floyd.closest("li");
+    expect(floydRow?.textContent).toContain(summary(FLOYD));
+    expect(floydRow?.textContent).toContain("O(N^3)");
+    expect(floydRow?.textContent).not.toContain("só link");
+    const minCutRow = screen.getByRole("link", { name: "MinCut" }).closest("li");
+    expect(minCutRow?.textContent).toContain("só link");
+    expect(minCutRow?.textContent).toContain(linkAt("graph", "mincut").blurb);
+    const nav = pathNav();
+    expect(within(nav).getByRole("link", { name: "KACTL" }).getAttribute("href")).toBe("#kactl");
+    expect(nav.textContent).toContain("Grafos");
+  });
+
+  it("topic without section titles shows only the Outros heading", () => {
+    openAt("#kactl/data-structures");
+    expect(h2()).toBe("Estruturas de dados");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Outros",
+    ]);
+    expect(screen.getAllByRole("link", { name: /^[A-Za-z0-9.-]+$/ }).length).toBeGreaterThan(13);
+  });
+});
+
+describe("KactlScreen algorithm", () => {
+  it("entry page shows description, complexity, code and credits", () => {
+    openAt("#kactl/graph/floydwarshall");
+    const floyd = article("FloydWarshall");
+    expect(within(floyd).getByTestId("kactl-description").textContent).toBe(FLOYD.description);
+    expect(within(floyd).getByTestId("kactl-time").textContent).toBe("complexidade: O(N^3)");
+    expect(within(floyd).getByTestId("kactl-code").textContent).toBe(FLOYD.code);
+    expect(within(floyd).getByRole("button", { name: "copiar" })).toBeTruthy();
+    expect(within(floyd).queryByTestId("kactl-usage")).toBeNull();
+    const box = credits("FloydWarshall");
+    expect(box.textContent).toContain("Autor: Simon Lindholm");
+    expect(box.textContent).toContain("Data: 2016-12-15");
+    expect(box.textContent).toContain("Status: slightly tested");
+    expect(box.textContent).toContain("Fonte:");
+    expect(box.textContent).toContain("Licença:");
+    const source = FLOYD.source ?? "";
+    expect(within(box).getByRole("link", { name: source }).getAttribute("href")).toBe(source);
+    expect(within(box).getByRole("link", { name: "CC0" }).getAttribute("href")).toBe(
+      "https://creativecommons.org/publicdomain/zero/1.0/",
+    );
+    expect(within(box).getByRole("link", { name: "ver no GitHub" }).getAttribute("href")).toBe(
+      FLOYD.url,
+    );
+    expect(screen.queryByText("texto da licença")).toBeNull();
+    const nav = pathNav();
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((l) => l.textContent),
+    ).toEqual(["KACTL", "Grafos"]);
+    expect(nav.textContent).toContain("FloydWarshall");
+  });
+
+  it("entry page shows usage and the files it depends on", () => {
+    const withUsage = allRows(KACTL_DATA)
+      .map((r) => r.entry)
+      .find((e): e is KactlFull => e.kind === "full" && e.usage !== undefined);
+    expect(withUsage).toBeDefined();
+    openAt(`#kactl/${withUsage?.topic ?? ""}/${withUsage?.id ?? ""}`);
+    expect(screen.getByTestId("kactl-usage").textContent).toBe(withUsage?.usage);
+
+    go("#kactl/geometry/hulldiameter");
+    expect(within(article("HullDiameter")).getByText("depende de: Point.h")).toBeTruthy();
+  });
+
+  it("copy puts the code on the clipboard", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    openAt("#kactl/graph/floydwarshall");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "copiar" }));
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenCalledWith(FLOYD.code);
+    expect(screen.getByRole("button", { name: "copiado" })).toBeTruthy();
+  });
+
+  it("copy without a clipboard does nothing", () => {
+    openAt("#kactl/graph/floydwarshall");
+    fireEvent.click(screen.getByRole("button", { name: "copiar" }));
+    expect(screen.getByRole("button", { name: "copiar" })).toBeTruthy();
+  });
+
+  it("link-only entry shows the blurb and why the code is not here", () => {
+    const minCut = linkAt("graph", "mincut");
+    openAt("#kactl/graph/mincut");
+    const page = article("MinCut");
+    expect(within(page).getByTestId("kactl-blurb").textContent).toBe(minCut.blurb);
+    expect(within(page).getByTestId("kactl-link-only").textContent).toBe(
+      "Código não publicado aqui: o arquivo não declara licença.",
+    );
+    expect(within(page).queryByTestId("kactl-code")).toBeNull();
+    expect(within(page).queryByRole("button", { name: "copiar" })).toBeNull();
+    expect(within(page).getByRole("link", { name: "ver no GitHub" }).getAttribute("href")).toBe(
+      minCut.url,
+    );
+
+    go("#kactl/numerical/simplex");
+    expect(screen.getByTestId("kactl-link-only").textContent).toBe(
+      "Código não publicado aqui: o aviso que a licença exige não pôde ser conferido.",
+    );
+    go("#kactl/strings/suffixarray");
+    expect(screen.getByTestId("kactl-link-only").textContent).toBe(
+      "Código não publicado aqui: a licença do arquivo é desconhecida.",
+    );
+  });
+
+  it("licence notice shows the full text the licence requires", () => {
+    openAt("#kactl/numerical/fastsubsettransform");
+    const box = credits("FastSubsetTransform");
+    expect(
+      within(box)
+        .getByRole("link", { name: "GNU Free Documentation License 1.2" })
+        .getAttribute("href"),
+    ).toBe("https://www.gnu.org/licenses/old-licenses/fdl-1.2.html");
+    expect(screen.getByText("texto da licença")).toBeTruthy();
+    expect(screen.getByTestId("kactl-notice").textContent).toBe(NOTICE_TEXTS["GFDL-1.2"]);
+
+    go("#kactl/geometry/fastdelaunay");
+    expect(screen.getByTestId("kactl-notice").textContent).toBe(
+      NOTICE_TEXTS["MIT-delaunay-triangulation"],
+    );
+    expect(within(credits("FastDelaunay")).getByRole("link", { name: "MIT" })).toBeTruthy();
+
+    go("#kactl/geometry/hulldiameter");
+    expect(screen.getByTestId("kactl-notice").textContent).toBe(NOTICE_TEXTS["BSL-1.0"]);
+    expect(
+      within(credits("HullDiameter")).getByRole("link", { name: "Boost Software License 1.0" }),
+    ).toBeTruthy();
+  });
+});
+
+describe("KactlScreen search and navigation", () => {
+  it("/ focuses the search and typing searches every topic", () => {
+    render(<KactlScreen />);
+    fireEvent.keyDown(window, { key: "/", ctrlKey: true });
+    expect(document.activeElement).not.toBe(search());
+    expect(fireEvent.keyDown(document.body, { key: "/" })).toBe(false);
+    expect(document.activeElement).toBe(search());
+    expect(fireEvent.keyDown(search(), { key: "/" })).toBe(true);
+
+    fireEvent.change(search(), { target: { value: "fourier" } });
+    const expected = searchKactl(allRows(KACTL_DATA), "fourier");
+    const results = screen.getByRole("list", { name: "Resultados" });
+    const links = within(results).getAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual(expected.map((r) => r.entry.name));
+    expect(links[0]?.textContent).toBe("FastFourierTransform");
+    expect(links[0]?.closest("li")?.textContent).toContain("Numérico");
+    expect(screen.getByTestId("kactl-count").textContent).toBe(algorithms(expected.length));
+
+    fireEvent.change(search(), { target: { value: "zzzzqqq" } });
+    expect(screen.getByText("Nenhum algoritmo encontrado.")).toBeTruthy();
+    expect(screen.getByTestId("kactl-count").textContent).toBe("0 algoritmos");
+
+    fireEvent.keyDown(search(), { key: "Escape" });
+    expect((search() as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+  });
+
+  it("clicking a result opens the entry and clears the search", () => {
+    render(<KactlScreen />);
+    fireEvent.change(search(), { target: { value: "floyd" } });
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Resultados" })).getByRole("link", {
+        name: "FloydWarshall",
+      }),
+    );
+    expect(window.location.hash).toBe("#kactl/graph/floydwarshall");
+    expect(article("FloydWarshall")).toBeTruthy();
+    expect((search() as HTMLInputElement).value).toBe("");
+  });
+
+  it("path links return to the topic and to the topics", () => {
+    openAt("#kactl/graph/floydwarshall");
+    fireEvent.click(within(pathNav()).getByRole("link", { name: "Grafos" }));
+    expect(window.location.hash).toBe("#kactl/graph");
+    expect(h2()).toBe("Grafos");
+    fireEvent.click(within(pathNav()).getByRole("link", { name: "KACTL" }));
+    expect(window.location.hash).toBe("#kactl");
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+  });
+
+  it("hash changes switch the view and unknown targets fall back", () => {
+    render(<KactlScreen />);
+    go("#kactl/strings");
+    expect(h2()).toBe("Strings");
+    go("#kactl/strings/nope");
+    expect(h2()).toBe("Strings");
+    go("#kactl/nope");
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+    go("#kactl/graph/dinic");
+    expect(article("Dinic")).toBeTruthy();
+  });
+});
+
+describe("KactlScreen in the app", () => {
+  it("app opens KACTL from the hash", () => {
+    history.replaceState(null, "", "/#kactl/graph/floydwarshall");
+    render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
+    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/kactl");
+    expect(article("FloydWarshall")).toBeTruthy();
+  });
+
+  it("app switches to KACTL when the hash changes and back to C++", () => {
+    render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
+    expect(screen.getByTestId("shell-path").textContent).not.toContain("kactl");
+    go("#kactl/geometry");
+    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/kactl");
+    expect(h2()).toBe("Geometria");
+    go("#cpp/sort");
+    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/c++");
+  });
+
+  it("tree item opens the KACTL topics", () => {
+    render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
+    fireEvent.click(screen.getByRole("radio", { name: "KACTL" }));
+    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/kactl");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("KACTL");
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+  });
+});
