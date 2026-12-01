@@ -67,3 +67,66 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     expect(isoWeekOf(Date.UTC(2024, 11, 30, 12))).toBe("2025-W01");
   });
 });
+
+describe("daily typing settings (T33 AC-4)", () => {
+  it("default daily typing block is on and lasts 5 minutes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.dailyTyping).toEqual({ enabled: true, minutes: 5 });
+    expect(parseAdaptiveSettings(null).dailyTyping).toEqual({ enabled: true, minutes: 5 });
+    expect(parseAdaptiveSettings({ targetAccuracy: 0.9 }).dailyTyping).toEqual({
+      enabled: true,
+      minutes: 5,
+    });
+  });
+
+  it("daily typing settings persist in popis.adaptive.v1", () => {
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      dailyTyping: { enabled: false, minutes: 12 },
+    });
+    expect(loadAdaptiveSettings(store).dailyTyping).toEqual({ enabled: false, minutes: 12 });
+    const raw = JSON.parse(store.getItem(ADAPTIVE_KEY) ?? "null") as Record<string, unknown>;
+    expect(raw["dailyTyping"]).toEqual({ enabled: false, minutes: 12 });
+  });
+
+  it.each([
+    [
+      { enabled: false, minutes: 3 },
+      { enabled: false, minutes: 3 },
+    ],
+    [
+      { enabled: true, minutes: 15 },
+      { enabled: true, minutes: 15 },
+    ],
+    [
+      { enabled: "no", minutes: 8 },
+      { enabled: true, minutes: 8 },
+    ],
+    [{ minutes: 7 }, { enabled: true, minutes: 7 }],
+    [
+      { enabled: false, minutes: 2 },
+      { enabled: false, minutes: 5 },
+    ],
+    [
+      { enabled: false, minutes: 16 },
+      { enabled: false, minutes: 5 },
+    ],
+    [
+      { enabled: false, minutes: 4.5 },
+      { enabled: false, minutes: 5 },
+    ],
+    [
+      { enabled: false, minutes: "7" },
+      { enabled: false, minutes: 5 },
+    ],
+    [
+      { enabled: false, minutes: null },
+      { enabled: false, minutes: 5 },
+    ],
+    ["bad", { enabled: true, minutes: 5 }],
+    [[false, 8], { enabled: true, minutes: 5 }],
+    [null, { enabled: true, minutes: 5 }],
+  ])("stored dailyTyping %o loads as %o", (stored, expected) => {
+    expect(parseAdaptiveSettings({ dailyTyping: stored }).dailyTyping).toEqual(expected);
+  });
+});
