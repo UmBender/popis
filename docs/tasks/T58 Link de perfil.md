@@ -1,7 +1,7 @@
 ---
 id: T58
 title: Link de perfil
-status: in-progress
+status: review
 depends_on: []
 branch: task/T58-profile-link
 adrs: [ADR-T58-1]
@@ -446,11 +446,11 @@ export function ProfileGuest(props: ProfileGuestProps): ReactNode;
 - [x] spec — `docs(T58): specify profile link`
 - [x] tests — `test(T58): add profile link tests`
 - [x] regression — `test(T58): add regression test for backup missing keys`
-- [ ] models — `feat(T58): add profile types and signatures`
-- [ ] fix — `fix(T58): include every practice key in the backup`
-- [ ] behaviour — `feat(T58): build profile link from zen storage`
-- [ ] quality — `chore(T58): pass check`
-- [ ] docs — `docs(T58): record profile link log`
+- [x] models — `feat(T58): add profile types and signatures`
+- [x] fix — `fix(T58): include every practice key in the backup`
+- [x] behaviour — `feat(T58): build profile link from zen storage`
+- [x] quality — `chore(T58): pass format and coverage ratchet`
+- [x] docs — `docs(T58): record profile link log`
 
 ## Log
 
@@ -496,3 +496,40 @@ export function ProfileGuest(props: ProfileGuestProps): ReactNode;
   (…)`. A fase 2 pode aplicá-lo (`git stash apply`) como ponto de
   partida, mas ele ainda tem imports sem uso em `backup.ts`, nenhum CSS
   da faixa e não passou por lint nem cobertura.
+- 2026-12-01: fase 2 (batch, passos 4–7). O rascunho do stash serviu só de
+  referência: o código foi escrito a partir do contrato, e nenhum stash
+  foi aplicado nem removido. Os dois stashes `batch-T58-…` podem ser
+  descartados pelo dono.
+- 2026-12-01 — bug (AC-6): exportar e importar o backup perdia
+  `popis.typing-pace` e os resultados dos módulos mais novos. Causa:
+  `backup.ts` tinha uma lista própria de chaves, que não crescia com os
+  módulos. Correção: a lista vem de `PROFILE_KEYS`, e as listas de rodadas
+  sem leitor próprio são mescladas por conteúdo. Regressão:
+  `tests/regressions/T58-backup-missing-keys.test.ts`.
+- 2026-12-01: a cobertura mostrou que nenhum teste importava rodadas de um
+  módulo num store que já tinha rodadas. No passo de qualidade entrou o
+  caso novo "backup import merges module rounds by time without
+  duplicates" em `src/storage/profile.test.ts` (só um import e o caso
+  novo; nenhum teste antigo mudou). Nenhum limiar de cobertura mudou.
+- 2026-12-01: gates no código final: `npm run check` verde (244 arquivos,
+  4875 testes); `npm run coverage` sem `ERROR:`, com `profile.ts`,
+  `snappy.ts` e `backup.ts` em 100%; `npm run test:fuzz` verde (44
+  arquivos, 308 testes); `npm run test:e2e` verde (72 testes).
+- 2026-12-01 — atenção do dono (AC-4): `npm run` escreve o próprio
+  cabeçalho (`> popis@0.1.0 profile:link`) no stdout. Para receber só a
+  URL, o organizador deve chamar `npm run --silent profile:link` ou
+  `node scripts/profile-link.mjs`. Os testes usam a segunda forma; o
+  comando via `npm` não foi rodado no batch.
+- 2026-12-01 — limitação vista na leitura do código, sem teste:
+  `migrated.v1` fica fora do perfil (AC-2), então o `App` roda `migrate` no
+  store do convidado. Isso recria eventos a partir das rodadas de Vim e de
+  digitação. Rodadas com mais de 90 dias são somadas às linhas diárias e,
+  se o perfil coube sem o corte das linhas com mais de 60 dias, podem
+  contar duas vezes no painel do convidado. Os dados do dono não são
+  afetados. Se incomodar, vale uma task nova.
+- 2026-12-01: o modo convidado vale ao carregar a página. Colar o link
+  numa aba que já está com o popis aberto muda só o fragmento e não
+  recarrega; para testar, abra numa aba nova.
+- 2026-12-01: verificações manuais pendentes: `npm run profile:link` no
+  perfil real do Zen, o tamanho da URL e a abertura do link em outro
+  navegador. Nenhum perfil real foi lido no batch.
