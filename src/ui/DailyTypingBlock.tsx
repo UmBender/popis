@@ -79,6 +79,8 @@ export function DailyTypingBlock({
 
   const apply = (change: (typing: TypingState) => TypingState) => {
     const current = latest.current;
+    // Only a key that lands after the block stopped, in the same tick, sees null.
+    /* v8 ignore next */
     if (current === null) return;
     const typing = change(current.typing);
     if (!isFinished(typing)) {
