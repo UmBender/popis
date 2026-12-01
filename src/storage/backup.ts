@@ -1,8 +1,6 @@
 import { dayOf, unionDaily, type DailyRow } from "../stats/summary";
 import { DAILY_KEY, loadDaily, parseDaily, saveDaily } from "./daily";
 import { decodeEvents, EVENTS_KEY, loadEvents, recordEvents } from "./events";
-import { GOALS_KEY } from "./goals";
-import { ADAPTIVE_KEY } from "./adaptive";
 import { REVIEW_CARDS_KEY } from "./review";
 import { eventKey } from "../stats/event";
 import {
@@ -11,25 +9,14 @@ import {
   loadHistory,
   memoryStore,
   saveHistory,
-  SETTINGS_KEY,
   trimHistory,
 } from "./history";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
 import { MIGRATED_KEY } from "./migrate";
-import {
-  loadTextResults,
-  MAX_TEXT_RESULTS,
-  TEXT_TYPING_KEY,
-  TEXT_TYPING_SETTINGS_KEY,
-} from "./text-typing";
-import { loadTypingResults, MAX_TYPING_RESULTS, TYPING_KEY, TYPING_SETTINGS_KEY } from "./typing";
-import {
-  loadAllResults,
-  MAX_VIM_RESULTS,
-  VIM_EDIT_SETTINGS_KEY,
-  VIM_KEY,
-  VIM_SETTINGS_KEY,
-} from "./vim";
+import { KEPT_KEYS, PROFILE_KEYS, ROUND_KEYS } from "./profile";
+import { loadTextResults, MAX_TEXT_RESULTS, TEXT_TYPING_KEY } from "./text-typing";
+import { loadTypingResults, MAX_TYPING_RESULTS, TYPING_KEY } from "./typing";
+import { loadAllResults, MAX_VIM_RESULTS, VIM_KEY } from "./vim";
 import { loadUnlocked, parseUnlocked, saveUnlocked, VIM_LEARN_KEY } from "./vim-learn";
 
 export type ImportResult =
@@ -40,28 +27,10 @@ const APP = "popis";
 const VERSION = 1;
 
 /** Per-key preferences: an import fills the ones that are not stored yet. */
-const PREFERENCE_KEYS = [
-  SETTINGS_KEY,
-  VIM_SETTINGS_KEY,
-  VIM_EDIT_SETTINGS_KEY,
-  TYPING_SETTINGS_KEY,
-  TEXT_TYPING_SETTINGS_KEY,
-  GOALS_KEY,
-  ADAPTIVE_KEY,
-  REVIEW_CARDS_KEY,
-];
+const PREFERENCE_KEYS = [...KEPT_KEYS, REVIEW_CARDS_KEY];
 
-/** Every key that goes in a backup. */
-const BACKUP_KEYS = [
-  HISTORY_KEY,
-  EVENTS_KEY,
-  DAILY_KEY,
-  VIM_KEY,
-  TYPING_KEY,
-  TEXT_TYPING_KEY,
-  VIM_LEARN_KEY,
-  ...PREFERENCE_KEYS,
-];
+/** Every key that goes in a backup: the profile's, plus raw events and lessons (T58 AC-6). */
+const BACKUP_KEYS = [...PROFILE_KEYS, EVENTS_KEY, VIM_LEARN_KEY];
 
 /** `popis-YYYY-MM-DD.json`, by the UTC date of `now`. */
 export function backupFileName(now: number): string {
@@ -84,7 +53,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 type Round = { readonly finishedAt: number; readonly seed: number; readonly kind?: string };
 
-/** The old per-round result lists: how to read them and how many to keep. */
+/** The result lists with their own reader: how to read them and how many to keep. */
 const RESULT_LISTS: readonly {
   readonly key: string;
   readonly load: (store: KeyValueStore) => readonly Round[];
@@ -119,6 +88,29 @@ function mergeResults(
   if (fresh.length === 0) return 0;
   const merged = [...own, ...fresh].sort((a, b) => a.finishedAt - b.finishedAt);
   tryWriteJson(store, list.key, merged.slice(-list.max));
+  return fresh.length;
+}
+
+/** The round lists of the other modules: merged by content and never cut. */
+const PLAIN_ROUND_KEYS = ROUND_KEYS.filter((key) => !RESULT_LISTS.some((l) => l.key === key));
+
+type Dated = { readonly finishedAt: number };
+
+const datedItems = (value: unknown): Dated[] =>
+  Array.isArray(value)
+    ? value.filter((v): v is Dated => isRecord(v) && typeof v["finishedAt"] === "number")
+    : [];
+
+/** Adds the rounds of `value` that the list does not have; returns how many. */
+function mergeRounds(store: KeyValueStore, key: string, value: unknown): number {
+  const own = datedItems(readJson(store, key));
+  const fresh = unseen(datedItems(value), (round) => JSON.stringify(round), own);
+  if (fresh.length === 0) return 0;
+  tryWriteJson(
+    store,
+    key,
+    [...own, ...fresh].sort((a, b) => a.finishedAt - b.finishedAt),
+  );
   return fresh.length;
 }
 
@@ -170,6 +162,7 @@ export function importData(store: KeyValueStore, text: string, now: number): Imp
   added += mergeEvents(store, data[EVENTS_KEY], now);
   added += mergeRows(store, data[DAILY_KEY]);
   for (const list of RESULT_LISTS) added += mergeResults(store, list, data[list.key]);
+  for (const key of PLAIN_ROUND_KEYS) added += mergeRounds(store, key, data[key]);
   for (const key of PREFERENCE_KEYS) {
     if (data[key] !== undefined && readJson(store, key) === undefined) {
       tryWriteJson(store, key, data[key]);
