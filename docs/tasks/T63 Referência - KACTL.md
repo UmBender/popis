@@ -111,8 +111,14 @@ nunca é executado.
   sem descrição do KACTL, sem autor). Os 23 arquivos só link são
   exatamente os listados no teste; as contagens são CC0 116, Unlicense 2,
   MIT 1, BSL-1.0 2, GFDL-1.2 1, `missing` 20, `unknown` 2,
-  `unconfirmed` 1.
-  Testes: `src/ref/kactl/data.test.ts` (todos), `LINK_ONLY_BLURBS` em
+  `unconfirmed` 1. Toda entrada `full` tem `code` não vazio, exceto
+  `various/KnuthDP.h` (CC0): no commit fixo o arquivo é só o comentário
+  de cabeçalho, então `cleanCode` dá `code === ""`; ela continua `full`
+  (descrição e créditos publicados) e as contagens acima não mudam
+  (decisão do dono, 2026-12-01).
+  Testes: `src/ref/kactl/data.test.ts` (todos; em
+  `kactl data publishes code only under a redistributable licence`,
+  `code === ""` vale só para `various/KnuthDP.h`), `LINK_ONLY_BLURBS` em
   `src/ref/kactl/blurbs.test.ts`.
 - **AC-4 — Cabeçalho e código como no KACTL.** `parseHeader` lê os campos
   com as regras do `preprocessor.py` do KACTL (`/** */` em `.h`, `.cpp` e
@@ -151,8 +157,12 @@ nunca é executado.
   contagem, tópico com seções e linhas compactas, página do algoritmo
   com descrição, código, copiar e créditos, página só link com o motivo,
   texto da licença quando exigido, busca com `/` em todos os tópicos,
-  caminho de volta e `h1` "KACTL" em todas as vistas.
-  Testes: `src/ui/KactlScreen.test.tsx` (todos),
+  caminho de volta e `h1` "KACTL" em todas as vistas. Uma entrada `full`
+  com `code === ""` (só `various/KnuthDP.h`) mostra descrição,
+  complexidade e créditos, mas **não** renderiza
+  `pre data-testid="kactl-code"` nem o botão `copiar`.
+  Testes: `src/ui/KactlScreen.test.tsx` (todos, incluindo
+  `entry page without code shows description and credits but no code or copy`),
   `src/ui/shell/sections.test.ts` (as três asserções com KACTL),
   `src/ui/coherence.test.tsx` `every tree item renders a unique h1
   matching its label` (sem mudança; passa a cobrir o item novo).
@@ -520,7 +530,9 @@ nomes acessíveis):
     `p data-testid="kactl-time"` com `complexidade: …` (se houver),
     `depende de: A, B` quando `includes` não é vazio, botão `copiar`
     (vira `copiado`; sem `navigator.clipboard` não faz nada),
-    `pre data-testid="kactl-code"` com o código, e
+    `pre data-testid="kactl-code"` com o código (o botão e o `pre` só
+    existem quando `entry.code !== ""`; com código vazio nenhum dos dois
+    é renderizado, nem vazio), e
     `footer aria-label="Créditos"` com `Autor: …`, `Data: …`,
     `Fonte: …` (link quando começa com `http`), `Status: …` (cada um só
     se existir), `Licença:` e um link com `LICENSE_INFO[license].label`
@@ -657,3 +669,17 @@ limiares próprios; nunca baixar).
   topo da tela já rolado para fora, a tela volta ao topo
   (`scrollIntoView`), para a página seguinte não abrir pela metade; esse
   ramo não tem teste e deve ser conferido na `coverage`.
+- 2026-12-01: bloqueio resolvido pelo dono: `various/KnuthDP.h` fica
+  `full` (CC0) com código vazio; a página mostra descrição e créditos,
+  sem bloco de código e sem `copiar`; as contagens de licença não mudam.
+  Spec emendado (AC-3, AC-9 e a descrição da página `full`), sem refazer
+  os commits anteriores.
+  **Fase 2 (roteiro):** `git stash list` e `git stash pop stash@{n}` só
+  da entrada `batch-T63-2026-11-30` (nunca a da T55); conflito provável
+  em `package.json` — manter os dois scripts, resolver com Edit. Em
+  `src/ui/KactlScreen.tsx`, envolver o botão `copiar` e o
+  `pre data-testid="kactl-code"` da página `full` em
+  `entry.code !== ""`. Nenhum tipo, assinatura ou arquivo novo; nada em
+  `src/ref/kactl/` muda por causa disso (o importador já gera `""`).
+  Depois, passos 4–7 como no fluxo (o passo 4 já está commitado; o
+  passo 5 é o stash mais esse ajuste).
