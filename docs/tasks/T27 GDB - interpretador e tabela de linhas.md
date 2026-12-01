@@ -1,7 +1,7 @@
 ---
 id: T27
 title: GDB - interpretador e tabela de linhas
-status: in-progress
+status: review
 depends_on: [T26]
 branch: task/T27-gdb-interpreter
 adrs: [ADR-T27-1]
@@ -227,10 +227,11 @@ os testes importam; o resto é recomendação.
 
 - [x] spec: ADR-T27-1 (subconjunto, modelo de execução e tabela de linhas) e testes nomeados
 - [x] tests: programas, suíte 6 do oráculo, gravação e testes vermelhos
-- [ ] models
-- [ ] behaviour
-- [ ] quality: `npm run check`, coverage e `npm run gdb:oracle`
-- [ ] docs: *Log*, status `review` e ADR-T27-1 `accepted`
+- [x] models
+- [x] behaviour
+- [x] quality: `npm run check`, coverage e `npm run gdb:oracle`
+- [x] docs: *Log* e status `review`; o ADR-T27-1 segue `proposed` até a
+  revisão do dono (ver *Log*)
 
 ## Notas para o batch
 
@@ -269,3 +270,52 @@ os testes importam; o resto é recomendação.
   output 54/54, interp runs 75/75 contra a gravação; a única falha é
   `src/gdb/interp/trace.ts is missing`. Os erros de lint dos testes novos
   vêm só dos módulos que ainda não existem.
+- 2026-12-01 — Implementação (batch, fase 2, passos 4–7, um commit por
+  passo). Além dos arquivos do contrato há `types.ts` (regras de inteiros
+  de C usadas pelo parser e pelo executor) e `input.ts` (o `cin`). O
+  executor guarda os geradores das funções numa pilha própria, então a
+  recursão do programa não aprofunda a pilha do JavaScript. Os testes do
+  contrato, `programs/`, o oráculo e o ADR não mudaram.
+- 2026-12-01 — Passo 6: `semantics.test.ts` (novo) cobre regras do ADR que
+  nenhum programa gravado exercita (falhas do `cin`, conversões com e sem
+  sinal, erros de tipo, argumentos do `bt`, casos de `finish`). Sem ele,
+  `src/gdb/**` ficava abaixo dos limiares. No mesmo commit, o argumento
+  `char *` passou a aparecer até o `'\0'`, sem o corte em 200 caracteres
+  que o passo 5 tinha.
+- 2026-12-01 — Gates: `npm run check` verde (243 arquivos, 5082 testes e
+  build). `npm run coverage` verde; o agregado de `src/gdb/**` é
+  99,2/96,93/100/99,57 (comandos/ramos/funções/linhas) e subiu sem passar
+  de um inteiro, então os limiares e o `vite.config.ts` ficam como estão.
+  `npm run test:fuzz`: 44 arquivos, 307 testes verdes. `npm run
+  gdb:oracle` completo (depois do passo 5): prefixes 159/159, transcripts
+  42/42, equivalences 119/119, format 99/99, output 54/54, interp runs
+  75/75; a suíte 6 rodou de novo depois do passo 6: 31 programas, 75/75.
+  `recorded.ts` não mudou. `test:e2e` não rodou: a task não mexe em
+  `src/ui/`.
+- 2026-12-01 — ADR-T27-1 continua `proposed`: o *Log* da fase 1 diz que ele
+  espera a revisão do dono, e um ADR `accepted` não pode mais ser
+  reescrito. Para aceitar, basta mudar o `status`.
+- 2026-12-01 — UNATTENDED CHOICE (não conferida pelo oráculo): os
+  argumentos de uma chamada são avaliados do último para o primeiro, como o
+  g++ costuma fazer em x86-64; o ADR não diz a ordem. Só aparece quando
+  dois argumentos da mesma chamada têm efeito ou falham (ex.: com
+  `f(g(), h())`, o `step` entra primeiro em `h`). Nenhum programa do
+  catálogo tem esse caso: a T53 não deve usá-lo sem gravar um.
+- 2026-12-01 — UNATTENDED CHOICE: fora do subconjunto, com `CompileError`:
+  retorno de struct, comentários, bloco `{…}` solto, lista sem as chaves
+  internas, `0` como ponteiro nulo, `cin` de `char *` e objetos (ou o total
+  das globais ou das locais de uma função) acima de 16 MiB.
+- 2026-12-01 — UNATTENDED CHOICE: valores que o ADR não fixa. Função não
+  `void` que chega ao `}` sem `return` devolve 0. No `cin`, texto que não é
+  número grava 0 e número fora da faixa grava o limite do tipo, ambos com o
+  `cin` em falha (como no padrão do C++). Um argumento `char *` fora da
+  memória aparece como `ADDR <error: Cannot access memory at address
+  ADDR>`. Entre as globais e a pilha há uma folga do tamanho do maior
+  quadro, onde ficam os argumentos do quadro que estoura a pilha; um
+  ponteiro para ela não dá SIGSEGV.
+- 2026-12-01 — Limites de fidelidade a conferir antes de a T53 depender
+  deles (nenhum programa gravado os cobre): `for (;;)` e `while (true)`
+  seguem à risca a seção 3 do ADR (evento no cabeçalho na entrada e a cada
+  volta), e o g++ `-O0` pode diferir; um argumento `char *` com muitos
+  caracteres repetidos ou muito longo aparece inteiro, sem as abreviações
+  que o gdb pode usar (`<repeats N times>`, `...`).
