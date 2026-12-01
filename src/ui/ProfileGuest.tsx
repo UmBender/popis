@@ -78,7 +78,9 @@ export function ProfileGuest(props: ProfileGuestProps): ReactNode {
         </p>
       )}
       {/* The key remounts the app when the store changes. */}
-      <Fragment key={state.kind}>{children(state.kind === "guest" ? state.store : browser)}</Fragment>
+      <Fragment key={state.kind}>
+        {children(state.kind === "guest" ? state.store : browser)}
+      </Fragment>
     </>
   );
 }

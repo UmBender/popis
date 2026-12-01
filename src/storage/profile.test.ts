@@ -4,7 +4,7 @@ import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { createRng } from "../core/rng";
 import { DAY_MS, dayOf } from "../stats/summary";
-import { exportData } from "./backup";
+import { exportData, importData } from "./backup";
 import { memoryStore, type SessionRecord } from "./history";
 import { readJson } from "./kv";
 import {
@@ -297,6 +297,19 @@ describe("profile keys", () => {
     const file = JSON.parse(exportData(store, NOW)) as { data: Record<string, unknown> };
 
     for (const key of PROFILE_KEYS) expect(file.data[key], key).toEqual({ stored: key });
+  });
+
+  it("backup import merges module rounds by time without duplicates", () => {
+    const [first, second, third] = [round(NOW - 3000), round(NOW - 2000), round(NOW - 1000)];
+    const source = memoryStore({
+      "popis.gdb-results": JSON.stringify([third, first, third, { finishedAt: "x" }]),
+    });
+    const target = memoryStore({ "popis.gdb-results": JSON.stringify([first, second]) });
+    const file = exportData(source, NOW);
+
+    expect(importData(target, file, NOW)).toEqual({ ok: true, added: 1 });
+    expect(readJson(target, "popis.gdb-results")).toEqual([first, second, third]);
+    expect(importData(target, file, NOW)).toEqual({ ok: true, added: 0 });
   });
 });
 

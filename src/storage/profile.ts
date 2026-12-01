@@ -140,7 +140,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function pickProfileData(values: Readonly<Record<string, unknown>>): Record<string, unknown> {
+export function pickProfileData(
+  values: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(values).filter(
       ([key, value]) => value !== undefined && PROFILE_KEYS.includes(key),
@@ -243,10 +245,10 @@ type Data = Record<string, unknown>;
 /** What the cuts need to know about a session or a round. */
 type Dated = { readonly finishedAt: number };
 
-const isRound = (value: unknown): boolean => isRecord(value) && Number.isFinite(value["finishedAt"]);
+const isRound = (value: unknown): boolean =>
+  isRecord(value) && Number.isFinite(value["finishedAt"]);
 
-const isDailyRow = (value: unknown): boolean =>
-  isRecord(value) && typeof value["day"] === "string";
+const isDailyRow = (value: unknown): boolean => isRecord(value) && typeof value["day"] === "string";
 
 /** The list of `key` after `prepare`, which only leaves lists behind. */
 function listOf<T>(data: Data, key: string): readonly T[] {
