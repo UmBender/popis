@@ -1,7 +1,7 @@
 ---
 id: T67
 title: Shell - ida e volta do parser em scripts
-status: in-progress
+status: review
 depends_on: []
 branch: fix/shell-script-round-trip
 adrs: []
@@ -174,10 +174,10 @@ Em `src/shell/parse.prop.test.ts` (já no commit de testes):
       `docs(T67): close the reserved function name decision`
 - [x] tests — `test(T67): add regression test for script round trip` e
       `test(T67): add failing tests for reserved function names`
-- [ ] models — pulado: não há tipos nem assinaturas exportadas novas
-- [ ] behaviour — `fix(T67): reject reserved words as function names`
-- [ ] quality — `chore(T67): pass check` (pulado se nada mudar)
-- [ ] docs — `docs(T67): record round trip log`
+- [x] models — pulado: não há tipos nem assinaturas exportadas novas
+- [x] behaviour — `fix(T67): reject reserved words as function names`
+- [x] quality — pulado: nada mudou
+- [x] docs — `docs(T67): record round trip log`
 
 ## Log
 
@@ -207,3 +207,23 @@ Em `src/shell/parse.prop.test.ts` (já no commit de testes):
   foi redigido de novo, porque `env FC_SEED=…` é recusado na sessão.
   Conferências manuais do dono: a decisão dos nomes reservados e uma rodada
   de `npm run test:fuzz` com seed fixa.
+- 2026-12-01: implementação.
+  - **Bug:** o parser aceitava `do() { a; }` e `if() { $a; }`, que o bash
+    rejeita. Depois de `;`, palavras como `do` encerravam a lista, e o erro
+    não falava do nome.
+  - **Causa:** o parser não tinha uma lista de nomes inválidos para função,
+    e o gerador da propriedade produzia esses nomes.
+  - **Correção:** `RESERVED_FUNC_NAMES` e `rejectReservedFuncName()` em
+    `src/shell/parse.ts`, chamado em `parseStage` e em `parseList` depois de
+    `;`, como no *Contrato da implementação*. `formatShell` não mudou.
+  - **Teste de regressão:**
+    `tests/regressions/T67-shell-script-round-trip.test.ts`.
+  - **Passos pulados:** modelos (não há tipos nem assinaturas exportadas
+    novas) e qualidade (nada mudou; os limiares de `src/shell/**` ficam como
+    estão).
+  - **Gates:** `npm run test:fuzz` verde (43 arquivos, 304 testes);
+    `npm run check` verde (239 arquivos, 4841 testes e build);
+    `npm run coverage` verde (`src/shell`: statements 98,96%, branches
+    96,08%, linhas 99,32%). `npm run test:e2e` não rodou, porque nada em
+    `src/ui/` mudou.
+  - Sem desvios do spec e sem ADR novo.
