@@ -291,7 +291,7 @@ describe("daily typing block screen (T33 AC-2)", () => {
     const store = memoryStore();
     recordEvents(
       store,
-      Array.from({ length: 6 }, (_, k) => textEvent("qu", [400 + k * 10], k)),
+      Array.from({ length: 6 }, (_, k) => textEvent("qu", [200, 400 + k * 10], k)),
       NOW,
     );
     const targets = selectWeakSpots(loadAllEvents(store), NOW).targets;
