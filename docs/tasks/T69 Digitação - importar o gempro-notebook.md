@@ -277,10 +277,10 @@ no `package.json`), no molde de `scripts/library-mine.mjs`:
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests (dois commits: os testes da T34 mudados, com o motivo; os testes novos)
-- [ ] models
-- [ ] behaviour
-- [ ] data: import real do `~/gempro-notebook`, em commit próprio
+- [x] tests (dois commits: os testes da T34 mudados, com o motivo; os testes novos)
+- [x] models
+- [ ] behaviour (falta só apagar os `.cpp`; ver *Log*)
+- [x] data: import real do `~/gempro-notebook`, em commit próprio
 - [ ] quality: `npm run check` e coverage
 - [ ] docs: *Log* e status `review`
 
@@ -345,3 +345,27 @@ no `package.json`), no molde de `scripts/library-mine.mjs`:
   contest 4/0, math 13/9, dsa 17/17, graph 15/8, tree 5/5, strings 10/2,
   geometry 16/3, problems 0/10; nenhum aviso. Os números exatos estão
   fixados no `data.test.ts`.
+- 2026-12-01 — impl (batch, fase 2). Commits de models, behaviour, data e
+  refactor feitos. A importação real em `97f9028` deu 134 templates (80
+  core, 54 extended) e 0 avisos; uma segunda execução gerou os dois
+  arquivos com o mesmo `sha256sum`. O refactor separa as palavras de
+  controle do `book.tex` das dos `main.tex` e tira ramos inalcançáveis
+  (cobertura de 100% em `src/typing/**`), sem mudar testes nem dados. O
+  relatório da T34 foi editado à mão (o `library:mine` não foi rodado). Os
+  limiares de cobertura não mudaram. O `test:e2e` não foi rodado: a task
+  não mexe em `src/ui/`.
+- 2026-12-01 — BLOCKED (batch): falta só apagar os 31 `.cpp` de
+  `src/typing/library/` (AC-3). Os dois comandos do spec foram recusados
+  pelo modo de permissões: `find src/typing/library -name "*.cpp" -delete`
+  e `git rm -q src/typing/library/*.cpp` (`git rm` não está em
+  `.batch/settings.json`). Não apaguei por outro caminho (Python ou teste),
+  para não contornar a recusa. Estado dos gates: typecheck, lint, format,
+  build e `test:fuzz` (306/306) passam; no `vitest run --coverage
+  --coverage.reportOnFailure`, 4864 de 4865 testes passam, sem `ERROR:` de
+  limiar. O único vermelho é "library folder holds only profile.json", e
+  por isso o `npm run check` ainda falha. Correção recomendada: na branch,
+  rodar `git rm src/typing/library/*.cpp` e commitar como
+  `feat(T69): remove the mined snippet files` (ou liberar
+  `Bash(git rm *)` e retomar a task). Depois: `npm run check`, `npm run
+  coverage`, marcar os subtasks, ADR-T69-1 para `accepted` e status
+  `review`.
