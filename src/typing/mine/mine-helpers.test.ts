@@ -300,14 +300,16 @@ describe("mine helper edge cases", () => {
     expect(vals).toContain("1e18");
     expect(vals).toContain("LLONG_MAX");
 
-    // Empty repo exercises no-template and no-snippets branches of output & report
+    // Empty repo: no template, no snippets, and the report lists neither (T69)
     const emptyOut = mineLibrary([], { commitSha: "0000000" });
     expect(emptyOut.template).toBeNull();
+    expect(emptyOut.snippets).toEqual([]);
     expect(emptyOut.files.map((f) => f.filename)).toEqual(["profile.json"]);
-    expect(emptyOut.report).toContain("Nenhum template detectado.");
-    expect(emptyOut.report).toContain("Nenhum trecho extraido.");
+    expect(emptyOut.report).not.toContain("## Template");
+    expect(emptyOut.report).not.toContain("## Trechos");
+    expect(emptyOut.report).toContain("Nenhum arquivo marcado.");
 
-    // Filename collision disambiguation + Python .py extension
+    // Same-named snippets in C++ and Python stay separate clusters; only profile.json is written (T69)
     const colliding = mineLibrary(
       [
         {
@@ -346,11 +348,11 @@ describe("mine helper edge cases", () => {
       ],
       { commitSha: "1111111" },
     );
-    expect(colliding.files.map((f) => f.filename)).toEqual([
-      "helper.cpp",
-      "helper.py",
-      "helper_2.cpp",
-      "profile.json",
+    expect(colliding.snippets.map((s) => `${s.name}:${s.language}`).sort()).toEqual([
+      "helper:cpp",
+      "helper:cpp",
+      "helper:python",
     ]);
+    expect(colliding.files.map((f) => f.filename)).toEqual(["profile.json"]);
   });
 });

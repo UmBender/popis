@@ -318,3 +318,17 @@ no `package.json`), no molde de `scripts/library-mine.mjs`:
 - 2026-12-01 — UNATTENDED CHOICE: o `library:mine` continua calculando
   `template` e `snippets` em `MineOutput` (só não grava nem lista no
   relatório), para mudar o mínimo da T34.
+- 2026-12-01 — tests (T34 mudados, commit próprio). Motivo: a decisão do
+  dono (2026-11-28, ADR-T69-1) tira os trechos do `comp`, então os testes
+  que exigiam gravar `.cpp`/`.py` passam a exigir o contrário. Em
+  `output.test.ts`: "every written snippet passes the T32 snippet rules"
+  virou "mine output writes only profile.json" (as regras da T32 seguem
+  testadas direto em `validateSnippetRules`); "report includes commit,
+  inventory counts, snippet checkboxes and flagged files" virou "… and
+  flagged files without snippet checkboxes" (saem as linhas `- [x] manter`
+  e as datas dos trechos, entra o aviso novo); o teste do limite de 30
+  passa a medir `snippets` (e um limite de 5) com `files` só com o
+  `profile.json`; entra "library folder holds only profile.json". Em
+  `mine-helpers.test.ts`, o repositório vazio e a colisão de nomes passam
+  a conferir `snippets` e a ausência das seções. Os 5 testes falham pelo
+  comportamento antigo.

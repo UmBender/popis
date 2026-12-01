@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { validateSnippetRules } from "./normalize";
 import { mineLibrary } from "./output";
@@ -133,22 +135,18 @@ describe("mineLibrary output and report", () => {
     expect(a.report).toBe(b.report);
   });
 
-  it("every written snippet passes the T32 snippet rules", () => {
+  it("mine output writes only profile.json", () => {
     const out = mineLibrary(SAMPLE_REPO, { commitSha: "abc1234" });
-    const snippets = out.files.filter(
-      (f) => f.filename.endsWith(".cpp") || f.filename.endsWith(".py"),
-    );
 
-    expect(snippets.length).toBeGreaterThanOrEqual(2);
-    expect(snippets.map((s) => s.filename)).toContain("template.cpp");
-    expect(snippets.map((s) => s.filename)).toContain("fenwick.cpp");
+    expect(out.files.map((f) => f.filename)).toEqual(["profile.json"]);
+    expect(out.template).not.toBeNull();
+    expect(out.snippets.map((s) => s.name)).toContain("fenwick");
+  });
 
-    for (const snippet of snippets) {
-      expect(validateSnippetRules(snippet.content)).toEqual({ ok: true });
-      expect(snippet.content).not.toContain("//");
-      expect(snippet.content).not.toContain("/*");
-      expect(snippet.content).not.toContain("contest/");
-    }
+  it("library folder holds only profile.json", () => {
+    const folder = fileURLToPath(new URL("../library", import.meta.url));
+
+    expect(readdirSync(folder).sort()).toEqual(["profile.json"]);
   });
 
   it("profile lists identifiers, idioms and constants with counts", () => {
@@ -180,7 +178,7 @@ describe("mineLibrary output and report", () => {
     expect(constNames).toContain("1e9 + 7");
   });
 
-  it("report includes commit, inventory counts, snippet checkboxes and flagged files", () => {
+  it("report includes commit, inventory counts and flagged files without snippet checkboxes", () => {
     const sha = "0f83f9e8688f444342982aa1cdf7e0719a85bd90";
     const out = mineLibrary(SAMPLE_REPO, { commitSha: sha });
 
@@ -189,15 +187,21 @@ describe("mineLibrary output and report", () => {
     expect(out.report).toContain("De terceiros | 1");
     expect(out.report).toContain("Duplicados | 1");
     expect(out.report).toContain("Marcados | 1");
-    expect(out.report).toContain("- [x] manter");
-    expect(out.report).toContain("fenwick");
-    expect(out.report).toContain("contest/181/b.cpp");
-    expect(out.report).toContain("2026-11-14");
-    expect(out.report).toContain("2026-11-16");
-    expect(out.report).toContain("algols/copied_from_cp.cpp");
+    expect(out.report).toContain("- `algols/copied_from_cp.cpp` (2025-02-01)");
+    expect(out.report).toContain("## Perfil de estilo (`profile.json`)");
+    expect(out.report).toContain(
+      [
+        "> [!NOTE]",
+        "> Só o `profile.json` é gravado em `src/typing/library/`. Os trechos de digitação vêm do gempro-notebook (ADR-T69-1).",
+      ].join("\n"),
+    );
+    expect(out.report).not.toContain("[!IMPORTANT]");
+    expect(out.report).not.toContain("- [x] manter");
+    expect(out.report).not.toContain("## Template");
+    expect(out.report).not.toContain("## Trechos");
   });
 
-  it("caps written snippets at maxSnippets (default 30) plus template.cpp and profile.json", () => {
+  it("caps mined snippets at maxSnippets (default 30) and writes only profile.json", () => {
     const files: RepoFile[] = [];
     const containers = [
       "vector<int>",
@@ -237,12 +241,11 @@ describe("mineLibrary output and report", () => {
     }
 
     const out = mineLibrary(files, { commitSha: "deadbeef" });
-    const snippetFiles = out.files.filter(
-      (f) => f.filename !== "template.cpp" && f.filename !== "profile.json",
-    );
+    const capped = mineLibrary(files, { commitSha: "deadbeef", maxSnippets: 5 });
 
-    expect(snippetFiles.length).toBe(30);
-    expect(new Set(out.files.map((f) => f.filename)).size).toBe(out.files.length);
+    expect(out.snippets.length).toBe(30);
+    expect(capped.snippets.length).toBe(5);
+    expect(out.files.map((f) => f.filename)).toEqual(["profile.json"]);
   });
 
   it("validateSnippetRules rejects CRLF, tabs, trailing spaces, non-ASCII, empty and oversized snippets", () => {
