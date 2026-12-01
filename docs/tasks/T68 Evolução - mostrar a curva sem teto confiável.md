@@ -1,10 +1,10 @@
 ---
 id: T68
 title: Evolução - mostrar a curva sem teto confiável
-status: ready
+status: done
 depends_on: [T61]
 branch: task/T68-curve-without-ceiling
-adrs: []
+adrs: [ADR-T68-1]
 tags: [task, ui]
 ---
 
@@ -39,25 +39,51 @@ Hoje a tela usa o ajuste em três lugares:
 
 ## Spec
 
-O passo de spec define como o ajuste diz se o teto é confiável (nomes e
-tipos) e escreve um ADR que emenda o ADR-T61-1.
+O ajuste diz se o teto é confiável pelo campo
+`PowerLawFit.ceiling: number | null`, que substitui o campo `a`
+([[ADR-T68-1 O ajuste carrega a curva e o teto opcional]]). `ceiling` é a
+assíntota quando ela é confiável e `null` quando só a regra do ADR-T61-1 a
+rejeita. `ConfigSeries.fit` não muda de nome. Nenhum texto ou cor novos.
 
 - **AC-1**: quando só a regra do ADR-T61-1 rejeita o teto, `fitPowerLaw`
   devolve a curva e indica que não há teto confiável. A regra e o limiar
   não mudam.
+  - `src/stats/learning.test.ts`: `fitPowerLaw keeps the curve without a
+    ceiling when the gain still to come is $ratio times the fitted gain over
+    $n rounds`; `fitPowerLaw measures the fitted gain over unassisted rounds
+    only`; `fitPowerLaw keeps the ceiling when the gain still to come is
+    $ratio times the fitted gain over $n rounds`.
+  - `src/stats/learning.prop.test.ts`: `fitPowerLaw has no ceiling exactly
+    when the curve covered less than a third of the way`.
 - **AC-2**: nesse caso, o gráfico desenha a curva só sobre as rodadas
   observadas. Não há texto "teto estimado" nem linha do teto, e a
   assíntota não entra na escala do eixo Y.
+  - `src/ui/progress/ProgressChart.test.tsx`: `ProgressChart without a
+    reliable ceiling draws the curve over the observed rounds and keeps the
+    asymptote off the Y axis`.
+  - `src/ui/progress/ProgressScreen.test.tsx`: `ProgressScreen without a
+    reliable ceiling shows the curve and no ceiling text or line`.
 - **AC-3**: com teto confiável, a tela continua como hoje: texto, curva e
   linha do teto, esta com o mesmo limite de 1,5 vez.
+  - `src/ui/progress/ProgressChart.test.tsx`: `ProgressChart with a ceiling
+    of $ceiling over a best result of 50 draws the asymptote: $drawn`.
+  - `src/ui/progress/ProgressScreen.test.tsx`: `ProgressScreen with a
+    reliable ceiling shows the ceiling text, the curve and the ceiling
+    line`.
 - **AC-4**: nos outros casos em que hoje não há ajuste (menos de 8 rodadas
   sem ajuda, resultados todos iguais ou nenhuma curva crescente), continua
   sem curva e sem teto.
+  - `src/stats/learning.test.ts`: `fitPowerLaw returns null with fewer than
+    8 rounds`; `fitPowerLaw ignores assisted rounds when counting and
+    fitting`; `fitPowerLaw returns null when data does not improve`.
+  - `src/ui/progress/ProgressScreen.test.tsx`: `ProgressScreen without a fit
+    shows no curve and no ceiling for $case`.
 - **AC-5**: o teste de regressão da T61 continua provando que os dados
   quase planos, de 47 a 67 WPM, não geram teto.
-
-O passo de spec nomeia os testes. AC-2 e AC-3 precisam de teste de
-componente.
+  - `tests/regressions/T61-progress-ceiling-estimate.test.ts`: `fitPowerLaw
+    gives no ceiling for nearly flat results between 47 and 67 WPM`. A
+    asserção migrada exige um ajuste com `ceiling === null`; um número em
+    `ceiling` falha.
 
 ### Testes da T61
 
@@ -84,12 +110,13 @@ aceitar um teto implausível.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T68): specify curve without a reliable ceiling`
-- [ ] tests — `test(T68): add tests for curve without ceiling`
-- [ ] models — `feat(T68): …`
-- [ ] behaviour — `feat(T68): show the curve without an unreliable ceiling`
-- [ ] quality — `chore(T68): pass check`
-- [ ] docs — `docs(T68): record curve log`
+- [x] spec — `docs(T68): specify curve without a reliable ceiling`
+- [x] tests — `test(T68): add tests for curve without ceiling` e
+  `test(T68): migrate T61 expectations to a fit without a ceiling`
+- [x] models — `feat(T68): replace the fit asymptote with a nullable ceiling`
+- [x] behaviour — `feat(T68): show the curve without an unreliable ceiling`
+- [x] quality — sem commit: nada a mudar (ver *Log*)
+- [x] docs — `docs(T68): record curve log`
 
 Como a task mexe em `src/ui/`, rode `npm run test:e2e` antes do `review`.
 
@@ -97,3 +124,34 @@ Como a task mexe em `src/ui/`, rode `npm run test:e2e` antes do `review`.
 
 - 2026-11-28: criada a pedido do dono, depois de testar a T61 com os dados
   reais.
+- 2026-11-30 — UNATTENDED CHOICE: um só valor `fit`, com
+  `ceiling: number | null` no lugar de `a`
+  ([[ADR-T68-1 O ajuste carrega a curva e o teto opcional]]). Sem o campo
+  `a`, o typecheck obriga a tratar a falta de teto. Nenhum texto ou cor
+  novos.
+- 2026-11-30 — Migração dos testes da T61, em commit próprio antes do
+  comportamento. Onde se esperava `null`, agora se espera um ajuste com
+  `ceiling` igual a `null`: um número ou a falta de ajuste fazem o teste
+  falhar. `fit.a` virou `fit.ceiling`, inclusive no ajuste falso de
+  `ProgressChart.test.tsx`. Os casos que rejeitam o teto passaram a
+  conferir também a curva, e por isso o nome deles mudou de "returns null"
+  para "keeps the curve without a ceiling". A propriedade do limite de 2
+  vezes confere os ajustes que têm teto. Dados, quantidade de casos e de
+  execuções não mudaram.
+- 2026-11-30 — A primeira versão da propriedade nova usava inteiros
+  aleatórios de 47 a 67 e passava com o código antigo, porque quase nenhum
+  caso gerava ajuste. Antes do commit dos testes, ela passou a gerar curvas
+  crescentes com pouco ruído e a exigir um ajuste em todas.
+- 2026-11-30 — O teste novo de AC-3 (limite de 1,5 vez) falhava antes só
+  pelo nome do campo no ajuste falso. Os de AC-3 na tela com teto confiável
+  e os de AC-4 já passavam: protegem o que não devia mudar.
+- 2026-11-30 — Gates: `npm run check` verde (237 arquivos, 4827 testes);
+  `npm run coverage` verde, sem mudar limiares; `npm run test:fuzz` verde
+  (303 testes); `npm run test:e2e` verde (71 testes), rodado com o código
+  do commit de comportamento. Não há teste e2e novo: os testes de
+  componente cobrem AC-2 e AC-3. O passo de qualidade não mudou arquivos.
+- 2026-11-30 — Para o dono conferir: Evolução com os dados reais (Digitação:
+  Texto). A curva só aparece lá se foi a regra do ADR-T61-1 que descartou o
+  ajuste. Se nenhuma curva crescente couber nos dados, continuam só os
+  pontos (AC-4). Isso não foi verificado, porque os dados reais não estão no
+  repositório.

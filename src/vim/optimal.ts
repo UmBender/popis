@@ -10,6 +10,19 @@ export type Solution = {
   readonly cost: number;
 };
 
+/**
+ * How much the solver did, the same on any machine. The gates judge it against
+ * a budget, in place of the time it takes (ADR-T66-1).
+ */
+export type SolverWork = {
+  /** Commands the solver simulated on the motion engine. */
+  commands: number;
+  /** Times it needed the whole buffer scanned to tell search patterns apart. */
+  scans: number;
+};
+
+const noWork = (): SolverWork => ({ commands: 0, scans: 0 });
+
 const DEFAULT_MAX_KEYS = 6;
 const MAX_COUNT = 9;
 const MAX_PATTERN = 3;
@@ -71,9 +84,11 @@ type PatternStep = { readonly spec: SearchSpec; readonly id: number; readonly le
 type PatternSet = {
   readonly patterns: readonly PatternStep[];
   readonly byMatches: ReadonlyMap<string, number>;
+  /** The scans of the buffer it took to build. */
+  readonly scans: number;
 };
 
-const NO_PATTERNS: PatternSet = { patterns: [], byMatches: new Map() };
+const NO_PATTERNS: PatternSet = { patterns: [], byMatches: new Map(), scans: 0 };
 
 /** The shortest literal pattern for each distinct set of matches. */
 function searchPatterns(lines: readonly string[], maxLength: number): PatternSet {
@@ -102,6 +117,8 @@ function searchPatterns(lines: readonly string[], maxLength: number): PatternSet
   const set: PatternSet = {
     patterns: [...byMatches.values()],
     byMatches: new Map([...byMatches].map(([key, p]) => [key, p.id])),
+    // One scan for each distinct pattern.
+    scans: seen.size,
   };
   byLength.set(maxLength, set);
   return set;
@@ -115,6 +132,18 @@ const matchesKey = (lines: readonly string[], spec: SearchSpec): string =>
     .map((m) => m.line * 1000 + m.col)
     .join(",");
 
+/** `matchesKey` during a search, counted as a scan even when it is cached. */
+function countedMatchesKey(lines: readonly string[], spec: SearchSpec, work: SolverWork): string {
+  work.scans++;
+  return matchesKey(lines, spec);
+}
+
+/** Runs one command on the motion engine, and counts it. */
+function simulate(state: VimState, command: Command, work: SolverWork): VimState {
+  work.commands++;
+  return execute(state, command);
+}
+
 /** One node of the search: a state reached at a cost, and how. */
 type Node = {
   readonly state: VimState;
@@ -125,14 +154,18 @@ type Node = {
 
 const KIND_INDEX: Readonly<Record<FindKind, number>> = { f: 0, F: 1, t: 2, T: 3 };
 
-/** The fewest keys that take the cursor to `target`, or null when more than `maxKeys`. */
+/**
+ * The fewest keys that take the cursor to `target`, or null when more than
+ * `maxKeys`. Adds what it did to `work`.
+ */
 export function optimalSolution(
   start: VimState,
   target: Pos,
   level: Level,
   maxKeys: number = DEFAULT_MAX_KEYS,
+  work: SolverWork = noWork(),
 ): Solution | null {
-  return searchOptimal(start, target, level, maxKeys, true);
+  return searchOptimal(start, target, level, maxKeys, true, work);
 }
 
 function searchOptimal(
@@ -141,6 +174,7 @@ function searchOptimal(
   level: Level,
   maxKeys: number,
   withSearchPatterns: boolean,
+  work: SolverWork,
 ): Solution | null {
   const { lines } = start;
   const isTarget = (s: VimState) => s.cursor.line === target.line && s.cursor.col === target.col;
@@ -148,17 +182,18 @@ function searchOptimal(
 
   const simple = simpleSteps(level);
   const patternLength = Math.min(MAX_PATTERN, maxKeys - 2);
-  const { patterns, byMatches } =
+  const { patterns, byMatches, scans } =
     withSearchPatterns && level >= 7 && patternLength >= 1
       ? searchPatterns(lines, patternLength)
       : NO_PATTERNS;
+  work.scans += scans;
   // Searches of `*` and `#` can match where no pattern of the list does.
   const extraIds = new Map<string, number>();
   const specIds = new WeakMap<SearchSpec, number>();
   const searchId = (spec: SearchSpec): number => {
     let id = specIds.get(spec);
     if (id === undefined) {
-      const key = matchesKey(lines, spec);
+      const key = countedMatchesKey(lines, spec, work);
       id = byMatches.get(key) ?? extraIds.get(key);
       if (id === undefined) {
         id = patterns.length + extraIds.size + 1;
@@ -174,7 +209,8 @@ function searchOptimal(
   const targetText = lines[target.line] as string;
   for (let length = 1; withSearchPatterns && level >= 7 && length <= patternLength; length++) {
     const pattern = targetText.slice(target.col, target.col + length);
-    const id = byMatches.get(matchesKey(lines, { pattern, startWord: false, endWord: false }));
+    const spec = { pattern, startWord: false, endWord: false };
+    const id = byMatches.get(countedMatchesKey(lines, spec, work));
     if (id !== undefined) matchesTarget.add(id);
   }
 
@@ -202,7 +238,7 @@ function searchOptimal(
   const reach = (from: Node, command: Command, keys: readonly Key[]): void => {
     const cost = from.cost + keys.length;
     if (cost > maxKeys || (best !== null && cost >= best.cost)) return;
-    const state = execute(from.state, command);
+    const state = simulate(from.state, command, work);
     const node: Node = { state, cost, parent: from, keys };
     if (isTarget(state)) {
       best = node;
@@ -256,14 +292,19 @@ function searchOptimal(
 }
 
 /** Shortest literal `/` or `?` search that lands directly on `target` in one command, or null. */
-function directSearch(start: VimState, target: Pos, maxKeys: number): Solution | null {
+function directSearch(
+  start: VimState,
+  target: Pos,
+  maxKeys: number,
+  work: SolverWork,
+): Solution | null {
   const text = start.lines[target.line] as string;
   const maxLen = Math.min(MAX_PATTERN, maxKeys - 2);
   for (let len = 1; len <= maxLen && target.col + len <= text.length; len++) {
     const pattern = text.slice(target.col, target.col + len);
     if (REGEX_SPECIAL.test(pattern)) continue;
     for (const dir of ["/", "?"] as const) {
-      const next = execute(start, { name: dir, pattern, count: null });
+      const next = simulate(start, { name: dir, pattern, count: null }, work);
       if (next.cursor.line === target.line && next.cursor.col === target.col) {
         const keys = [dir, ...pattern, "<CR>"];
         return { keys: formatKeys(keys), cost: keys.length };
@@ -274,7 +315,7 @@ function directSearch(start: VimState, target: Pos, maxKeys: number): Solution |
 }
 
 /** Direct level-valid fallback path when `target` is farther than the BFS bound. */
-function directPath(start: VimState, target: Pos, level: Level): Solution {
+function directPath(start: VimState, target: Pos, level: Level, work: SolverWork): Solution {
   const keys: Key[] = [];
   let cur = start;
 
@@ -285,22 +326,22 @@ function directPath(start: VimState, target: Pos, level: Level): Solution {
     if (level >= 6 && absY > 2) {
       if (target.line === 0) {
         keys.push("g", "g");
-        cur = execute(cur, { name: "gg", count: null });
+        cur = simulate(cur, { name: "gg", count: null }, work);
       } else if (target.line === cur.lines.length - 1) {
         keys.push("G");
-        cur = execute(cur, { name: "G", count: null });
+        cur = simulate(cur, { name: "G", count: null }, work);
       } else {
         const lineNum = target.line + 1;
         keys.push(...String(lineNum), "G");
-        cur = execute(cur, { name: "G", count: lineNum });
+        cur = simulate(cur, { name: "G", count: lineNum }, work);
       }
     } else if (level >= 5 && absY > 1) {
       keys.push(...String(absY), dir);
-      cur = execute(cur, { name: dir, count: absY });
+      cur = simulate(cur, { name: dir, count: absY }, work);
     } else {
       for (let i = 0; i < absY; i++) {
         keys.push(dir);
-        cur = execute(cur, { name: dir, count: null });
+        cur = simulate(cur, { name: dir, count: null }, work);
       }
     }
   }
@@ -321,30 +362,34 @@ function directPath(start: VimState, target: Pos, level: Level): Solution {
   return { keys: formatKeys(keys), cost: keys.length };
 }
 
-/** Recalculates an optimal (or bounded fallback) path from any state to `target` (T21 AC-2, AC-3). */
+/**
+ * Recalculates an optimal (or bounded fallback) path from any state to `target`
+ * (T21 AC-2, AC-3). Adds what it did to `work`.
+ */
 export function recalculateOptimal(
   state: VimState,
   target: Pos,
   level: Level,
   maxKeys: number = DEFAULT_MAX_KEYS,
+  work: SolverWork = noWork(),
 ): Solution {
   const clean = state.pending.length === 0 ? state : { ...state, pending: [] };
   if (clean.cursor.line === target.line && clean.cursor.col === target.col) {
     return { keys: "", cost: 0 };
   }
-  const search = level >= 7 ? directSearch(clean, target, maxKeys) : null;
+  const search = level >= 7 ? directSearch(clean, target, maxKeys, work) : null;
   // Cap interactive BFS so every keystroke stays well under 16 ms even on level 7:
   // full level (with counts) up to 2 keys, then uncounted level<=4 up to 3 keys.
   const fullLimit = Math.min(maxKeys, level >= 5 ? 2 : 4);
   const limit = search !== null ? Math.min(fullLimit, search.cost - 1) : fullLimit;
-  const found = searchOptimal(clean, target, level, limit, false);
+  const found = searchOptimal(clean, target, level, limit, false, work);
   if (found !== null) return found;
   if (level >= 5 && maxKeys >= 3 && (search === null || search.cost > 3)) {
-    const uncounted = searchOptimal(clean, target, 4, 3, false);
+    const uncounted = searchOptimal(clean, target, 4, 3, false, work);
     if (uncounted !== null) return uncounted;
   }
   if (search !== null) return search;
-  return directPath(clean, target, level);
+  return directPath(clean, target, level, work);
 }
 
 /** `f F t T` with each character that the cursor's line holds in that direction. */

@@ -52,11 +52,40 @@ describe("learning properties", () => {
           expect(fit).not.toBeNull();
           if (fit !== null) {
             expect(fit.predict(1)).toBeLessThan(fit.predict(n));
-            expect(fit.predict(n)).toBeLessThan(fit.a);
+            expect(fit.predict(n)).toBeLessThan(fit.ceiling as number);
           }
         },
       ),
       { numRuns: Math.min(NUM_RUNS, 80) },
+    );
+  });
+
+  it("fitPowerLaw has no ceiling exactly when the curve covered less than a third of the way", () => {
+    fc.assert(
+      fc.property(
+        // Rising curves with a little noise, on both sides of the threshold.
+        fc.double({ min: 0.05, max: 0.9, noNaN: true }),
+        fc.array(fc.double({ min: -0.1, max: 0.1, noNaN: true }), {
+          minLength: 8,
+          maxLength: 40,
+        }),
+        (trueC, noise) => {
+          const scores = noise.map((e, i) => 60 - 20 * Math.pow(i + 1, -trueC) + e);
+          const fit = fitPowerLaw(scores.map((score, i) => ({ at: i * DAY_MS, score })));
+          expect(fit).not.toBeNull();
+          if (fit === null) return;
+          // ADR-T61-1 in terms of the curve alone: reliable when `n^c >= 1.5`.
+          const covered = Math.pow(scores.length, fit.c);
+          if (fit.ceiling === null) {
+            expect(covered).toBeLessThan(1.5 + 1e-9);
+          } else {
+            expect(covered).toBeGreaterThan(1.5 - 1e-9);
+            expect(fit.ceiling).toBeCloseTo(fit.predict(1) + fit.b, 6);
+          }
+          expect(fit.predict(1)).toBeLessThan(fit.predict(scores.length));
+        },
+      ),
+      { numRuns: NUM_RUNS },
     );
   });
 
@@ -66,9 +95,9 @@ describe("learning properties", () => {
         fc.array(fc.integer({ min: 47, max: 67 }), { minLength: 8, maxLength: 40 }),
         (scores) => {
           const fit = fitPowerLaw(scores.map((score, i) => ({ at: i * DAY_MS, score })));
-          if (fit !== null) {
+          if (fit !== null && fit.ceiling !== null) {
             const last = fit.predict(scores.length);
-            expect(fit.a - last).toBeLessThanOrEqual(2 * (last - fit.predict(1)) + 1e-9);
+            expect(fit.ceiling - last).toBeLessThanOrEqual(2 * (last - fit.predict(1)) + 1e-9);
           }
         },
       ),

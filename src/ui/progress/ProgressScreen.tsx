@@ -251,8 +251,8 @@ function DrillSection({
         <>
           <p className="progress-headline" data-testid={`progress-headline-${drill.id}`}>
             {seriesSummaryLine(drill.label, active)}
-            {active.fit !== null && (
-              <span className="muted">{` · teto estimado ~${String(Math.round(active.fit.a))} ${active.unit}`}</span>
+            {active.fit !== null && active.fit.ceiling !== null && (
+              <span className="muted">{` · teto estimado ~${String(Math.round(active.fit.ceiling))} ${active.unit}`}</span>
             )}
           </p>
 

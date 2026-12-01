@@ -173,6 +173,67 @@ describe("ProgressScreen", () => {
   });
 });
 
+/** Renders Evolução with one text-typing round per WPM value, in play order. */
+function renderTextRounds(wpms: readonly number[]) {
+  const store = memoryStore();
+  wpms.forEach((wpm, i) => {
+    appendTextResult(store, {
+      version: 1,
+      config: textConfigKey(DEFAULT_TEXT_SETTINGS),
+      seed: i + 1,
+      wpm,
+      raw: wpm,
+      accuracy: 0.98,
+      chars: { correct: 50, incorrect: 1, extra: 0, missed: 0 },
+      timeMs: 30_000,
+      finishedAt: BASE + i * DAY_MS,
+    });
+  });
+  render(<ProgressScreen store={store} clock={manualClock(BASE + wpms.length * DAY_MS)} />);
+  const section = screen.getByTestId("progress-section-text");
+  return {
+    headline: screen.getByTestId("progress-headline-text").textContent ?? "",
+    curve: section.querySelector("path[data-series='curve']"),
+    asymptote: section.querySelector("line[data-series='asymptote']"),
+  };
+}
+
+/** Noiseless `60 - 20 * n^(-c)`. */
+function powerCurve(n: number, c: number): number[] {
+  return Array.from({ length: n }, (_, i) => 60 - 20 * Math.pow(i + 1, -c));
+}
+
+describe("ProgressScreen ceiling", () => {
+  it("ProgressScreen without a reliable ceiling shows the curve and no ceiling text or line", () => {
+    // 2.05 times the fitted gain is still to come, so ADR-T61-1 rejects the ceiling.
+    const view = renderTextRounds(powerCurve(20, Math.log(3.05 / 2.05) / Math.log(20)));
+
+    expect(view.curve).not.toBeNull();
+    expect(view.headline).not.toContain("teto estimado");
+    expect(view.asymptote).toBeNull();
+  });
+
+  it("ProgressScreen with a reliable ceiling shows the ceiling text, the curve and the ceiling line", () => {
+    const view = renderTextRounds(powerCurve(20, 0.5));
+
+    expect(view.headline).toContain("teto estimado ~60 WPM");
+    expect(view.curve).not.toBeNull();
+    expect(view.asymptote).not.toBeNull();
+  });
+
+  it.each([
+    { case: "fewer than 8 rounds", wpms: powerCurve(7, 0.5) },
+    { case: "equal results", wpms: Array.from({ length: 12 }, () => 40) },
+    { case: "declining results", wpms: Array.from({ length: 12 }, (_, i) => 60 - i * 2) },
+  ])("ProgressScreen without a fit shows no curve and no ceiling for $case", ({ wpms }) => {
+    const view = renderTextRounds(wpms);
+
+    expect(view.curve).toBeNull();
+    expect(view.headline).not.toContain("teto estimado");
+    expect(view.asymptote).toBeNull();
+  });
+});
+
 describe("RoundHistory AC-5", () => {
   it("RoundHistory shows weekly rate, plateau badge and links to Evolução", () => {
     const onProgress = vi.fn();
