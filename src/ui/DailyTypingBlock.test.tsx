@@ -314,3 +314,58 @@ describe("daily typing block screen (T33 AC-2)", () => {
     }
   });
 });
+
+describe("daily typing block keys (T33 AC-2)", () => {
+  function firstMark(): string | null {
+    return item().querySelector("span[data-mark]")?.getAttribute("data-mark") ?? null;
+  }
+
+  it("enter where the item has no newline is marked wrong", () => {
+    setup();
+    start();
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(firstMark()).toBe("wrong");
+  });
+
+  it("tab is swallowed and types nothing", () => {
+    setup();
+    start();
+    expect(fireEvent.keyDown(box(), { key: "Tab" })).toBe(false);
+    expect(firstMark()).toBe("pending");
+  });
+
+  it("text that arrives at compositionend is typed", () => {
+    const { store } = setup();
+    const first = defaultPlan(store).items[0]!;
+    start();
+    box().value = first.text[0]!;
+    fireEvent.compositionEnd(box());
+    expect(firstMark()).toBe("correct");
+    expect(box().value).toBe("");
+  });
+
+  it("text typed while a dead key composes waits for compositionend", () => {
+    const { store } = setup();
+    const first = defaultPlan(store).items[0]!;
+    start();
+    fireEvent.input(box(), { target: { value: first.text[0]! }, isComposing: true });
+    expect(firstMark()).toBe("pending");
+  });
+
+  it("clicking the item keeps the typing box focused", () => {
+    setup();
+    start();
+    box().blur();
+    fireEvent.click(item());
+    expect(document.activeElement).toBe(box());
+  });
+
+  it("turning the block off while it runs brings the calculation start back", () => {
+    const { onRunning } = setup();
+    start();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Bloco de digitação" }));
+    expect(screen.queryByTestId("daily-typing-item")).toBeNull();
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("button", { name: "Começar treino do dia" })).toBeTruthy();
+  });
+});
