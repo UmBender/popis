@@ -1,7 +1,7 @@
 ---
 id: T63
 title: Referência - KACTL
-status: in-progress
+status: review
 depends_on: []
 branch: task/T63-reference-kactl
 adrs: ["ADR-T63-1", "ADR-T46-1", "ADR-T47-1", "ADR-T34-1"]
@@ -610,13 +610,14 @@ limiares próprios; nunca baixar).
 
 - [x] Spec, ADR-T63-1 e textos de licença conferidos (fase 1).
 - [x] Testes vermelhos de AC-1 a AC-10 (fase 1).
-- [ ] Modelos: tipos e assinaturas de `src/ref/kactl/`, item
+- [x] Modelos: tipos e assinaturas de `src/ref/kactl/`, item
       `ref-kactl`, `KactlScreen` vazio (fase 2).
-- [ ] Comportamento: lógica pura, `blurbs.ts`, script, `data.json`
+- [x] Comportamento: lógica pura, `blurbs.ts`, script, `data.json`
       gerado pelo script, tela e CSS (fase 2).
-- [ ] Qualidade: `npm run check`, `npm run coverage`,
-      `npm run test:fuzz`, `npm run test:e2e` (fase 2).
-- [ ] Docs: *Log* e status `review` (fase 2).
+- [x] Qualidade: `npm run check`, `npm run coverage`,
+      `npm run test:fuzz`, `npm run test:e2e` (fase 2; a única falha do
+      fuzz é de outro módulo, ver *Log*).
+- [x] Docs: *Log* e status `review` (fase 2).
 
 ## Log
 
@@ -696,3 +697,38 @@ limiares próprios; nunca baixar).
   modelos do passo 4); com o stash aplicado, o teste novo falha porque a
   tela ainda renderiza `kactl-code` e `copiar` (conferido no diff do
   stash). `tsc`, ESLint e Prettier limpos.
+- 2026-12-01: fase 2 concluída. O stash `batch-T63-2026-11-30` foi
+  restaurado sem conflitos (o da T55 não foi tocado). Único ajuste no
+  passo 5: o botão `copiar` e o `pre` do código só existem com
+  `entry.code !== ""`. Nenhum teste já commitado foi alterado.
+  Saída de `npm run kactl:import -- /home/bender/repos/kactl`: `KACTL
+  a699a7a: 145 code files`; 122 publicados (CC0 116, Unlicense 2,
+  BSL-1.0 2, GFDL-1.2 1, MIT 1); 23 só link (`missing` 20, `unknown` 2,
+  `unconfirmed` 1), os da AC-3. Rodado sobre o `data.json` commitado, não
+  mudou nada, antes e depois da limpeza do passo 6.
+  Passo 6: a `coverage` reprovou os ramos de `src/ref/**` e as instruções
+  de `src/ui/**`. Sem baixar limiar: saíram os `??` de tipo que nunca
+  rodavam (`chapter.ts`, `header.ts`, `import.ts`, `latex.ts`) e entraram
+  testes em dois arquivos novos, acrescentados aos *Arquivos* da task:
+  `src/ref/kactl/edges.test.ts` (script só de comentários; seção sem
+  nenhum arquivo existente) e `src/ui/KactlScreen.edges.test.tsx` (a volta
+  ao topo, antes sem teste). Esses testes vieram depois do código.
+  UNATTENDED CHOICE: a linha `memória:` da página foi removida. O spec não
+  a lista e nenhuma entrada do `data.json` tem `memory`; o campo continua
+  no modelo e no importador. Se uma versão nova do KACTL trouxer `Memory`,
+  a tela não o mostra até alguém acrescentar a linha.
+  Nenhum limiar de cobertura mudou: `src/ref/**` já exige 100%.
+  Gates: `npm run check` verde (252 arquivos, 5027 testes; o `vite build`
+  avisa de um chunk maior que 500 kB, com 1508,90 kB no total);
+  `npm run coverage` sem `ERROR`; `npm run test:e2e` 75 de 75.
+  `npm run test:fuzz`: 304 de 305. Falha fora desta task, em
+  `src/shell/parse.prop.test.ts`
+  (`parseShell(formatShell(t)) equals t for any generated AST`),
+  contraexemplo
+  `$a | a() { .; } && $($a) | if() { ,; } && for a in $(.); do A; done`
+  (função chamada `if`, assunto da
+  [[T67 Shell - ida e volta do parser em scripts]]). A seed não foi
+  anotada: ficou fora da saída filtrada.
+  **Conferir à mão:** tabela de licenças e ADR-T63-1 (segue `proposed`),
+  arquivos só link, textos em português dos `blurbs`, área KACTL em tela
+  larga e estreita.
