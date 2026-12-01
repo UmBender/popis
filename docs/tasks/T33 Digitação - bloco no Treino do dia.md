@@ -303,3 +303,31 @@ Nenhum teste e2e novo: o fluxo é coberto pelos testes de componente.
   de código; os pontos fracos viram duas linhas de texto.
 - 2026-12-01 — UNATTENDED CHOICE: texto do AC-3 em `DAILY_TYPING_NOTE`.
   A redação é uma verificação manual do dono.
+- 2026-12-01 — BLOCKED (batch): o teste `weak spots from the typing
+  history join the rotation` (`src/ui/DailyTypingBlock.test.tsx`) falha na
+  pré-condição (linha 298), antes de renderizar a tela. A causa está nos
+  dados do teste:
+  - `textEvent(word, iv, i)` usa `k` também como `extra.i`;
+  - `selectWeakSpots` lê `iv[offset + k]`, com `offset` 1 quando
+    `extra.i !== 0`;
+  - com `iv` de um elemento, só o evento `i = 0` dá uma amostra de `qu`. O
+    mínimo são 5 (`MIN_BIGRAM_COUNT`) e `bad` é vazio, então não há alvos.
+
+  Passar exigiria mudar `src/stats/weak.ts` (T30), fora da task, e a fase 2
+  não muda testes. Correção recomendada, em commit `test(T33)` próprio: na
+  linha 294, trocar `textEvent("qu", [400 + k * 10], k)` por
+  `textEvent("qu", [200, 400 + k * 10], k)`, o que dá 6 amostras. A
+  correção ainda não foi rodada.
+
+  Estado: os passos 1–4 estão commitados. O comportamento (passo 5) está no
+  stash `batch-T33-2026-12-01` (`daily-typing.ts`, `adaptive.ts`,
+  `DailyTypingBlock.tsx` e `DailyScreen.tsx`). Com ele, `npx vitest run`
+  deu 4903 de 4904 testes (só esse falha), `npm run test:e2e` deu 71 de 71,
+  e `tsc`, `eslint` e `prettier --check` passaram. Build, coverage e fuzz
+  não rodaram.
+- 2026-12-01 — Notas do passo 5, no stash, para revisão: a `textarea`
+  também trata `compositionend` (teclas mortas), como a `TypingScreen`.
+  Desligar o bloco durante a execução avisa `onRunning(false)`, para as
+  ações do cálculo voltarem. Seguindo o contrato, os `span` só têm a classe
+  `mark-*`, sem `space`; por isso um espaço errado não ganha o fundo de
+  `.mark-wrong.space`.
