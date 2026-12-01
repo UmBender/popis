@@ -78,6 +78,7 @@ import { GuideScreen } from "./GuideScreen";
 import { IcpcScreen } from "./IcpcScreen";
 import { RegexScreen, type RegexDrill } from "./RegexScreen";
 import type { GuideLearnItem, GuideLink } from "../guide/content";
+import { parseKactlHash } from "../ref/kactl/link";
 import { parseRefHash } from "../ref/link";
 import type { Lang } from "../ref/model";
 import { ContestsScreen } from "./ContestsScreen";
@@ -137,6 +138,7 @@ const REF_ITEMS: Readonly<Record<Lang, ItemId>> = { cpp: "ref-cpp", py: "ref-py"
 
 /** The reference item a `#<lang>/<id>` hash opens, if any. */
 function hashItem(): ItemId | null {
+  if (parseKactlHash(window.location.hash) !== null) return "ref-kactl";
   const target = parseRefHash(window.location.hash);
   return target === null ? null : REF_ITEMS[target.lang];
 }
