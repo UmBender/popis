@@ -37,7 +37,7 @@ export function parseHeader(content: string, ext: string): Readonly<Record<strin
     const field = opens ? /^([A-Z][^ :]*):(.*)$/.exec(text) : null;
     if (field !== null) {
       save();
-      current = { key: field[1] ?? "", value: (field[2] ?? "").trim() };
+      current = { key: String(field[1]), value: String(field[2]).trim() };
     } else if (current !== null) {
       current.value += `\n${text}`;
     }

@@ -26,8 +26,8 @@ export const TOPIC_TITLES: Readonly<Record<string, string>> = {
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 const folderName = (path: string) => path.slice(0, path.indexOf("/"));
 const extension = (path: string) => path.slice(path.lastIndexOf(".") + 1);
-/** Plain string order, the same on every machine. */
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+/** Plain string order of distinct strings, the same on every machine. */
+const compare = (a: string, b: string) => (a < b ? -1 : 1);
 
 export function isCodeFile(path: string): boolean {
   const name = baseName(path);
@@ -82,7 +82,8 @@ function entryOf(
     topic,
     url,
     license: licence.license,
-    licenseField: licenseField?.trim() ?? "",
+    // A published entry always has the field: no field means link only.
+    licenseField: String(licenseField).trim(),
     notice: licence.notice,
     ...optional("author", "Author"),
     ...optional("date", "Date"),

@@ -79,7 +79,7 @@ export function latexToText(source: string): string {
     .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, "C($1, $2)")
     // R5
     .replace(/\\([A-Za-z]+)/g, (whole: string, name: string) =>
-      Object.hasOwn(SYMBOLS, name) ? (SYMBOLS[name] ?? whole) : whole,
+      Object.hasOwn(SYMBOLS, name) ? String(SYMBOLS[name]) : whole,
     )
     // R6
     .replace(/(?<!\\)\$|\\[()[\]]/g, "")

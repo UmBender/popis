@@ -287,7 +287,6 @@ function Published({ entry }: { readonly entry: KactlFull }): ReactNode {
       {entry.time !== undefined && (
         <p className="kactl-note" data-testid="kactl-time">{`complexidade: ${entry.time}`}</p>
       )}
-      {entry.memory !== undefined && <p className="kactl-note">{`memória: ${entry.memory}`}</p>}
       {entry.includes.length > 0 && (
         <p className="kactl-note">{`depende de: ${entry.includes.join(", ")}`}</p>
       )}

@@ -9,7 +9,7 @@ const activeLines = (tex: string) =>
 /** Folders of `\kactlchapter{…}` lines of kactl.tex, in order. */
 export function parseBook(tex: string): readonly string[] {
   return activeLines(tex).flatMap((line) =>
-    [...line.matchAll(/\\kactlchapter\{([^{}]*)\}/g)].map((m) => m[1] ?? ""),
+    [...line.matchAll(/\\kactlchapter\{([^{}]*)\}/g)].map((m) => String(m[1])),
   );
 }
 
