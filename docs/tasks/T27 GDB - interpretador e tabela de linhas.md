@@ -226,7 +226,7 @@ os testes importam; o resto é recomendação.
 ## Subtasks (one commit each)
 
 - [x] spec: ADR-T27-1 (subconjunto, modelo de execução e tabela de linhas) e testes nomeados
-- [ ] tests: programas, suíte 6 do oráculo, gravação e testes vermelhos
+- [x] tests: programas, suíte 6 do oráculo, gravação e testes vermelhos
 - [ ] models
 - [ ] behaviour
 - [ ] quality: `npm run check`, coverage e `npm run gdb:oracle`
@@ -261,3 +261,11 @@ os testes importam; o resto é recomendação.
   ficam definidos no ADR para não haver escolha na fase 2: variáveis não
   inicializadas valem 0, pilha de 1 MiB com 16 bytes por quadro, parada do
   estouro de pilha na linha do cabeçalho, limite de 100 000 eventos.
+- 2026-12-01 — Testes (passo 3): `parser.test.ts`, `run.test.ts`,
+  `run.prop.test.ts` e `trace.test.ts` falham com `Cannot find module
+  './errors'`/`'./trace'` (interpretador ausente), como esperado. Os
+  testes do resto do repositório seguem verdes. `npm run gdb:oracle`:
+  prefixes 159/159, transcripts 42/42, equivalences 119/119, format 99/99,
+  output 54/54, interp runs 75/75 contra a gravação; a única falha é
+  `src/gdb/interp/trace.ts is missing`. Os erros de lint dos testes novos
+  vêm só dos módulos que ainda não existem.

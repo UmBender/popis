@@ -7,20 +7,38 @@
 //   4. Every format case in src/gdb/cases/format-cases.ts matches live gdb 18.1 AND format.ts.
 //   5. For a fixed sample of seeds of every Saída drill kind x level (9 x 3), compiling
 //      the generated C++ program and running the command in live gdb 18.1 matches format.ts.
+//   6. T27 (ADR-T27-1): every program of src/gdb/interp/programs/catalog.ts, compiled with
+//      g++ -g -O0, stops at the same line, function, arguments and depth in live gdb 18.1
+//      under each step/next/finish script as recorded in recorded.ts and as the
+//      interpreter (src/gdb/interp/trace.ts); output and exit status match too.
 //
-//   npm run gdb:oracle             check all five suites
-//   npm run gdb:oracle -- --write  record lesson transcripts from real gdb
+//   npm run gdb:oracle                     check all six suites
+//   npm run gdb:oracle -- --write          record lesson transcripts from real gdb
+//   npm run gdb:oracle -- --interp         check only suite 6
+//   npm run gdb:oracle -- --interp --write record suite 6 stops into recorded.ts
+//                                          (works before the interpreter exists)
+//   npm run gdb:oracle -- --interp --show <id>...  also print the stops of programs
 //
 // Needs `gdb` and `g++` in PATH, so it stays out of `npm run check`.
-import { execFile } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFile, spawn } from "node:child_process";
+import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import * as prettier from "prettier";
 import { runnerImport } from "vite";
 
 const execFileAsync = promisify(execFile);
 const TRANSCRIPTS_FILE = join(import.meta.dirname, "..", "src", "gdb", "cases", "transcripts.ts");
+const RECORDED_FILE = join(
+  import.meta.dirname,
+  "..",
+  "src",
+  "gdb",
+  "interp",
+  "programs",
+  "recorded.ts",
+);
 
 const GDB_BASE_ARGS = ["-nx", "-q", "-batch", "-iex", "set debuginfod enabled off"];
 
@@ -502,6 +520,279 @@ async function checkOutputDrills(dir, outDrillMod) {
   return { total: jobs.length, failures };
 }
 
+/** 6. T27: line table of the C++ interpreter against live gdb 18.1 and g++ 16.2 (ADR-T27-1). */
+const INTERP_REPEAT_CAP = 300;
+const INTERP_MARK_CMD = "===POPIS_INTERP_CMD===";
+const INTERP_MARK_BT = "===POPIS_INTERP_BT===";
+
+/** Masks every non-null hex address in a frame-arguments or value text as ADDR. */
+function maskInterpText(text) {
+  return text.replace(/\b0x(?!0+\b)[0-9a-f]+\b/gi, "ADDR");
+}
+
+/** Parses what one command printed (before the bt marker) and the bt after it. */
+function parseInterpChunk(chunk) {
+  const [before = "", bt = ""] = chunk.split(INTERP_MARK_BT);
+  const exited = /\[Inferior \d+ \(process \d+\) exited (?:normally|with code (\d+))\]/.exec(
+    before,
+  );
+  if (exited !== null) {
+    return { kind: "exited", code: exited[1] === undefined ? 0 : parseInt(exited[1], 8) };
+  }
+  const terminated = /Program terminated with signal (SIG[A-Z]+)/.exec(before);
+  if (terminated !== null) return { kind: "signaled", signal: terminated[1] };
+  const frames = bt.split("\n").filter((l) => /^#\d+\s/.test(l));
+  const top = /^#0\s+(?:0x[0-9a-f]+ in )?(\S+) \((.*)\)(?: at \S+:(\d+)| from \S+)?$/.exec(
+    (frames[0] ?? "").trimEnd(),
+  );
+  if (top === null) {
+    return { kind: "unparsed", text: `${before.trim()} | ${bt.trim()}`.slice(0, 400) };
+  }
+  const stop = {
+    kind: "stop",
+    func: top[1],
+    args: maskInterpText(top[2]),
+    line: top[3] === undefined ? 0 : Number(top[3]),
+    depth: frames.length,
+  };
+  const received = /Program received signal (SIG[A-Z]+)/.exec(before);
+  if (received !== null) stop.signal = received[1];
+  const value = /^Value returned is \$\d+ = (.*)$/m.exec(before);
+  if (value !== null) stop.value = maskInterpText(value[1].trimEnd());
+  return stop;
+}
+
+/** Runs one script in live gdb and returns its events (first = the stop after `start`). */
+async function recordInterpScript(dir, binPath, script) {
+  const commands = [
+    "skip -rfu ^std::",
+    "start < in.txt > gdb-out.txt",
+    `printf "${INTERP_MARK_BT}\\n"`,
+    "bt",
+  ];
+  const steps = [...script.commands];
+  for (let i = 0; i < INTERP_REPEAT_CAP; i++) steps.push(script.thenRepeat);
+  for (const cmd of steps) {
+    commands.push(`printf "${INTERP_MARK_CMD}\\n"`, cmd, `printf "${INTERP_MARK_BT}\\n"`, "bt");
+  }
+  const { stdout, stderr } = await runGdbScript(dir, binPath, commands);
+  const events = [];
+  const problems = [];
+  for (const chunk of stdout.split(INTERP_MARK_CMD)) {
+    const ev = parseInterpChunk(chunk);
+    if (ev.kind === "unparsed") {
+      problems.push(`unparsed stop: ${ev.text}`);
+      break;
+    }
+    events.push(ev);
+    if (ev.kind !== "stop") break;
+  }
+  const last = events.at(-1);
+  if (last === undefined || last.kind === "stop") problems.push("script did not reach the end");
+  const errLines = cleanLines(stderr).filter(
+    (l) =>
+      !l.includes("The program is not being run.") &&
+      !l.includes("No stack.") &&
+      !l.includes("warning: Error disabling address space randomization"),
+  );
+  if (errLines.length > 0) problems.push(`stderr: ${errLines.join(" | ")}`);
+  return { events, problems };
+}
+
+/** Runs the binary without gdb (stdout unbuffered) and returns its output and end. */
+function runInterpDirect(dir, binPath) {
+  return new Promise((resolve, reject) => {
+    const input = openSync(join(dir, "in.txt"), "r");
+    const child = spawn("stdbuf", ["-o0", binPath], { cwd: dir, stdio: [input, "pipe", "pipe"] });
+    let output = "";
+    child.stdout.on("data", (d) => {
+      output += String(d);
+    });
+    const timer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      closeSync(input);
+      reject(err);
+    });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      closeSync(input);
+      resolve({
+        output,
+        end: signal !== null ? { kind: "signaled", signal } : { kind: "exited", code: code ?? 0 },
+      });
+    });
+  });
+}
+
+/** JSON with sorted keys, so objects built in any key order compare equal. */
+function canonicalJson(value) {
+  return JSON.stringify(value, (_k, v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, v[k]]),
+        )
+      : v,
+  );
+}
+
+async function checkInterpreter(dir, catalogMod, recordedMod, traceMod) {
+  const { INTERP_PROGRAMS, DEFAULT_SCRIPTS } = catalogMod;
+  const failures = [];
+  const recorded = {};
+  let runs = 0;
+  let runsOk = 0;
+  let idx = 0;
+  const CONCURRENCY = 8;
+
+  const checkProgram = async (prog) => {
+    const progDir = join(dir, "interp", prog.id);
+    mkdirSync(progDir, { recursive: true });
+    const binPath = await compileSource(progDir, `${prog.id}.cpp`, prog.id, prog.lines, prog.input);
+    const direct = await runInterpDirect(progDir, binPath);
+    const entry = { output: direct.output, end: direct.end, runs: {} };
+    const expected = recordedMod?.RECORDED?.[prog.id];
+    if (recordedMod !== null && canonicalJson(expected?.output) !== canonicalJson(direct.output)) {
+      failures.push(`interp ${prog.id}: output differs from recorded`);
+    }
+    if (recordedMod !== null && canonicalJson(expected?.end) !== canonicalJson(direct.end)) {
+      failures.push(`interp ${prog.id}: end differs from recorded`);
+    }
+    if (traceMod !== null) {
+      try {
+        const got = traceMod.runToEnd(prog);
+        if (canonicalJson(got) !== canonicalJson({ output: direct.output, end: direct.end })) {
+          failures.push(
+            `interp ${prog.id}: interpreter result ${canonicalJson(got)} vs g++ ${canonicalJson(direct)}`,
+          );
+        }
+      } catch (err) {
+        failures.push(`interp ${prog.id}: interpreter failed: ${String(err)}`);
+      }
+    }
+    for (const script of [...DEFAULT_SCRIPTS, ...prog.scripts]) {
+      runs += 1;
+      const tag = `interp ${prog.id}/${script.id}`;
+      const { events, problems } = await recordInterpScript(progDir, binPath, script);
+      entry.runs[script.id] = events;
+      let ok = problems.length === 0;
+      for (const p of problems) failures.push(`${tag}: ${p}`);
+      if (recordedMod !== null) {
+        const want = expected?.runs?.[script.id];
+        if (canonicalJson(want) !== canonicalJson(events)) {
+          ok = false;
+          failures.push(`${tag}: live gdb differs from recorded`);
+        }
+      }
+      if (traceMod !== null) {
+        try {
+          const got = traceMod.traceScript(prog, script);
+          if (canonicalJson(got) !== canonicalJson(events)) {
+            ok = false;
+            const n = events.findIndex((e, i) => canonicalJson(e) !== canonicalJson(got[i]));
+            failures.push(
+              `${tag}: interpreter differs at event ${String(n)}: gdb ${canonicalJson(events[n])} vs interp ${canonicalJson(got[n])}`,
+            );
+          }
+        } catch (err) {
+          ok = false;
+          failures.push(`${tag}: interpreter failed: ${String(err)}`);
+        }
+      }
+      if (ok) runsOk += 1;
+    }
+    recorded[prog.id] = entry;
+  };
+
+  await Promise.all(
+    Array.from({ length: CONCURRENCY }, async () => {
+      while (idx < INTERP_PROGRAMS.length) {
+        const prog = INTERP_PROGRAMS[idx++];
+        try {
+          await checkProgram(prog);
+        } catch (err) {
+          failures.push(`interp ${prog.id}: compile/run failed: ${String(err)}`);
+        }
+      }
+    }),
+  );
+
+  const ordered = {};
+  for (const prog of INTERP_PROGRAMS) {
+    if (prog.id in recorded) ordered[prog.id] = recorded[prog.id];
+  }
+  return { programs: INTERP_PROGRAMS.length, runs, runsOk, failures, recorded: ordered };
+}
+
+/** Prints the recorded stops of one program, one line per event (`--interp --show <id>`). */
+function showInterpProgram(catalogMod, recorded, id) {
+  const prog = catalogMod.INTERP_PROGRAMS.find((p) => p.id === id);
+  const entry = recorded[id];
+  if (prog === undefined || entry === undefined) {
+    console.error(`unknown program ${id}`);
+    return;
+  }
+  prog.lines.forEach((l, i) => console.log(`${String(i + 1).padStart(3)}  ${l}`));
+  console.log(`output ${JSON.stringify(entry.output)} end ${canonicalJson(entry.end)}`);
+  for (const [scriptId, events] of Object.entries(entry.runs)) {
+    console.log(`-- ${scriptId}`);
+    for (const e of events) {
+      if (e.kind !== "stop") {
+        console.log(`   ${canonicalJson(e)}`);
+        continue;
+      }
+      const extra = `${e.signal ? ` signal=${e.signal}` : ""}${e.value !== undefined ? ` value=${e.value}` : ""}`;
+      console.log(
+        `   ${String(e.line).padStart(3)} ${e.func} (${e.args}) d=${String(e.depth)}${extra}`,
+      );
+    }
+  }
+}
+
+async function formatRecordedFile(recorded) {
+  const text =
+    `// Recorded from real GNU gdb 18.1 and g++ 16.2 by \`npm run gdb:oracle -- --interp --write\`\n` +
+    `// (ADR-T27-1). Never edit by hand.\n` +
+    `import type { RecordedProgram } from "./catalog";\n\n` +
+    `export const RECORDED: Readonly<Record<string, RecordedProgram>> = ${JSON.stringify(recorded)};\n`;
+  const options = (await prettier.resolveConfig(RECORDED_FILE)) ?? {};
+  return prettier.format(text, { ...options, filepath: RECORDED_FILE });
+}
+
+async function importOptional(path) {
+  try {
+    const { module } = await runnerImport(path);
+    return module;
+  } catch {
+    return null;
+  }
+}
+
+async function runInterpSuite(dir, write) {
+  const { module: catalogMod } = await runnerImport("/src/gdb/interp/programs/catalog.ts");
+  const recordedMod = write ? null : await importOptional("/src/gdb/interp/programs/recorded.ts");
+  const traceMod = await importOptional("/src/gdb/interp/trace.ts");
+  const res = await checkInterpreter(dir, catalogMod, recordedMod, traceMod);
+  if (!write && recordedMod === null) {
+    res.failures.push("interp: src/gdb/interp/programs/recorded.ts is missing");
+  }
+  if (!write && traceMod === null) {
+    res.failures.push("interp: src/gdb/interp/trace.ts is missing (interpreter not implemented)");
+  }
+  if (write) {
+    writeFileSync(RECORDED_FILE, await formatRecordedFile(res.recorded));
+    console.log(`wrote recorded stops of ${String(Object.keys(res.recorded).length)} programs`);
+  }
+  const showIdx = process.argv.indexOf("--show");
+  if (showIdx !== -1) {
+    const ids = process.argv.slice(showIdx + 1).filter((a) => !a.startsWith("--"));
+    for (const id of ids) showInterpProgram(catalogMod, res.recorded, id);
+  }
+  return res;
+}
+
 function formatTranscriptsFile(map) {
   return (
     `export type TranscriptFrame = {\n` +
@@ -521,6 +812,20 @@ function formatTranscriptsFile(map) {
 
 async function main() {
   const write = process.argv.includes("--write");
+  if (process.argv.includes("--interp")) {
+    const dir = mkdtempSync(join(tmpdir(), "gdb-oracle-"));
+    try {
+      const res = await runInterpSuite(dir, write);
+      for (const line of res.failures) console.error(`FAIL: ${line}`);
+      console.log(
+        `gdb oracle: interp programs ${String(res.programs)}, runs ${String(res.runsOk)}/${String(res.runs)}`,
+      );
+      if (res.failures.length > 0) process.exitCode = 1;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    return;
+  }
   const { module: commandsMod } = await runnerImport("/src/gdb/commands.ts");
   const { module: programsMod } = await runnerImport("/src/gdb/programs.ts");
   const { module: cmdDrillMod } = await runnerImport("/src/gdb/cmd-drill.ts");
@@ -572,12 +877,16 @@ async function main() {
     // 5. T26 output drill sample check.
     const outRes = await checkOutputDrills(dir, outDrillMod);
 
+    // 6. T27 interpreter line table (never writes recorded.ts here).
+    const interpRes = await runInterpSuite(dir, false);
+
     const allFailures = [
       ...prefixRes.failures,
       ...transcriptFailures,
       ...drillRes.failures,
       ...fmtRes.failures,
       ...outRes.failures,
+      ...interpRes.failures,
     ];
     for (const line of allFailures) console.error(`FAIL: ${line}`);
 
@@ -586,7 +895,8 @@ async function main() {
         `transcripts ${String(curriculumMod.GDB_LESSONS.length - transcriptFailures.length)}/${String(curriculumMod.GDB_LESSONS.length)}, ` +
         `equivalences ${String(drillRes.checked - drillRes.failures.length)}/${String(drillRes.checked)}, ` +
         `format ${String(fmtRes.total - fmtRes.failures.length)}/${String(fmtRes.total)}, ` +
-        `output ${String(outRes.total - outRes.failures.length)}/${String(outRes.total)}`,
+        `output ${String(outRes.total - outRes.failures.length)}/${String(outRes.total)}, ` +
+        `interp runs ${String(interpRes.runsOk)}/${String(interpRes.runs)}`,
     );
 
     if (allFailures.length > 0) process.exitCode = 1;
