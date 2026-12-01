@@ -1,7 +1,7 @@
 ---
 id: ADR-T69-1
 title: Templates de digitação importados do gempro-notebook
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-01
 task: T69

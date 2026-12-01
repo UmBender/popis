@@ -1,7 +1,7 @@
 ---
 id: T69
 title: Digitação - importar o gempro-notebook
-status: in-progress
+status: review
 depends_on: []
 branch: task/T69-notebook-import
 adrs: ["[[ADR-T69-1 Templates de digitação importados do gempro-notebook]]"]
@@ -279,10 +279,10 @@ no `package.json`), no molde de `scripts/library-mine.mjs`:
 - [x] spec
 - [x] tests (dois commits: os testes da T34 mudados, com o motivo; os testes novos)
 - [x] models
-- [ ] behaviour (falta só apagar os `.cpp`; ver *Log*)
+- [x] behaviour (os `.cpp` foram apagados no commit `02cd5be`; ver *Log*)
 - [x] data: import real do `~/gempro-notebook`, em commit próprio
-- [ ] quality: `npm run check` e coverage
-- [ ] docs: *Log* e status `review`
+- [x] quality: `npm run check` e coverage
+- [x] docs: *Log* e status `review`
 
 ## Notas para o batch
 
@@ -369,3 +369,11 @@ no `package.json`), no molde de `scripts/library-mine.mjs`:
   `Bash(git rm *)` e retomar a task). Depois: `npm run check`, `npm run
   coverage`, marcar os subtasks, ADR-T69-1 para `accepted` e status
   `review`.
+- 2026-12-01 — o dono apagou os 31 `.cpp` no commit `02cd5be`, e o
+  bloqueio acabou. Gates no último commit de código: `npm run check`
+  verde (4865 testes, build ok) e `npm run coverage` sem `ERROR:` de
+  limiar (`src/typing/**` em 100%). O `test:fuzz` já tinha passado antes
+  (306/306), e o código não mudou desde então. ADR-T69-1 `accepted`.
+  Conferência manual do dono: o relatório `Templates do notebook.md`, a
+  divisão core/extended (80/54) e a edição à mão de `Biblioteca de
+  trechos.md`.
