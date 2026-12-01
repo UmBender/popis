@@ -332,3 +332,16 @@ no `package.json`), no molde de `scripts/library-mine.mjs`:
   `mine-helpers.test.ts`, o repositório vazio e a colisão de nomes passam
   a conferir `snippets` e a ausência das seções. Os 5 testes falham pelo
   comportamento antigo.
+- 2026-12-01 — tests (novos). `extract.test.ts` (13), `extract.prop.test.ts`
+  (3), `import.test.ts` (6) e `data.test.ts` (9) falham porque
+  `extract.ts`, `import.ts`, `types.ts` e `index.ts` não existem; o lint
+  só acusa `no-unsafe-*` desses tipos ausentes. Para garantir que os
+  testes são coerentes entre si, rodei-os contra uma implementação
+  descartável em `test-results/t69check/` (ignorada pelo git, fora do
+  `src/`; não é referência para a fase 2): 31 de 31 passam, e o
+  `data.test.ts` passou lendo o `content/` real no commit `97f9028`.
+  Resultado esperado da importação real (conferência manual da fase 2):
+  134 templates, 80 core e 54 extended; por categoria (core/extended)
+  contest 4/0, math 13/9, dsa 17/17, graph 15/8, tree 5/5, strings 10/2,
+  geometry 16/3, problems 0/10; nenhum aviso. Os números exatos estão
+  fixados no `data.test.ts`.
