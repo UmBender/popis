@@ -156,7 +156,8 @@ cada arquivo está em *Contrato para a implementação*, abaixo.
     vectors", "snappy decoder rejects malformed input");
     `tests/profile-link.test.ts` ("reader decodes a fixture sqlite with
     compressed and plain values", "cli prints only the url on stdout",
-    "cli exits non-zero when the origin has no popis keys", "cli finds
+    "cli exits non-zero when the origin has no popis keys", "cli exits
+    non-zero when the profile has no storage for the origin", "cli finds
     the default profile through profiles.ini", "cli builds the link from
     a backup file", "cli reports the reached size when the budget is too
     small"). A fixture `.sqlite` é gerada no próprio teste com
@@ -272,6 +273,13 @@ Regras:
 - `pickProfileData` mantém só as chaves de `PROFILE_KEYS` com valor
   diferente de `undefined`, sem mudar os valores. `makeProfile` monta o
   envelope com o resultado.
+- `streamCodec` passa os bytes por
+  `new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()`,
+  para um deflate corrompido virar uma promessa rejeitada (sem rejeição
+  solta do `writer`).
+- Todo envelope que o módulo monta tem as chaves na ordem `app`, `kind`,
+  `version`, `takenAt`, `data` (o teste de falha compara o tamanho com o
+  de um envelope montado nessa ordem).
 - `encodeProfile`: `JSON.stringify(profile)` → UTF-8 → `codec.deflate` →
   base64url sem `=` → `"v1." + texto`. O base64url é feito à mão ou com
   `btoa`/`atob` em blocos (sem `Buffer`, sem spread de arrays grandes).
@@ -436,8 +444,8 @@ export function ProfileGuest(props: ProfileGuestProps): ReactNode;
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T58): specify profile link`
-- [ ] tests — `test(T58): add profile link tests`
-- [ ] regression — `test(T58): add regression test for backup missing keys`
+- [x] tests — `test(T58): add profile link tests`
+- [x] regression — `test(T58): add regression test for backup missing keys`
 - [ ] models — `feat(T58): add profile types and signatures`
 - [ ] fix — `fix(T58): include every practice key in the backup`
 - [ ] behaviour — `feat(T58): build profile link from zen storage`
@@ -475,3 +483,16 @@ export function ProfileGuest(props: ProfileGuestProps): ReactNode;
   Como `rm` não é permitido no batch, ela ficou no stash
   `batch-T58-2026-12-01 sqlite probe (scratch, safe to drop)`; o dono
   pode descartá-la.
+- 2026-12-01: testes (passo 3). Vermelhos pelo motivo certo: os módulos
+  `profile.ts`, `snappy.ts`, `ProfileGuest.tsx` e
+  `scripts/profile-link.mjs` não existem; a regressão
+  `T58-backup-missing-keys` falha pelo bug (`added: 0` e o ritmo-alvo
+  volta ao padrão depois do round trip). Para conferir os próprios
+  testes, um rascunho de implementação seguindo este contrato foi rodado
+  contra eles: unidade, propriedade, CLI, componente, regressão, os testes
+  antigos do backup e o e2e `profile-link.spec.ts` passaram, e as
+  propriedades levam cerca de 0,25 s cada com 200 casos. O rascunho não
+  foi commitado: está no stash `batch-T58-2026-12-01 validation draft
+  (…)`. A fase 2 pode aplicá-lo (`git stash apply`) como ponto de
+  partida, mas ele ainda tem imports sem uso em `backup.ts`, nenhum CSS
+  da faixa e não passou por lint nem cobertura.
