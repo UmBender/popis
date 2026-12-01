@@ -195,7 +195,7 @@ describe("kactl data", () => {
           license: e.license,
           notice: e.notice,
         });
-        expect(e.code.length, e.path).toBeGreaterThan(0);
+        expect(e.code === "", e.path).toBe(e.path === "various/KnuthDP.h");
       } else {
         expect(e.kind, e.path).toBe("link");
         expect(Object.keys(e).sort(), e.path).toEqual(

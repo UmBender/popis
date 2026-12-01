@@ -189,6 +189,25 @@ describe("KactlScreen algorithm", () => {
     expect(screen.getByRole("button", { name: "copiar" })).toBeTruthy();
   });
 
+  it("entry page without code shows description and credits but no code or copy", () => {
+    const knuth = fullAt("various", "knuthdp");
+    expect(knuth.code).toBe("");
+    openAt("#kactl/various/knuthdp");
+    const page = article("KnuthDP");
+    expect(within(page).getByTestId("kactl-description").textContent).toBe(knuth.description);
+    expect(within(page).getByTestId("kactl-time").textContent).toBe("complexidade: O(N^2)");
+    expect(within(page).queryByTestId("kactl-code")).toBeNull();
+    expect(within(page).queryByRole("button", { name: "copiar" })).toBeNull();
+    expect(within(page).queryByRole("button", { name: "copiado" })).toBeNull();
+    expect(within(page).queryByTestId("kactl-link-only")).toBeNull();
+    const box = credits("KnuthDP");
+    expect(box.textContent).toContain("Autor: Simon Lindholm");
+    expect(within(box).getByRole("link", { name: "CC0" })).toBeTruthy();
+    expect(within(box).getByRole("link", { name: "ver no GitHub" }).getAttribute("href")).toBe(
+      knuth.url,
+    );
+  });
+
   it("link-only entry shows the blurb and why the code is not here", () => {
     const minCut = linkAt("graph", "mincut");
     openAt("#kactl/graph/mincut");

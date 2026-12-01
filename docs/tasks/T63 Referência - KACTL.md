@@ -683,3 +683,16 @@ limiares próprios; nunca baixar).
   `src/ref/kactl/` muda por causa disso (o importador já gera `""`).
   Depois, passos 4–7 como no fluxo (o passo 4 já está commitado; o
   passo 5 é o stash mais esse ajuste).
+- 2026-12-01: teste corrigido em commit `test(T63)` próprio, autorizado
+  pelo dono: em `data.test.ts`
+  `kactl data publishes code only under a redistributable licence`, a
+  asserção `code.length > 0` contradizia o arquivo do commit fixo e virou
+  `expect(e.code === "", e.path).toBe(e.path === "various/KnuthDP.h")`
+  (continua exigindo código em todas as outras 121 entradas `full` e
+  prende a exceção a um único arquivo). Novo teste em
+  `KactlScreen.test.tsx`:
+  `entry page without code shows description and credits but no code or copy`.
+  Nesta branch os dois arquivos falham ao carregar (`Error: todo` dos
+  modelos do passo 4); com o stash aplicado, o teste novo falha porque a
+  tela ainda renderiza `kactl-code` e `copiar` (conferido no diff do
+  stash). `tsc`, ESLint e Prettier limpos.
