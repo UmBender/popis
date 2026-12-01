@@ -1,13 +1,6 @@
 // Integer rules of C on LP64, shared by the parser (static types) and the
 // machine (values).
-import {
-  T_ULLONG,
-  intInfo,
-  isSignedType,
-  sizeOf,
-  type CType,
-  type PrimitiveType,
-} from "../memory";
+import { T_ULLONG, intInfo, isSignedType, sizeOf, type CType, type PrimitiveType } from "../memory";
 
 export function isInteger(type: CType): type is PrimitiveType {
   return type.kind === "int" || type.kind === "bool";

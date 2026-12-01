@@ -41,16 +41,7 @@ import { commonType, isCharType, isInteger, maxValue, promote, sameType } from "
 /** Largest object a program may declare, so a typo cannot exhaust memory. */
 const MAX_OBJECT_BYTES = 1 << 24;
 
-const TYPE_WORDS = new Set([
-  "void",
-  "bool",
-  "char",
-  "signed",
-  "unsigned",
-  "short",
-  "int",
-  "long",
-]);
+const TYPE_WORDS = new Set(["void", "bool", "char", "signed", "unsigned", "short", "int", "long"]);
 
 const NAMED_TYPES: ReadonlyMap<string, PrimitiveType> = new Map<string, PrimitiveType>([
   ["bool", T_BOOL],
@@ -199,7 +190,7 @@ class Parser {
   private globalsSize = 0;
 
   /** Name scopes, the globals first. */
-  private readonly names: Map<string, VarDecl>[] = [new Map()];
+  private readonly names: Map<string, VarDecl>[] = [new Map<string, VarDecl>()];
   private func: FunctionDef | null = null;
   private visible: Scope | null = null;
   private frameCursor = 0;

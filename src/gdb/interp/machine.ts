@@ -1,7 +1,7 @@
 // Executes a parsed program with the semantics of ADR-T27-1 sections 2 and 3.
 // Each function call is a generator; `run` keeps them on an explicit stack, so
 // that deep recursion in the program never deepens the JavaScript stack.
-import { formatCharLiteral, formatValue, DEFAULT_PRINT_ELEMENTS } from "../format";
+import { formatCharLiteral, formatValue } from "../format";
 import {
   isSignedType,
   readLittleEndian,
@@ -529,14 +529,10 @@ export class Machine {
     if (offset < 0n || offset >= BigInt(this.bytes.length)) {
       return "<error: Cannot access memory at address ADDR>";
     }
-    let text = "";
     const start = Number(offset);
-    for (let i = start; i < start + DEFAULT_PRINT_ELEMENTS; i++) {
-      const byte = this.bytes[i] ?? 0;
-      if (byte === 0) return `"${text}"`;
-      text += formatCharLiteral(byte, '"');
-    }
-    return `"${text}"...`;
+    const end = this.bytes.indexOf(0, start);
+    const text = this.bytes.subarray(start, end < 0 ? this.bytes.length : end);
+    return `"${Array.from(text, (byte) => formatCharLiteral(byte, '"')).join("")}"`;
   }
 
   /** Number of frames on the stack. */
