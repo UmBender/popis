@@ -1,7 +1,7 @@
 ---
 id: T33
 title: Digitação - bloco no Treino do dia
-status: in-progress
+status: review
 depends_on: [T30, T31]
 branch: task/T33-typing-daily-block
 adrs: ["ADR-T33-1"]
@@ -281,13 +281,13 @@ Nenhum teste e2e novo: o fluxo é coberto pelos testes de componente.
 ## Subtasks
 
 - [x] Spec e ADR-T33-1
-- [ ] Testes vermelhos (AC-1 a AC-4)
-- [ ] Modelos: tipos e assinaturas de `daily-typing.ts`,
+- [x] Testes vermelhos (AC-1 a AC-4)
+- [x] Modelos: tipos e assinaturas de `daily-typing.ts`,
   `DailyTypingSettings` e `DailyTypingBlockProps`
-- [ ] Comportamento: montagem, resumo, configuração e tela
-- [ ] Qualidade: `npm run check`, `npm run coverage`, `npm run test:e2e`
+- [x] Comportamento: montagem, resumo, configuração e tela
+- [x] Qualidade: `npm run check`, `npm run coverage`, `npm run test:e2e`
   e `npm run test:fuzz`
-- [ ] Docs: *Log* e status `review`
+- [x] Docs: *Log* e status `review`
 
 ## Log
 
@@ -331,3 +331,19 @@ Nenhum teste e2e novo: o fluxo é coberto pelos testes de componente.
   ações do cálculo voltarem. Seguindo o contrato, os `span` só têm a classe
   `mark-*`, sem `space`; por isso um espaço errado não ganha o fundo de
   `.mark-wrong.space`.
+- 2026-12-01 — Desbloqueio: o blocker acima foi resolvido fora da sessão do
+  batch. O commit `cf27777` corrigiu o dado do teste, como recomendado, e
+  o `bb2f855` trouxe o comportamento (passo 5). Esta sessão retomou daí.
+- 2026-12-01 — Passo 6: a cobertura de `src/ui/**` ficou em 99,76% de
+  linhas, abaixo do limiar de 100%. Cinco testes novos, em commit próprio
+  (`test(T33)`), cobrem Enter, Tab, `compositionend`, texto durante a
+  composição, o clique no item e desligar o bloco durante a execução. Os
+  testes commitados não mudaram. Um `v8 ignore next` marca a guarda de
+  `null` de `apply`, que só dispara com uma tecla no mesmo tick depois do
+  fim do bloco. Nenhum limiar subiu: os de `src/ui/**` já estão em 100%.
+- 2026-12-01 — Resultados finais: `npm run check` verde (4910 testes e
+  build), `npm run coverage` sem `ERROR`, `npm run test:e2e` 71 de 71,
+  `npm run test:fuzz` 307 de 307. Nenhum e2e novo, como o spec previa.
+- 2026-12-01 — Verificações manuais do dono: um bloco completo no app; a
+  redação de `DAILY_TYPING_NOTE`; o espaço errado sem fundo (classe
+  `space` fora do contrato).
