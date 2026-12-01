@@ -1,5 +1,7 @@
 // Execution API of the simulated GDB session (ADR-T27-1 sections 4 and 5).
 import type { MemoryState } from "../memory";
+import { Machine, type ExecEvent } from "./machine";
+import { parseProgram } from "./parser";
 
 export type Signal = "SIGSEGV" | "SIGFPE";
 
@@ -54,11 +56,136 @@ export interface InterpSession {
   finish(): CommandResult;
 }
 
+type Command = "step" | "next" | "finish";
+
+type Stop = Extract<StopEvent, { kind: "stop" }>;
+
+/** Where gdb stops after `main` returns, in the C library. */
+const LIBC_STOP: Stop = {
+  kind: "stop",
+  frame: { level: 0, func: LIBC_FRAME, line: 0, args: [] },
+  depth: 3,
+};
+
+/** gdb's stepping commands over the line events of the machine (section 4). */
+class Session implements InterpSession {
+  private readonly events: Generator<ExecEvent, ExitStatus>;
+  /** Set on the last stop of the program: any further command ends it. */
+  private ending: ExitStatus | null = null;
+  private stop: StopEvent;
+
+  constructor(private readonly machine: Machine) {
+    this.events = machine.run();
+    this.stop = this.advance("start");
+  }
+
+  get current(): StopEvent {
+    return this.stop;
+  }
+
+  get output(): string {
+    return this.machine.output;
+  }
+
+  private get frameCount(): number {
+    if (this.stop.kind === "end") return 0;
+    // In the libc stop the program has no frame left, but gdb shows one.
+    return this.ending?.kind === "exited" ? 1 : this.machine.depth;
+  }
+
+  frames(): readonly FrameInfo[] {
+    if (this.stop.kind === "end") return [];
+    return this.ending?.kind === "exited" ? [LIBC_STOP.frame] : this.machine.frames();
+  }
+
+  memory(level = 0): MemoryState {
+    if (!Number.isInteger(level) || level < 0 || level >= this.frameCount) {
+      throw new RangeError(`No frame at level ${String(level)}.`);
+    }
+    return this.machine.memory(level);
+  }
+
+  step(): CommandResult {
+    return this.command("step");
+  }
+
+  next(): CommandResult {
+    return this.command("next");
+  }
+
+  finish(): CommandResult {
+    return this.command("finish");
+  }
+
+  private command(command: Command): CommandResult {
+    if (this.stop.kind === "end") return { ok: false, error: ERR_NOT_RUNNING };
+    if (this.ending !== null) {
+      this.stop = { kind: "end", exit: this.ending };
+    } else if (command === "finish" && this.machine.depth === 1) {
+      return { ok: false, error: ERR_FINISH_OUTERMOST };
+    } else {
+      this.stop = this.advance(command);
+    }
+    return { ok: true, event: this.stop };
+  }
+
+  private stopHere(extra?: { signal?: Signal; value?: string }): Stop {
+    return { kind: "stop", frame: this.machine.frame(0), depth: this.machine.depth, ...extra };
+  }
+
+  /** Runs the program up to where `command` stops. */
+  private advance(command: Command | "start"): StopEvent {
+    const starting = command === "start";
+    // The frame the command was given in, by depth, and its current line.
+    let depth = starting ? 1 : this.machine.depth;
+    let line = starting ? 0 : this.machine.line;
+    let entering = false;
+    // Set once `finish` has to run on to the caller's next line.
+    let returned: { value?: string } | null = null;
+
+    for (;;) {
+      const result = this.events.next();
+      if (result.done === true) {
+        if (result.value.kind !== "exited") return { kind: "end", exit: result.value };
+        this.ending = result.value;
+        return LIBC_STOP;
+      }
+      const event = result.value;
+      switch (event.kind) {
+        case "fault":
+          this.ending = { kind: "signaled", signal: event.signal };
+          return this.stopHere({ signal: event.signal });
+        case "call":
+          if (command === "step" && event.depth === depth + 1) entering = true;
+          break;
+        case "return": {
+          if (event.depth !== depth) break;
+          depth--;
+          // The caller goes on in the middle of the line of the call.
+          line = this.machine.line;
+          if (command !== "finish") break;
+          const value = event.value === undefined ? {} : { value: event.value };
+          if (!event.statementCall) return this.stopHere(value);
+          returned = value;
+          break;
+        }
+        case "line":
+          if (entering && event.depth === depth + 1) return this.stopHere();
+          if (event.depth !== depth) break;
+          if (returned !== null) return this.stopHere(returned);
+          if (command !== "finish" && event.line !== line) return this.stopHere();
+          break;
+      }
+    }
+  }
+}
+
 /** Loads a program with its input and runs gdb's `start`. */
 export function startSession(
-  _source: string,
-  _input: string,
-  _options?: SessionOptions,
+  source: string,
+  input: string,
+  options: SessionOptions = {},
 ): InterpSession {
-  throw new Error("todo");
+  const { stepLimit = DEFAULT_STEP_LIMIT, stackSize = DEFAULT_STACK_SIZE } = options;
+  return new Session(new Machine(parseProgram(source), input, { stepLimit, stackSize }));
 }
