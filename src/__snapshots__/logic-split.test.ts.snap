@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`logic split > gdb command items match the pinned hash 1`] = `"3d971aaaad6b52f72e7aff9d2639a7495a1165acc2e71423c9832f86a7610ef0"`;
+
+exports[`logic split > gdb output items match the pinned hash 1`] = `"497a1cc45b5392fc5fce59f0d79cfe49d4ceff5e298b8511cfc25579e29685ce"`;
+
+exports[`logic split > regex items match the pinned hash 1`] = `"d9dcab65ec4becb4242f35107e6fff31f7537d35b82e0351aeaddb18f2e0f85d"`;
+
+exports[`logic split > src/gdb/cmd-drill.ts exported data matches the pinned hash 1`] = `"a7e30f1995ceb0ecb3487bc5b39701b15bfcc041708801ee8e8d30c4216d2520"`;
+
+exports[`logic split > src/gdb/commands.ts exported data matches the pinned hash 1`] = `"9f25f47d225d656b4f19dd95a2f06af6208269626abfbb690c010402bd78d57b"`;
+
+exports[`logic split > src/gdb/out-drill.ts exported data matches the pinned hash 1`] = `"a234c836559e59597d04da2a549e4f2d34769e77c6beb8fea49a584dc4439d6f"`;
+
+exports[`logic split > src/regex/drill.ts exported data matches the pinned hash 1`] = `"87fd942048c43b18bd21b49dfe95643dfd4e766965fe4ef07bc2cba03149b774"`;
+
+exports[`logic split > src/shell/check.ts exported data matches the pinned hash 1`] = `"876ee731f8209811554d50d3b2ed76c9ecd6ec1751053ec6a4216e9a54ee60fa"`;
+
+exports[`logic split > src/shell/parse.ts exported data matches the pinned hash 1`] = `"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"`;
+
+exports[`logic split > src/vim/edit.ts exported data matches the pinned hash 1`] = `"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"`;

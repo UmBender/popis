@@ -234,3 +234,9 @@ e precisam continuar passando. Os de AC-2 e AC-5 começam vermelhos.
   `notebook.json`) ficam de fora até o dono pedir.
 - 2026-12-02 — Run dividida: a spec e os testes (passos 1–3) foram feitos
   numa sessão; os passos 4–7 seguem este mapa sem decidir nada novo.
+- 2026-12-02 — Testes (`src/logic-split.test.ts`): 53 testes, 24 verdes
+  (fixam nomes, dados e saída dos geradores antes da divisão; o snapshot
+  tem 10 hashes) e 29 vermelhos (28 de disposição, 1 do `AGENTS.md`). O
+  serializador da T60 ganhou `bigint`, `Uint8Array` e ciclos (`cycle`),
+  porque o `MemoryState` das saídas do GDB tem structs que apontam para si.
+  Nenhum teste existente foi tocado.
