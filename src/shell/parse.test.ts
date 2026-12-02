@@ -467,3 +467,54 @@ describe("shell parser script edge cases (T54 AC-1)", () => {
     }
   });
 });
+
+// T67: bash 5.3.9 rejects these words as function names; getopts, eval and trap it accepts.
+
+describe("shell parser reserved function names (T67 AC-2)", () => {
+  it("parser rejects a reserved function name after a list operator", () => {
+    const cases: [string, string][] = [
+      ["a; do() { a; }", "do"],
+      ["a; done() { a; }", "done"],
+      ["a; fi() { a; }", "fi"],
+      ["a; }() { a; }", "}"],
+      ["a && if() { a; }", "if"],
+      ["a || while() { a; }", "while"],
+      ["a || time() { a; }", "time"],
+      ["{ a; then() { a; }; }", "then"],
+      ["a; coproc () { a; }", "coproc"],
+    ];
+    for (const [input, name] of cases) {
+      const res = parseShell(input);
+      expect(res.ok, `expected error for "${input}"`).toBe(false);
+      if (!res.ok) expect(res.error, input).toContain(`${name} é palavra reservada`);
+    }
+  });
+
+  it("parser accepts functions named after builtins bash accepts", () => {
+    for (const name of ["getopts", "eval", "trap"]) {
+      expect(parsedNode(`${name}() { a; }`), name).toEqual({
+        kind: "funcdef",
+        name,
+        body: { kind: "command", words: [lit("a")], redirs: [] },
+      });
+    }
+  });
+
+  it("parser accepts function names that only start with a reserved word", () => {
+    for (const name of ["iff", "done_", "fi1", "dot", "times", "in2", "functions"]) {
+      const node = parsedNode(`${name}() { a; }`);
+      expect(node.kind, name).toBe("funcdef");
+      if (node.kind === "funcdef") expect(node.name).toBe(name);
+    }
+  });
+
+  it("parser still reads reserved words as keywords without ()", () => {
+    expect(parsedNode("if a; then b; fi").kind).toBe("if");
+    expect(parsedNode("while a; do b; done").kind).toBe("while");
+    expect(parsedNode("until a; do b; done").kind).toBe("until");
+    expect(parsedNode("for i in a; do b; done").kind).toBe("for");
+    expect(parsedNode("case a in b) c;; esac").kind).toBe("case");
+    expect(parsedNode("{ a; }").kind).toBe("group");
+    expect(parsedNode("f() { if a; then b; fi; }").kind).toBe("funcdef");
+  });
+});

@@ -16,6 +16,34 @@ import {
 // T39 AC-1: round-trip property — parseShell(formatShell(t)) equals t for arbitrary ASTs.
 
 const identArb = fc.stringMatching(/^[a-z][a-z0-9_]{0,5}$/);
+
+/** Words bash 5.3.9 rejects as a function name, `if() { a; }` (T67 AC-2). */
+const BASH_REJECTED_FUNC_NAMES: readonly string[] = [
+  "if",
+  "do",
+  "for",
+  "in",
+  "select",
+  "[[",
+  "]]",
+  "while",
+  "done",
+  "case",
+  "esac",
+  "then",
+  "else",
+  "elif",
+  "fi",
+  "until",
+  "{",
+  "}",
+  "!",
+  "function",
+  "time",
+  "coproc",
+];
+const bashRejected: ReadonlySet<string> = new Set(BASH_REJECTED_FUNC_NAMES);
+const funcNameArb = identArb.filter((name) => !bashRejected.has(name));
 const safeTextArb = fc.stringMatching(/^[A-Za-z0-9_./+:=,-]{1,10}$/);
 const spacedTextArb = fc.stringMatching(/^[a-z0-9 _./=-]{1,12}$/);
 
@@ -100,7 +128,7 @@ const stageArb: fc.Arbitrary<ShellNode> = fc.oneof(
     weight: 1,
     arbitrary: fc.record({
       kind: fc.constant("funcdef" as const),
-      name: identArb,
+      name: funcNameArb,
       body: leafCommandArb,
     }),
   },
@@ -355,7 +383,11 @@ const compoundArb: fc.Arbitrary<ShellNode> = fc.oneof(
   { weight: 1, arbitrary: fc.record({ kind: fc.constant("group" as const), body: bodyArb }) },
   {
     weight: 1,
-    arbitrary: fc.record({ kind: fc.constant("funcdef" as const), name: identArb, body: bodyArb }),
+    arbitrary: fc.record({
+      kind: fc.constant("funcdef" as const),
+      name: funcNameArb,
+      body: bodyArb,
+    }),
   },
 );
 
@@ -387,6 +419,25 @@ const scriptNodeArb: fc.Arbitrary<ShellNode> = fc.oneof(
     }),
   },
 );
+
+describe("shell parser reserved function names (T67 AC-2)", () => {
+  it("parser rejects every function named after a word bash rejects", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...BASH_REJECTED_FUNC_NAMES),
+        bodyArb,
+        fc.constantFrom("", "a; ", "a && ", "a || "),
+        (name, body, prefix) => {
+          const formatted = prefix + formatShell({ kind: "funcdef", name, body });
+          const parsed = parseShell(formatted);
+          expect(parsed.ok, `formatted: ${formatted}`).toBe(false);
+          if (parsed.ok) return;
+          expect(parsed.error, formatted).toContain(`${name} é palavra reservada`);
+        },
+      ),
+    );
+  });
+});
 
 describe("shell parser script properties (T54 AC-1)", () => {
   it("parseShell(formatShell(t)) equals t for script constructs", () => {

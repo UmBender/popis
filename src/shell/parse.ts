@@ -200,6 +200,31 @@ const RESERVED_WORDS = new Set([
   "getopts",
   "eval",
 ]);
+/** Words bash rejects as a function name, `if() { a; }` (T67, bash 5.3.9). */
+const RESERVED_FUNC_NAMES: ReadonlySet<string> = new Set([
+  "if",
+  "do",
+  "for",
+  "in",
+  "select",
+  "[[",
+  "]]",
+  "while",
+  "done",
+  "case",
+  "esac",
+  "then",
+  "else",
+  "elif",
+  "fi",
+  "until",
+  "{",
+  "}",
+  "!",
+  "function",
+  "time",
+  "coproc",
+]);
 
 const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const SAFE_UNQUOTED_RE = /^[A-Za-z0-9_./+:=,@~!*-]+$/;
@@ -550,6 +575,20 @@ class Parser {
     this.pos += kw.length;
   }
 
+  /** Throws when the next word is a reserved word used as a function name (`do() {`). */
+  rejectReservedFuncName(): void {
+    const kw = this.peekUnquotedWord();
+    if (kw === null || !RESERVED_FUNC_NAMES.has(kw)) return;
+    const saved = this.pos;
+    this.skipSpaces();
+    let after = this.pos + kw.length;
+    while (isSpace(this.src[after])) after += 1;
+    this.pos = saved;
+    if (this.src.startsWith("()", after)) {
+      throw new ParseFailure(`${kw} é palavra reservada e não pode ser nome de função`);
+    }
+  }
+
   parseList(stopWords: ReadonlySet<string>, stopParen: boolean): ShellNode {
     this.skipBlank();
     const first = this.parsePipeline(stopWords, stopParen);
@@ -582,6 +621,7 @@ class Parser {
         if (this.pos >= this.src.length) break;
         if (stopParen && this.peekChar() === ")") break;
         if (this.startsWith(";;")) break;
+        this.rejectReservedFuncName();
         const kw = this.peekUnquotedWord();
         if (kw !== null && (stopWords.has(kw) || CLOSERS.has(kw))) break;
       }
@@ -617,6 +657,7 @@ class Parser {
     if (this.pos >= this.src.length) {
       throw new ParseFailure("esperado um comando");
     }
+    this.rejectReservedFuncName();
     if (this.startsWith("((")) {
       return { kind: "arith", expr: parseArith(this.readArithInner()) };
     }
