@@ -4,12 +4,12 @@
 # Runs one non-interactive agent session per task (Claude Code, or Google's
 # Antigravity CLI `agy`), strictly one at a time, in the order of
 # .batch/queue. Survives what usually kills a night
-# run: usage limits (waits for the reset and resumes the same session),
+# run: usage limits (waits for the reset, then a fresh session continues),
 # network loss (waits for the network), crashes and reboots (run again: the
-# interrupted task resumes), and commands that were not allowed (the session
+# interrupted task continues from git), and commands that were not allowed (the session
 # is told to block the task and the batch moves on).
 #
-# Usage: batch.sh check|run|status|report|reset <ID>|unblock <ID>
+# Usage: batch.sh check|run|status|report|cost|reset <ID>|unblock <ID>
 #
 # Environment (all optional):
 #   BATCH_TASK_TIMEOUT   seconds per session attempt        (default 14400)
@@ -28,6 +28,15 @@
 #                        agy sessions get the allow/deny list of
 #                        .batch/settings.json through the PreToolUse hook in
 #                        .agents/hooks.json (agy-gate.py).
+#   BATCH_SESSION_BUDGET USD a single session may spend before it is
+#                        stopped (--max-budget-usd)         (default 1.50)
+#                        A session does ONE workflow step and starts with an
+#                        empty context; a session that reaches the budget is
+#                        replaced by a fresh one that continues from git.
+#                        Sessions are never resumed (--resume): a resumed
+#                        session re-reads its whole old context.
+#   BATCH_MAX_SESSIONS   sessions per phase of a task before it
+#                        blocks                             (default 30)
 #   BATCH_LIMIT_WAIT     seconds between checks while a usage limit
 #                        lasts (no cap: waits until it is restored)
 #                                                           (default 900)
@@ -56,6 +65,8 @@ AGY_BIN=${AGY_BIN:-agy}
 AGENT=${BATCH_AGENT:-claude}
 TASK_TIMEOUT=${BATCH_TASK_TIMEOUT:-14400}
 MAX_ATTEMPTS=${BATCH_MAX_ATTEMPTS:-2}
+SESSION_BUDGET=${BATCH_SESSION_BUDGET:-1.50}
+MAX_SESSIONS=${BATCH_MAX_SESSIONS:-30}
 MODEL=${BATCH_MODEL:-}
 EFFORT=${BATCH_EFFORT:-medium}
 LIMIT_WAIT=${BATCH_LIMIT_WAIT:-900}
@@ -81,7 +92,7 @@ get() { # get ID key
     local file="$B/state/$1"
     [[ -f $file ]] || { [[ $2 == status ]] && echo pending; return; }
     local line
-    line=$(grep -m1 "^$2=" "$file") || { [[ $2 == status ]] && echo pending; [[ $2 =~ ^(attempts|limit_waits)$ ]] && echo 0; return; }
+    line=$(grep -m1 "^$2=" "$file") || { [[ $2 == status ]] && echo pending; [[ $2 =~ ^(attempts|limit_waits|sessions)$ ]] && echo 0; return; }
     printf '%s\n' "${line#*=}"
 }
 
@@ -316,7 +327,17 @@ wait_until_available() { # wait_until_available ID LOGFILE...: no cap
     log "service available again"
 }
 
-phase_note() { # phase_note ID: what a split task's session may do in its phase
+step_note() { # one session = one workflow step, so no context grows without bound
+    local last
+    case $(task_phase "$1") in
+        spec) last='spec-done (after step 3)' ;;
+        *) last='review (after step 7, all gates green)' ;;
+    esac
+    printf '\n\nOne step per session: you start with an empty context on purpose. Work out from git (`git log --oneline`, `git status`) and the task note which workflow step is next, do exactly that one step (branch creation goes with the spec step), commit it, and write .batch/out/%s.status with `step-done` as its first line and one line saying which step you finished. Then stop: a fresh session does the next step. When the step you finished was the last one, write `%s` instead. Your session has a spending cap; if it is reached you are replaced by a fresh session that continues from the repository, so keep unfinished work in the files on disk and never rely on what you remember. See "One step per session" in your rules.\n' "$1" "$last"
+}
+
+phase_note() { # phase_note ID: what a session may do in its phase
+    step_note "$1"
     case $(task_phase "$1") in
         spec)
             printf '\n\nSplit run, phase 1 of 2 (spec): do only steps 1-3 of the workflow (branch, spec, failing tests), one commit each, and stop. A second session on a cheaper model does steps 4-7 against your tests and the task note, so leave it nothing to decide: every AC names its tests, the tests pin the behaviour, and the note names every file, type and signature the implementation needs. Then write .batch/out/%s.status with the single line `spec-done` (or `blocked`, as usual). See "Split runs" in your rules.\n' "$1"
@@ -338,7 +359,7 @@ prompt_start_agy() { # prompt_start_agy ID BASE (agy: the skill is read from its
 }
 
 prompt_resume() { # prompt_resume ID BASE REASON
-    printf 'You were interrupted (%s). Continue task %s (base branch %s) from where the repository says you are: check git status, the current branch, `git log --oneline %s..HEAD` and the task note before doing anything; never redo a committed step. Then finish and write .batch/out/%s.status.\n' "$3" "$1" "$(base_branch "$2")" "$(base_branch "$2")" "$1"
+    printf 'You were interrupted (%s). Continue task %s (base branch %s) from where the repository says you are: check git status, the current branch, `git log --oneline %s..HEAD` and the task note before doing anything; never redo a committed step. Then do the next step and write .batch/out/%s.status.\n' "$3" "$1" "$(base_branch "$2")" "$(base_branch "$2")" "$1"
     phase_note "$1"
 }
 
@@ -369,23 +390,22 @@ session() { # session ID BASE MODE(start|resume) REASON → exit code; output in
         --disallowedTools AskUserQuestion
         --append-system-prompt "$(cat "$SKILL_DIR/unattended.md")"
     )
-    if [[ $mode == resume && $(get "$id" session_agent) == agy ]]; then
-        mode=start
-        log "$id: the last session was an agy conversation; claude starts over from the git state"
-    fi
+    # Never --resume: a resumed session re-reads (and re-bills) its whole
+    # old context, which after a usage-limit wait is a cache miss on top.
+    # Every session starts empty and continues from the git state.
+    local prompt
     if [[ $mode == resume ]]; then
-        sid=$(get "$id" session)
-        log "$id: session run $n (claude $(task_model "$id")/$(task_effort "$id")), resuming session $sid ($reason)"
-        timeout --kill-after=60 "$TASK_TIMEOUT" "$CLAUDE_BIN" "${common[@]}" --resume "$sid" \
-            "$(prompt_resume "$id" "$base" "$reason")" >"$out" 2>"$err" </dev/null
+        prompt=$(prompt_resume "$id" "$base" "$reason")
     else
-        sid=$(uuidgen)
-        set_state "$id" session "$sid"
-        set_state "$id" session_agent claude
-        log "$id: session run $n (claude $(task_model "$id")/$(task_effort "$id")), new session $sid"
-        timeout --kill-after=60 "$TASK_TIMEOUT" "$CLAUDE_BIN" "${common[@]}" --session-id "$sid" \
-            "$(prompt_start "$id" "$base")" >"$out" 2>"$err" </dev/null
+        prompt=$(prompt_start "$id" "$base")
     fi
+    sid=$(uuidgen)
+    set_state "$id" session "$sid"
+    set_state "$id" session_agent claude
+    log "$id: session run $n (claude $(task_model "$id")/$(task_effort "$id"), budget \$$SESSION_BUDGET), fresh session $sid (${reason:-first step})"
+    timeout --kill-after=60 "$TASK_TIMEOUT" "$CLAUDE_BIN" "${common[@]}" \
+        --max-budget-usd "$SESSION_BUDGET" --session-id "$sid" \
+        "$prompt" >"$out" 2>"$err" </dev/null
     local rc=$?
     echo "$out $err $rc"
 }
@@ -403,23 +423,16 @@ session_agy() { # session_agy ID BASE MODE REASON N OUT ERR
     local -a cmd=("$AGY_BIN" --dangerously-skip-permissions --output-format json --model "$(task_model "$id")")
     if [[ $(task_phase "$id") == impl ]]; then e=$(task_effort "$id"); else e=$(task_opt "$id" effort); fi
     [[ -n $e ]] && cmd+=(--effort "$e")
+    # Never --conversation: every session starts empty (see session()).
     sid=""
-    [[ $(get "$id" session_agent) == agy ]] && sid=$(get "$id" session)
-    [[ -z $sid && -s $B/logs/$id.conversation ]] && sid=$(head -1 "$B/logs/$id.conversation")
-    if [[ $mode == resume && -n $sid ]]; then
-        log "$id: session run $n (agy $(task_model "$id")${e:+/$e}), resuming conversation $sid ($reason)"
-        prompt=$(prompt_resume "$id" "$base" "$reason")
-        cmd+=(--conversation "$sid")
+    rm -f "$B/logs/$id.conversation"
+    set_state "$id" session ""
+    if [[ $mode == resume ]]; then
+        log "$id: session run $n (agy $(task_model "$id")${e:+/$e}), new conversation continuing from git ($reason)"
+        prompt="$(agy_rules)"$'\n\n'"$(prompt_resume "$id" "$base" "$reason")"
     else
-        rm -f "$B/logs/$id.conversation"
-        set_state "$id" session ""
-        if [[ $mode == resume ]]; then
-            log "$id: session run $n (agy $(task_model "$id")${e:+/$e}), new conversation continuing from git ($reason)"
-            prompt="$(agy_rules)"$'\n\n'"$(prompt_resume "$id" "$base" "$reason")"
-        else
-            log "$id: session run $n (agy $(task_model "$id")${e:+/$e}), new conversation"
-            prompt="$(agy_rules)"$'\n\n'"$(prompt_start_agy "$id" "$base")"
-        fi
+        log "$id: session run $n (agy $(task_model "$id")${e:+/$e}), new conversation"
+        prompt="$(agy_rules)"$'\n\n'"$(prompt_start_agy "$id" "$base")"
     fi
     BATCH_TASK_ID=$id BATCH_ROOT=$ROOT timeout --kill-after=60 "$TASK_TIMEOUT" "${cmd[@]}" -p "$prompt" \
         >"$out" 2>"$err" </dev/null
@@ -448,8 +461,19 @@ verify_review() { # the session says review: the branch must exist and be green
     git switch -q "$prev"
 }
 
+fingerprint() { # fingerprint ID: changes whenever a session leaves the repository different
+    local branch tip=none
+    branch=$(task_branch "$1")
+    [[ -n $branch ]] && tip=$(git rev-parse -q --verify "$branch" 2>/dev/null || echo none)
+    {
+        echo "$tip"
+        git status --porcelain=v1 --untracked-files=all
+        git diff HEAD 2>/dev/null
+    } | sha1sum | cut -d' ' -f1
+}
+
 run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
-    local id=$1 base=$2 mode=start reason="" result out err rc status note attempts
+    local id=$1 base=$2 mode=start reason="" result out err rc status note attempts sessions before
     # A crash during a task's first agy session leaves the conversation id
     # only in the gate's file: resume it as well.
     [[ $(get "$id" status) == running && ( -n $(get "$id" session) || -s $B/logs/$id.conversation ) ]] &&
@@ -469,19 +493,42 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
             log "$id: failed after $attempts attempts"
             return 0
         fi
+        sessions=$(($(get "$id" sessions) + 1))
+        if ((sessions > MAX_SESSIONS)); then
+            set_state "$id" status blocked
+            set_state "$id" note "more than $MAX_SESSIONS sessions in this phase without finishing (see .batch/logs/$id-*); the step is probably too big for one budget: split it in the task note, then unblock"
+            log "$id: blocked — $(get "$id" note)"
+            return 0
+        fi
+        set_state "$id" sessions "$sessions"
         rm -f "$B/out/$id.status"
         set_state "$id" status running
         set_state "$id" started "$(date -Is)"
+        before=$(fingerprint "$id")
         read -r out err rc < <(session "$id" "$base" "$mode" "$reason")
 
         if [[ -f $B/out/$id.status ]]; then
             status=$(head -1 "$B/out/$id.status" | tr -d '[:space:]')
             note=$(sed -n '2,$p' "$B/out/$id.status" | tr '\n' ' ' | cut -c1-400)
+            if [[ $status == step-done ]]; then
+                # One workflow step finished: the next one gets a fresh,
+                # empty session. A "step" that changed nothing is a failed attempt.
+                if [[ $(fingerprint "$id") == "$before" ]]; then
+                    set_state "$id" attempts $((attempts + 1))
+                    log "$id: session said step-done but changed nothing (attempt $((attempts + 1)))"
+                else
+                    set_state "$id" attempts 0
+                    log "$id: step done${note:+ — $note}"
+                fi
+                mode=resume reason="next step"
+                continue
+            fi
             if [[ $status == spec-done ]]; then
                 result="the task is not in the spec phase of a split run"
                 if [[ $(task_phase "$id") == spec ]] && result=$(verify_spec "$id" "$base"); then
                     set_state "$id" phase impl
                     set_state "$id" attempts 0
+                    set_state "$id" sessions 0
                     set_state "$id" session ""
                     set_state "$id" session_agent ""
                     log "$id: spec phase done${note:+ — $note}; implementation phase on $(task_model "$id")/$(task_effort "$id")"
@@ -515,6 +562,20 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
             return 0
         fi
 
+        # The session hit its spending cap (checked before the usage-limit
+        # test: "budget_exhausted" would match its pattern). Not a usage
+        # limit: a fresh session continues from git, if this one got anywhere.
+        if jq -e '.subtype == "error_max_budget_usd"' "$out" >/dev/null 2>&1; then
+            if [[ $(fingerprint "$id") == "$before" ]]; then
+                set_state "$id" attempts $((attempts + 1))
+                log "$id: session budget \$$SESSION_BUDGET reached with no progress (attempt $((attempts + 1)))"
+            else
+                set_state "$id" attempts 0
+                log "$id: session budget \$$SESSION_BUDGET reached; a fresh session continues from git"
+            fi
+            mode=resume reason="the previous session reached its budget"
+            continue
+        fi
         if no_session "$out" "$err"; then
             log "$id: session not found; starting a new one from the repository state"
             mode=start
@@ -614,7 +675,7 @@ cmd_report() {
             from=$(base_branch "$base")
             echo "## $id — $(get "$id" status)"
             echo
-            echo "- branch: \`$branch\` (base \`$from\`), attempts: $(get "$id" attempts), usage-limit waits: $(get "$id" limit_waits)"
+            echo "- branch: \`$branch\` (base \`$from\`), attempts: $(get "$id" attempts), sessions in this phase: $(get "$id" sessions), usage-limit waits: $(get "$id" limit_waits)"
             echo "- model: $(task_models "$id")$(task_split "$id" && echo ", phase: $(task_phase "$id")")"
             [[ -n $(get "$id" note) ]] && echo "- note: $(get "$id" note)"
             echo "- logs: \`.batch/logs/$id-*\`"
@@ -635,6 +696,21 @@ cmd_report() {
     cat "$report"
 }
 
+cmd_cost() { # what each task's sessions cost, from the logs: spot a runaway before the limit goes
+    local id base f n tot; local LC_NUMERIC=C
+    printf '%-5s %8s %8s %12s\n' TASK SESSIONS USD 'MAX_CACHE_READ'
+    while read -r id base; do
+        n=0 tot=0
+        for f in "$B/logs/$id"-[0-9]*.json; do
+            [[ -s $f ]] || continue
+            n=$((n + 1))
+            tot=$(jq -r --argjson t "$tot" '$t + (.total_cost_usd // 0)' "$f" 2>/dev/null || echo "$tot")
+        done
+        printf '%-5s %8s %8.2f %12s\n' "$id" "$n" "$tot" \
+            "$(for f in "$B/logs/$id"-[0-9]*.json; do [[ -s $f ]] && jq -r '.usage.cache_read_input_tokens // 0' "$f"; done 2>/dev/null | sort -n | tail -1)"
+    done < <(queue)
+}
+
 cmd_reset() { # forget everything about a task: it runs from scratch
     [[ -n ${1:-} ]] || die "usage: batch.sh reset <ID>"
     rm -f "$B/state/$1" "$B/out/$1.status"
@@ -645,6 +721,7 @@ cmd_unblock() { # run again, resuming its last session
     [[ -n ${1:-} ]] || die "usage: batch.sh unblock <ID>"
     set_state "$1" status running
     set_state "$1" attempts 0
+    set_state "$1" sessions 0
     rm -f "$B/out/$1.status"
     log "$1: unblocked; it resumes its last session on the next run"
 }
@@ -710,5 +787,6 @@ case ${1:-} in
     report) cmd_report ;;
     reset) cmd_reset "${2:-}" ;;
     unblock) cmd_unblock "${2:-}" ;;
+    cost) cmd_cost ;;
     *) sed -n '2,25p' "$0"; exit 2 ;;
 esac

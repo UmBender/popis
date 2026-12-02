@@ -44,6 +44,29 @@ anything:
    with `git stash push -m "batch-<ID>-<date>"` (never discard work) and
    note the stash in the task *Log*.
 
+## One step per session
+
+Every tool call re-sends the whole context, so a session that does many
+steps gets more expensive with every turn. The runner therefore gives you
+**one workflow step** and an empty context.
+
+- Find the next step from git and the task note (*Resume, never redo*),
+  do that one step, commit it, and stop. Do not "just also" start the next
+  step: a fresh session does it, cheaper. Branch creation goes with the
+  spec step; steps 1–3 of a split run are three sessions, steps 4–7 four.
+- Your session has a spending cap (`--max-budget-usd`). If you reach it you
+  are cut off between two tool calls and replaced by a fresh session that
+  sees only the repository. So work in small, finished pieces: write each
+  decision, test and file to disk as soon as it is settled, keep a short
+  *what is left* list in the task *Log* when a step is long, and never
+  hold state only in your head. Uncommitted work is picked up by the next
+  session.
+- A step too big for one budget (it keeps hitting the cap) is a spec
+  problem: split it in the task note, with its own commits, instead of
+  pushing on.
+- When the step is done and committed, write the status file with `step-done`
+  (see the end of this file), then stop.
+
 ## Spend few tokens
 
 Every tool call re-sends the whole context, so keep it small.
@@ -141,6 +164,14 @@ blocked
 <one line: the exact command, permission or decision that would unblock it>
 ```
 
+or, after each workflow step that is not the last one (the step is
+committed; the runner starts a fresh session for the next):
+
+```
+step-done
+<one line: which step you finished>
+```
+
 or, at the end of phase 1 of a split run (steps 1–3 committed, tree
 clean):
 
@@ -152,4 +183,5 @@ spec-done
 Write it only when the task really is in `review` (all steps committed,
 `npm run check` and `npm run coverage` green, task note `status: review`),
 really `spec-done`, or really blocked.
-If you are interrupted before that, write nothing: the runner resumes you.
+If you are interrupted before that, write nothing: the runner starts a
+fresh session that continues from the repository.

@@ -33,8 +33,9 @@ flags, so:
   a batch;
 - the rules of `unattended.md` plus `unattended-agy.md` go in the first
   prompt, and the session reads `implement-task` from its file;
-- conversations resume with `--conversation <id>`, and a quota message
-  counts as a usage limit.
+- a quota message counts as a usage limit. Conversations are never
+  resumed (see *Small sessions*); agy has no spending cap, only the
+  one-step-per-session rule.
 
 `run` and `check` re-exec from `.batch/runner/`, a copy of this folder
 extracted from `main`: task branches made before a runner change carry an
@@ -42,6 +43,34 @@ older `batch.sh`. They also install `.agents/` (the gate and a link
 `.agents/skills → .claude/skills`, so `/implement-task` works in agy too),
 ignored through `.git/info/exclude`. Commit runner changes to `main`
 before starting a run.
+
+## Small sessions (why the usage limit lasts)
+
+Every tool call re-sends the whole context, so the cost of a session grows
+with its turns *and* its context. A phase run as one long session, resumed
+after each interruption, reached 8 M cache-read tokens in a single
+session, and a session resumed after a usage-limit wait pays for the
+whole old context again (the prompt cache has expired). So:
+
+- **One workflow step per session.** A session finds the next step from
+  git and the task note, does it, commits, writes `step-done` and stops;
+  the runner starts a fresh session with an empty context for the next
+  step. The last step writes `review` (or `spec-done` in a split task's
+  spec phase).
+- **Spending cap per session** (`BATCH_SESSION_BUDGET`, `--max-budget-usd`,
+  default 1.50 USD). A session that reaches it is cut off between two tool
+  calls; if it left the repository different, a fresh session continues
+  from git, otherwise it counts as a failed attempt. A step that keeps
+  hitting the cap is a spec problem: after `BATCH_MAX_SESSIONS` (30)
+  sessions in one phase the task blocks.
+- **Never `--resume`.** After a usage limit, a network loss, a crash or a
+  restart, the new session is fresh and continues from the repository
+  (every step is a commit; uncommitted work is picked up).
+- **No progress is a failed attempt**: a session that says `step-done`
+  without changing the branch tip or the working tree counts as one of the
+  `BATCH_MAX_ATTEMPTS`.
+- `batch.sh cost` lists sessions, USD and the largest cache-read per task,
+  from the logs: look at it before the limit does.
 
 ## Split tasks (strong model specs, cheap model implements)
 
@@ -57,8 +86,9 @@ the tests are an objective target. A queue line with
    `BATCH_EFFORT`): steps 4–7 against the committed tests, ending in
    `review` as usual. Changing a test or an open decision blocks.
 
-Rules for both phases: *Split runs* in `unattended.md`. Usage limits,
-crashes and `unblock` resume the current phase; `reset` starts over from
+Rules for both phases: *Split runs* in `unattended.md`. Each phase is
+several one-step sessions. Usage limits, crashes and `unblock` continue
+the current phase from git; `reset` starts over from
 the spec phase. Worth it when the hard part is deciding what to build
 (spec and tests) and the rest is following them; for a task whose code is
 the hard part (an interpreter, a tricky algorithm), one stronger session
@@ -68,13 +98,13 @@ spends less than a cheap model failing the gates.
 
 | Event | Handling |
 |-------|----------|
-| Usage limit | Waits until the limit is restored, with no cap: sleeps until the printed reset time if there is one, then checks every `BATCH_LIMIT_WAIT` (15 min) with a one-line probe session until Claude answers again, and resumes the same session (`--resume`). The probe also catches a limit whose message is not recognised. Never counted as a failed attempt. |
+| Usage limit | Waits until the limit is restored, with no cap: sleeps until the printed reset time if there is one, then checks every `BATCH_LIMIT_WAIT` (15 min) with a one-line probe session until Claude answers again, and continues with a fresh session from git (never `--resume`). The probe also catches a limit whose message is not recognised. Never counted as a failed attempt. |
 | Network down | Runner checks `api.anthropic.com` before every attempt and after a failure, waits until it answers, resumes. |
-| PC crash, reboot, killed runner | State files are written atomically. Run `batch.sh run` again: the task marked `running` resumes its saved session, or a new session continues from the git state (every workflow step is a commit). |
+| PC crash, reboot, killed runner | State files are written atomically. Run `batch.sh run` again: the task marked `running` gets a fresh session that continues from the git state (every workflow step is a commit). |
 | Laptop going to sleep | The runner holds a `systemd-inhibit` lock (sleep, idle, lid switch) while it runs. |
 | Command not pre-approved | Refused automatically (`--permission-mode dontAsk --permission-prompts none`), never a prompt. The session uses an allowed alternative or blocks the task, naming the command to allow. |
 | A question for the owner | `AskUserQuestion` is disabled. The session follows the plan's answers and its *Open choices* policy, or blocks. |
-| Session hangs or loops | Each attempt is killed after `BATCH_TASK_TIMEOUT` (4 h) and resumed; after 2 failed attempts the task is `failed`. |
+| Session hangs or loops | Each attempt is killed after `BATCH_TASK_TIMEOUT` (4 h) and replaced by a fresh session; after 2 failed attempts the task is `failed`. A session that reaches its spending cap is replaced too (see *Small sessions*). |
 | Session claims success wrongly | Runner re-runs `npm run check && npm run coverage` (`BATCH_VERIFY`) on the task branch; red → `blocked`. |
 | Blocked or failed task | Recorded with the reason; the batch moves on. Queued tasks that depend on it become `skipped`. |
 | Two runners | `flock` on `.batch/lock`: the second one exits. |
@@ -183,7 +213,7 @@ popis-batch`), disable it in the morning; a finished batch exits at once.
   read its status file, *Log* and the last `.batch/logs/<ID>-*.json`
   result, explain the blocker, and propose the fix (allow a command,
   answer a decision, install a tool). Then `batch.sh unblock <ID>`
-  (resumes the last session) or `batch.sh reset <ID>` (starts over), and
+  (a fresh session continues from git) or `batch.sh reset <ID>` (starts over), and
   run again. For `review` tasks, list the manual checks and
   `UNATTENDED CHOICE:` lines for the owner, then integrate as usual
   (merge `--no-ff` in queue order, then a `docs: integrate <ID>` commit
