@@ -256,6 +256,17 @@ export function importKactl(
   `maintainer-permission` com `source`; o aviso diz "pode ser de
   terceiros" porque algumas fontes são do próprio KACTL
   (`predates tinyKACTL`, `folklore`).
+- 2026-12-02 — BLOCKED (batch): passos 4 e 5 commitados (145 completos,
+  0 só link; 5528 de 5529 testes passam). Falha só
+  `KactlScreen topic > topic link opens the topic with its sections and
+  compact rows`: espera `fullAt("graph","mincut").description` inteira na
+  linha, mas a linha mostra `summary()`, cortado em `SUMMARY_LIMIT` (120),
+  e a descrição do MinCut tem 163 caracteres (uma frase só), então a linha
+  termina em "…". O teste está errado (ou `summary()` precisaria mudar,
+  fora de *Files owned*). Correção recomendada: o teste comparar com
+  `summary(...)` do MinCut, em commit `test(T71)` próprio. Depois falta
+  `check`, `coverage`, o e2e e os passos 6 e 7. Os testes não foram
+  alterados.
 - 2026-12-02 — UNATTENDED CHOICE: a página só link, sem dado real, passa a
   ser provada com fixture em `KactlScreen.link.test.tsx`, e o caso e2e só
   link vira o caso da permissão; por isso os dois arquivos entraram em
