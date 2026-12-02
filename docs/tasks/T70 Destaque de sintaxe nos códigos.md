@@ -1,7 +1,7 @@
 ---
 id: T70
 title: Destaque de sintaxe nos códigos
-status: in-progress
+status: review
 wave: 0
 branch: task/T70-syntax-highlight
 depends_on: []
@@ -342,10 +342,10 @@ interface*; o fim de `app.css` ganha, depois de `.mark-pending`, uma regra
 
 - [x] spec — `docs(T70): specify syntax highlight`
 - [x] tests — `test(T70): add failing tests for syntax highlight`
-- [ ] models — `feat(T70): add highlight types and signatures`
-- [ ] behaviour — `feat(T70): implement the tokenizer and wire the blocks`
-- [ ] quality — `chore(T70): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T70): record syntax highlight log`
+- [x] models — `feat(T70): add highlight types and signatures`
+- [x] behaviour — `feat(T70): implement the tokenizer and wire the blocks`
+- [x] quality — `chore(T70): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T70): record syntax highlight log`
 
 ## Log
 
@@ -393,3 +393,21 @@ interface*; o fim de `app.css` ganha, depois de `.mark-pending`, uma regra
   stash `batch-T70-2026-12-02 throwaway validation` (o agente não tinha
   permissão de apagar arquivos); serve só de referência e pode ser
   descartada pelo dono.
+- 2026-12-02 — Implementação (fase 2 de 2, outra sessão): tokenizador novo
+  em `src/highlight/` escrito do zero (o stash foi só consulta), componentes
+  `Highlighted`/`Tokens`/`synClass`, tokens `--syn-*` e regras `.syn-*`, e as
+  telas da tabela *Telas* ligadas. Nenhum teste existente ou do spec foi
+  alterado. Sem desvio do spec. Dois detalhes de implementação: na
+  Digitação o `Line` recebe `kinds` (um caractere por unidade) e só aplica
+  `syn-*` ao caractere `pending` fora do cursor; no `Buffer` do Vim o
+  `lang` do treino de edição vem de `CORPUS` pelo `snippetId`, e o
+  `LearnDrill` passa `lang="cpp"` aos três buffers (exemplo, exercício e
+  `vim-after`).
+- 2026-12-02 — Qualidade: o `prettier` reformatou `tokenize.ts` e
+  `Preview.tsx`. Cobertura de `src/highlight/**`: 98,46% de statements,
+  92,62% de branches, 100% de funções e 99,06% de linhas; limiar novo no
+  `vite.config.ts` (lines 99, statements 98, functions 100, branches 92).
+- 2026-12-02 — Portões: `npm run check` verde (275 arquivos, 5493 testes),
+  `npm run coverage` verde, `npm run test:e2e` verde (78 testes, incluindo
+  os dois de `highlight.spec.ts`). `npm run test:fuzz` verde (49 arquivos,
+  327 testes, 20000 casos).
