@@ -5,6 +5,11 @@ import {
   MIN_TARGET_ACCURACY,
   type AutoLevelDrill,
 } from "../stats/elo";
+import {
+  DAILY_TYPING_DEFAULT_MINUTES,
+  DAILY_TYPING_MAX_MINUTES,
+  DAILY_TYPING_MIN_MINUTES,
+} from "../stats/daily-typing";
 import { parseDay } from "../stats/learning";
 import { DAY_MS, dayOf } from "../stats/summary";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
@@ -23,7 +28,13 @@ export type DailySessionRecord = {
   readonly itemsCompleted: number;
 };
 
+export type DailyTypingSettings = {
+  readonly enabled: boolean;
+  readonly minutes: number;
+};
+
 export type AdaptiveSettings = {
+  readonly dailyTyping: DailyTypingSettings;
   readonly autoLevel: Readonly<Record<AutoLevelDrill, boolean>>;
   readonly targetAccuracy: number;
   readonly dailyMode: DailyMode;
@@ -42,6 +53,7 @@ export const DEFAULT_ADAPTIVE_SETTINGS: AdaptiveSettings = {
   dailyMode: "interleaved",
   dailyModeWeek: null,
   dailySessions: [],
+  dailyTyping: { enabled: true, minutes: DAILY_TYPING_DEFAULT_MINUTES },
 };
 
 /** Pure UTC ISO-8601 week label `YYYY-Www` without using `Date`. */
@@ -81,6 +93,21 @@ function isDailySessionRecord(value: unknown): value is DailySessionRecord {
   );
 }
 
+function parseDailyTyping(value: unknown): DailyTypingSettings {
+  const raw = isRecord(value) ? value : {};
+  const minutes = raw["minutes"];
+  return {
+    enabled: raw["enabled"] !== false,
+    minutes:
+      typeof minutes === "number" &&
+      Number.isInteger(minutes) &&
+      minutes >= DAILY_TYPING_MIN_MINUTES &&
+      minutes <= DAILY_TYPING_MAX_MINUTES
+        ? minutes
+        : DAILY_TYPING_DEFAULT_MINUTES,
+  };
+}
+
 export function parseAdaptiveSettings(value: unknown): AdaptiveSettings {
   if (!isRecord(value)) return DEFAULT_ADAPTIVE_SETTINGS;
   const rawAuto = isRecord(value["autoLevel"]) ? value["autoLevel"] : {};
@@ -109,6 +136,7 @@ export function parseAdaptiveSettings(value: unknown): AdaptiveSettings {
     dailyMode,
     dailyModeWeek,
     dailySessions: rawSessions.slice(-MAX_DAILY_SESSIONS),
+    dailyTyping: parseDailyTyping(value["dailyTyping"]),
   };
 }
 

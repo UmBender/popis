@@ -9,7 +9,13 @@ import {
   sumsForLevel,
   TARGET_ACCURACY_STEPS,
 } from "../stats/elo";
+import {
+  DAILY_TYPING_MAX_MINUTES,
+  DAILY_TYPING_MIN_MINUTES,
+  DAILY_TYPING_NOTE,
+} from "../stats/daily-typing";
 import { buildDailyPlan, compareDailyModes, type DailyBlock } from "../stats/recommend";
+import { selectWeakSpots } from "../stats/weak";
 import {
   appendDailySession,
   isoWeekOf,
@@ -26,7 +32,9 @@ import {
   syncReviewDeck,
   type CalcReviewCard,
 } from "../storage/review";
+import { loadTypingLanguages } from "../storage/typing";
 import type { JsonValue } from "../core/problem";
+import { DailyTypingBlock } from "./DailyTypingBlock";
 import { skillLabel } from "./format";
 import { GameScreen } from "./GameScreen";
 import { PanelTitle } from "./shell/panel";
@@ -39,6 +47,11 @@ export type DailyScreenProps = {
   readonly onChooseItem: (id: ItemId, level?: number) => void;
   readonly onRunning?: (running: boolean) => void;
 };
+
+const TYPING_MINUTE_OPTIONS = Array.from(
+  { length: DAILY_TYPING_MAX_MINUTES - DAILY_TYPING_MIN_MINUTES + 1 },
+  (_, i) => DAILY_TYPING_MIN_MINUTES + i,
+);
 
 type ActiveRun = {
   readonly blockIndex: number;
@@ -84,6 +97,7 @@ export function DailyScreen({
   const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
   const [active, setActive] = useState<ActiveRun | null>(null);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
+  const [typingRunning, setTypingRunning] = useState(false);
 
   const history = useMemo(
     () => (active === null ? loadHistory(store) : loadHistory(store)),
@@ -123,6 +137,11 @@ export function DailyScreen({
     const next: AdaptiveSettings = { ...adaptive, ...patch };
     saveAdaptiveSettings(store, next);
     setAdaptive(next);
+  };
+
+  const handleTypingRunning = (running: boolean) => {
+    setTypingRunning(running);
+    onRunning?.(running);
   };
 
   const startBlockAt = (
@@ -248,6 +267,40 @@ export function DailyScreen({
           </select>
         </label>
 
+        <div className="options-row" role="group" aria-label="Bloco de digitação">
+          <label className="op">
+            <input
+              type="checkbox"
+              checked={adaptive.dailyTyping.enabled}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                updateAdaptive({ dailyTyping: { ...adaptive.dailyTyping, enabled } });
+                // Turning it off mid-block removes the block, which cannot report it.
+                if (!enabled && typingRunning) handleTypingRunning(false);
+              }}
+            />
+            Bloco de digitação
+          </label>
+          <select
+            aria-label="Duração da digitação"
+            value={String(adaptive.dailyTyping.minutes)}
+            onChange={(e) => {
+              updateAdaptive({
+                dailyTyping: { ...adaptive.dailyTyping, minutes: Number(e.target.value) },
+              });
+            }}
+          >
+            {TYPING_MINUTE_OPTIONS.map((n) => (
+              <option key={n} value={String(n)}>
+                {`${String(n)} min`}
+              </option>
+            ))}
+          </select>
+          <p className="muted" data-testid="daily-typing-note">
+            {DAILY_TYPING_NOTE}
+          </p>
+        </div>
+
         <ol className="daily-blocks" data-testid="daily-blocks">
           {plan.blocks.map((block) => (
             <li key={block.id} className="daily-block">
@@ -302,22 +355,36 @@ export function DailyScreen({
             />
           </div>
         ) : (
-          <div className="actions">
-            <button
-              type="button"
-              className="primary start"
-              onClick={() => {
-                startBlockAt(0, 0, 0, 0);
-              }}
-            >
-              Começar treino do dia
-            </button>
-            {doneMessage !== null && (
-              <p className="muted" data-testid="daily-done">
-                {doneMessage}
-              </p>
+          <>
+            {!typingRunning && (
+              <div className="actions">
+                <button
+                  type="button"
+                  className="primary start"
+                  onClick={() => {
+                    startBlockAt(0, 0, 0, 0);
+                  }}
+                >
+                  Começar treino do dia
+                </button>
+                {doneMessage !== null && (
+                  <p className="muted" data-testid="daily-done">
+                    {doneMessage}
+                  </p>
+                )}
+              </div>
             )}
-          </div>
+            {adaptive.dailyTyping.enabled && (
+              <DailyTypingBlock
+                clock={clock}
+                newSeed={newSeed}
+                minutes={adaptive.dailyTyping.minutes}
+                languages={loadTypingLanguages(store)}
+                weakTargets={selectWeakSpots(events, now).targets}
+                onRunning={handleTypingRunning}
+              />
+            )}
+          </>
         )}
       </div>
 
