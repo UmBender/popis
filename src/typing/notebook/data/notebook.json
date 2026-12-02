@@ -1,0 +1,1080 @@
+{
+  "source": {
+    "repository": "https://github.com/GEMPRO-CODE/gempro-notebook",
+    "commit": "97f9028f4127176272cfd14bd679506592c73b88"
+  },
+  "templates": [
+    {
+      "id": "contest/template.cpp",
+      "category": "contest",
+      "title": "template.cpp",
+      "summary": "",
+      "edition": "core",
+      "code": "#include <bits/stdc++.h>\n\nusing namespace std;\n\nusing ll = long long;\nusing ld = long double;\nusing pii = pair<int, int>;\nusing pll = pair<ll, ll>;\nusing vi = vector<int>;\n\n#define pb push_back\n#define eb emplace_back\n#define fi first\n#define se second\n#define all(x) begin(x), end(x)\n#define sz(x) (int)(x).size()\n#define rep(i,a,b) for (int i = (a); i < (b); i++)\n\nmt19937 rng(random_device{}());\n\nint main() {\n\tcin.tie(0)->sync_with_stdio(0);\n}"
+    },
+    {
+      "id": "contest/.vimrc",
+      "category": "contest",
+      "title": ".vimrc",
+      "summary": "\\texttt{Hash}: hash do texto selecionado.",
+      "edition": "core",
+      "code": "set cin ts=4 sw=4 udf cul nu is\n\nca Hash w !cpp -dD -P -fpreprocessed \\| tr -d '[:space:]' \\| md5sum \\| cut -c -6"
+    },
+    {
+      "id": "contest/.bashrc",
+      "category": "contest",
+      "title": ".bashrc",
+      "summary": "\\texttt{c}: compila; \\texttt{cs}: com sanitizers; \\texttt{gen}: gera testes; \\texttt{rr}: executa; \\texttt{chk}: compara saídas.",
+      "edition": "core",
+      "code": "c() {\n\tg++ $1.cpp -o $1 -std=c++20 \\\n\t\t-Wall -Wextra -Wshadow -Wconversion -Wpedantic\n}\ncs() {\n\tg++ $1.cpp -o $1 -std=c++20 \\\n\t\t-Wall -Wextra -Wshadow -Wconversion -Wpedantic \\\n\t\t-fsanitize=address,undefined \\\n\t\t-fsanitize=signed-integer-overflow -ggdb\n}\ngen() { \n\tlocal N=${1:-10}\n\tfor i in $(seq 1 $N); do\n\t\tpython3 gen.py $i > $2$i.in\n\tdone\n}\nrr() {\n\tlocal ext=${2:-out}\n\tfor i in $(ls -v *.in); do\n\t\tlocal f=$(basename $i .in)\n\t\t./$1 < $f.in > $f.$ext\n    done\n}\nchk() {\n\tlocal a=${1:-ans}\n\tlocal b=${2:-out}\n\tfor i in $(ls -v *.$a); do\n\t\tlocal f=$(basename $i .$a)\n\t\techo -n \"$f.$a - $f.$b > \"\n\t\tif cmp -s $f.$a $f.$b; then\n\t\t\techo OK\n\t\telse\n\t\t\techo X\n\t\tfi\n\tdone\n}"
+    },
+    {
+      "id": "contest/gen.py",
+      "category": "contest",
+      "title": "Template de stress testing",
+      "summary": "\\texttt{rr(l,r)} sorteia em $[l,r)$.",
+      "edition": "core",
+      "code": "from random import randrange as rr, shuffle as sh, sample as sm, choice as ch, seed\nfrom string import ascii_lowercase as alpha\nfrom itertools import combinations as combs, permutations as perms, product as prod\nfrom sys import argv\n\nif len(argv) > 1: seed(argv[1])"
+    },
+    {
+      "id": "math/egcd.cpp",
+      "category": "math",
+      "title": "Algoritmo euclideano",
+      "summary": "\\texttt{g=egcd(a,b,x,y)}, $ax+by=g=\\gcd(a,b)$. $O(\\log\\min(a,b))$.",
+      "edition": "core",
+      "code": "ll egcd(ll a, ll b, ll &x, ll &y) {\n\tif (b == 0) {\n\t\tx = 1, y = 0;\n\t\treturn a;\n\t}\n\tll g = egcd(b, a % b, y, x);\n\ty -= (a / b) * x;\n\treturn g;\n}"
+    },
+    {
+      "id": "math/powm.cpp",
+      "category": "math",
+      "title": "Potência módulo \\texttt{mod}",
+      "summary": "\\texttt{powm(x,e)}: $x^e$, $e\\ge0$. $O(\\log e)$.",
+      "edition": "extended",
+      "code": "const ll mod = 998244353; // Change this\nll powm(ll x, ll e) {\n\tll r = 1;\n\twhile (e) {\n\t\tif (e & 1) (r *= x) %= mod;\n\t\t(x *= x) %= mod;\n\t\te >>= 1;\n\t}\n\treturn r;\n}"
+    },
+    {
+      "id": "math/crt.cpp",
+      "category": "math",
+      "title": "CRT",
+      "summary": "\\texttt{crt(r1,m1,r2,m2)}: \\texttt{\\{r,m\\}}, $0\\le r<m$, ou \\texttt{\\{0,-1\\}} se incompatível. Módulos positivos, resíduos normalizados. $O(\\log\\min(m_1,m_2))$.",
+      "edition": "core",
+      "code": "pair<ll, ll> crt(ll r1, ll m1, ll r2, ll m2) {\n\tll x, y, g = egcd(m1, m2, x, y);\n\tif ((r2 - r1) % g) return {0, -1};\n\tll k = m2 / g, m = m1 / g * m2;\n\tll q = ((r2 - r1) / g % k + k) % k;\n\tx = ((x % k) + k) % k;\n\tll r = r1 + (__int128)m1 * (q * x % k);\n\treturn {(r % m + m) % m, m};\n}"
+    },
+    {
+      "id": "math/sieve.cpp",
+      "category": "math",
+      "title": "Crivo",
+      "summary": "\\texttt{Sieve(n)}: \\texttt{primes} contém primos menores que $n$; \\texttt{spf[x]} é o menor fator primo de $x$. $O(n)$.",
+      "edition": "extended",
+      "code": "struct Sieve {\n\tvi primes, spf;\n\tSieve(int n): spf(n) {\n\t\trep (i, 2, n) {\n\t\t\tif (!spf[i]) {\n\t\t\t\tspf[i] = i;\n\t\t\t\tprimes.push_back(i);\n\t\t\t}\n\t\t\tfor (int j: primes) {\n\t\t\t\tif (j * i >= n) break;\n\t\t\t\tspf[i * j] = j;\n\t\t\t\tif (j == spf[i]) break;\n\t\t\t}\n\t\t}\n\t}\n};"
+    },
+    {
+      "id": "math/primality.cpp",
+      "category": "math",
+      "title": "Teste de primalidade",
+      "summary": "\\texttt{isPrime(n)}: inteiros de 64 bits; $O(\\log n)$.",
+      "edition": "core",
+      "code": "using i128 = __int128;\n\nbool checkPrime(ll p, ll a) {\n\tll k = p - 1, d = 1;\n\twhile (~k & 1) k >>= 1;\n\tfor (ll e = k; e; e >>= 1) {\n\t\tif (e & 1) d = i128(d) * a % p;\n\t\ta = i128(a) * a % p;\n\t}\n\tif (d == 1 || d == p - 1) return true;\n\twhile ((k <<= 1) < p - 1) {\n\t\td = i128(d) * d % p;\n\t\tif (d == p - 1) return true;\n\t}\n\treturn false;\n}\n\nbool isPrime(ll p) {\n\tif (p < 2) return false;\n\tfor (int i: {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}) {\n\t\tif (p == i) return true;\n\t\tif (!checkPrime(p, i)) return false;\n\t}\n\treturn true;\n}"
+    },
+    {
+      "id": "math/factor.cpp",
+      "category": "math",
+      "title": "Fatoração de inteiros",
+      "summary": "\\texttt{factor(n,fs)} acrescenta fatores primos com multiplicidade, em ordem arbitrária. Esperado $O(\\sqrt[4]{n})$.",
+      "edition": "core",
+      "code": "mt19937_64 rng64(random_device{}());\n\nusing ull = unsigned long long;\nusing u128 = __uint128_t;\n\null modMul(ull a, ull b, ull mod) { return (u128)a * b % mod; }\n\null rho(ull n) {\n\tif (n % 2 == 0) return 2;\n\tif (n % 3 == 0) return 3;\n\tull c = uniform_int_distribution<ull>(1, n - 1)(rng64);\n\tull x = uniform_int_distribution<ull>(0, n - 1)(rng64), y = x, d = 1;\n\tauto f = [&](ull x) { return (modMul(x, x, n) + c) % n; };\n\twhile (d == 1) {\n\t\tx = f(x);\n\t\ty = f(f(y));\n\t\td = gcd(x > y ? x - y : y - x, n);\n\t}\n\treturn d == n ? rho(n) : d;\n}\n\nvoid factor(ull n, vector<ull> &fs) {\n\tif (n == 1) return;\n\tif (isPrime(n)) { fs.pb(n); return; }\n\tull d = rho(n);\n\tfactor(d, fs);\n\tfactor(n / d, fs);\n}"
+    },
+    {
+      "id": "math/mod-sqrt.cpp",
+      "category": "math",
+      "title": "Raiz quadrada módulo \\texttt{mod}",
+      "summary": "\\texttt{sqrtMod(a)}: menor raiz não negativa, ou $-1$. Requer \\texttt{mod} primo e $0\\le a<\\mathtt{mod}$. $O(\\log^2 \\mathtt{mod})$.",
+      "edition": "core",
+      "code": "int sqrtMod(int a) { // mod prime\n\tif (a == 0 || mod == 2) return a;\n\tif (powm(a, (mod - 1) / 2) != 1) return -1;\n\tif (mod % 4 == 3) return powm(a, (mod + 1) / 4);\n\tint s = __builtin_ctz(mod - 1), q = (mod - 1) >> s, z = 2;\n\twhile (powm(z, (mod - 1) / 2) != mod - 1) z++;\n\tll c = powm(z, q), x = powm(a, (q + 1) / 2), t = powm(a, q);\n\tfor (int m = s; t != 1; ) {\n\t\tll tt = t;\n\t\tint i = 0;\n\t\twhile (tt != 1) tt = tt * tt % mod, i++;\n\t\tll b = powm(c, 1 << (m - i - 1));\n\t\tx = x * b % mod;\n\t\tc = b * b % mod;\n\t\tt = t * c % mod;\n\t\tm = i;\n\t}\n\treturn min<ll>(x, mod - x);\n}"
+    },
+    {
+      "id": "math/discrete-log.cpp",
+      "category": "math",
+      "title": "Logaritmo discreto",
+      "summary": "\\texttt{discreteLog(a,b,m)}: menor $x\\ge0$ com $a^x\\equiv b\\pmod m$, ou $-1$. Aceita $a,b\\ge0$, $m\\ge1$, inclusive $\\gcd(a,m)>1$; considera $a^0=1$. Tempo esperado e memória $O(\\sqrt m)$.",
+      "edition": "extended",
+      "code": "ll discreteLog(ll a, ll b, ll m) {\n\ta %= m; b %= m;\n\tauto mul = [](ll x,ll y,ll m) { return (ll)((__int128)x*y % m); };\n\tll k = 1 % m, off = 0;\n\tfor (ll g; (g = gcd(a,m)) > 1; ++off) {\n\t\tif (b == k) return off;\n\t\tif (b % g) return -1;\n\t\tb /= g; m /= g;\n\t\tk = mul(k,a/g,m);\n\t}\n\tif (b == k) return off;\n\tll n = sqrtl(m) + 1, an = 1, cur = b;\n\tunordered_map<ll,ll> baby;\n\tfor (ll j = 0; j < n; ++j) {\n\t\tbaby[cur] = j;\n\t\tcur = mul(cur,a,m), an = mul(an,a,m);\n\t}\n\tcur = k;\n\tfor (ll i = 1; i <= n; ++i) {\n\t\tcur = mul(cur,an,m);\n\t\tif (baby.count(cur)) return (ll)((__int128)i*n - baby[cur] + off);\n\t}\n\treturn -1;\n}"
+    },
+    {
+      "id": "math/floor-sum.cpp",
+      "category": "math",
+      "title": "Soma de floor",
+      "summary": "\\texttt{floorSums(n,m,a,b)} retorna $\\{\\sum f_i,\\sum i f_i,\\sum f_i^2\\}$ em \\texttt{i128}, $f_i=\\lfloor(ai+b)/m\\rfloor$, $0\\le i<n$. \\texttt{floorSum} calcula só a primeira. Requer $n,a,b\\ge0$, $m>0$. Custo logarítmico.",
+      "edition": "core",
+      "code": "using i128 = __int128_t;\narray<i128,3> floorSums(ll n, ll m, ll a, ll b) {\n\tif (!n) return {0,0,0};\n\ti128 s1 = (i128)n*(n-1)/2, s2 = (i128)n*(n-1)*(2*(i128)n-1)/6;\n\tll qa = a/m, qb = b/m;\n\tif (qa || qb) {\n\t\tauto [x,y,z] = floorSums(n,m,a%m,b%m);\n\t\treturn {x + qa*s1 + (i128)qb*n, y + qa*s2 + qb*s1,\n\t\t\tz + 2*qa*y + 2*qb*x + (i128)qa*qa*s2\n\t\t\t+ 2*(i128)qa*qb*s1 + (i128)qb*qb*n};\n\t}\n\tll k = ((i128)a*(n-1)+b)/m;\n\tif (!k) return {0,0,0};\n\tauto [x,y,z] = floorSums(k,a,m,m-b-1);\n\treturn {(i128)k*(n-1)-x, k*s1-(z+x)/2, (i128)k*k*(n-1)-2*y-x};\n}\ni128 floorSum(ll n, ll m, ll a, ll b) {\n\tif (!n) return 0;\n\tif (a >= m || b >= m)\n\t\treturn (i128)(a/m)*n*(n-1)/2 + (i128)(b/m)*n\n\t\t\t+ floorSum(n,m,a%m,b%m);\n\tll k = ((i128)a*(n-1)+b)/m;\n\treturn k ? (i128)k*(n-1)-floorSum(k,a,m,m-b-1) : 0;\n}"
+    },
+    {
+      "id": "math/min-mod.cpp",
+      "category": "math",
+      "title": "Mínimo de progressão modular",
+      "summary": "\\texttt{minMod(n,m,a,b)}: \\texttt{\\{valor,i\\}}, menor resíduo $(ai+b)\\bmod m$ em $[0,n)$ e primeiro índice que o atinge. Requer $n,m>0$, $a,b\\ge0$. $O(\\log(m+1))$.",
+      "edition": "extended",
+      "code": "pair<ll,ll> minMod(ll n, ll m, ll a, ll b) {\n\ta %= m; b %= m;\n\tll A = a, M = m, B = b;\n\tll ans = m;\n\twhile (true) {\n\t\tif (a > m/2) {\n\t\t\tb = ((__int128)a*(n-1)+b)%m;\n\t\t\ta = m-a;\n\t\t}\n\t\tans = min(ans,b);\n\t\tll k = ((__int128)a*(n-1)+b)/m;\n\t\tif (!k) break;\n\t\tn = k; b = (b-m)%a;\n\t\tif (b < 0) b += a;\n\t\tll r = m%a; m = a; a = (m-r)%m;\n\t}\n\tll r = M, s = A, x = 0, y = 1;\n\twhile (s) {\n\t\tll q = r/s, t = r%s;\n\t\tr = s; s = t;\n\t\tt = x - (__int128)q*y; x = y; y = t;\n\t}\n\tll period = M/r;\n\tll i = (__int128)x*((ans-B)/r)%period;\n\tif (i < 0) i += period;\n\treturn {ans,i};\n}"
+    },
+    {
+      "id": "math/summatory-functions.cpp",
+      "category": "math",
+      "title": "Somas de totiente e Möbius",
+      "summary": "\\texttt{Summatory(B)}, $B\\ge1$; \\texttt{sum(n)} retorna $\\{\\sum_{i=1}^n\\varphi(i),\\sum_{i=1}^n\\mu(i)\\}$ em \\texttt{i128}, $n\\ge0$. Para uma consulta com $\\sqrt n\\le B\\le n$: tempo esperado $O(B+n/\\sqrt B)$, memória $O(B+n/B)$; $B\\approx n^{2/3}$ equilibra o custo.",
+      "edition": "extended",
+      "code": "struct Summatory {\n\tvector<ll> phi, mu;\n\tunordered_map<ll,array<i128,2>> memo;\n\tSummatory(int b) : phi(b+1), mu(b+1) {\n\t\tvector<int> primes, spf(b+1);\n\t\tphi[1] = mu[1] = 1;\n\t\tfor (int i = 2; i <= b; ++i) {\n\t\t\tif (!spf[i]) spf[i] = i, primes.push_back(i),\n\t\t\t\tphi[i] = i-1, mu[i] = -1;\n\t\t\tfor (int p : primes) {\n\t\t\t\tif (p > b/i) break;\n\t\t\t\tspf[i*p] = p;\n\t\t\t\tphi[i*p] = phi[i]*(p-(i%p != 0));\n\t\t\t\tif (i%p == 0) break;\n\t\t\t\tmu[i*p] = -mu[i];\n\t\t\t}\n\t\t}\n\t\tfor (int i = 1; i <= b; ++i)\n\t\t\tphi[i] += phi[i-1], mu[i] += mu[i-1];\n\t}\n\tarray<i128,2> sum(ll n) {\n\t\tif (n < (ll)phi.size()) return {phi[n],mu[n]};\n\t\tif (memo.count(n)) return memo[n];\n\t\tarray<i128,2> ans = {i128(n)*(i128(n)+1)/2,1};\n\t\tfor (ll l = 2, r; l <= n; l = r+1) {\n\t\t\tr = n/(n/l); auto s = sum(n/l);\n\t\t\tfor (int j = 0; j < 2; ++j) ans[j] -= (r-l+1)*s[j];\n\t\t\tif (r == n) break;\n\t\t}\n\t\treturn memo[n] = ans;\n\t}\n};"
+    },
+    {
+      "id": "math/perm-int.cpp",
+      "category": "math",
+      "title": "Permutação para inteiro",
+      "summary": "\\texttt{perm2int(p)} / \\texttt{int2perm(n,k)}: rank lexicográfico 0-based de permutações de $[0,n)$. Use $n\\le20$, $0\\le k<n!$. $O(n^2)$.",
+      "edition": "extended",
+      "code": "ll perm2int(vi p) {\n\tvi a(sz(p)); iota(all(a), 0); ll r = 0;\n\tfor (int x: p) {\n\t\tint i = find(all(a), x) - a.begin();\n\t\tr = r * sz(a) + i;\n\t\ta.erase(a.begin() + i);\n\t}\n\treturn r;\n}\n\nvi int2perm(int n, ll k) {\n\tvi a(n), p; iota(all(a), 0); ll f = 1;\n\trep(i,1,n) f *= i;\n\trep(i,0,n) {\n\t\tint j = k / f; k %= f;\n\t\tp.pb(a[j]); a.erase(a.begin() + j);\n\t\tif (n - i - 1) f /= n - i - 1;\n\t}\n\treturn p;\n}"
+    },
+    {
+      "id": "math/matrix.cpp",
+      "category": "math",
+      "title": "Matrizes sobre semianéis",
+      "summary": "\\texttt{matMul}: matrizes retangulares compatíveis não vazias; $O(nkm)$ operações escalares. \\texttt{matPow}: matriz quadrada não vazia, $e\\ge0$; $O(n^3\\log(e+1))$. \\texttt{add,mul,zero,one} formam um semianel, como booleanos ou min-plus.",
+      "edition": "extended",
+      "code": "template<class T> using Matrix = vector<vector<T>>;\ntemplate<class T, class Add, class Mul>\nMatrix<T> matMul(const Matrix<T> &a, const Matrix<T> &b,\n\tT zero, Add add, Mul mul) {\n\tint n = sz(a), k = sz(b), m = sz(b[0]);\n\tMatrix<T> c(n,vector<T>(m,zero));\n\trep(i,0,n) rep(j,0,k) rep(t,0,m)\n\t\tc[i][t] = add(c[i][t],mul(a[i][j],b[j][t]));\n\treturn c;\n}\ntemplate<class T, class Add, class Mul>\nMatrix<T> matPow(Matrix<T> a, uint64_t e,\n\tT zero, T one, Add add, Mul mul) {\n\tint n = sz(a);\n\tMatrix<T> r(n,vector<T>(n,zero));\n\trep(i,0,n) r[i][i] = one;\n\twhile (e) {\n\t\tif (e&1) r = matMul(r,a,zero,add,mul);\n\t\te >>= 1;\n\t\tif (e) a = matMul(a,a,zero,add,mul);\n\t}\n\treturn r;\n}"
+    },
+    {
+      "id": "math/gaussian-elimination.cpp",
+      "category": "math",
+      "title": "Eliminação gaussiana",
+      "summary": "\\texttt{gauss(a,det)}: escalona \\textbf{in-place}, retorna posto e escreve determinante módulo \\texttt{mod} (0 se retangular; 1 para $0\\times0$). Módulo primo, entradas normalizadas; $O(nm\\min(n,m)+\\min(n,m)\\log \\mathtt{mod})$. \\texttt{linearSystem(a,m,x,basis)} recebe matriz aumentada $n\\times(m+1)$, sem modificá-la; retorna falso se inconsistente. Caso contrário, soluções $x+\\sum c_i\\,\\mathtt{basis}[i]$. Aceita $n=0$ e $m=0$; saída ocupa $O(m^2)$.",
+      "edition": "core",
+      "code": "int gauss(vector<vector<ll>> &a, ll &det) {\n\tint n = sz(a), m = n ? sz(a[0]) : 0, r = 0;\n\tdet = 1;\n\trep(c,0,m) {\n\t\tint p = r;\n\t\twhile (p < n && !a[p][c]) p++;\n\t\tif (p == n) continue;\n\t\tif (p != r) det = (mod - det) % mod;\n\t\tswap(a[p], a[r]);\n\t\tll pivot = (a[r][c] + mod) % mod;\n\t\tdet = det * pivot % mod;\n\t\tll iv = powm(pivot, mod - 2);\n\t\trep(j,c,m) a[r][j] = a[r][j] * iv % mod;\n\t\trep(i,0,n) if (i != r && a[i][c]) {\n\t\t\tll x = a[i][c];\n\t\t\trep(j,c,m) a[i][j] = (a[i][j] - x * a[r][j]) % mod;\n\t\t}\n\t\tr++;\n\t}\n\trep(i,0,n) rep(j,0,m) if (a[i][j] < 0) a[i][j] += mod;\n\tif (n != m || r < n) det = 0;\n\treturn r;\n}\nbool linearSystem(vector<vector<ll>> a, int m,\n\t\tvector<ll> &x, vector<vector<ll>> &basis) {\n\tll det;\n\tgauss(a,det);\n\tvi row(m,-1);\n\trep(i,0,sz(a)) {\n\t\tint j = 0;\n\t\twhile (j <= m && !a[i][j]) j++;\n\t\tif (j == m) return false;\n\t\tif (j < m) row[j] = i;\n\t}\n\tx.assign(m,0); basis.clear();\n\trep(j,0,m) if (row[j] >= 0) x[j] = a[row[j]][m];\n\trep(f,0,m) if (row[f] < 0) {\n\t\tvector<ll> v(m); v[f] = 1;\n\t\trep(j,0,m) if (row[j] >= 0)\n\t\t\tv[j] = (mod-a[row[j]][f])%mod;\n\t\tbasis.pb(v);\n\t}\n\treturn true;\n}"
+    },
+    {
+      "id": "math/xor-basis.cpp",
+      "category": "math",
+      "title": "Base de XOR",
+      "summary": "\\texttt{XorBasis<B=63>}: \\texttt{add(x)} retorna 1 se $x$ é XOR de entradas anteriores; senão, insere e retorna 0. \\texttt{query(x=0,hi=0)} minimiza $x\\oplus$ XOR de um subconjunto; $\\mathtt{hi}=1$ maximiza. \\texttt{w=reduce(x)} minimiza $x$ in-place: original = resíduo $x\\oplus$ XOR das entradas selecionadas por \\texttt{w}. Bit $j$ seleciona a $j$-ésima entrada independente em ordem de inserção (0-based). Guarde índices originais externamente quando \\texttt{add} retornar 0. Para reconstruir uma dependência, reduza uma cópia antes de inserir o original. Acrescentar bit 1 às entradas força dependências de cardinalidade par. $O(B\\lceil B/64\\rceil)$ por operação; memória $O(B+B\\lceil B/64\\rceil)$ palavras.",
+      "edition": "core",
+      "code": "template<int B = 63>\nstruct XorBasis {\n\tusing T = bitset<B>;\n\tstruct Row { int i; T x,w; };\n\tvector<Row> b;\n\tT reduce(T &x, bool hi = 0) const {\n\t\tT w;\n\t\tfor (auto &r : b) if (x[r.i] != hi) x ^= r.x, w ^= r.w;\n\t\treturn w;\n\t}\n\tbool add(T x) {\n\t\tauto w = reduce(x);\n\t\tfor (int i = B-1; i >= 0; --i) if (x[i]) {\n\t\t\tw[sz(b)] = 1;\n\t\t\tint j = 0;\n\t\t\twhile (j < sz(b) && b[j].i > i) ++j;\n\t\t\tb.insert(b.begin()+j,{i,x,w}); return 0;\n\t\t}\n\t\treturn 1;\n\t}\n\tT query(T x = {}, bool hi = 0) const { reduce(x,hi); return x; }\n};"
+    },
+    {
+      "id": "math/lagrangian-interpolation.cpp",
+      "category": "math",
+      "title": "Interpolação de Lagrange",
+      "summary": "\\texttt{lagrange(xs,ys,x)} avalia o interpolador: $O(n^2+n\\log \\mathtt{mod})$. \\texttt{lagrange(ys,x)} usa abscissas $0,\\ldots,n-1$: $O(n+\\log \\mathtt{mod})$. Requer módulo primo, resíduos normalizados e abscissas distintas módulo \\texttt{mod}; na segunda, $1\\le n\\le \\mathtt{mod}$.",
+      "edition": "core",
+      "code": "ll lagrange(const vector<ll> &xs, const vector<ll> &ys, ll x) {\n\tint n = sz(xs); ll ans = 0;\n\trep(i,0,n) if (xs[i] == x) return ys[i];\n\trep(i,0,n) {\n\t\tll a = ys[i], b = 1;\n\t\trep(j,0,n) if (i != j) a = a * (x - xs[j] + mod) % mod, b = b * (xs[i] - xs[j] + mod) % mod;\n\t\tans = (ans + a * powm(b, mod - 2)) % mod;\n\t}\n\treturn ans;\n}\n\nll lagrange(const vector<ll> &y, ll x) {\n\tint n = sz(y);\n\tx = (x % mod + mod) % mod;\n\tif (x < n) return y[x];\n\tvector<ll> p(n + 1, 1), s(n + 1, 1), a(n);\n\trep(i,0,n) p[i + 1] = p[i] * (x - i + mod) % mod;\n\tfor (int i = n - 1; i >= 0; --i) s[i] = s[i + 1] * (x - i + mod) % mod;\n\ta[0] = 1;\n\trep(i,1,n) a[i] = a[i - 1] * i % mod;\n\ta[n - 1] = powm(a[n - 1], mod - 2);\n\tfor (int i = n - 1; i; --i) a[i - 1] = a[i] * i % mod;\n\tll ans = 0;\n\trep(i,0,n) ans = (ans + p[i] * s[i + 1] % mod * a[i] % mod * a[n - 1 - i] % mod * (((n - 1 - i) & 1) ? mod - y[i] : y[i])) % mod;\n\treturn ans;\n}"
+    },
+    {
+      "id": "math/lagrangian-polynomial.cpp",
+      "category": "math",
+      "title": "Polinômio de Lagrange",
+      "summary": "\\texttt{lagrangePoly(xs,ys)}: coeficientes por grau crescente. Requer $n\\ge1$, módulo primo, resíduos normalizados e abscissas distintas módulo \\texttt{mod}. $O(n^2+n\\log \\mathtt{mod})$.",
+      "edition": "core",
+      "code": "vector<ll> lagrangePoly(const vector<ll> &xs, const vector<ll> &ys) {\n\tint n = sz(xs);\n\tvector<ll> p = {1}, f(n);\n\trep(i,0,n) {\n\t\tp.pb(0);\n\t\tfor (int j = i + 1; j; --j) p[j] = (p[j - 1] + mod - p[j] * xs[i] % mod) % mod;\n\t\tp[0] = p[0] * (mod - xs[i]) % mod;\n\t}\n\trep(i,0,n) {\n\t\tvector<ll> q(n);\n\t\tq[n - 1] = p[n];\n\t\tfor (int j = n - 1; j; --j) q[j - 1] = (p[j] + q[j] * xs[i]) % mod;\n\t\tll den = 1;\n\t\trep(j,0,n) if (i != j) den = den * (xs[i] - xs[j] + mod) % mod;\n\t\tll c = ys[i] * powm(den, mod - 2) % mod;\n\t\trep(j,0,n) f[j] = (f[j] + c * q[j]) % mod;\n\t}\n\treturn f;\n}"
+    },
+    {
+      "id": "math/power-series.cpp",
+      "category": "math",
+      "title": "Séries formais: inversa, logaritmo e exponencial",
+      "summary": "Retornam os primeiros $n$ coeficientes, $1\\le n<\\mathtt{mod}$; termos ausentes valem zero. \\texttt{fpsInv}: $A(0)\\ne0$; \\texttt{fpsLog}: $A(0)=1$; \\texttt{fpsExp}: $A(0)=0$. Entradas normalizadas e não vazias; as convoluções intermediárias devem caber no limite da transformada. $O(n\\log n)$.",
+      "edition": "extended",
+      "code": "vector<ll> fpsInv(vector<ll> a, int n) {\n\tvector<ll> b = {powm(a[0],mod-2)};\n\twhile (sz(b) < n) {\n\t\tint m = min(n,2*sz(b));\n\t\tvector<ll> cut(a.begin(),a.begin()+min(m,sz(a)));\n\t\tauto c = conv(cut,b); c.resize(m);\n\t\tfor (ll &x : c) x = (mod-x) % mod;\n\t\tc[0] = (c[0]+2) % mod;\n\t\tb = conv(b,c); b.resize(m);\n\t}\n\tb.resize(n); return b;\n}\nvector<ll> fpsLog(vector<ll> a, int n) {\n\ta.resize(n);\n\tvector<ll> d(max(0,n-1)), inv(n,1);\n\trep(i,1,n) d[i-1] = a[i]*i % mod;\n\tauto b = fpsInv(a,n), c = conv(d,b);\n\tc.resize(n);\n\tfor (int i = 2; i < n; ++i) inv[i] = mod - (mod/i)*inv[mod%i] % mod;\n\tfor (int i = n-1; i > 0; --i) c[i] = c[i-1]*inv[i] % mod;\n\tc[0] = 0; return c;\n}\nvector<ll> fpsExp(vector<ll> a, int n) {\n\ta.resize(n);\n\tvector<ll> b = {1};\n\twhile (sz(b) < n) {\n\t\tint m = min(n,2*sz(b));\n\t\tauto c = fpsLog(b,m);\n\t\trep(i,0,m) c[i] = (a[i]-c[i]+mod) % mod;\n\t\tc[0] = (c[0]+1) % mod;\n\t\tb = conv(b,c); b.resize(m);\n\t}\n\treturn b;\n}"
+    },
+    {
+      "id": "math/berlekamp-massey.cpp",
+      "category": "math",
+      "title": "Berlekamp-Massey",
+      "summary": "\\texttt{berlekampMassey(s)}: coeficientes $c$ da menor recorrência compatível, $s_i=\\sum_{j=0}^{m-1}c_j s_{i-j-1}$. Módulo primo, termos normalizados; sequência toda zero retorna vazio. Para recuperar ordem $m$, forneça ao menos $2m$ termos. $O(n^2+n\\log \\mathtt{mod})$.",
+      "edition": "core",
+      "code": "vi berlekampMassey(vi s) {\n\tvi c(1, 1), b(1, 1);\n\tint l = 0, m = 1; ll bb = 1;\n\trep (n, 0, sz(s)) {\n\t\tll d = 0;\n\t\trep (i, 0, l + 1) d = (d + 1LL * c[i] * s[n - i]) % mod;\n\t\tif (d < 0) d += mod;\n\t\tif (!d) { m++; continue; }\n\t\tvi t = c;\n\t\tll x = d * powm(bb, mod - 2) % mod;\n\t\tif (sz(c) < sz(b) + m) c.resize(sz(b) + m);\n\t\trep (i, 0, sz(b)) c[i + m] = (c[i + m] - x * b[i]) % mod;\n\t\tif (2 * l <= n) l = n + 1 - l, b = t, bb = d, m = 1;\n\t\telse m++;\n\t}\n\tc.erase(begin(c));\n\tfor (int &x : c) x = (mod - x) % mod;\n\treturn c;\n}"
+    },
+    {
+      "id": "math/linear-recurrence.cpp",
+      "category": "math",
+      "title": "Recorrência linear",
+      "summary": "\\texttt{linRec(s,tr,k)}: termo $k\\ge0$, 0-based; \\texttt{s} contém os primeiros $m=|\\mathtt{tr}|>0$ termos e $s_i=\\sum_{j=0}^{m-1}\\mathtt{tr}_j s_{i-j-1}$. $O(m^2\\log(k+1))$.",
+      "edition": "core",
+      "code": "int linRec(vi s, vi tr, ll k) { // s = first m terms, 0-indexed kth term\n\tint n = sz(tr);\n\tif (k < n) return s[k];\n\tauto mul = [&](vi a, vi b) {\n\t\tvi c(2 * n + 1);\n\t\trep (i, 0, n + 1) rep (j, 0, n + 1)\n\t\t\tc[i + j] = (c[i + j] + 1LL * a[i] * b[j]) % mod;\n\t\tfor (int i = 2 * n; i > n; --i) rep (j, 0, n)\n\t\t\tc[i - 1 - j] = (c[i - 1 - j] + 1LL * c[i] * tr[j]) % mod;\n\t\tc.resize(n + 1);\n\t\treturn c;\n\t};\n\tvi pol(n + 1), e(n + 1);\n\tpol[0] = 1;\n\te[1] = 1;\n\tfor (++k; k; k >>= 1) {\n\t\tif (k & 1) pol = mul(pol, e);\n\t\te = mul(e, e);\n\t}\n\tll ans = 0;\n\trep (i, 0, n) ans = (ans + 1LL * pol[i + 1] * s[i]) % mod;\n\treturn ans;\n}"
+    },
+    {
+      "id": "math/bostan-mori.cpp",
+      "category": "math",
+      "title": "Bostan--Mori",
+      "summary": "\\texttt{bostanMori(p,q,k)}: $[x^k]P/Q$, $k\\ge0$, $Q(0)\\ne0$, $\\deg P<\\deg Q$. \\texttt{fastRec(s,c,k)} usa $d=|c|>0$ termos iniciais e $s_i=\\sum_{j=0}^{d-1}c_j s_{i-j-1}$. Coeficientes normalizados; $O(d\\log d\\log(k+1))$ mais a convolução inicial.",
+      "edition": "core",
+      "code": "ll bostanMori(vector<ll> p, vector<ll> q, ll k) {\n\twhile (k) {\n\t\tauto neg = q;\n\t\tfor (int i = 1; i < sz(q); i += 2) neg[i] = (mod - neg[i]) % mod;\n\t\tauto a = conv(p,neg), b = conv(q,neg);\n\t\tp.clear(), q.clear();\n\t\tfor (int i = k & 1; i < sz(a); i += 2) p.pb(a[i]);\n\t\tfor (int i = 0; i < sz(b); i += 2) q.pb(b[i]);\n\t\tk >>= 1;\n\t}\n\treturn p.empty() ? 0 : p[0] * powm(q[0],mod-2) % mod;\n}\nll fastRec(vector<ll> s, vector<ll> c, ll k) {\n\tint d = sz(c);\n\tvector<ll> q(d+1,1);\n\trep(i,0,d) q[i+1] = (mod-c[i]) % mod;\n\tauto p = conv(s,q);\n\tp.resize(d);\n\treturn bostanMori(p,q,k);\n}"
+    },
+    {
+      "id": "math/integrate.cpp",
+      "category": "math",
+      "title": "Integração adaptativa (Simpson)",
+      "summary": "\\texttt{integrate}: \\texttt{\\{valor,ok\\}} para $\\int_a^b f(x)\\,dx$. \\texttt{eps>0}: tolerância absoluta; \\texttt{depth>=0}, \\texttt{budget>=3}: limites de profundidade e avaliações. \\texttt{ok=false} se atingir um limite antes da tolerância estimada. Requer valores finitos de $f$, inclusive nos extremos, e aritmética finita no intervalo. O estimador é heurístico: pode ignorar picos estreitos ou oscilações; separe descontinuidades conhecidas. Tempo proporcional às avaliações; pilha $O(\\texttt{depth})$.",
+      "edition": "extended",
+      "code": "template<class F>\npair<ld,bool> integrate(F f, ld a, ld b, ld eps = 1e-9L,\n\t\tint depth = 25, int budget = 100000) {\n\tassert(eps > 0 && depth >= 0 && budget >= 3);\n\tif (a == b) return {0,true};\n\tld sign = 1; if (a > b) swap(a,b), sign = -1;\n\tauto simpson = [](ld a, ld b, ld fa, ld fm, ld fb) {\n\t\treturn (b-a)*(fa+4*fm+fb)/6;\n\t};\n\tbool ok = true;\n\tauto rec = [&](auto&& self, ld a, ld b, ld fa, ld fm, ld fb,\n\t\t\tld s, ld tol, int dep) -> ld {\n\t\tld m = a+(b-a)/2, l = a+(m-a)/2, r = m+(b-m)/2;\n\t\tif (!dep || budget < 2 || l == a || r == b) {\n\t\t\tok = false; return s;\n\t\t}\n\t\tbudget -= 2;\n\t\tld fl = f(l), fr = f(r);\n\t\tld sl = simpson(a,m,fa,fl,fm), sr = simpson(m,b,fm,fr,fb);\n\t\tld delta = sl+sr-s;\n\t\tif (abs(delta) <= 15*tol) return sl+sr+delta/15;\n\t\tld left = self(self,a,m,fa,fl,fm,sl,tol/2,dep-1);\n\t\treturn left+self(self,m,b,fm,fr,fb,sr,tol/2,dep-1);\n\t};\n\tld fa = f(a), fm = f(a+(b-a)/2), fb = f(b); budget -= 3;\n\tld ans = rec(rec,a,b,fa,fm,fb,simpson(a,b,fa,fm,fb),eps,depth);\n\treturn {sign*ans,ok};\n}"
+    },
+    {
+      "id": "dsa/binary-search.cpp",
+      "category": "dsa",
+      "title": "Busca binária",
+      "summary": "\\texttt{binSearch(lo,hi,cond)}: predicado monótono falso$\\to$verdadeiro, inicialmente \\texttt{!cond(lo)} e \\texttt{cond(hi)}. Atualiza os limites para \\texttt{hi=lo+1}. Requer \\texttt{hi-lo} representável em \\texttt{ll}. $O(\\log(\\mathtt{hi}-\\mathtt{lo}))$ avaliações.",
+      "edition": "extended",
+      "code": "void binSearch(ll &lo, ll &hi, auto cond) {\n\twhile (hi - lo > 1) {\n\t\tll mid = lo + (hi - lo) / 2;\n\t\tif (cond(mid)) hi = mid; else lo = mid;\n\t}\n}"
+    },
+    {
+      "id": "dsa/ternary-search.cpp",
+      "category": "dsa",
+      "title": "Busca ternária",
+      "summary": "\\texttt{ternarySearch(l,r,f)}: índice de máximo em $[l,r]$ inteiro. Requer função crescente até o máximo e decrescente depois (platô apenas no máximo). $O(\\log(r-l+1))$ avaliações.",
+      "edition": "extended",
+      "code": "int ternarySearch(ll l, ll r, auto f) {\n\twhile (r - l > 2) {\n\t\tll m1 = l + (r - l) / 3, m2 = l + (r - l) / 3 * 2;\n\t\tif (f(m1) < f(m2)) l = m1;\n\t\telse r = m2;\n\t}\n\tint mx = l;\n\trep(i, l + 1, r + 1) if (f(i) > f(mx)) mx = i;\n\treturn mx;\n}"
+    },
+    {
+      "id": "dsa/lis.cpp",
+      "category": "dsa",
+      "title": "Maior subsequência crescente",
+      "summary": "\\texttt{LIS(a)}: \\texttt{\\{id,par\\}}, índices de uma LIS estrita e predecessores. \\texttt{par[i]} permite reconstruir uma LIS terminando em $i$; $-1$ no início. Índices 0-based; $O(n\\log n)$.",
+      "edition": "extended",
+      "code": "pair<vi, vi> LIS(vi &a) {\n\tint n = sz(a);\n\tvi st, id, p(n);\n\trep(i, 0, n) {\n\t\tint j = lower_bound(all(st), a[i]) - begin(st);\n\t\tif (j < sz(st)) {\n\t\t\tst[j] = a[i];\n\t\t\tp[i] = j > 0 ? id[j - 1] : -1;\n\t\t\tid[j] = i;\n\t\t} else {\n\t\t\tst.pb(a[i]);\n\t\t\tp[i] = j > 0 ? id[j - 1] : -1;\n\t\t\tid.pb(i);\n\t\t}\n\t}\n\tfor (int i = sz(id) - 1; i > 0; i--) id[i - 1] = p[id[i]];\n\treturn {id, p};\n}"
+    },
+    {
+      "id": "dsa/fast-subset-sum.cpp",
+      "category": "dsa",
+      "title": "Subset sum",
+      "summary": "\\texttt{subSum(x)}: $x_i\\ge0$, $S=\\sum x_i$. Retorna \\texttt{p[s]} = índice usado para atingir $s$, ou $-1$; soma 0 é possível apesar de \\texttt{p[0]=-1}. Reconstrua com $s\\gets s-x_{p[s]}$ até 0. $O(n(1+S/64)+S)$.",
+      "edition": "core",
+      "code": "vi subSum(vi x) {\n\tusing ull = unsigned long long;\n\tint s = reduce(all(x));\n\tvector<ull> bs(s / 64 + 1);\n\tbs[0] = 1;\n\tvi p(s + 1, -1);\n\trep(i,0,sz(x)) {\n\t\tint a = x[i], q = a / 64, r = a % 64;\n\t\tfor (int j = sz(bs) - 1; j >= 0; --j) {\n\t\t\tull pre = bs[j], add = 0;\n\t\t\tif (j >= q) add |= (q ? bs[j - q] : pre) << r;\n\t\t\tif (r && j > q) add |= bs[j - q - 1] >> (64 - r);\n\t\t\tbs[j] |= add;\n\t\t\tfor (ull k = bs[j] ^ pre; k; k &= k - 1) {\n\t\t\t\tint t = __builtin_ctzll(k);\n\t\t\t\tint v = 64 * j + t;\n\t\t\t\tif (v <= s) p[v] = i;\n\t\t\t}\n\t\t}\n\t}\n\treturn p;\n}"
+    },
+    {
+      "id": "dsa/dsu.cpp",
+      "category": "dsa",
+      "title": "Disjoint set union com rollback",
+      "summary": "\\texttt{merge(x,y)} retorna se uniu componentes. \\texttt{rollback()} desfaz a última chamada a \\texttt{merge}, inclusive sem efeito, e retorna se desfez uma união; requer histórico não vazio. \\texttt{root/merge}: $O(\\log n)$; rollback: $O(1)$. Sem compressão de caminhos. Memória $O(n+q)$ para $q$ chamadas ainda não desfeitas.",
+      "edition": "extended",
+      "code": "struct DSU {\n\tvi par, cnt, hist;\n\tDSU(int n): par(n), cnt(n, 1) {\n\t\tiota(all(par), 0);\n\t}\n\tint root(int x) {\n\t\tif (par[x] == x) return x;\n\t\treturn root(par[x]);\n\t}\n\tbool merge(int x, int y) {\n\t\tx = root(x), y = root(y);\n\t\tif (x == y) { hist.pb(-1); return false; }\n\t\tif (cnt[x] < cnt[y]) swap(x, y);\n\t\thist.pb(y);\n\t\tcnt[x] += cnt[y], par[y] = x;\n\t\treturn true;\n\t}\n\tbool rollback() {\n\t\tint y = hist.back(); hist.pop_back();\n\t\tif (y < 0) return false;\n\t\tcnt[par[y]] -= cnt[y]; par[y] = y;\n\t\treturn true;\n\t}\n};"
+    },
+    {
+      "id": "dsa/range-unionfind.cpp",
+      "category": "dsa",
+      "title": "Union-find de intervalos paralelos",
+      "summary": "\\texttt{RangeUnionFind(n)}, $n>0$. \\texttt{merge(a,b,len,f)} une $a+i$ com $b+i$ para $0\\le i<\\mathtt{len}$; intervalos podem se sobrepor. \\texttt{f(x,y)} é chamado após cada união efetiva de componentes de posições: $x$ sobrevive, $y$ é absorvido. Para $Q$ operações e callback $O(1)$: $O((n\\log n+Q)\\alpha(n))$ tempo total, $O(n\\log n)$ memória.",
+      "edition": "extended",
+      "code": "struct RangeUnionFind {\n\tvector<vi> p;\n\tRangeUnionFind(int n): p(bit_width(unsigned(n))) {\n\t\tfor (int k = 0; k < int(p.size()); ++k)\n\t\t\tp[k].assign(n-(1<<k)+1,-1);\n\t}\n\tint root(int x, int k = 0) {\n\t\treturn p[k][x] < 0 ? x : p[k][x] = root(p[k][x],k);\n\t}\n\tvoid join(int a, int b, int k, auto &f) {\n\t\tint x = root(a,k), y = root(b,k);\n\t\tif (x == y) return;\n\t\tif (p[k][x] > p[k][y]) swap(x,y);\n\t\tp[k][x] += p[k][y]; p[k][y] = x;\n\t\tif (!k) { f(x,y); return; }\n\t\tint d = 1<<(k-1);\n\t\tjoin(a,b,k-1,f); join(a+d,b+d,k-1,f);\n\t}\n\tvoid merge(int a, int b, int len, auto f) {\n\t\tif (!len) return;\n\t\tint k = bit_width(unsigned(len))-1, d = len-(1<<k);\n\t\tjoin(a,b,k,f); join(a+d,b+d,k,f);\n\t}\n};"
+    },
+    {
+      "id": "dsa/sparse-table.cpp",
+      "category": "dsa",
+      "title": "Sparse table",
+      "summary": "\\texttt{build(v)}, \\texttt{query(l,r)} em $[l,r)$ não vazio. \\texttt{op} associativa e idempotente. Construção $O(n\\log n)$; consulta $O(1)$.",
+      "edition": "core",
+      "code": "template <class S, S (*op)(S, S)> struct SparseTable {\n\tvector<vector<S>> t;\n\tvoid build(vector<S> &v) {\n\t\tint n = sz(v), levels = max(1, (int)bit_width((unsigned)n));\n\t\tt.assign(levels, vector<S>(n));\n\t\tt[0] = v;\n\t\trep(k,1,levels)\n\t\t\tfor (int i = 0; i + (1 << k) <= n; i++)\n\t\t\t\tt[k][i] = op(t[k-1][i], t[k-1][i+(1 << (k-1))]);\n\t}\n\tS query(int l, int r) {\n\t\tint k = bit_width((unsigned)(r-l))-1;\n\t\treturn op(t[k][l], t[k][r-(1 << k)]);\n\t}\n};"
+    },
+    {
+      "id": "dsa/fenwick-tree.cpp",
+      "category": "dsa",
+      "title": "Árvore de Fenwick",
+      "summary": "\\texttt{Fenwick(n)}: índices 0-based. \\texttt{add(i,v)} soma $v$; \\texttt{sum(r)} soma $[0,r)$. $O(\\log n)$ por operação.",
+      "edition": "extended",
+      "code": "struct Fenwick {\n\tvector<ll> t;\n\tint n;\n\tFenwick(int N) : t(N), n(N) {}\n\tvoid add(int i, ll val) {\n\t\tfor (i++; i <= n; i += i & -i) t[i - 1] += val;\n\t}\n\tll sum(int r) {\n\t\tll s = 0;\n\t\tfor (; r; r -= r & -r) s += t[r - 1];\n\t\treturn s;\n\t}\n};"
+    },
+    {
+      "id": "dsa/monoid-deque.cpp",
+      "category": "dsa",
+      "title": "Deque de monoide",
+      "summary": "\\texttt{MonoidDeque<S,op,e>}: \\texttt{query()} agrega da frente para trás; \\texttt{e()} se vazio. \\texttt{op} associativa, não necessariamente comutativa. Atualizações $O(1)$ amortizado; consultas $O(1)$, com operações/cópias $O(1)$; memória $O(n)$.",
+      "edition": "extended",
+      "code": "template<class S, S (*op)(S,S), S (*e)()>\nstruct MonoidDeque {\n\tvector<pair<S,S>> t[2];\n\tint size() const { return t[0].size()+t[1].size(); }\n\tS agg(int s) const { return t[s].empty() ? e() : t[s].back().second; }\n\tvoid push(int s, S x) {\n\t\tS a = agg(s);\n\t\tt[s].push_back({x,s ? op(a,x) : op(x,a)});\n\t}\n\tvoid pop(int s) {\n\t\tif (t[s].empty()) {\n\t\t\tvector<pair<S,S>> v;\n\t\t\tv.swap(t[1-s]);\n\t\t\tint n = v.size(), k = (n+1)/2;\n\t\t\tfor (int i = k-1; i >= 0; --i) push(s,v[i].first);\n\t\t\tfor (int i = k; i < n; ++i) push(1-s,v[i].first);\n\t\t}\n\t\tt[s].pop_back();\n\t}\n\tvoid push_front(S x) { push(0,x); }\n\tvoid push_back(S x) { push(1,x); }\n\tvoid pop_front() { pop(0); }\n\tvoid pop_back() { pop(1); }\n\tS front() const {\n\t\treturn t[0].empty() ? t[1].front().first : t[0].back().first;\n\t}\n\tS back() const {\n\t\treturn t[1].empty() ? t[0].front().first : t[1].back().first;\n\t}\n\tS query() const { return op(agg(0),agg(1)); }\n};"
+    },
+    {
+      "id": "dsa/simple-segtree.cpp",
+      "category": "dsa",
+      "title": "Segtree simples",
+      "summary": "Monoide \\texttt{op,e}. \\texttt{Segtree(n)}: índices 0-based; \\texttt{set(i,x)}, \\texttt{query(l,r)} em $[l,r)$. $O(\\log n)$ por operação.",
+      "edition": "extended",
+      "code": "struct Segtree {\n\tusing S = int;\n\tconst S e = 0;\n\tS op(S a, S b) { return max(a, b); }\n\tvector<S> t;\n\tint n;\n\tSegtree(int N): t(2 * N, e), n(N) {}\n\tvoid set(int i, S val) {\n\t\tt[i += n] = val;\n\t\twhile (i >>= 1) t[i] = op(t[i << 1], t[i << 1 | 1]);\n\t}\n\tS query(int l, int r) {\n\t\tS al = e, ar = e;\n\t\tfor (l += n, r += n; l < r; l >>= 1, r >>= 1) {\n\t\t\tif (l & 1) al = op(al, t[l++]);\n\t\t\tif (r & 1) ar = op(t[--r], ar);\n\t\t}\n\t\treturn op(al, ar);\n\t}\n};"
+    },
+    {
+      "id": "dsa/segtree.cpp",
+      "category": "dsa",
+      "title": "Segtree",
+      "summary": "\\texttt{set(i,x)}, \\texttt{query(l,r)} em $[l,r)$; monoide \\texttt{op,e}, inclusive não comutativo. Índices 0-based. $O(\\log n)$ por operação.",
+      "edition": "extended",
+      "code": "template<class S, S (*op)(S, S), S (*e)()>\nstruct Segtree {\n\tvector<S> t;\n\tint n;\n\tSegtree(int N): t(2 * N, e()), n(N) {}\n\tvoid set(int i, S value) {\n\t\tt[i += n] = value;\n\t\tfor (i >>= 1; i; i >>= 1) t[i] = op(t[i << 1], t[i << 1 | 1]);\n\t}\n\tS query(int l, int r) {\n\t\tS al = e(), ar = e();\n\t\tfor (l += n, r += n; l < r; l >>= 1, r >>= 1) {\n\t\t\tif (l & 1) al = op(al, t[l++]);\n\t\t\tif (r & 1) ar = op(t[--r], ar);\n\t\t}\n\t\treturn op(al, ar);\n\t}\n};"
+    },
+    {
+      "id": "dsa/lazy-segtree.cpp",
+      "category": "dsa",
+      "title": "Lazy segtree",
+      "summary": "\\texttt{set(i,x)}, \\texttt{apply(l,r,u)}, \\texttt{sum(l,r)} em $[l,r)$, $n>0$. \\texttt{compose(novo,antigo)} aplica antigo antes de novo. \\texttt{mapping} deve respeitar \\texttt{op}; $O(\\log n)$ por operação.",
+      "edition": "extended",
+      "code": "template<class S, S (*op)(S, S), S (*e)(), class U, S (*mapping)(U, S),\n         U (*compose)(U, U), U (*id)()>\nstruct LazySegtree {\n\tvector<S> t;\n\tvector<U> d;\n\tint n;\n\tLazySegtree(int N): t(4 * N, e()), d(4 * N, id()), n(N) {}\n\tvoid applyNode(int i, U u) {\n\t\tt[i] = mapping(u, t[i]);\n\t\td[i] = compose(u, d[i]);\n\t}\n\tvoid push(int i) {\n\t\tapplyNode(i << 1, d[i]);\n\t\tapplyNode(i << 1 | 1, d[i]);\n\t\td[i] = id();\n\t}\n\tvoid pull(int i) { t[i] = op(t[i << 1], t[i << 1 | 1]); }\n\tvoid set(int j, S val) { set(j, val, 0, n, 1); }\n\tvoid set(int j, S val, int tl, int tr, int i) {\n\t\tif (tl + 1 == tr) {\n\t\t\tt[i] = val;\n\t\t\td[i] = id();\n\t\t\treturn;\n\t\t}\n\t\tpush(i);\n\t\tint tm = (tl + tr) / 2;\n\t\tif (j < tm) set(j, val, tl, tm, i << 1);\n\t\telse set(j, val, tm, tr, i << 1 | 1);\n\t\tpull(i);\n\t}\n\tvoid apply(int l, int r, U u) { apply(l, r, u, 0, n, 1); }\n\tvoid apply(int l, int r, U u, int tl, int tr, int i) {\n\t\tif (r <= tl || tr <= l) return;\n\t\tif (l <= tl && tr <= r) return applyNode(i, u);\n\t\tpush(i);\n\t\tint tm = (tl + tr) / 2;\n\t\tapply(l, r, u, tl, tm, i << 1);\n\t\tapply(l, r, u, tm, tr, i << 1 | 1);\n\t\tpull(i);\n\t}\n\tS sum(int l, int r) { return sum(l, r, 0, n, 1); }\n\tS sum(int l, int r, int tl, int tr, int i) {\n\t\tif (r <= tl || tr <= l) return e();\n\t\tif (l <= tl && tr <= r) return t[i];\n\t\tpush(i);\n\t\tint tm = (tl + tr) / 2;\n\t\treturn op(sum(l, r, tl, tm, i << 1),\n\t\t          sum(l, r, tm, tr, i << 1 | 1));\n\t}\n};"
+    },
+    {
+      "id": "dsa/max-add-segtree.cpp",
+      "category": "dsa",
+      "title": "Max add segtree",
+      "summary": "\\texttt{MaxAddSegtree(n)}: \\texttt{update(l,r,v)} soma $v$ em $[l,r)$; \\texttt{query(l,r)} retorna o máximo. $O(\\log n)$ por operação.",
+      "edition": "extended",
+      "code": "struct MaxAddSegtree {\n    int n, h;\n    vector<i64> t, d;\n    MaxAddSegtree(int n) : n(n), h(32 - __builtin_clz(n)), t(2 * n), d(n) {}\n    void apply(int p, i64 v) {\n        t[p] += v;\n        if (p < n) d[p] += v;\n    }\n    void build(int p) {\n        while (p > 1) p >>= 1, t[p] = max(t[p<<1], t[p<<1|1]) + d[p];\n    }\n    void push(int p) {\n        for (int s = h; s > 0; --s) {\n            int i = p >> s;\n            if (d[i]) {\n                apply(i<<1, d[i]);\n                apply(i<<1|1, d[i]);\n                d[i] = 0;\n            }\n        }\n    }\n    void update(int l, int r, i64 v) {\n        l += n, r += n;\n        int l0 = l, r0 = r;\n        for (; l < r; l >>= 1, r >>= 1) {\n            if (l & 1) apply(l++, v);\n            if (r & 1) apply(--r, v);\n        }\n        build(l0); build(r0 - 1);\n    }\n    i64 query(int l, int r) {\n        l += n, r += n;\n        push(l); push(r - 1);\n        i64 res = -1e18;\n        for (; l < r; l >>= 1, r >>= 1) {\n            if (l & 1) res = max(res, t[l++]);\n            if (r & 1) res = max(res, t[--r]);\n        }\n        return res;\n    }\n};"
+    },
+    {
+      "id": "dsa/segtree-beats.cpp",
+      "category": "dsa",
+      "title": "Segtree beats",
+      "summary": "\\texttt{SegtreeBeats(n)}: armazenamento em arrays; $n>0$. \\texttt{set(p,x)}, \\texttt{apply(l,r,u)}, \\texttt{query(l,r)} em $[l,r)$. Monoide \\texttt{op,e}; \\texttt{init(i,i+1)} inicializa folhas. \\texttt{mapping(u,s)} aplica em \\texttt{s} e retorna verdadeiro, ou retorna falso \\textbf{sem alterar} \\texttt{s} para forçar descida; deve aceitar folhas e identidade. \\texttt{compose(novo,antigo)} aplica antigo antes de novo, com neutro \\texttt{id}. Construção e memória $O(n)$; com callbacks/cópias $O(1)$, custo proporcional aos nós visitados, limite amortizado depende de \\texttt{mapping}.",
+      "edition": "core",
+      "code": "template<class S, auto op, auto e, class U, auto mapping, auto compose, auto id, auto init>\nstruct SegtreeBeats {\n\tvector<S> t;\n\tvector<U> d;\n\tint n;\n\tSegtreeBeats(int n): t(4*n,e()), d(4*n,id()), n(n) { build(1,0,n); }\n\tvoid build(int i, int l, int r) {\n\t\tif (r-l == 1) { t[i] = init(l,r); return; }\n\t\tint m = l+(r-l)/2;\n\t\tbuild(i*2,l,m); build(i*2+1,m,r); pull(i);\n\t}\n\tvoid pull(int i) { t[i] = op(t[i*2],t[i*2+1]); }\n\tvoid set(int p, S x) {\n\t\twalk(p,p+1,[&](int i) { t[i] = x; d[i] = id(); return true; });\n\t}\n\ttemplate<bool full=false> void apply(int l, int r, U u, int i=1, int a=0, int b=-1) {\n\t\twalk<true,full>(l,r,[&](int j) {\n\t\t\tif (!mapping(u,t[j])) return false;\n\t\t\td[j] = compose(u,d[j]); return true;\n\t\t},i,a,b);\n\t}\n\tS query(int l, int r) {\n\t\tS ans = e();\n\t\twalk<false>(l,r,[&](int i) { ans = op(ans,t[i]); return true; });\n\t\treturn ans;\n\t}\n\ttemplate<bool change=true, bool full=false> void walk(int l, int r, auto f, int i=1, int a=0, int b=-1) {\n\t\tif (!full && b < 0) b = n;\n\t\tif (!full && (l >= r || r <= a || b <= l)) return;\n\t\tif ((full || (l <= a && b <= r)) && f(i)) return;\n\t\tassert(b-a > 1);\n\t\tint m = a+(b-a)/2;\n\t\tU u = d[i]; d[i] = id();\n\t\tapply<true>(a,m,u,i*2,a,m); apply<true>(m,b,u,i*2+1,m,b);\n\t\twalk<change,full>(l,r,f,i*2,a,m); walk<change,full>(l,r,f,i*2+1,m,b);\n\t\tif constexpr (change) pull(i);\n\t}\n};"
+    },
+    {
+      "id": "dsa/dynamic-segtree-beats.cpp",
+      "category": "dsa",
+      "title": "Segtree beats dinâmica",
+      "summary": "\\texttt{DynamicSegtreeBeats}: domínio inteiro $[0,n)$, $n>0$. \\texttt{set(p,x)}, \\texttt{apply(l,r,u)}, \\texttt{query(l,r)} em $[l,r)$. \\texttt{op,e} formam um monoide; \\texttt{init(l,r)} fornece o agregado inicial do intervalo, compatível com \\texttt{op}. \\texttt{mapping(u,s)} aplica em \\texttt{s} e retorna verdadeiro, ou retorna falso \\textbf{sem alterar} \\texttt{s} para forçar descida; deve aceitar folhas e identidade. \\texttt{compose(novo,antigo)} aplica antigo antes de novo, com neutro \\texttt{id}. Consultas também podem alocar. Com callbacks/cópias $O(1)$: custo proporcional aos nós visitados, memória aos criados; limite amortizado depende de \\texttt{mapping}.",
+      "edition": "core",
+      "code": "template<class S, auto op, auto e, class U, auto mapping, auto compose, auto id, auto init>\nstruct DynamicSegtreeBeats {\n\tstruct Node { S s; U tag; int a = -1, b = -1; };\n\tvector<Node> t;\n\tll n;\n\tDynamicSegtreeBeats(ll n): n(n) { make(0,n); }\n\tint make(ll l, ll r) {\n\t\tt.push_back({init(l,r),id()}); return int(t.size())-1;\n\t}\n\tvoid pull(int i) { t[i].s = op(t[t[i].a].s,t[t[i].b].s); }\n\tvoid set(ll p, S x) {\n\t\twalk(p,p+1,[&](int i) { t[i].s = x; t[i].tag = id(); return true; });\n\t}\n\ttemplate<bool full=false> void apply(ll l, ll r, U u, int i=0, ll a=0, ll b=-1) {\n\t\twalk<true,full>(l,r,[&](int j) {\n\t\t\tif (!mapping(u,t[j].s)) return false;\n\t\t\tt[j].tag = compose(u,t[j].tag); return true;\n\t\t},i,a,b);\n\t}\n\tS query(ll l, ll r) {\n\t\tS ans = e();\n\t\twalk<false>(l,r,[&](int i) { ans = op(ans,t[i].s); return true; });\n\t\treturn ans;\n\t}\n\ttemplate<bool change=true, bool full=false> void walk(ll l, ll r, auto f, int i=0, ll a=0, ll b=-1) {\n\t\tif (!full && b < 0) b = n;\n\t\tif (!full && (l >= r || r <= a || b <= l)) return;\n\t\tif ((full || (l <= a && b <= r)) && f(i)) return;\n\t\tassert(b-a > 1);\n\t\tll m = a+(b-a)/2;\n\t\tif (t[i].a < 0) {\n\t\t\tint x = make(a,m), y = make(m,b);\n\t\t\tt[i].a = x; t[i].b = y;\n\t\t}\n\t\tU u = t[i].tag; t[i].tag = id();\n\t\tapply<true>(a,m,u,t[i].a,a,m); apply<true>(m,b,u,t[i].b,m,b);\n\t\twalk<change,full>(l,r,f,t[i].a,a,m); walk<change,full>(l,r,f,t[i].b,m,b);\n\t\tif constexpr (change) pull(i);\n\t}\n};"
+    },
+    {
+      "id": "dsa/rollback-segtree.cpp",
+      "category": "dsa",
+      "title": "Segtree com rollback: chmax e mínimo",
+      "summary": "\\texttt{RollbackChmax(n,initial)}, $n>0$. \\texttt{insert(\\{l,r,x\\})} faz $a_i\\gets\\max(a_i,x)$ em $[l,r)$; \\texttt{query(l,r)} retorna mínimo (\\texttt{LLONG\\_MAX} se vazio), ambas $O(\\log n)$. \\texttt{rollback()} desfaz uma inserção, inclusive sem efeito; requer histórico não vazio, custo proporcional aos nós salvos. Consultas não modificam o histórico. Memória $O(n+k\\log n)$ para $k$ inserções ativas.",
+      "edition": "extended",
+      "code": "struct RollbackChmax {\n\tusing Value = tuple<int,int,ll>;\n\tstruct Node { ll mn, tag; };\n\tvector<Node> t;\n\tvector<pair<int,Node>> log;\n\tvector<int> marks;\n\tint n;\n\tRollbackChmax(int n, ll initial=0)\n\t\t: t(4*n,{initial,LLONG_MIN}), n(n) {}\n\tvoid update(int l, int r, ll x, int i, int a, int b) {\n\t\tif (r <= a || b <= l || t[i].mn >= x) return;\n\t\tlog.push_back({i,t[i]});\n\t\tif (l <= a && b <= r) {\n\t\t\tt[i].mn = max(t[i].mn,x);\n\t\t\tt[i].tag = max(t[i].tag,x); return;\n\t\t}\n\t\tint m = (a+b)/2;\n\t\tupdate(l,r,x,2*i,a,m); update(l,r,x,2*i+1,m,b);\n\t\tt[i].mn = max(t[i].tag,min(t[2*i].mn,t[2*i+1].mn));\n\t}\n\tvoid insert(Value v) {\n\t\tmarks.push_back(sz(log));\n\t\tauto [l,r,x] = v; update(l,r,x,1,0,n);\n\t}\n\tvoid rollback() {\n\t\twhile (sz(log) > marks.back()) {\n\t\t\tauto [i,node] = log.back(); log.pop_back(); t[i] = node;\n\t\t}\n\t\tmarks.pop_back();\n\t}\n\tll query(int l, int r, int i, int a, int b) const {\n\t\tif (r <= a || b <= l) return LLONG_MAX;\n\t\tif (l <= a && b <= r) return t[i].mn;\n\t\tint m = (a+b)/2;\n\t\treturn max(t[i].tag,min(query(l,r,2*i,a,m),query(l,r,2*i+1,m,b)));\n\t}\n\tll query(int l, int r) const { return query(l,r,1,0,n); }\n};"
+    },
+    {
+      "id": "dsa/offline-deletions.cpp",
+      "category": "dsa",
+      "title": "Deletar offline",
+      "summary": "\\texttt{OfflineDeletion<DS>}: registre \\texttt{insert(x)/remove(x)}, depois \\texttt{run(ds)}. Requer \\texttt{DS::Value} ordenável, \\texttt{insert(x)}, \\texttt{rollback()} para desfazer uma inserção e \\texttt{handle(k)} para consultar após a operação $k$ (1-based). Semântica de conjunto; operações sem efeito também avançam o tempo. $O(Q\\log Q)$ inserções/rollbacks, além de $Q$ chamadas a \\texttt{handle}.",
+      "edition": "extended",
+      "code": "template<class DS>\nstruct OfflineDeletion {\n\tusing V = typename DS::Value;\n\tint t = 0, s = 1;\n\tmap<V, int> on;\n\tvector<tuple<int, int, V>> in;\n\tvector<vector<V>> st;\n\tvoid insert(V x) { \n\t\tif (!on.count(x)) on[x] = t; \n\t\tt++;\n\t}\n\tvoid remove(V x) {\n\t\tauto it = on.find(x);\n\t\tif (it != on.end()) \n\t\t\tin.eb(it->se, t, x), on.erase(it);\n\t\tt++;\n\t}\n\tvoid add(int l, int r, V x) {\n\t\tfor (l += s, r += s; l < r; l >>= 1, r >>= 1) {\n\t\t\tif (l & 1) st[l++].pb(x);\n\t\t\tif (r & 1) st[--r].pb(x);\n\t\t}\n\t}\n\tvoid dfs(DS &ds, int i = 1, int l = 0, int r = -1) {\n\t\tif (r < 0) r = s;\n\t\tint c = sz(st[i]);\n\t\tfor (V x: st[i]) ds.insert(x);\n\t\tif (r - l == 1) {\n\t\t\tif (l < t) ds.handle(r);\n\t\t} else {\n\t\t\tint m = (l + r) / 2;\n\t\t\tdfs(ds, i << 1, l, m);\n\t\t\tdfs(ds, i << 1 | 1, m, r);\n\t\t}\n\t\twhile (c--) ds.rollback();\n\t}\n\tvoid run(DS &ds) {\n\t\tfor (auto [x, l]: on) in.eb(l, t, x);\n\t\ton.clear();\n\t\twhile (s < t) s <<= 1;\n\t\tst.assign(2 * s, {});\n\t\tfor (auto [l, r, x]: in) if (l < r) add(l, r, x);\n\t\tdfs(ds);\n\t}\n};"
+    },
+    {
+      "id": "dsa/mo-queries.cpp",
+      "category": "dsa",
+      "title": "Consultas de Mo",
+      "summary": "\\texttt{moOrd(q,n)}: permutação dos índices das consultas \\texttt{\\{l,r\\}}. Bloco $\\sqrt n$: $O(Q\\log Q)$ para ordenar e $O((n+Q)\\sqrt n)$ movimentos, vezes o custo de adicionar/remover.",
+      "edition": "core",
+      "code": "vi moOrd(vector<pii> &q, int n) {\n\tint B = max(1, (int)sqrt(n));\n\tvi o(sz(q));\n\tiota(all(o), 0);\n\tsort(all(o), [&](int i, int j) {\n\t\tint a = q[i].fi / B, b = q[j].fi / B;\n\t\tif (a != b) return a < b;\n\t\treturn (a & 1) ? q[i].se > q[j].se : q[i].se < q[j].se;\n\t});\n\treturn o;\n}"
+    },
+    {
+      "id": "dsa/wavelet-matrix.cpp",
+      "category": "dsa",
+      "title": "Wavelet matrix",
+      "summary": "\\texttt{wavMat(a)}: $0\\le a_i<2^H$. Consultas em $[l,r)$ com altura inicial $H$: \\texttt{rangeKth(...,k)}, $0\\le k<r-l$; \\texttt{cntLess(...,x)}, $0\\le x<2^H$. Construção $O(Hn)$; consulta $O(H)$.",
+      "edition": "core",
+      "code": "const int H = 31;\nusing WM = array<vi, H>;\nWM wavMat(vector<ll> a) {\n\tWM wm;\n\tint n = sz(a);\n\tfor (int i = H - 1; i >= 0; i--) {\n\t\twm[i].resize(n + 1);\n\t\trep(j, 1, n + 1) wm[i][j] = a[j - 1] >> i & 1;\n\t\tstable_partition(all(a), [&](ll x) { return ~x >> i & 1; });\n\t\trep(j, 1, n + 1) wm[i][j] += wm[i][j - 1];\n\t}\n\treturn wm;\n}\n\ntuple<int, int, int, int> getSplit(WM &wm, int h, int l, int r) {\n\tint a1 = wm[h][l], a0 = l - a1,\n\t\tb1 = wm[h][r], b0 = r - b1,\n\t\tn = sz(wm[0]) - 1, c = n - wm[h][n];\n\treturn {a0, b0, c + a1, c + b1};\n}\n\nll rangeKth(WM &wm, int h, int l, int r, int k) {\n\tif (h == 0) return 0;\n\tauto [l0, r0, l1, r1] = getSplit(wm, h - 1, l, r);\n\tint sl = r0 - l0;\n\tif (k < sl) return rangeKth(wm, h - 1, l0, r0, k);\n\treturn (1 << (h - 1)) + rangeKth(wm, h - 1, l1, r1, k - sl);\n}\n\nint cntLess(WM &wm, int h, int l, int r, ll x) {\n\tif (h == 0) return 0;\n\tauto [l0, r0, l1, r1] = getSplit(wm, h - 1, l, r);\n\tif (x >> (h - 1) & 1)\n\t\treturn r0 - l0 + cntLess(wm, h - 1, l1, r1, x);\n\treturn cntLess(wm, h - 1, l0, r0, x);\n}"
+    },
+    {
+      "id": "dsa/wavelet-matrix-extended.cpp",
+      "category": "dsa",
+      "title": "Wavelet matrix: posições e retângulos",
+      "summary": "\\texttt{wavPos(wm)} retorna \\texttt{pos[h][i]}: posição do índice original $i$ após a partição do nível $h$, em $O(Hn)$. \\texttt{rectOp(wm,l,r,a,b,f)} cobre $i\\in[l,r)$, $a\\le x_i<b$ por $O(H)$ chamadas disjuntas \\texttt{f(h,L,R)} na ordem de \\texttt{pos[h]}. Requer $0\\le a\\le b\\le2^H$.",
+      "edition": "core",
+      "code": "WM wavPos(WM &wm) {\n\tWM pos;\n\tint n = sz(wm[0])-1;\n\tvi ord(n); iota(all(ord),0);\n\tfor (int h = H-1; h >= 0; --h) {\n\t\tpos[h].resize(n);\n\t\trep(i,0,n) {\n\t\t\tint k = ord[i], ones = wm[h][k];\n\t\t\tord[i] = wm[h][k+1] > ones ? n-wm[h][n]+ones : k-ones;\n\t\t\tpos[h][i] = ord[i];\n\t\t}\n\t}\n\treturn pos;\n}\n\nvoid rectOp(WM &wm, int l, int r, ll a, ll b, auto f) {\n\tauto go = [&](auto &&go, int h, int l, int r, ll lo, ll hi) -> void {\n\t\tif (l == r || b <= lo || hi <= a || a == b) return;\n\t\tif (h < H && a <= lo && hi <= b) { f(h,l,r); return; }\n\t\tauto [l0,r0,l1,r1] = getSplit(wm,h-1,l,r);\n\t\tll mid = (lo+hi)/2;\n\t\tgo(go,h-1,l0,r0,lo,mid);\n\t\tgo(go,h-1,l1,r1,mid,hi);\n\t};\n\tgo(go,H,l,r,0,1LL<<H);\n}"
+    },
+    {
+      "id": "dsa/xor-trie.cpp",
+      "category": "dsa",
+      "title": "Trie de XOR",
+      "summary": "\\texttt{XorTrie<B=30>}: multiconjunto de inteiros sem sinal em $[0,2^B)$, $1\\le B\\le64$. \\texttt{add(x)} insere; \\texttt{add(x,-1)} remove uma ocorrência existente. \\texttt{kth(k,x=0)} retorna o $k$-ésimo menor \\textbf{valor de XOR} com $x$, $0\\le k<\\mathtt{size()}$. $O(B)$ por operação; nós não são liberados, memória $O(BD)$ para $D$ valores distintos já inseridos.",
+      "edition": "extended",
+      "code": "template<int B = 30> struct XorTrie {\n\tusing T = uint64_t;\n\tstruct Node { int ch[2] = {-1,-1}, cnt = 0; };\n\tvector<Node> t{Node{}};\n\tint size() const { return t[0].cnt; }\n\tint count(T x) const {\n\t\tint p = 0;\n\t\tfor (int i = B-1; i >= 0 && p >= 0; --i) p = t[p].ch[x>>i&1];\n\t\treturn p < 0 ? 0 : t[p].cnt;\n\t}\n\tvoid add(T x, int d = 1) {\n\t\tint p = 0; t[p].cnt += d;\n\t\tfor (int i = B-1; i >= 0; --i) {\n\t\t\tint b = x>>i&1;\n\t\t\tif (t[p].ch[b] < 0) {\n\t\t\t\tt[p].ch[b] = t.size(); t.emplace_back();\n\t\t\t}\n\t\t\tp = t[p].ch[b]; t[p].cnt += d;\n\t\t}\n\t}\n\tT kth(int k, T x = 0) const {\n\t\tint p = 0;\n\t\tT ans = 0;\n\t\tfor (int i = B-1; i >= 0; --i) {\n\t\t\tint b = x>>i&1, q = t[p].ch[b];\n\t\t\tint c = q < 0 ? 0 : t[q].cnt;\n\t\t\tif (k >= c) k -= c, b ^= 1, ans |= T(1)<<i;\n\t\t\tp = t[p].ch[b];\n\t\t}\n\t\treturn ans;\n\t}\n};"
+    },
+    {
+      "id": "dsa/cartesian-tree.cpp",
+      "category": "dsa",
+      "title": "Árvore cartesiana",
+      "summary": "\\texttt{cartTree(n,le)}: pai de cada índice; a raiz é seu próprio pai. \\texttt{le(i,j)} decide se $i$ fica acima de $j$, inclusive desempate. $O(n)$.",
+      "edition": "core",
+      "code": "vi cartTree(int n, auto le) {\n\tint last;\n\tvi st, par(n);\n\trep (i, 0, n) { \n\t\tpar[i] = i, last = -1;\n\t\twhile (sz(st) && le(par[i], st.back())) {\n\t\t\tif (last != -1) par[last] = st.back();\n\t\t\tlast = st.back();\n\t\t\tst.pop_back();\n\t\t}\n\t\tif (last != -1) par[last] = i;\n\t\tst.pb(i);\n\t}\n\twhile (sz(st) > 1) {\n\t\tlast = st.back();\n\t\tst.pop_back();\n\t\tpar[last] = st.back();\n\t}\n\treturn par;\n}"
+    },
+    {
+      "id": "dsa/treap.cpp",
+      "category": "dsa",
+      "title": "Treap implícita",
+      "summary": "\\texttt{split(t,k,a,b)} separa os primeiros $k$ elementos; \\texttt{sep(t,l,r,a,b,c)} isola $[l,r)$ em \\texttt{b}. Índices 0-based em \\texttt{ins,era,kth}. $O(\\log n)$ esperado.",
+      "edition": "core",
+      "code": "struct Node;\nusing TN = Node*;\n\nstruct Node {\n\tint y = rng(), cnt, v;\n\tll sum;\n\tbool rev = 0;\n\tTN l = 0, r = 0;\n\tNode(int v) : cnt(1), v(v), sum(v) {}\n};\n\nint cnt(TN t) { return t ? t->cnt : 0; }\nll sum(TN t) { return t ? t->sum : 0; }\n\nvoid apply_rev(TN t) {\n\tif (!t) return;\n\tt->rev ^= 1;\n\tswap(t->l, t->r);\n}\nvoid push(TN t) {\n\tif (!t || !t->rev) return;\n\tapply_rev(t->l);\n\tapply_rev(t->r);\n\tt->rev = 0;\n}\nvoid pull(TN t) {\n\tt->cnt = 1 + cnt(t->l) + cnt(t->r);\n\tt->sum = t->v + sum(t->l) + sum(t->r);\n}\n\nvoid split(TN t, int k, TN& a, TN& b) {\n\tif (!t) return a = b = 0, void();\n\tpush(t);\n\tif (cnt(t->l) >= k) split(t->l, k, a, t->l), b = t;\n\telse split(t->r, k - cnt(t->l) - 1, t->r, b), a = t;\n\tpull(t);\n}\nTN merge(TN a, TN b) {\n\tif (!a || !b) return a ? a : b;\n\tif (a->y > b->y) return push(a), a->r = merge(a->r, b), pull(a), a;\n\treturn push(b), b->l = merge(a, b->l), pull(b), b;\n}\n\nvoid ins(TN& t, int p, int v) {\n\tTN a, b;\n\tsplit(t, p, a, b);\n\tt = merge(merge(a, new Node(v)), b);\n}\nvoid era(TN& t, int p) {\n\tTN a, b, c;\n\tsplit(t, p, a, b);\n\tsplit(b, 1, b, c);\n\tdelete b;\n\tt = merge(a, c);\n}\nTN kth(TN t, int p) {\n\twhile (t) {\n\t\tpush(t);\n\t\tif (cnt(t->l) == p) return t;\n\t\tif (cnt(t->l) > p) t = t->l;\n\t\telse p -= cnt(t->l) + 1, t = t->r;\n\t}\n\treturn 0;\n}\n\nvoid sep(TN t, int l, int r, TN& a, TN& b, TN& c) {\n\tsplit(t, r, b, c);\n\tsplit(b, l, a, b);\n}"
+    },
+    {
+      "id": "dsa/rbst.cpp",
+      "category": "dsa",
+      "title": "Árvore implícita persistente (RBST)",
+      "summary": "\\texttt{RBST<T>}: sequência persistente, raiz 0 vazia. \\texttt{split(root,k)} separa os primeiros $k$ elementos; \\texttt{merge(a,b)} concatena. \\texttt{kth(root,k)} retorna ID do nó na posição $k$ (0-based); valor em \\texttt{v[id]}. $O(\\log n)$ esperado por operação.",
+      "edition": "extended",
+      "code": "mt19937_64 rng64(random_device{}());\n\ntemplate<class T>\nstruct RBST {\n\tvector<int> l = {0}, r = {0};\n\tvector<ll> c = {0};\n\tvector<T> v = {T{}};\n\tll cnt(int x) { return c[x]; }\n\tvoid cp(int &x) {\n\t\tl.pb(l[x]), r.pb(r[x]), c.pb(c[x]), v.pb(v[x]);\n\t\tx = sz(c) - 1;\n\t}\n\tint node(ll x) {\n\t\tl.pb(0), r.pb(0), c.pb(1), v.pb(x);\n\t\treturn sz(c) - 1;\n\t}\n\tvoid pull(int x) {\n\t\tc[x] = cnt(l[x]) + 1 + cnt(r[x]);\n\t}\n\tint merge(int a, int b) {\n\t\tif (!a || !b) return a | b;\n\t\tbool q = rng64() % (cnt(a) + cnt(b)) < cnt(a);\n\t\tint x = q ? a : b;\n\t\tcp(x);\n\t\tif (q) r[x] = merge(r[x], b);\n\t\telse l[x] = merge(a, l[x]);\n\t\tpull(x);\n\t\treturn x;\n\t}\n\tpair<int, int> split(int x, ll k) { // first k, rest\n\t\tif (!x) return {};\n\t\tcp(x);\n\t\tll m = cnt(l[x]);\n\t\tif (k <= m) {\n\t\t\tauto [a, b] = split(l[x], k);\n\t\t\tl[x] = b;\n\t\t\tpull(x);\n\t\t\treturn {a, x};\n\t\t} else {\n\t\t\tauto [a, b] = split(r[x], k - m - 1);\n\t\t\tr[x] = a;\n\t\t\tpull(x);\n\t\t\treturn {x, b};\n\t\t}\n\t}\n\tint kth(int x, ll k) { // node id, 0-indexed\n\t\twhile (x) {\n\t\t\tll m = cnt(l[x]);\n\t\t\tif (k < m) x = l[x];\n\t\t\telse if (k == m) return x;\n\t\t\telse k -= m + 1, x = r[x];\n\t\t}\n\t\treturn 0;\n\t}\n};"
+    },
+    {
+      "id": "dsa/gnu-extensions.cpp",
+      "category": "dsa",
+      "title": "Extensões GNU",
+      "summary": "Requer GNU libstdc++ (\\texttt{g++}). \\texttt{V=null\\_type}: conjunto; outro tipo: mapa. Na árvore, \\texttt{order\\_of\\_key(x)} conta chaves anteriores a $x$ pelo comparador; \\texttt{find\\_by\\_order(k)} retorna iterador, 0-based. Operações $O(\\log n)$. Para repetidos, use \\texttt{\\{valor,id\\}} com IDs únicos; comparador estrito, nunca \\texttt{less\\_equal}. Hash: $O(1)$ esperado amortizado com boa dispersão, $O(n)$ por busca no pior caso; use hash aleatório contra entradas adversárias. Rehash invalida iteradores/referências. Heap: \\texttt{push/join} $O(1)$; \\texttt{pop/erase/modify} $O(\\log n)$ amortizado. Handles sobrevivem a alterações e \\texttt{join}, até remover o elemento. \\texttt{rope}: Sequência com cópias compartilhadas; alterações preservam outras versões. Índices 0-based; \\texttt{substr/erase(pos,len)} usam quantidade, não extremo final. Em recortes, a posição de inserção refere-se à sequência após a remoção. Acesso por índice $O(h)$, altura da árvore; inserir $k$ elementos novos exige ao menos $O(k)$. Rebalanceamento e liberação de nós podem custar tempo linear; não assuma toda edição $O(\\log n)$. Sem agregados ou reversão lazy. Bitsets: buscas retornam \\texttt{size()} se não houver bit ligado; \\texttt{find\\_next(i)} busca após $i$. Operações binárias exigem tamanhos iguais. No bitset dinâmico, \\texttt{clear()} remove todos os bits (tamanho zero); \\texttt{reset()} apenas zera os valores.",
+      "edition": "core",
+      "code": "#include <functional>\n#include <utility>\n#include <ext/pb_ds/assoc_container.hpp>\n#include <ext/pb_ds/tree_policy.hpp>\n#include <ext/pb_ds/priority_queue.hpp>\nnamespace pb = __gnu_pbds;\n\ntemplate<class K, class V = pb::null_type, class C = std::less<K>>\nusing OrderedTree = pb::tree<K,V,C,pb::rb_tree_tag,\n\tpb::tree_order_statistics_node_update>;\ntemplate<class K, class V = pb::null_type, class H = std::hash<K>>\nusing HashTable = pb::gp_hash_table<K,V,H>;\ntemplate<class T, class C = std::less<T>>\nusing Heap = pb::priority_queue<T,C,pb::pairing_heap_tag>;\n\nvoid pbdsExample() {\n\tOrderedTree<std::pair<int,int>> s; // {valor,id}, id >= 0\n\ts.insert({5,0}); s.insert({5,1});\n\ts.order_of_key({5,-1}); // 0: quantidade < 5\n\ts.order_of_key({6,-1}); // 2: quantidade < 6\n\tauto it = s.find_by_order(1); // {5,1}; end() se k >= size()\n\ts.erase(it); // remove apenas esta ocorrencia\n\tOrderedTree<int,int> m; m[4] = 9; // mapa com rank por chave\n\tHashTable<int,int> h; h[3] = 7;\n\tHashTable<int> seen; seen.insert(3);\n\tHeap<int> a, b; // max-heap; std::greater<int> para minimo\n\tauto p = a.push(4); // Heap<int>::point_iterator\n\ta.modify(p,1);\n\tauto q = b.push(2);\n\ta.join(b); // transfere b para a; b fica vazio\n\ta.erase(q); // handle de b agora pertence a a\n\ta.top(); // 1\n\ta.pop(); // invalida p\n}\n\n#include <ext/rope>\nusing __gnu_cxx::rope;\nusing __gnu_cxx::crope; // rope<char>\n\nvoid ropeExample() {\n\tint v[] = {10,20,30};\n\trope<int> a(v,v+3);\n\tauto old = a; // snapshot\n\tauto part = a.substr(1,2);\n\ta.erase(1,2); // posicao, quantidade\n\ta.insert(0,part); // [20,30,10]; old = [10,20,30]\n\ta.replace(0,99); // [99,30,10]; part = [20,30]\n\ta[1]; // 30\n\tcrope s(\"abc\"); s += \"def\";\n}\n\n#include <bitset>\n#include <tr2/dynamic_bitset>\n\nvoid bitsetExample(int n, int x) { // n > 0, x >= 0\n\tstd::bitset<100> b;\n\tb.set(3); b.set(70);\n\tfor (size_t i = b._Find_first(); i < b.size(); i = b._Find_next(i)) {\n\t\t// processar i\n\t}\n\tstd::tr2::dynamic_bitset<> d(n);\n\td[0] = 1; d |= d << x; // subset sum\n\tfor (size_t i = d.find_first(); i < d.size(); i = d.find_next(i)) {\n\t\t// processar i\n\t}\n\td.resize(n+1); // preserva bits; novos bits = 0\n}"
+    },
+    {
+      "id": "dsa/suffix-max.cpp",
+      "category": "dsa",
+      "title": "Máximo de sufixo",
+      "summary": "\\texttt{SuffixMax<K,V> st(e)}; \\texttt{add(x,y)} insere, \\texttt{query(X)} retorna máximo $y$ com $x\\ge X$, ou \\texttt{e} se vazio. $O(\\log n)$ amortizado por inserção/consulta.",
+      "edition": "extended",
+      "code": "template<class K, class V>\nstruct SuffixMax {\n\tmap<K, V> m;\n\tV e;\n\tSuffixMax(V e = V{}): e(e) {}\n\tvoid add(K x, V y) {\n\t\tauto it = m.lower_bound(x);\n\t\tif (it != end(m) && it->se >= y) return;\n\t\tit = m.insert_or_assign(it, x, y);\n\t\twhile (it != begin(m)) {\n\t\t\tauto p = prev(it);\n\t\t\tif (y < p->se) break;\n\t\t\tm.erase(p);\n\t\t}\n\t}\n\tV query(K x) {\n\t\tauto it = m.lower_bound(x);\n\t\treturn it == end(m) ? e : it->se;\n\t}\n};"
+    },
+    {
+      "id": "dsa/static-cht.cpp",
+      "category": "dsa",
+      "title": "CHT estático e pontos de troca",
+      "summary": "\\texttt{StaticCHT(v)}: máximo de retas $ax+b$, construção $O(n\\log n)$. \\texttt{h[i]} é ótima em $[\\mathtt{start}[i],\\mathtt{start}[i+1])$ (último até $+\\infty$); \\texttt{query(x)} em $O(\\log n)$, requer retas e $x$ finito. Interseções em \\texttt{ld}: há erro de arredondamento.",
+      "edition": "extended",
+      "code": "struct StaticCHT {\n\tstruct Line { ll a, b; ld at(ld x) const { return a*x+b; } };\n\tvector<Line> h;\n\tvector<ld> start;\n\tStaticCHT(vector<Line> v) {\n\t\tsort(all(v), [](Line a, Line b) {\n\t\t\treturn tie(a.a,a.b) < tie(b.a,b.b);\n\t\t});\n\t\tfor (auto l : v) {\n\t\t\tld x = -numeric_limits<ld>::infinity();\n\t\t\twhile (!h.empty()) {\n\t\t\t\tauto p = h.back();\n\t\t\t\tif (l.a != p.a) {\n\t\t\t\t\tx = ((ld)p.b-l.b)/((ld)l.a-p.a);\n\t\t\t\t\tif (x > start.back()) break;\n\t\t\t\t}\n\t\t\t\th.pop_back(); start.pop_back();\n\t\t\t}\n\t\t\tif (h.empty()) x = -numeric_limits<ld>::infinity();\n\t\t\th.push_back(l); start.push_back(x);\n\t\t}\n\t}\n\tint index(ld x) const {\n\t\treturn upper_bound(all(start),x)-start.begin()-1;\n\t}\n\tld query(ld x) const { return h[index(x)].at(x); }\n};"
+    },
+    {
+      "id": "dsa/li-chao-extended.cpp",
+      "category": "dsa",
+      "title": "Árvore de Li Chao",
+      "summary": "\\texttt{LiChao(N)} mantém o mínimo em $[0,N)$, $N>0$. \\texttt{insert(line)}: reta inteira, $O(\\log N)$; \\texttt{insert(line,L,R)}: ativa em $[L,R)$, $O(\\log^2N)$. \\texttt{query(x)} retorna a melhor reta em $O(\\log N)$. Para máximo, inverta comparações e sentinela.",
+      "edition": "core",
+      "code": "struct Line { ll a,b; ll operator()(int x) { return a*x+b; } };\nstruct LiChao {\n\tvector<Line> t;\n\tint n;\n\tLiChao(int n): t(4*n,{0,LLONG_MAX}), n(n) {}\n\tvoid insert(Line f, int L=0, int R=-1) { insert(f,L,R<0?n:R,0,n,1); }\n\tvoid insert(Line f, int L, int R, int l, int r, int i) {\n\t\tif (L >= r || R <= l) return;\n\t\tint m = l+(r-l)/2;\n\t\tif (L <= l && r <= R) {\n\t\t\tif (f(m) < t[i](m)) swap(f,t[i]);\n\t\t\tif (r-l == 1) return;\n\t\t\tif (t[i](l) < f(l)) insert(f,L,R,m,r,i*2+1);\n\t\t\telse insert(f,L,R,l,m,i*2);\n\t\t} else {\n\t\t\tinsert(f,L,R,l,m,i*2); insert(f,L,R,m,r,i*2+1);\n\t\t}\n\t}\n\tLine query(int x) {\n\t\tLine f = t[1];\n\t\tfor (int l=0,r=n,i=1; r-l > 1;) {\n\t\t\tint m = l+(r-l)/2;\n\t\t\tif (x < m) r = m, i *= 2;\n\t\t\telse l = m, i = i*2+1;\n\t\t\tif (t[i](x) < f(x)) f = t[i];\n\t\t}\n\t\treturn f;\n\t}\n};"
+    },
+    {
+      "id": "dsa/simplex.cpp",
+      "category": "dsa",
+      "title": "Simplex",
+      "summary": "\\texttt{Simplex(A,b,c).solve(x)} maximiza $c\\cdot x$ com $Ax\\le b$, \\textbf{$x\\ge0$}. Escreve uma solução em \\texttt{x}; retorna $-\\mathrm{INF}$ se inviável, $+\\mathrm{INF}$ se ilimitado.",
+      "edition": "core",
+      "code": "struct Simplex {\n\tstatic constexpr ld EPS = 1e-10;\n\tstatic constexpr ld INF = 1e100;\n\tint m, n;\n\tvi B, N;\n\tvector<vector<ld>> D;\n\tSimplex(vector<vector<ld>> A, vector<ld> b, vector<ld> c)\n\t\t: m(sz(b)), n(sz(c)), B(m), N(n + 1), D(m + 2, vector<ld>(n + 2)) {\n\t\trep(i,0,m) rep(j,0,n) D[i][j] = A[i][j];\n\t\trep(i,0,m) B[i] = n + i, D[i][n] = -1, D[i][n + 1] = b[i];\n\t\trep(j,0,n) N[j] = j, D[m][j] = -c[j];\n\t\tN[n] = -1, D[m + 1][n] = 1;\n\t}\n\tvoid pivot(int r, int s) {\n\t\tld inv = 1 / D[r][s];\n\t\trep(i,0,m+2) if (i != r)\n\t\t\trep(j,0,n+2) if (j != s) D[i][j] -= D[r][j] * D[i][s] * inv;\n\t\trep(j,0,n+2) if (j != s) D[r][j] *= inv;\n\t\trep(i,0,m+2) if (i != r) D[i][s] *= -inv;\n\t\tD[r][s] = inv;\n\t\tswap(B[r], N[s]);\n\t}\n\tbool simplex(int ph) {\n\t\tint x = ph == 1 ? m + 1 : m;\n\t\twhile (1) {\n\t\t\tint s = -1;\n\t\t\trep(j,0,n+1) if (!(ph == 2 && N[j] == -1) &&\n\t\t\t\t(s == -1 || D[x][j] < D[x][s] - EPS ||\n\t\t\t\t(abs(D[x][j] - D[x][s]) <= EPS && N[j] < N[s]))) s = j;\n\t\t\tif (D[x][s] >= -EPS) return 1;\n\t\t\tint r = -1;\n\t\t\trep(i,0,m) if (D[i][s] > EPS &&\n\t\t\t\t(r == -1 || D[i][n + 1] / D[i][s] < D[r][n + 1] / D[r][s] - EPS ||\n\t\t\t\t(abs(D[i][n + 1] / D[i][s] - D[r][n + 1] / D[r][s]) <= EPS && B[i] < B[r]))) r = i;\n\t\t\tif (r == -1) return 0;\n\t\t\tpivot(r, s);\n\t\t}\n\t}\n\tld solve(vector<ld> &x) {\n\t\tint r = 0;\n\t\trep(i,1,m) if (D[i][n + 1] < D[r][n + 1]) r = i;\n\t\tif (D[r][n + 1] < -EPS) {\n\t\t\tpivot(r, n);\n\t\t\tif (!simplex(1) || D[m + 1][n + 1] < -EPS) return -INF;\n\t\t\trep(i,0,m) if (B[i] == -1) {\n\t\t\t\tint s = -1;\n\t\t\t\trep(j,0,n+1) if (s == -1 || D[i][j] < D[i][s] - EPS ||\n\t\t\t\t\t(abs(D[i][j] - D[i][s]) <= EPS && N[j] < N[s])) s = j;\n\t\t\t\tpivot(i, s);\n\t\t\t}\n\t\t}\n\t\tif (!simplex(2)) return INF;\n\t\tx.assign(n, 0);\n\t\trep(i,0,m) if (B[i] < n) x[B[i]] = D[i][n + 1];\n\t\treturn D[m][n + 1];\n\t}\n};"
+    },
+    {
+      "id": "dsa/fft.cpp",
+      "category": "dsa",
+      "title": "FFT",
+      "summary": "",
+      "edition": "core",
+      "code": "using cd = complex<ld>;\nconst ld PI = acosl(-1.0L);\n\nvoid fft(vector<cd> &a) {\n\tint n = sz(a);\n\tstatic vector<cd> rt(2, 1);\n\tfor (static int k = 2; k < n; k <<= 1) {\n\t\trt.resize(n);\n\t\tcd x = polar((ld)1, PI / k);\n\t\trep(i, k, 2 * k) rt[i] = i & 1 ? rt[i / 2] * x : rt[i / 2];\n\t}\n\tfor (int i = 1, j = 0; i < n; i++) {\n\t\tint bit = n >> 1;\n\t\tfor (; j & bit; bit >>= 1) j ^= bit;\n\t\tj ^= bit;\n\t\tif (i < j) swap(a[i], a[j]);\n\t}\n\tfor (int k = 1; k < n; k <<= 1)\n\t\tfor (int i = 0; i < n; i += k << 1)\n\t\t\trep(j, 0, k) {\n\t\t\t\tcd z = rt[j + k] * a[i + j + k];\n\t\t\t\ta[i + j + k] = a[i + j] - z;\n\t\t\t\ta[i + j] += z;\n\t\t\t}\n}\n\nvector<ld> conv(const vector<ld> &a, const vector<ld> &b) {\n\tif (a.empty() || b.empty()) return {};\n\tint s = sz(a) + sz(b) - 1, n = 1;\n\twhile (n < s) n <<= 1;\n\tvector<cd> in(n), out(n);\n\trep(i, 0, sz(a)) in[i].real(a[i]);\n\trep(i, 0, sz(b)) in[i].imag(b[i]);\n\tfft(in);\n\tfor (cd &x : in) x *= x;\n\trep(i, 0, n) out[i] = in[-i & (n - 1)] - conj(in[i]);\n\tfft(out);\n\tvector<ld> res(s);\n\trep(i, 0, s) res[i] = imag(out[i]) / (4 * n);\n\treturn res;\n}"
+    },
+    {
+      "id": "dsa/ntt.cpp",
+      "category": "dsa",
+      "title": "NTT",
+      "summary": "",
+      "edition": "core",
+      "code": "// const int mod = 998244353, ROOT = 3;\n// could also be mod = 469762049, ROOT = 3\nvoid ntt(vector<ll> &a) {\n\tint n = sz(a);\n\tstatic vector<ll> r = {1, 1};\n\tfor (int t = sz(r); t < n; t <<= 1) {\n\t\tr.resize(t << 1);\n\t\tll z = powm(ROOT, (mod - 1) / (t << 1));\n\t\tfor (int i = t; i < t << 1; i++)\n\t\t\tr[i] = r[i >> 1] * (i & 1 ? z : 1) % mod;\n\t}\n\tfor (int i = 1, j = 0; i < n; i++) {\n\t\tint bit = n >> 1;\n\t\tfor (; j & bit; bit >>= 1) j ^= bit;\n\t\tj ^= bit;\n\t\tif (i < j) swap(a[i], a[j]);\n\t}\n\tfor (int m = 1; m < n; m <<= 1)\n\t\tfor (int l = 0; l < n; l += m << 1)\n\t\t\trep(i, 0, m) {\n\t\t\t\tll x = a[l + i], z = r[m + i] * a[l + m + i] % mod;\n\t\t\t\ta[l + i] = (x + z < mod ? x + z : x + z - mod);\n\t\t\t\ta[l + m + i] = (x < z ? x - z + mod : x - z);\n\t\t\t}\n}\n\nvector<ll> conv(vector<ll> &a, vector<ll> &b) {\n\tif (a.empty() || b.empty()) return {};\n\tint s = sz(a) + sz(b) - 1, n = 1;\n\twhile (n < s) n <<= 1;\n\tint inv = powm(n, mod - 2);\n\tvector<ll> L(a), R(b), out(n);\n\tL.resize(n), R.resize(n);\n\tntt(L), ntt(R);\n\trep(i, 0, n) out[-i & (n - 1)] = L[i] * R[i] % mod * inv % mod;\n\tntt(out);\n\treturn {out.begin(), out.begin() + s};\n}"
+    },
+    {
+      "id": "dsa/xor-convolution.cpp",
+      "category": "dsa",
+      "title": "Convolução de XOR",
+      "summary": "\\texttt{xorConv(a,b)}: $c_k=\\sum_{i\\oplus j=k}a_i b_j$; $O(n\\log n)$.",
+      "edition": "core",
+      "code": "void fwht(vector<ll> &a) {\n\tfor (int k = 1; k < sz(a); k <<= 1)\n\t\tfor (int i = 0; i < sz(a); i += 2 * k)\n\t\t\trep (j, i, i + k) {\n\t\t\t\tll x = a[j], y = a[j + k];\n\t\t\t\ta[j] = x + y; // mod: a[j] = (x + y) % mod;\n\t\t\t\ta[j + k] = x - y; // mod: a[j + k] = (x - y + mod) % mod;\n\t\t\t}\n}\n\nvector<ll> xorConv(vector<ll> a, vector<ll> b) {\n\tint n = 1;\n\twhile (n < max(sz(a), sz(b))) n <<= 1;\n\ta.resize(n), b.resize(n);\n\tfwht(a), fwht(b);\n\trep (i, 0, n) a[i] *= b[i]; // mod: a[i] = a[i] * b[i] % mod;\n\tfwht(a);\n\trep (i, 0, n) a[i] /= n; // mod: a[i] = a[i] * invN % mod;\n\treturn a;\n}"
+    },
+    {
+      "id": "dsa/zeta.cpp",
+      "category": "dsa",
+      "title": "Zeta e Mobius",
+      "summary": "\\texttt{subset/superset}: máscaras em $[0,2^B)$, $O(B2^B)$. \\texttt{div/mul}: divisores/múltiplos em $[1,n]$ (vetor de tamanho $n+1$; índice 0 ignorado), $O(n\\log\\log n)$ para $n\\ge3$. Passe \\texttt{inv=true} para a inversa de Möbius; evite overflow em \\texttt{int}.",
+      "edition": "core",
+      "code": "vi subsetZeta(vi a, bool inv = false) {\n\tfor (int j = 1; j < sz(a); j <<= 1)\n\t\trep(i,1,sz(a)) if (i & j) inv ? a[i] -= a[i^j] : a[i] += a[i^j];\n\treturn a;\n}\nvi supersetZeta(vi a, bool inv = false) {\n\tfor (int j = 1; j < sz(a); j <<= 1)\n\t\trep(i,1,sz(a)) if (i & j) inv ? a[i^j] -= a[i] : a[i^j] += a[i];\n\treturn a;\n}\nvi enumPrimes(int n) {\n\tvi pr, spf(n);\n\trep(i, 2, n) {\n\t\tif (spf[i] == 0) spf[i] = i, pr.pb(i);\n\t\tfor (int j: pr) {\n\t\t\tif (i * j >= n) break;\n\t\t\tspf[i * j] = j;\n\t\t\tif (j == spf[i]) break;\n\t\t}\n\t}\n\treturn pr;\n}\nvi divZeta(vi a, bool inv = false) {\n\tint n = sz(a)-1;\n\tfor (int p : enumPrimes(n+1)) rep(j,1,n/p+1) {\n\t\tint i = inv ? n/p+1-j : j;\n\t\tinv ? a[i*p] -= a[i] : a[i*p] += a[i];\n\t}\n\treturn a;\n}\nvi mulZeta(vi a, bool inv = false) {\n\tint n = sz(a)-1;\n\tfor (int p : enumPrimes(n+1)) rep(j,1,n/p+1) {\n\t\tint i = inv ? j : n/p+1-j;\n\t\tinv ? a[i] -= a[i*p] : a[i] += a[i*p];\n\t}\n\treturn a;\n}"
+    },
+    {
+      "id": "dsa/subset-convolution.cpp",
+      "category": "dsa",
+      "title": "Convolução de subconjuntos",
+      "summary": "Convolução de OR para subconjuntos disjuntos. $O(n \\log(n)^2)$.",
+      "edition": "core",
+      "code": "#define T popcount(unsigned(i))\nvi subsetConv(vi &a, vi &b) {\n\tint n = sz(a), m = bit_width(unsigned(n));\n\tvector ca(m, vi(n)), cb(m, vi(n)), c(m, vi(n));\n\trep(i, 0, n) ca[T][i] = a[i], cb[T][i] = b[i];\n\trep(i, 0, m) ca[i] = subsetZeta(ca[i]), cb[i] = subsetZeta(cb[i]);\n\trep(i, 0, n) rep(j, 0, m) rep(k, 0, m - j) {\n\t\tc[j + k][i] += ll(ca[j][i]) * cb[k][i] % mod;\n\t\tif (c[j + k][i] >= mod) c[j + k][i] -= mod;\n\t}\n\trep(i, 0, m) c[i] = subsetZeta(c[i],true);\n\tvi r(n);\n\trep(i, 0, n) r[i] = c[T][i];\n\treturn r;\n}\n#undef T"
+    },
+    {
+      "id": "graph/bfs01.cpp",
+      "category": "graph",
+      "title": "0-1 BFS",
+      "summary": "\\texttt{bfs01(g,s)}: distâncias de \\texttt{s}; \\texttt{g[v]} contém \\texttt{\\{to,w\\}}, $w\\in\\{0,1\\}$. Inalcançáveis: $10^9$. $O(V+E)$.",
+      "edition": "extended",
+      "code": "vi bfs01(vector<vector<pii>> &g, int s) {\n\tconst int INF = 1e9;\n\tvi dist(sz(g), INF);\n\tdeque<int> q;\n\tdist[s] = 0;\n\tq.push_back(s);\n\twhile (sz(q)) {\n\t\tint v = q.front(); q.pop_front();\n\t\tfor (auto [to, w] : g[v]) if (dist[v] + w < dist[to]) {\n\t\t\tdist[to] = dist[v] + w;\n\t\t\tif (w) q.push_back(to);\n\t\t\telse q.push_front(to);\n\t\t}\n\t}\n\treturn dist;\n}"
+    },
+    {
+      "id": "graph/dijkstra.cpp",
+      "category": "graph",
+      "title": "Dijkstra",
+      "summary": "\\texttt{dijkstra(g,s)}: distâncias de \\texttt{s}; \\texttt{g[v]} contém \\texttt{\\{to,w\\}}, $w\\ge0$. Inalcançáveis: $2^{62}$. $O((V+E)\\log V)$.",
+      "edition": "extended",
+      "code": "using pil = pair<int, ll>;\nvector<ll> dijkstra(vector<vector<pil>> &g, int s) {\n\tconst ll INF = 1LL << 62;\n\tvector<ll> dist(sz(g), INF);\n\tpriority_queue<pll> q;\n\tdist[s] = 0;\n\tq.push({0, s});\n\twhile (sz(q)) {\n\t\tauto [nd, v] = q.top(); q.pop();\n\t\tll d = -nd;\n\t\tif (d != dist[v]) continue;\n\t\tfor (auto [to, w] : g[v]) if (d + w < dist[to]) {\n\t\t\tdist[to] = d + w;\n\t\t\tq.push({-dist[to], to});\n\t\t}\n\t}\n\treturn dist;\n}"
+    },
+    {
+      "id": "graph/min-mean-cycle.cpp",
+      "category": "graph",
+      "title": "Ciclo de peso médio mínimo",
+      "summary": "\\texttt{minMeanCycle(n,edges)} para arcos \\texttt{(u,v,peso)}: retorna fração \\texttt{\\{numerador,\\allowbreak denominador\\}} não reduzida, denominador positivo, ou \\texttt{nullopt} se acíclico. Aceita pesos negativos, laços, paralelas e grafo desconexo. $O(V(V+E))$ tempo e $O(V^2)$ memória.",
+      "edition": "extended",
+      "code": "optional<pair<i128,int>> minMeanCycle(\n\t\tint n, const vector<tuple<int,int,ll>>& edges) {\n\tconst i128 inf = i128(1)<<120;\n\tvector<vector<i128>> d(n+1,vector<i128>(n,inf));\n\tfill(d[0].begin(),d[0].end(),0);\n\tfor (int k = 1; k <= n; ++k)\n\t\tfor (auto [u,v,w] : edges) if (d[k-1][u] != inf)\n\t\t\td[k][v] = min(d[k][v],d[k-1][u]+w);\n\tusing Fraction = pair<i128,int>;\n\tauto less = [](Fraction a, Fraction b) {\n\t\treturn a.first*b.second < b.first*a.second;\n\t};\n\toptional<Fraction> ans;\n\tfor (int v = 0; v < n; ++v) if (d[n][v] != inf) {\n\t\tFraction worst = {d[n][v]-d[0][v],n};\n\t\tfor (int k = 1; k < n; ++k) if (d[k][v] != inf) {\n\t\t\tFraction cur = {d[n][v]-d[k][v],n-k};\n\t\t\tif (less(worst,cur)) worst = cur;\n\t\t}\n\t\tif (!ans || less(worst,*ans)) ans = worst;\n\t}\n\treturn ans;\n}"
+    },
+    {
+      "id": "graph/eulerian-walk.cpp",
+      "category": "graph",
+      "title": "Caminho Euleriano",
+      "summary": "\\texttt{eulerWalk(g,m,s)}: \\texttt{\\{vértices,ids\\}}, ou ambos vazios se impossível a partir de \\texttt{s}. IDs em $[0,m)$; em grafo não direcionado, use o mesmo ID nas duas direções. $O(n+m)$.",
+      "edition": "core",
+      "code": "pair<vi, vi> eulerWalk(vector<vector<pii>>& g, int m, int s = 0) {\n    int n = sz(g);\n    vi path, walk, d(n), vis(m), it(n);\n    vector<pii> st = {{s, -1}};\n    d[s]++; // remove to force cycles\n    while (sz(st)) {\n        auto [v, e] = st.back();\n        if (it[v] == sz(g[v])) {\n            path.pb(v), walk.pb(e);\n            st.pop_back();\n        } else {\n            auto [u, id] = g[v][it[v]++];\n            if (!vis[id]) {\n                d[v]--, d[u]++;\n                vis[id] = 1;\n                st.eb(u, id);\n            }\n        }\n    }\n    for (int x : d) if (x < 0) return {{}, {}};\n    if (sz(walk) != m + 1) return {{}, {}};\n    return { vi(path.rbegin(), path.rend()), vi(walk.rbegin() + 1, walk.rend()) };\n}"
+    },
+    {
+      "id": "graph/complement-components.cpp",
+      "category": "graph",
+      "title": "Componentes do grafo complementar",
+      "summary": "\\texttt{complementCC(g)}: listas de vértices das componentes do complemento de um grafo simples não direcionado. $O(n+m)$ tempo, $O(n)$ memória adicional.",
+      "edition": "core",
+      "code": "vector<vi> complementCC(vector<vi> &g) {\n\tint n = g.size();\n\tvi nxt(n+1), mark(n, -1);\n\tiota(nxt.begin(),nxt.end(),1); nxt[n] = 0;\n\tvector<vi> comps;\n\twhile (nxt[n] != n) {\n\t\tint s = nxt[n]; nxt[n] = nxt[s];\n\t\tvi q{s};\n\t\tfor (int i = 0; i < int(q.size()); ++i) {\n\t\t\tint u = q[i];\n\t\t\tfor (int v : g[u]) mark[v] = u;\n\t\t\tfor (int p = n; nxt[p] != n;) {\n\t\t\t\tint v = nxt[p];\n\t\t\t\tif (mark[v] == u) p = v;\n\t\t\t\telse nxt[p] = nxt[v], q.push_back(v);\n\t\t\t}\n\t\t}\n\t\tcomps.push_back(move(q));\n\t}\n\treturn comps;\n}"
+    },
+    {
+      "id": "graph/bridges.cpp",
+      "category": "graph",
+      "title": "Árvore de pontes",
+      "summary": "\\texttt{bridges(g)}: componentes após remover as pontes de um grafo não direcionado. Aresta $uv$ é ponte sse \\texttt{comp[u]!=comp[v]}. $O(V+E)$.",
+      "edition": "core",
+      "code": "vi bridges(vector<vi> &g) {\n\tint n = sz(g), ti = 0, cc = 0;\n\tvi num(n), st, comp(n);\n\tauto dfs = [&](auto &&self,int v,int p) -> int {\n\t\tint low = num[v] = ++ti;\n\t\tst.pb(v);\n\t\tfor (int u : g[v]) {\n\t\t\tif (u == p) { p = -1; continue; }\n\t\t\tlow = min(low,num[u] ? num[u] : self(self,u,v));\n\t\t}\n\t\tif (low == num[v]) {\n\t\t\tint u;\n\t\t\tdo { u = st.back(); st.pop_back(); comp[u] = cc; } while (u != v);\n\t\t\tcc++;\n\t\t}\n\t\treturn low;\n\t};\n\trep(i,0,n) if (!num[i]) dfs(dfs,i,-1);\n\treturn comp;\n}"
+    },
+    {
+      "id": "graph/block-cut-tree.cpp",
+      "category": "graph",
+      "title": "Árvore de bloco e corte",
+      "summary": "\\texttt{bct(g)}: floresta bipartida entre vértices originais $[0,n)$ e blocos $[n,|t|)$. \\texttt{|t[v]|>1} sse $v$ é articulação. Vértices isolados também geram um bloco. $O(V+E)$.",
+      "edition": "core",
+      "code": "vector<vi> bct(vector<vi> &g) {\n\tint n = sz(g), ti = 0;\n\tvector<vi> t(n);\n\tvi num(n), st;\n\tauto dfs = [&](auto &&self,int v,int p) -> int {\n\t\tint low = num[v] = ++ti;\n\t\tst.pb(v);\n\t\tfor (int u : g[v]) {\n\t\t\tif (u == p) { p = -1; continue; }\n\t\t\tif (num[u]) low = min(low,num[u]);\n\t\t\telse {\n\t\t\t\tint x = self(self,u,v); low = min(low,x);\n\t\t\t\tif (x < num[v]) continue;\n\t\t\t\tint b = sz(t), w;\n\t\t\t\tt.pb({v}); t[v].pb(b);\n\t\t\t\tdo {\n\t\t\t\t\tw = st.back(); st.pop_back();\n\t\t\t\t\tt[b].pb(w); t[w].pb(b);\n\t\t\t\t} while (w != u);\n\t\t\t}\n\t\t}\n\t\treturn low;\n\t};\n\trep(i,0,n) if (!num[i]) {\n\t\tdfs(dfs,i,-1); st.pop_back();\n\t\tif (t[i].empty()) t.pb({i}), t[i].pb(sz(t)-1);\n\t}\n\treturn t;\n}"
+    },
+    {
+      "id": "graph/st-numbering.cpp",
+      "category": "graph",
+      "title": "Numeração st",
+      "summary": "\\texttt{stNumber(g,s,t)}: ordem com $s$ primeiro, $t$ último e cada vértice interno com um vizinho anterior e outro posterior. Assume que o grafo é biconexo após adicionar a aresta \\texttt{s-t}. É necessário considerar o caso com dois vértices e nenhuma aresta separadamente. $O(V + E)$.",
+      "edition": "core",
+      "code": "vi stNumber(vector<vi> &g, int s, int t) {\n\tint n = sz(g), ti = 0;\n\tvi in(n, -1), low(n), p(n, -1), by(n), sig(n, -1), num(n);\n\tauto dfs = [&](auto &&self, int v) -> void {\n\t\tin[v] = low[v] = ti, by[ti++] = v;\n\t\tauto go = [&](int u) {\n\t\t\tif (u == p[v]) return;\n\t\t\tif (in[u] < 0) p[u] = v, self(self, u), low[v] = min(low[v], low[u]);\n\t\t\telse low[v] = min(low[v], in[u]);\n\t\t};\n\t\tif (v == s && in[t] < 0) p[t] = s, self(self, t); // virtual edge\n\t\tfor (int u : g[v]) if (v != s || u != t) go(u);\n\t};\n\tdfs(dfs, s);\n\tlist<int> l = {s, t};\n\tvector<list<int>::iterator> it(n);\n\tit[s] = l.begin(), it[t] = next(l.begin());\n\trep(i,2,n) {\n\t\tint v = by[i], q = p[v], x = by[low[v]];\n\t\tif (sig[x] < 0) it[v] = l.insert(it[q], v), sig[q] = 1;\n\t\telse it[v] = l.insert(next(it[q]), v), sig[q] = -1;\n\t}\n\tint i = 0;\n\tfor (int v : l) num[v] = i++;\n\treturn num;\n}"
+    },
+    {
+      "id": "graph/scc.cpp",
+      "category": "graph",
+      "title": "Componentes fortemente conexas e grafo de condensação",
+      "summary": "\\texttt{scc(g)}: \\texttt{\\{cnt,comp\\}}, número de SCCs e componente de cada vértice; $O(V+E)$. \\texttt{condGraph(g,cnt,comp)}: DAG sem arestas repetidas; $O(V+E\\log(E+1))$.",
+      "edition": "core",
+      "code": "pair<int, vi> scc(vector<vi> &g) {\n\tint n = sz(g);\n\tvector<vi> rg(n);\n\trep (v, 0, n) for (int u : g[v]) rg[u].pb(v);\n\tvi vis(n), ord, comp(n, -1);\n\tauto dfs1 = [&](auto self, int v) -> void {\n\t\tvis[v] = 1;\n\t\tfor (int u : g[v]) if (!vis[u]) self(self, u);\n\t\tord.pb(v);\n\t};\n\tauto dfs2 = [&](auto self, int v, int c) -> void {\n\t\tcomp[v] = c;\n\t\tfor (int u : rg[v]) if (comp[u] < 0) self(self, u, c);\n\t};\n\trep (i, 0, n) if (!vis[i]) dfs1(dfs1, i);\n\treverse(all(ord));\n\tint cnt = 0;\n\tfor (int v : ord) if (comp[v] < 0) dfs2(dfs2, v, cnt++);\n\treturn {cnt, comp};\n}\n\nvector<vi> condGraph(vector<vi> &g, int cnt, vi &comp) {\n\tvector<vi> dag(cnt);\n\trep (v, 0, sz(g)) for (int u : g[v])\n\t\tif (comp[v] != comp[u]) dag[comp[v]].pb(comp[u]);\n\trep (i, 0, cnt) {\n\t\tsort(all(dag[i]));\n\t\tdag[i].erase(unique(all(dag[i])), end(dag[i]));\n\t}\n\treturn dag;\n}"
+    },
+    {
+      "id": "graph/2-sat.cpp",
+      "category": "graph",
+      "title": "2-SAT",
+      "summary": "\\texttt{TwoSat ts(n)}; \\texttt{clause(a,va,b,vb)} adiciona $(x_a=\\mathtt{va})\\lor(x_b=\\mathtt{vb})$, índices 0-based. \\texttt{solve()} retorna viabilidade; só então leia \\texttt{val}. $O(V+E)$.",
+      "edition": "core",
+      "code": "struct TwoSat {\n\tint n;\n\tvector<vi> g;\n\tvi val;\n\tTwoSat(int n) : n(n), g(2 * n) {}\n\tvoid clause(int a, bool va, int b, bool vb) {\n\t\tint x = 2*a+va, y = 2*b+vb;\n\t\tg[x ^ 1].pb(y);\n\t\tg[y ^ 1].pb(x);\n\t}\n\tbool solve() {\n\t\tauto [cnt, comp] = scc(g);\n\t\tval.assign(n, 0);\n\t\trep (i, 0, n) {\n\t\t\tif (comp[2 * i] == comp[2 * i + 1]) return 0;\n\t\t\tval[i] = comp[2 * i] < comp[2 * i + 1];\n\t\t}\n\t\treturn 1;\n\t}\n};"
+    },
+    {
+      "id": "graph/functional-forest.cpp",
+      "category": "graph",
+      "title": "Floresta de grafo funcional",
+      "summary": "\\texttt{root[i]}: representante do ciclo/componente de \\texttt{i}. $O(n)$.",
+      "edition": "extended",
+      "code": "vi funcForest(vi &f) {\n\tvi deg(sz(f)), root(sz(f), -1), ord;\n\tfor (int v : f) deg[v]++;\n\tqueue<int> q;\n\trep (i, 0, sz(f)) if (!deg[i]) q.push(i);\n\twhile (sz(q)) {\n\t\tint v = q.front(); q.pop();\n\t\tord.pb(v);\n\t\tif (!--deg[f[v]]) q.push(f[v]);\n\t}\n\trep (i, 0, sz(f)) if (deg[i]) {\n\t\troot[i] = i;\n\t\tfor (int v = f[i]; v != i; v = f[v]) root[v] = i, deg[v] = 0;\n\t\tdeg[i] = 0;\n\t}\n\tfor (int i = sz(ord) - 1; i >= 0; --i) root[ord[i]] = root[f[ord[i]]];\n\treturn root;\n}"
+    },
+    {
+      "id": "graph/dominator-tree.cpp",
+      "category": "graph",
+      "title": "Dominator tree",
+      "summary": "$u$ domina $v$ se todo caminho de $s$ a $v$ passa por $u$. \\texttt{domTree(g,s)} retorna \\texttt{idom[v]}, o dominador imediato de $v$; \\texttt{idom[s]=s}, $-1$ para inalcançáveis. $O((V + E)\\alpha(V))$ na prática.",
+      "edition": "core",
+      "code": "vi domTree(vector<vi> &g, int s) {\n\tint n = sz(g), t = 0;\n\tvector<vi> rg(n + 1), bucket(n + 1);\n\tvi arr(n), rev(n + 1), par(n + 1), sdom(n + 1), dom(n + 1), dsu(n + 1), mn(n + 1);\n\tauto dfs = [&](auto &&self, int u) -> void {\n\t\tarr[u] = ++t; rev[t] = u;\n\t\tsdom[t] = dom[t] = dsu[t] = mn[t] = t;\n\t\tfor (int v : g[u]) {\n\t\t\tif (!arr[v]) self(self, v), par[arr[v]] = arr[u];\n\t\t\trg[arr[v]].pb(arr[u]);\n\t\t}\n\t};\n\tauto find = [&](auto &&self, int u, int x = 0) -> int {\n\t\tif (u == dsu[u]) return x ? -1 : u;\n\t\tint v = self(self, dsu[u], x + 1);\n\t\tif (v < 0) return u;\n\t\tif (sdom[mn[dsu[u]]] < sdom[mn[u]]) mn[u] = mn[dsu[u]];\n\t\treturn dsu[u] = v, x ? v : mn[u];\n\t};\n\tdfs(dfs, s);\n\tfor (int i = t; i; i--) {\n\t\tfor (int j : rg[i]) sdom[i] = min(sdom[i], sdom[find(find, j)]);\n\t\tif (i > 1) bucket[sdom[i]].pb(i);\n\t\tfor (int j : bucket[i]) {\n\t\t\tint y = find(find, j);\n\t\t\tdom[j] = sdom[y] == sdom[j] ? sdom[j] : y;\n\t\t}\n\t\tif (i > 1) dsu[i] = par[i];\n\t}\n\trep(i, 2, t + 1) if (dom[i] != sdom[i]) dom[i] = dom[dom[i]];\n\tvi idom(n, -1);\n\trep(i, 1, t + 1) idom[rev[i]] = rev[dom[i]];\n\treturn idom;\n}"
+    },
+    {
+      "id": "graph/directed-mst.cpp",
+      "category": "graph",
+      "title": "Árvore geradora mínima direcionada",
+      "summary": "\\texttt{dmst(n,r,e)}: custo da arborescência mínima enraizada em $r$, ou $-1$ se impossível. Arestas \\texttt{E\\{a,b,w\\}}: $a\\to b$ com custo $w$. $O(E \\log(V))$.",
+      "edition": "core",
+      "code": "struct E { int a, b; ll w; };\nstruct H { int a; ll w, d = 0; H *l = 0, *r = 0; };\nvoid P(H *x) {\n\tif (!x || !x->d) return;\n\tx->w += x->d;\n\tif (x->l) x->l->d += x->d;\n\tif (x->r) x->r->d += x->d;\n\tx->d = 0;\n}\nH* M(H *a, H *b) {\n\tif (!a || !b) return a ? a : b;\n\tP(a), P(b);\n\tif (a->w > b->w) swap(a, b);\n\ta->r = M(a->r, b);\n\tswap(a->l, a->r);\n\treturn a;\n}\nH* pop(H *x) {\n\tP(x);\n\treturn M(x->l, x->r);\n}\n\nll dmst(int n, int r, vector<E> es) {\n\tvector<H*> h(n);\n\tfor (auto e : es) h[e.b] = M(h[e.b], new H{e.a, e.w});\n\tvi uf(n), se(n, -1);\n\tiota(all(uf), 0);\n\tauto f = [&](auto &&f, int x) -> int {\n\t\treturn uf[x] == x ? x : uf[x] = f(f, uf[x]);\n\t};\n\tse[r] = r;\n\tvector<pair<int, ll>> st;\n\tll ans = 0;\n\trep(s,0,n) {\n\t\tint u = f(f, s);\n\t\tif (se[u] >= 0) continue;\n\t\tst.clear();\n\t\twhile (se[u] < 0) {\n\t\t\tse[u] = s;\n\t\t\twhile (h[u] && f(f, h[u]->a) == u) h[u] = pop(h[u]);\n\t\t\tif (!h[u]) return LLONG_MAX;\n\t\t\tP(h[u]);\n\t\t\tll c = h[u]->w;\n\t\t\tans += c;\n\t\t\tst.eb(u, c);\n\t\t\tu = f(f, h[u]->a);\n\t\t\tif (se[u] == s) {\n\t\t\t\tH *x = 0;\n\t\t\t\tint v = u;\n\t\t\t\tfor (;;) {\n\t\t\t\t\tauto [w, c] = st.back();\n\t\t\t\t\tst.pop_back();\n\t\t\t\t\th[w]->d -= c;\n\t\t\t\t\tx = M(x, h[w]);\n\t\t\t\t\tuf[w] = v;\n\t\t\t\t\tif (w == v) break;\n\t\t\t\t}\n\t\t\t\tu = v;\n\t\t\t\th[u] = x;\n\t\t\t\tse[u] = -1;\n\t\t\t}\n\t\t}\n\t}\n\treturn ans;\n}"
+    },
+    {
+      "id": "graph/hopcroft-karp.cpp",
+      "category": "graph",
+      "title": "Matching bipartido máximo",
+      "summary": "\\texttt{hopKarp(g,l,r)}: $g$ da esquerda para a direita; inicialize \\texttt{l,r} com $-1$. Escreve parceiros (ou $-1$) e retorna o tamanho do matching. $O(E\\sqrt V)$.",
+      "edition": "core",
+      "code": "int hopKarp(vector<vi> &g, vi &l, vi &r) {\n\tint n = sz(l), m = sz(r);\n\tvi d(n);\n\tauto bfs = [&]() {\n\t\tqueue<int> q;\n\t\trep(i, 0, n) d[i] = l[i] < 0 ? q.push(i), 0 : -1;\n\t\tbool f = 0;\n\t\twhile (sz(q)) {\n\t\t\tint v = q.front(); q.pop();\n\t\t\tfor (int u : g[v]) {\n\t\t\t\tint w = r[u];\n\t\t\t\tif (w < 0) f = 1;\n\t\t\t\telse if (d[w] < 0) d[w] = d[v] + 1, q.push(w);\n\t\t\t}\n\t\t}\n\t\treturn f;\n\t};\n\tauto dfs = [&](auto &&self, int v) -> bool {\n\t\tfor (int u : g[v]) {\n\t\t\tint w = r[u];\n\t\t\tif (w < 0 || (d[w] == d[v] + 1 && self(self, w))) {\n\t\t\t\tl[v] = u, r[u] = v;\n\t\t\t\treturn 1;\n\t\t\t}\n\t\t}\n\t\treturn d[v] = -1, 0;\n\t};\n\tint ans = 0;\n\twhile (bfs()) rep(i, 0, n) ans += l[i] < 0 && dfs(dfs, i);\n\treturn ans;\n}"
+    },
+    {
+      "id": "graph/hungarian.cpp",
+      "category": "graph",
+      "title": "Matching bipartido com menor custo",
+      "summary": "\\texttt{hungarian(a)}: \\texttt{\\{custo,match\\}}, uma coluna distinta por linha; matriz $n\\times m$, $n\\le m$. $O(n^2m)$.",
+      "edition": "core",
+      "code": "pair<ll, vi> hungarian(vector<vector<ll>> a) {\n\tint n = sz(a), m = sz(a[0]);\n\tconst ll INF = 4e18;\n\tvector<ll> u(n + 1), v(m + 1), minv(m + 1);\n\tvi p(m + 1), way(m + 1), ans(n);\n\trep(i, 1, n + 1) {\n\t\tp[0] = i;\n\t\tint j0 = 0;\n\t\tfill(all(minv), INF);\n\t\tvector<char> used(m + 1);\n\t\tdo {\n\t\t\tused[j0] = 1;\n\t\t\tint i0 = p[j0], j1 = 0;\n\t\t\tll delta = INF;\n\t\t\trep(j, 1, m + 1) if (!used[j]) {\n\t\t\t\tll cur = a[i0 - 1][j - 1] - u[i0] - v[j];\n\t\t\t\tif (cur < minv[j]) minv[j] = cur, way[j] = j0;\n\t\t\t\tif (minv[j] < delta) delta = minv[j], j1 = j;\n\t\t\t}\n\t\t\trep(j, 0, m + 1)\n\t\t\t\tif (used[j]) u[p[j]] += delta, v[j] -= delta;\n\t\t\t\telse minv[j] -= delta;\n\t\t\tj0 = j1;\n\t\t} while (p[j0]);\n\t\tdo {\n\t\t\tint j1 = way[j0];\n\t\t\tp[j0] = p[j1];\n\t\t\tj0 = j1;\n\t\t} while (j0);\n\t}\n\trep(j, 1, m + 1) if (p[j]) ans[p[j] - 1] = j - 1;\n\treturn {-v[0], ans};\n}"
+    },
+    {
+      "id": "graph/matching.cpp",
+      "category": "graph",
+      "title": "Encontrar matching geral",
+      "summary": "\\texttt{matching(g)}: parceiros em grafo não direcionado, $-1$ se livre. $O(n^3)$.",
+      "edition": "core",
+      "code": "vi matching(vector<vi> &g) {\n\tint n = sz(g), T = 0;\n\tvi m(n, -1), p(n), b(n), q(n), u(n), w(n), l(n);\n\tauto F = [&](int x,int y) {\n\t\tfor (++T;; swap(x,y)) if (~x) {\n\t\t\tx = b[x];\n\t\t\tif (l[x] == T) return x;\n\t\t\tl[x] = T; x = ~m[x] ? p[m[x]] : -1;\n\t\t}\n\t};\n\tauto G = [&](int x, int c, int y) {\n\t\tfor (; b[x] != c; x = p[m[x]])\n\t\t\tw[b[x]] = w[b[m[x]]] = T, p[x] = y, y = m[x];\n\t};\n\trep(s, 0, n) if (m[s] < 0) {\n\t\tfill(all(u), 0), fill(all(p), -1), iota(all(b), 0);\n\t\tint a = 0, z = 0, x = -1;\n\t\tq[z++] = s, u[s] = 1;\n\t\twhile (a < z && x < 0) {\n\t\t\tint v = q[a++];\n\t\t\tfor (int y : g[v]) {\n\t\t\t\tif (b[v] == b[y] || m[v] == y) continue;\n\t\t\t\tif (y == s || (~m[y] && ~p[m[y]])) {\n\t\t\t\t\tint c = F(v, y);\n\t\t\t\t\tG(v,c,y); G(y,c,v);\n\t\t\t\t\trep(i,0,n) if (w[b[i]] == T)\n\t\t\t\t\t\tb[i] = c, !u[i] && (u[i] = 1, q[z++] = i);\n\t\t\t\t} else if (!~p[y]) {\n\t\t\t\t\tp[y] = v;\n\t\t\t\t\tif (!~m[y]) { x = y; break; }\n\t\t\t\t\ty = m[y], u[y] = 1, q[z++] = y;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\twhile (~x) {\n\t\t\tint y = p[x]; swap(x,m[y]); m[m[y]] = y;\n\t\t}\n\t}\n\treturn m;\n}"
+    },
+    {
+      "id": "graph/matching-size.cpp",
+      "category": "graph",
+      "title": "Matching geral",
+      "summary": "\\texttt{matchingSize(n,es,its=2)}: tamanho estimado por matriz de Tutte; módulo primo ímpar. \\textbf{Monte Carlo} com possível subestimação; \\texttt{its} repetições. Ignora self-loops. $O(\\mathtt{its}\\cdot n^3)$ para módulo fixo.",
+      "edition": "extended",
+      "code": "int matchingSize(int n, vector<pii> &es, int its = 2) {\n\tuniform_int_distribution<int> dist(1, mod - 1);\n\tint ans = 0;\n\trep(it,0,its) {\n\t\tvector<vector<ll>> a(n, vector<ll>(n));\n\t\tfor (auto [u, v] : es) if (u != v) {\n\t\t\tint x = dist(rng);\n\t\t\ta[u][v] += x;\n\t\t\tif (a[u][v] >= mod) a[u][v] -= mod;\n\t\t\ta[v][u] -= x;\n\t\t\tif (a[v][u] < 0) a[v][u] += mod;\n\t\t}\n\t\tll det;\n\t\tans = max(ans, gauss(a, det) / 2);\n\t}\n\treturn ans;\n}"
+    },
+    {
+      "id": "graph/dinic.cpp",
+      "category": "graph",
+      "title": "Fluxo máximo (Dinic)",
+      "summary": "\\texttt{addEdge(u,v,cap)}: direcionada, capacidade não negativa. \\texttt{flow(s,t,mx)} retorna o fluxo adicional, até \\texttt{mx}; requer $s\\ne t$ e mantém o residual entre chamadas. $O(V^2E)$ para fluxo máximo. \\extendedonly{O fluxo de cada aresta original está em \\texttt{e[id].f}. Após fluxo máximo sem limite, vértices alcançáveis por residual positivo formam o lado da fonte de um corte mínimo.}",
+      "edition": "core",
+      "code": "struct Dinic {\n\tstruct Edge {\n\t\tll s, t, f, c;\n\t};\n\tvector<Edge> e;\n\tvector<vi> adj;\n\tvi ne, lvl;\n\tDinic(int n): adj(n), ne(n), lvl(n) {}\n\tvoid addEdge(int a, int b, ll c) {\n\t\tadj[a].pb(sz(e));\n\t\te.eb(a, b, 0, c);\n\t\tadj[b].pb(sz(e));\n\t\te.eb(b, a, 0, 0);\n\t}\n\tbool bfs(int s, int t) {\n\t\tvi q{s};\n\t\tfill(all(lvl), -1);\n\t\tlvl[s] = 0;\n\t\tfor (int j = 0; j < sz(q); ++j) {\n\t\t\tint x = q[j];\n\t\t\tfor (int i: adj[x]) {\n\t\t\t\tif (e[i].f == e[i].c) continue;\n\t\t\t\tif (lvl[e[i].t] != -1) continue;\n\t\t\t\tlvl[e[i].t] = lvl[x] + 1;\n\t\t\t\tq.pb(e[i].t);\n\t\t\t}\n\t\t}\n\t\treturn lvl[t] == -1;\n\t}\n\tll dfs(int x, int t, ll f) {\n\t\tif (f == 0) return 0;\n\t\tif (x == t) return f;\n\t\tfor (int &te = ne[x]; te < sz(adj[x]); te++) {\n\t\t\tint i = adj[x][te], y = e[i].t;\n\t\t\tif (lvl[y] != lvl[x] + 1) continue;\n\t\t\tif (ll df = dfs(y, t, min(f, e[i].c - e[i].f))) {\n\t\t\t\te[i].f += df;\n\t\t\t\te[i ^ 1].f -= df;\n\t\t\t\treturn df;\n\t\t\t}\n\t\t}\n\t\treturn 0;\n\t}\n\tll flow(int s, int t, ll mx = LLONG_MAX) {\n\t\tll mf = 0;\n\t\twhile (mf < mx) {\n\t\t\tif (bfs(s, t)) break;\n\t\t\tfill(all(ne), 0);\n\t\t\twhile (ll f = dfs(s, t, mx - mf)) mf += f;\n\t\t}\n\t\treturn mf;\n\t}\n};"
+    },
+    {
+      "id": "graph/gomory-hu.cpp",
+      "category": "graph",
+      "title": "Árvore de Gomory--Hu",
+      "summary": "Grafo não direcionado com capacidades não negativas; arestas \\texttt{(u,v,c)}, paralelas permitidas. Retorna arestas da árvore: o menor peso no caminho entre $u,v$ é o valor do corte mínimo entre eles. $n-1$ fluxos máximos; vértices desconexos ficam ligados por peso zero.",
+      "edition": "core",
+      "code": "vector<tuple<int,int,ll>> gomoryHu(int n, vector<tuple<int,int,ll>> es) {\n\tvi par(n);\n\tvector<tuple<int,int,ll>> tree;\n\tfor (int i = 1; i < n; ++i) {\n\t\tDinic g(n);\n\t\tfor (auto [u,v,c] : es) if (u != v) {\n\t\t\tg.addEdge(u,v,c), g.addEdge(v,u,c);\n\t\t}\n\t\tll cut = g.flow(i,par[i]);\n\t\tg.bfs(i,par[i]);\n\t\ttree.emplace_back(i,par[i],cut);\n\t\tfor (int j = i + 1; j < n; ++j)\n\t\t\tif (par[j] == par[i] && g.lvl[j] >= 0) par[j] = i;\n\t}\n\treturn tree;\n}"
+    },
+    {
+      "id": "graph/mcf.cpp",
+      "category": "graph",
+      "title": "Fluxo de custo mínimo",
+      "summary": "\\texttt{addEdge(u,v,cap,cost)}; \\texttt{flow(s,t,k)} retorna \\texttt{\\{fluxo,custo\\}} adicional até $k$, mantendo o residual. Requer $s\\ne t$, sem self-loops e sem ciclos negativos no residual inicial; custos negativos são permitidos. $O(VE+FE\\log V)$, $F$ = número de aumentos.",
+      "edition": "core",
+      "code": "struct MCMF {\n\tstruct E { int to, rev; ll cap, cost; };\n\tint n;\n\tvector<vector<E>> g;\n\tMCMF(int n) : n(n), g(n) {}\n\tvoid addEdge(int u, int v, ll cap, ll cost) {\n\t\tg[u].eb(v, sz(g[v]), cap, cost);\n\t\tg[v].eb(u, sz(g[u]) - 1, 0, -cost);\n\t}\n\tpll flow(int s, int t, ll k = 4e18) {\n\t\tconst ll INF = 4e18;\n\t\tll fl = 0, cost = 0;\n\t\tvector<ll> p(n, INF), d(n), f(n);\n\t\tvi pv(n), pe(n), inq(n);\n\t\tqueue<int> q;\n\t\tp[s] = 0, q.push(s), inq[s] = 1;\n\t\twhile (sz(q)) {\n\t\t\tint u = q.front(); q.pop();\n\t\t\tinq[u] = 0;\n\t\t\trep(i,0,sz(g[u])) {\n\t\t\t\tauto &e = g[u][i];\n\t\t\t\tif (e.cap && p[e.to] > p[u] + e.cost) {\n\t\t\t\t\tp[e.to] = p[u] + e.cost;\n\t\t\t\t\tif (!inq[e.to]) q.push(e.to), inq[e.to] = 1;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\trep(i,0,n) if (p[i] == INF) p[i] = 0;\n\t\twhile (fl < k) {\n\t\t\tfill(all(d), INF);\n\t\t\tpriority_queue<pll, vector<pll>, greater<pll>> pq;\n\t\t\td[s] = 0, f[s] = k - fl, pq.emplace(0, s);\n\t\t\twhile (sz(pq)) {\n\t\t\t\tauto [du, u] = pq.top(); pq.pop();\n\t\t\t\tif (du != d[u]) continue;\n\t\t\t\trep(i,0,sz(g[u])) {\n\t\t\t\t\tauto &e = g[u][i];\n\t\t\t\t\tif (!e.cap) continue;\n\t\t\t\t\tll nd = du + e.cost + p[u] - p[e.to];\n\t\t\t\t\tif (d[e.to] > nd) {\n\t\t\t\t\t\td[e.to] = nd, pv[e.to] = u, pe[e.to] = i;\n\t\t\t\t\t\tf[e.to] = min(f[u], e.cap);\n\t\t\t\t\t\tpq.emplace(nd, e.to);\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t\tif (d[t] == INF) break;\n\t\t\trep(i,0,n) if (d[i] < INF) p[i] += d[i];\n\t\t\tll x = f[t];\n\t\t\tfl += x, cost += x * p[t];\n\t\t\tfor (int v = t; v != s; v = pv[v]) {\n\t\t\t\tauto &e = g[pv[v]][pe[v]];\n\t\t\t\te.cap -= x, g[v][e.rev].cap += x;\n\t\t\t}\n\t\t}\n\t\treturn {fl, cost};\n\t}\n};"
+    },
+    {
+      "id": "graph/havel-hakimi.cpp",
+      "category": "graph",
+      "title": "Grafo com sequência de graus",
+      "summary": "\\texttt{havelHakimi(deg)}: arestas de um grafo simples com esses graus. Requer sequência gráfica válida; não detecta impossibilidade. $O(n+m)$.",
+      "edition": "extended",
+      "code": "vector<pii> havelHakimi(vi deg) {\n\tint n = sz(deg), mx = n;\n\tvector<pii> ed;\n\ted.reserve(accumulate(all(deg), 0LL) / 2);\n\tvi head(n + 1, -1), nxt(n, -1), prv(n, -1), take;\n\tauto rem = [&](int v) {\n\t\tint d = deg[v], p = prv[v], q = nxt[v];\n\t\tif (p == -1) head[d] = q;\n\t\telse nxt[p] = q;\n\t\tif (q != -1) prv[q] = p;\n\t\tprv[v] = nxt[v] = -1;\n\t};\n\tauto ins = [&](int v) {\n\t\tint d = deg[v];\n\t\tprv[v] = -1, nxt[v] = head[d];\n\t\tif (head[d] != -1) prv[head[d]] = v;\n\t\thead[d] = v;\n\t};\n\trep(i,0,n) if (deg[i]) ins(i);\n\twhile (mx && head[mx] == -1) --mx;\n\twhile (mx) {\n\t\tint v = head[mx];\n\t\trem(v);\n\t\tint d = deg[v];\n\t\ttake.clear(), take.reserve(d);\n\t\tint cur = mx;\n\t\trep(_,0,d) {\n\t\t\twhile (cur && head[cur] == -1) --cur;\n\t\t\tint u = head[cur]; rem(u);\n\t\t\ttake.pb(u);\n\t\t}\n\t\tfor (int u : take) ed.eb(v, u), --deg[u];\n\t\tdeg[v] = 0;\n\t\tfor (int u : take) if (deg[u]) ins(u);\n\t\twhile (mx && head[mx] == -1) --mx;\n\t}\n\treturn ed;\n}"
+    },
+    {
+      "id": "graph/triangles.cpp",
+      "category": "graph",
+      "title": "Enumeração de triângulos",
+      "summary": "\\texttt{triangles(g,emit)}: grafo simples não direcionado. Chama \\texttt{emit(u,v,w)} uma vez por triângulo; ordem dos vértices não garantida. $O(n+m\\sqrt m)$ tempo para callback $O(1)$, $O(n+m)$ memória adicional.",
+      "edition": "extended",
+      "code": "void triangles(vector<vi> &g, auto emit) {\n\tint n = g.size();\n\tvector<vi> out(n);\n\tvi mark(n, -1);\n\tfor (int u = 0; u < n; ++u)\n\t\tfor (int v : g[u])\n\t\t\tif (pair{g[u].size(),u} < pair{g[v].size(),v})\n\t\t\t\tout[u].push_back(v);\n\tfor (int u = 0; u < n; ++u) {\n\t\tfor (int v : out[u]) mark[v] = u;\n\t\tfor (int v : out[u]) for (int w : out[v])\n\t\t\tif (mark[w] == u) emit(u,v,w);\n\t}\n}"
+    },
+    {
+      "id": "graph/edge-coloring.cpp",
+      "category": "graph",
+      "title": "Coloração de arestas",
+      "summary": "\\texttt{edgeColoring(n,edges)}: cor de cada aresta na ordem de entrada, em $[0,\\Delta]$, onde $\\Delta$ é o grau máximo. Requer grafo não direcionado simples. Não garante o mínimo de cores. $O(nm+n)$, memória $O(n(\\Delta+1))$.",
+      "edition": "extended",
+      "code": "vi edgeColoring(int n, vector<pii> edges) {\n\tvi cc(n+1), color(sz(edges)), fan(n), free(n), loc;\n\tfor (auto [u,v] : edges) ++cc[u], ++cc[v];\n\tint u, v, colors = *max_element(all(cc))+1;\n\tvector<vi> adj(n,vi(colors,-1));\n\tfor (auto edge : edges) {\n\t\ttie(u,v) = edge; fan[0] = v;\n\t\tloc.assign(colors,0);\n\t\tint at = u, end = u, d, c = free[u], ind = 0, i = 0;\n\t\twhile (d = free[v], !loc[d] && (v = adj[u][d]) != -1)\n\t\t\tloc[d] = ++ind, cc[ind] = d, fan[ind] = v;\n\t\tcc[loc[d]] = c;\n\t\tfor (int cd = d; at != -1; cd ^= c^d, at = adj[at][cd])\n\t\t\tswap(adj[at][cd],adj[end = at][cd^c^d]);\n\t\twhile (adj[fan[i]][d] != -1) {\n\t\t\tint left = fan[i], right = fan[++i], e = cc[i];\n\t\t\tadj[u][e] = left; adj[left][e] = u;\n\t\t\tadj[right][e] = -1; free[right] = e;\n\t\t}\n\t\tadj[u][d] = fan[i]; adj[fan[i]][d] = u;\n\t\tfor (int y : {fan[0],u,end})\n\t\t\tfor (int &z = free[y] = 0; adj[y][z] != -1; ++z);\n\t}\n\trep(i,0,sz(edges))\n\t\tfor (tie(u,v) = edges[i]; adj[u][color[i]] != v; ++color[i]);\n\treturn color;\n}"
+    },
+    {
+      "id": "tree/tree-diameter.cpp",
+      "category": "tree",
+      "title": "Diâmetro de uma árvore",
+      "summary": "\\texttt{treeDiam(n,g)} retorna a sequência de vértices no diâmetro da árvore. $O(n)$.",
+      "edition": "extended",
+      "code": "vi treeDiam(int n, vector<vi> &g) {\n\tint k;\n\tvi d(n), t(n), s(n), p(n), dia;\n\trep(a,0,2) {\n\t\tk = 1, p[t[0]] = -1, s.assign(n, 0);\n\t\tfor (int i: t) {\n\t\t\ts[i] = 1;\n\t\t\tfor (int j: g[i]) if (!s[j]) d[j] = d[i] + 1, t[k++] = j, p[j] = i;\n\t\t}\n\t\tt[0] = max_element(all(d)) - begin(d);\n\t}\n\tfor (int i = t[0]; i != -1; i = p[i]) dia.pb(i);\n\treturn dia;\n}"
+    },
+    {
+      "id": "tree/tree-matching.cpp",
+      "category": "tree",
+      "title": "Matching em árvores",
+      "summary": "Parceiro de cada vértice em um matching máximo; \\texttt{-1} se livre. $O(n)$.",
+      "edition": "extended",
+      "code": "vi treeMatching(vector<vi> &g, int root = 0) {\n\tint n = sz(g);\n\tvi par(n, -1), ord{root}, mat(n, -1);\n\trep(i,0,sz(ord)) {\n\t\tint v = ord[i];\n\t\tfor (int u : g[v]) if (u != par[v]) {\n\t\t\tpar[u] = v;\n\t\t\tord.pb(u);\n\t\t}\n\t}\n\tfor (int i = n - 1; i > 0; --i) {\n\t\tint v = ord[i], p = par[v];\n\t\tif (mat[v] == -1 && mat[p] == -1)\n\t\t\tmat[v] = p, mat[p] = v;\n\t}\n\treturn mat;\n}"
+    },
+    {
+      "id": "tree/isomorphism.cpp",
+      "category": "tree",
+      "title": "Isomorfismo de subárvores",
+      "summary": "\\texttt{TreeIso t}; \\texttt{t.classify(g,r=0)}: classes exatas de isomorfismo de subárvores não ordenadas e sem rótulos, sob a raiz $r$; árvore não vazia. Reutilize a mesma instância para comparar árvores diferentes. Para $n$ vértices e $K$ classes já registradas: $O(n\\log(n+K))$ tempo, memória proporcional às assinaturas armazenadas mais $O(n)$.",
+      "edition": "extended",
+      "code": "struct TreeIso {\n\tmap<vi,int> ids;\n\tvi classify(vector<vi> &g, int r = 0) {\n\t\tint n = g.size();\n\t\tvi p(n, -1), ord{r}, ans(n);\n\t\tfor (int i = 0; i < n; ++i)\n\t\t\tfor (int v : g[ord[i]]) if (v != p[ord[i]])\n\t\t\t\tp[v] = ord[i], ord.push_back(v);\n\t\tfor (int i = n-1; i >= 0; --i) {\n\t\t\tint u = ord[i];\n\t\t\tvi a;\n\t\t\tfor (int v : g[u]) if (v != p[u]) a.push_back(ans[v]);\n\t\t\tsort(a.begin(),a.end());\n\t\t\tans[u] = ids.emplace(move(a),ids.size()).first->second;\n\t\t}\n\t\treturn ans;\n\t}\n};"
+    },
+    {
+      "id": "tree/lca.cpp",
+      "category": "tree",
+      "title": "LCA",
+      "summary": "\\texttt{LCA lca(g,root)}, \\texttt{lca.lca(a,b)}. Construção $O(n\\log n)$; consulta $O(1)$.",
+      "edition": "core",
+      "code": "using RMQ = SparseTable<int, [](int a, int b) { return min(a, b); }>;\n\nstruct LCA {\n\tint t = 0;\n\tvi tm, path, ret;\n\tRMQ rmq;\n\tLCA(vector<vi> &g, int r = 0) : tm(g.size()) {\n\t\tdfs(g, r, -1);\n\t\trmq.build(ret);\n\t}\n\tvoid dfs(vector<vi> &g, int x, int pre) {\n\t\ttm[x] = t++;\n\t\tfor (int y: g[x]) if (y != pre) {\n\t\t\tpath.pb(x), ret.pb(tm[x]);\n\t\t\tdfs(g, y, x);\n\t\t}\n\t}\n\tint lca(int x, int y) {\n\t\tif (x == y) return x;\n\t\ttie(x, y) = minmax(tm[x], tm[y]);\n\t\treturn path[rmq.query(x, y)];\n\t}\n};"
+    },
+    {
+      "id": "tree/hld.cpp",
+      "category": "tree",
+      "title": "HLD",
+      "summary": "\\texttt{HLD(g,r)}: árvore não vazia. Subárvore em $[\\mathtt{tin}[u],\\mathtt{tout}[u])$; \\texttt{path(u,v)} retorna pares de extremos \\textbf{inclusivos}, na ordem $u\\to v$ (podem ser decrescentes). Construção $O(n)$; $O(\\log n)$ intervalos por caminho.",
+      "edition": "core",
+      "code": "struct HLD {\n\tvi cnt, nxt, par, tin, tout, d;\n\tint T = 0;\n\tHLD(vector<vi> g, int r = 0) :\n\t\tcnt(sz(g)), nxt(sz(g)), par(sz(g), -1),\n\t\ttin(sz(g)), tout(sz(g)), d(sz(g)) {\n\t\tauto dfs1 = [&](auto &&self, int u) -> void {\n\t\t\tcnt[u] = 1, nxt[u] = u;\n\t\t\tif (par[u] != -1) g[u].erase(find(all(g[u]), par[u]));\n\t\t\tfor (int &v: g[u]) {\n\t\t\t\tpar[v] = u, d[v] = d[u] + 1;\n\t\t\t\tself(self, v);\n\t\t\t\tcnt[u] += cnt[v];\n\t\t\t\tif (cnt[v] > cnt[g[u][0]]) swap(v, g[u][0]);\n\t\t\t}\n\t\t};\n\t\tauto dfs2 = [&](auto &&self, int u) -> void {\n\t\t\ttin[u] = T++;\n\t\t\tfor (int v: g[u]) {\n\t\t\t\tif (v == g[u][0]) nxt[v] = nxt[u];\n\t\t\t\tself(self, v);\n\t\t\t}\n\t\t\ttout[u] = T;\n\t\t};\n\t\tdfs1(dfs1, r), dfs2(dfs2, r);\n\t}\n\tvector<pii> path(int u, int v) {\n\t\tvector<pii> a, b;\n\t\twhile (nxt[u] != nxt[v]) {\n\t\t\tif (d[nxt[u]] < d[nxt[v]])\n\t\t\t\tb.eb(tin[nxt[v]], tin[v]), v = par[nxt[v]];\n\t\t\telse\n\t\t\t\ta.eb(tin[u], tin[nxt[u]]), u = par[nxt[u]];\n\t\t}\n\t\t(d[u] < d[v] ? b : a).eb(tin[u], tin[v]);\n\t\ta.insert(end(a), rbegin(b), rend(b));\n\t\treturn a;\n\t}\n};"
+    },
+    {
+      "id": "tree/virtual-tree.cpp",
+      "category": "tree",
+      "title": "Árvore virtual",
+      "summary": "\\texttt{virtree(...,v)}: arestas \\texttt{\\{pai,filho\\}}. \\texttt{v} vira o fechamento por LCA, ordenado por \\texttt{tin} e sem duplicatas; \\texttt{tin,tout} da mesma raiz, subárvore $[\\mathtt{tin},\\mathtt{tout})$. Para $k$ vértices e LCA $O(1)$: $O(k\\log k)$.",
+      "edition": "core",
+      "code": "vector<pii> virtree(vector<vi> &t, LCA &lca, vi &tin, vi &tout, vi &v) {\n\tif (v.empty()) return {};\n\tauto cmp = [&](int a, int b) { return tin[a] < tin[b]; };\n\tsort(all(v), cmp);\n\tint m = sz(v);\n\trep(i,0,m-1) v.pb(lca.lca(v[i], v[i+1]));\n\tsort(all(v), cmp);\n\tv.erase(unique(all(v)), v.end());\n\tvector<pii> e;\n\tvi st = {v[0]};\n\trep(i,1,sz(v)) {\n\t\twhile (tout[st.back()] <= tin[v[i]]) st.pop_back();\n\t\te.eb(st.back(), v[i]);\n\t\tst.pb(v[i]);\n\t}\n\treturn e;\n}"
+    },
+    {
+      "id": "tree/kruskal-tree.cpp",
+      "category": "tree",
+      "title": "Árvore de reconstrução de Kruskal",
+      "summary": "\\texttt{KruskalTree(n,e)}, arestas \\texttt{(peso,u,v)} não orientadas. Folhas $[0,n)$; campos: \\texttt{ch} filhos, \\texttt{w} peso, \\texttt{cnt} número de folhas, \\texttt{p} pai; raízes em \\texttt{roots}, pai $-1$. Para folhas distintas conexas, peso do LCA = menor limiar que as conecta. Floresta desconexa permitida. $O(n+m\\log m)$, até $2n-1$ nós.",
+      "edition": "core",
+      "code": "struct KruskalTree {\n\tvi p, cnt, roots;\n\tvector<array<int,2>> ch;\n\tvector<ll> w;\n\tKruskalTree(int n, vector<tuple<ll,int,int>> e)\n\t\t: p(n,-1), cnt(n,1), ch(n,{-1,-1}), w(n) {\n\t\tvi d(n); iota(all(d),0);\n\t\tauto f = [&](int u) {\n\t\t\twhile (u != d[u]) u = d[u] = d[d[u]];\n\t\t\treturn u;\n\t\t};\n\t\tsort(all(e));\n\t\tfor (auto [c,u,v] : e) {\n\t\t\tu = f(u); v = f(v); if (u == v) continue;\n\t\t\tint k = sz(p);\n\t\t\tp[u] = p[v] = k; p.pb(-1);\n\t\t\tch.pb({u,v}); w.pb(c);\n\t\t\tcnt.pb(cnt[u]+cnt[v]);\n\t\t\td[u] = d[v] = k; d.pb(k);\n\t\t}\n\t\trep(i,0,sz(p)) if (p[i] < 0) roots.pb(i);\n\t}\n};"
+    },
+    {
+      "id": "tree/centroid-decomp.cpp",
+      "category": "tree",
+      "title": "Decomposição em árvore de centróides",
+      "summary": "\\texttt{centroidDecomp(g)}: pais na árvore de centróides, raiz com $-1$. Requer árvore não vazia. $O(n\\log n)$.",
+      "edition": "extended",
+      "code": "vi centroidDecomp(vector<vi> &g) {\n\tint n = sz(g);\n\tvi par(n, -1), sub(n), dead(n);\n\tauto dfs = [&](auto &&self, int v, int p) -> int {\n\t\tsub[v] = 1;\n\t\tfor (int u : g[v]) if (u != p && !dead[u])\n\t\t\tsub[v] += self(self, u, v);\n\t\treturn sub[v];\n\t};\n\tauto cen = [&](auto &&self, int v, int p, int m) -> int {\n\t\tfor (int u : g[v]) if (u != p && !dead[u] && sub[u] > m / 2)\n\t\t\treturn self(self, u, v, m);\n\t\treturn v;\n\t};\n\tauto build = [&](auto &&self, int v, int p) -> void {\n\t\tint m = dfs(dfs, v, -1), c = cen(cen, v, -1, m);\n\t\tpar[c] = p, dead[c] = 1;\n\t\tfor (int u : g[c]) if (!dead[u]) self(self, u, c);\n\t};\n\tbuild(build, 0, -1);\n\treturn par;\n}"
+    },
+    {
+      "id": "tree/dist-hist.cpp",
+      "category": "tree",
+      "title": "Histograma de distâncias em árvore",
+      "summary": "\\texttt{treeDistHist(g)}: \\texttt{ans[d]} conta pares não ordenados de vértices distintos à distância \\texttt{d}. Implemente \\texttt{conv(vector<ll>,\\allowbreak vector<ll>)} usando fft com \\texttt{double}. $O(n \\log^2 n)$.",
+      "edition": "extended",
+      "code": "vector<ll> treeDistHist(vector<vi>& g) {\n\tint n = sz(g);\n\tvi sub(n), dead(n);\n\tvector<ll> ans(n);\n\tauto solve = [&](auto&& self, int s) -> void {\n\t\tauto dfs = [&](auto&& dfs, int u, int p) -> int {\n\t\t\tsub[u] = 1;\n\t\t\tfor (int v : g[u]) if (v != p && !dead[v])\n\t\t\t\tsub[u] += dfs(dfs, v, u);\n\t\t\treturn sub[u];\n\t\t};\n\t\tint N = dfs(dfs, s, -1), c = s, p = -1;\n\t\twhile (1) {\n\t\t\tint v = -1;\n\t\t\tfor (int x : g[c]) if (x != p && !dead[x] && sub[x] > N / 2)\n\t\t\t\tv = x;\n\t\t\tif (v == -1) break;\n\t\t\tp = c, c = v;\n\t\t}\n\t\tvector<ll> a(1, 1);\n\t\tfor (int v : g[c]) if (!dead[v]) {\n\t\t\tvector<ll> b(1);\n\t\t\tauto dep = [&](auto&& dep, int u, int p, int d) -> void {\n\t\t\t\tif (sz(b) <= d) b.resize(d + 1);\n\t\t\t\tb[d]++;\n\t\t\t\tfor (int v : g[u]) if (v != p && !dead[v]) dep(dep, v, u, d + 1);\n\t\t\t};\n\t\t\tdep(dep, v, c, 1);\n\t\t\tif (sz(a) < sz(b)) a.resize(sz(b));\n\t\t\trep(i, 1, sz(b)) a[i] += b[i];\n\t\t\tauto q = conv(b, b);\n\t\t\trep(i, 1, min(n, sz(q))) ans[i] -= q[i];\n\t\t}\n\t\tauto q = conv(a, a);\n\t\trep(i, 1, min(n, sz(q))) ans[i] += q[i];\n\t\tdead[c] = 1;\n\t\tfor (int v : g[c]) if (!dead[v]) self(self, v);\n\t};\n\tsolve(solve, 0);\n\trep(i, 1, n) ans[i] /= 2;\n\treturn ans;\n}"
+    },
+    {
+      "id": "tree/link-cut.cpp",
+      "category": "tree",
+      "title": "Link-cut tree",
+      "summary": "\\texttt{LinkCut<S,op,e> t(n)}: floresta sem arestas, vértices \\textbf{1 a n}. Monoide como na segtree. \\texttt{set(u,x)}; \\texttt{query(u,v)} agrega o caminho na ordem $u\\to v$, incluindo ambos os extremos, e requer conexão; aceita operação não comutativa. \\texttt{link/cut(u,v)}: falso se criaria ciclo/aresta ausente. Operações $O(\\log n)$ amortizado com \\texttt{op} e cópias $O(1)$; memória $O(n)$. Agrega apenas caminhos, não subárvores.",
+      "edition": "core",
+      "code": "template<class S, auto op, auto e>\nstruct LinkCut {\n\tstruct Node { int c[2] = {}, p = 0; bool rev = 0;\n\t\tS val = e(), s[2] = {e(),e()};\n\t\tvoid flip() { swap(c[0],c[1]); swap(s[0],s[1]); rev ^= 1; }\n\t};\n\tvector<Node> t;\n\tvector<int> st;\n\tLinkCut(int n) : t(n+1) {}\n\tbool rt(int x) { int p = t[x].p; return t[p].c[0] != x && t[p].c[1] != x; }\n\tvoid pull(int x) {\n\t\tauto &v = t[x];\n\t\tfor (int d : {0,1}) v.s[d] = op(op(t[v.c[d]].s[d],v.val),t[v.c[d^1]].s[d]);\n\t}\n\tvoid push(int x) {\n\t\tif (t[x].rev) for (int y : t[x].c) if (y) t[y].flip();\n\t\tt[x].rev = 0;\n\t}\n\tvoid rot(int x) {\n\t\tint p = t[x].p, g = t[p].p, d = t[p].c[1] == x;\n\t\tif (!rt(p)) t[g].c[t[g].c[1] == p] = x;\n\t\tt[t[p].c[d] = t[x].c[d^1]].p = p;\n\t\tt[x].p = g; t[x].c[d^1] = p; t[p].p = x;\n\t\tpull(p);\n\t}\n\tvoid splay(int x) {\n\t\tst = {x};\n\t\tfor (int y = x; !rt(y); ) st.push_back(y = t[y].p);\n\t\twhile (!st.empty()) push(st.back()), st.pop_back();\n\t\twhile (!rt(x)) {\n\t\t\tint p = t[x].p, g = t[p].p;\n\t\t\tif (!rt(p)) rot((t[p].c[1] == x) ==\n\t\t\t\t(t[g].c[1] == p) ? p : x);\n\t\t\trot(x);\n\t\t}\n\t\tpull(x);\n\t}\n\tvoid access(int x) {\n\t\tfor (int u = x, y = 0; u; y = u, u = t[u].p)\n\t\t\tsplay(u), t[u].c[1] = y, pull(u);\n\t\tsplay(x);\n\t}\n\tvoid makeRoot(int x) { access(x); t[x].flip(); }\n\tint root(int x) {\n\t\taccess(x);\n\t\twhile (push(x),t[x].c[0]) x = t[x].c[0];\n\t\tsplay(x); return x;\n\t}\n\tbool connected(int u, int v) { return root(u) == root(v); }\n\tbool link(int u, int v) {\n\t\tmakeRoot(u); if (root(v) == u) return false;\n\t\tt[u].p = v; return true;\n\t}\n\tbool cut(int u, int v) {\n\t\tmakeRoot(u); access(v);\n\t\tif (t[v].c[0] != u || t[u].c[1]) return false;\n\t\tt[v].c[0] = t[u].p = 0; pull(v); return true;\n\t}\n\tvoid set(int u, S val) { access(u); t[u].val = val; pull(u); }\n\tS query(int u, int v) { makeRoot(u); access(v); return t[v].s[0]; }\n};"
+    },
+    {
+      "id": "strings/hashing.cpp",
+      "category": "strings",
+      "title": "Hashing",
+      "summary": "\\texttt{H}: \\texttt{H()} é vazio/neutro; \\texttt{H(x)} tem um símbolo. \\texttt{a.concat(b)} retorna $ab$ sem alterar os operandos; igualdade compara hash e comprimento. Base aleatória compartilhada, módulo $2^{61}-1$; colisões possíveis. Concatenação $O(1)$; cada hash guarda $\\mathtt{pw}=\\mathtt{base}^{\\mathtt{cnt}}$.",
+      "edition": "core",
+      "code": "struct H {\n\tstatic constexpr ll M = (1LL<<61)-1;\n\tinline static const ll base = 256+mt19937_64(random_device{}())()%(M-257);\n\tll h = 0, pw = 1;\n\tint cnt = 0;\n\tH() = default;\n\tH(ll x, int n=1, ll p=base): h((x%M+M)%M), pw(p), cnt(n) {}\n\tstatic ll mul(ll a, ll b) { return (__int128)a*b%M; }\n\tH concat(H b) const {\n\t\treturn {mul(h,b.pw)+b.h, cnt+b.cnt, mul(pw,b.pw)};\n\t}\n\tbool operator==(const H&) const = default;\n};"
+    },
+    {
+      "id": "strings/kmp.cpp",
+      "category": "strings",
+      "title": "KMP",
+      "summary": "\\texttt{kmp(s)} retorna a prefix function em $O(n)$.",
+      "edition": "core",
+      "code": "vi kmp(string s) {\n\tint n = sz(s), len = 0;\n\tvi pre(n);\n\trep (i, 1, n) {\n\t\twhile (len > 0 && s[i] != s[len]) len = pre[len - 1];\n\t\tif (s[i] == s[len]) len++;\n\t\tpre[i] = len;\n\t}\n\treturn pre;\n}"
+    },
+    {
+      "id": "strings/z-function.cpp",
+      "category": "strings",
+      "title": "Z-function",
+      "summary": "\\texttt{zFunc(s)}: \\texttt{z[i]} = LCP de \\texttt{s} com \\texttt{s[i..n)}; \\texttt{z[0]=n}. Aceita string vazia. $O(n)$.",
+      "edition": "core",
+      "code": "vi zFunc(string s) {\n\tint n = sz(s), l = 0, r = 0;\n\tvi z(n);\n\tif (!n) return z;\n\trep(i, 1, n) {\n\t\tif (i < r) z[i] = min(r - i, z[i - l]);\n\t\twhile (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++;\n\t\tif (i + z[i] > r) l = i, r = i + z[i];\n\t}\n\tz[0] = n;\n\treturn z;\n}"
+    },
+    {
+      "id": "strings/aho-corasick.cpp",
+      "category": "strings",
+      "title": "Aho-Corasick",
+      "summary": "\\texttt{AC}: adicione padrões \\texttt{a--z} com \\texttt{add}; chame \\texttt{build} uma vez, depois \\texttt{next(v,c)}. \\texttt{add} retorna nó terminal; ocorrências exigem propagação pelos links. Construção $O(26|\\mathtt{AC}|)$; percurso $O(|\\mathtt{texto}|)$.",
+      "edition": "core",
+      "code": "struct AC {\n\tstatic constexpr int A = 26;\n\tstruct N {\n\t\tarray<int, A> to{};\n\t\tint link = 0;\n\t\tN() { to.fill(-1); }\n\t};\n\tvector<N> t{{}};\n\tvi ord;\n\tint add(string& s) {\n\t\tint v = 0;\n\t\tfor (char c : s) {\n\t\t\tint x = c - 'a';\n\t\t\tif (t[v].to[x] == -1) t[v].to[x] = sz(t), t.eb();\n\t\t\tv = t[v].to[x];\n\t\t}\n\t\treturn v;\n\t}\n\tvoid build() {\n\t\tord.clear();\n\t\trep(c,0,A) {\n\t\t\tint u = t[0].to[c];\n\t\t\tif (u == -1) t[0].to[c] = 0;\n\t\t\telse ord.pb(u);\n\t\t}\n\t\tfor (int i = 0; i < sz(ord); ++i) {\n\t\t\tint v = ord[i];\n\t\t\trep(c,0,A) {\n\t\t\t\tint& u = t[v].to[c];\n\t\t\t\tif (u == -1) u = t[t[v].link].to[c];\n\t\t\t\telse t[u].link = t[t[v].link].to[c], ord.pb(u);\n\t\t\t}\n\t\t}\n\t}\n\tint next(int v, char c) { return t[v].to[c - 'a']; }\n};"
+    },
+    {
+      "id": "strings/suffix-array.cpp",
+      "category": "strings",
+      "title": "Array de sufixos e LCP",
+      "summary": "\\texttt{sufArr(s)} retorna \\texttt{\\{sa,lcp\\}}: sem sufixo vazio; \\texttt{lcp[i]} entre \\texttt{sa[i-1]} e \\texttt{sa[i]}, \\texttt{lcp[0]=0}. Requer $n>0$; $O(n\\log n)$.",
+      "edition": "core",
+      "code": "pair<vi,vi> sufArr(string &s) {\n\tint n = sz(s), k = 0;\n\tvi c(n), d(n), sa(n), sb(n), cnt(n+1);\n\tiota(all(sa),0);\n\tsort(all(sa),[&](int i,int j) { return s[i]<s[j]; });\n\tc[sa[0]] = 1;\n\trep(i,1,n) c[sa[i]] = c[sa[i-1]]+(s[sa[i]] != s[sa[i-1]]);\n\tfor (int k=1; c[sa[n-1]]<n; k*=2) {\n\t\tint j = 0; rep(i,n-k,n) sb[j++] = i;\n\t\tfor (int i : sa) if (i >= k) sb[j++] = i-k;\n\t\tcnt.assign(n+1,0); for (int i : sb) cnt[c[i]+1]++;\n\t\trep(i,0,n) cnt[i+1] += cnt[i];\n\t\tfor (int i : sb) sa[cnt[c[i]]++] = i;\n\t\tauto C = [&](int i) { return i<n ? c[i] : 0; };\n\t\td[sa[0]] = 1; rep(i,1,n) {\n\t\t\tint a = sa[i-1], b = sa[i];\n\t\t\td[b] = d[a]+(c[a] != c[b] || C(a+k) != C(b+k));\n\t\t}\n\t\tc.swap(d);\n\t}\n\td[0] = 0; rep(i,0,n) {\n\t\tif (c[i] == 1) { k = 0; continue; }\n\t\tint j = sa[c[i]-2];\n\t\twhile (i+k<n && j+k<n && s[i+k] == s[j+k]) k++;\n\t\td[c[i]-1] = k;\n\t\tif (k) k--;\n\t}\n\treturn {sa,d};\n}"
+    },
+    {
+      "id": "strings/suffix-tree.cpp",
+      "category": "strings",
+      "title": "Árvore de sufixos",
+      "summary": "\\texttt{ST(s,sa,lcp)}: árvore de sufixos em $O(n)$. Nós em \\texttt{t}: \\texttt{[l,r)} rotula a aresta do pai \\texttt{p}; \\texttt{dep} guarda profundidade em caracteres. \\texttt{suf>=0} marca o fim do sufixo iniciado em \\texttt{suf}; sem terminador único, pode ocorrer em nó interno.",
+      "edition": "core",
+      "code": "struct ST {\n\tstruct N {\n\t\tint l, r, p, suf;\n\t\tvi ch;\n\t};\n\tvector<N> t;\n\tvi dep;\n\tint nn(int l, int r, int p, int suf = -1) {\n\t\tt.pb({l, r, p, suf, {}});\n\t\tdep.pb(p == -1 ? 0 : dep[p] + r - l);\n\t\tif (p != -1) t[p].ch.pb(sz(t) - 1);\n\t\treturn sz(t) - 1;\n\t}\n\tST(string& s, vi& sa, vi& lcp) {\n\t\tint n = sz(s), rt = nn(0, 0, -1), last = rt;\n\t\trep(i,0,n) {\n\t\t\tint x = sa[i], k = i ? lcp[i] : 0;\n\t\t\twhile (dep[last] > k) last = t[last].p;\n\t\t\tif (dep[last] < k) {\n\t\t\t\tint y = t[last].ch.back(); t[last].ch.pop_back();\n\t\t\t\tint z = nn(t[y].l, t[y].l + k - dep[last], last);\n\t\t\t\tt[y].p = z;\n\t\t\t\tt[y].l += k - dep[last];\n\t\t\t\tt[z].ch.pb(y);\n\t\t\t\tdep[z] = k;\n\t\t\t\tlast = z;\n\t\t\t}\n\t\t\tlast = nn(x + k, n, last, x);\n\t\t}\n\t}\n};"
+    },
+    {
+      "id": "strings/suffix-automaton.cpp",
+      "category": "strings",
+      "title": "Autômato de sufixos",
+      "summary": "\\texttt{SAM sam}; \\texttt{extend(c)} para letras \\texttt{a--z}. \\texttt{ord()} ordena estados por \\texttt{len} crescente; propague \\texttt{cnt} pelos links em ordem inversa. \\texttt{t[v].end}: fim 0-based de uma ocorrência; comprimento $L$ dá intervalo $[\\mathtt{end}-L+1,\\mathtt{end}+1)$. Construção $O(n)$.",
+      "edition": "core",
+      "code": "struct SAM {\n\tstruct N {\n\t\tint len = 0, link = -1, end = -1;\n\t\tarray<int, 26> to;\n\t\tll cnt = 0; // propagate to links in reverse ord()\n\t\tN() { to.fill(-1); }\n\t};\n\tvector<N> t{{}};\n\tint last = 0;\n\tvoid extend(char c) {\n\t\tint x = c - 'a', cur = sz(t), p = last;\n\t\tt.eb();\n\t\tt[cur].len = t[last].len + 1;\n\t\tt[cur].cnt = 1; t[cur].end = t[cur].len - 1;\n\t\tfor (; p != -1 && t[p].to[x] == -1; p = t[p].link) t[p].to[x] = cur;\n\t\tif (p == -1) t[cur].link = 0;\n\t\telse {\n\t\t\tint q = t[p].to[x];\n\t\t\tif (t[p].len + 1 == t[q].len) t[cur].link = q;\n\t\t\telse {\n\t\t\t\tint cl = sz(t);\n\t\t\t\tt.pb(t[q]);\n\t\t\t\tt[cl].len = t[p].len + 1;\n\t\t\t\tt[cl].cnt = 0;\n\t\t\t\tfor (; p != -1 && t[p].to[x] == q; p = t[p].link) t[p].to[x] = cl;\n\t\t\t\tt[q].link = t[cur].link = cl;\n\t\t\t}\n\t\t}\n\t\tlast = cur;\n\t}\n\tvi ord() {\n\t\tint mx = 0;\n\t\tfor (auto &u : t) mx = max(mx, u.len);\n\t\tvi cnt(mx + 1), ord(sz(t));\n\t\tfor (auto &u : t) cnt[u.len]++;\n\t\trep(i,1,mx+1) cnt[i] += cnt[i - 1];\n\t\tfor (int i = sz(t) - 1; i >= 0; i--) ord[--cnt[t[i].len]] = i;\n\t\treturn ord;\n\t}\n};"
+    },
+    {
+      "id": "strings/longest-common-substring.cpp",
+      "category": "strings",
+      "title": "Maior substring comum",
+      "summary": "\\texttt{lcs(a,b)}: letras \\texttt{a--z}; $O(|a|+|b|)$.",
+      "edition": "extended",
+      "code": "string lcs(string a, string b) {\n\tSAM sam;\n\tfor (char c: a) sam.extend(c);\n\tint v = 0, l = 0, best = 0, pos = 0;\n\trep(i,0,sz(b)) {\n\t\tint c = b[i] - 'a';\n\t\twhile (v && sam.t[v].to[c] == -1) {\n\t\t\tv = sam.t[v].link;\n\t\t\tl = sam.t[v].len;\n\t\t}\n\t\tif (sam.t[v].to[c] != -1) v = sam.t[v].to[c], l++;\n\t\telse l = 0;\n\t\tif (l > best) best = l, pos = i;\n\t}\n\treturn b.substr(pos - best + 1, best);\n}"
+    },
+    {
+      "id": "strings/manacher.cpp",
+      "category": "strings",
+      "title": "Manacher",
+      "summary": "\\texttt{manacher(s)}: \\texttt{\\{d1,d2\\}}. Comprimentos $2\\mathtt{d1}[i]-1$ (centro $i$) e $2\\mathtt{d2}[i]$ (centro entre $i-1,i$). $O(n)$.",
+      "edition": "core",
+      "code": "pair<vi, vi> manacher(string& s) {\n\tint n = sz(s);\n\tvi d1(n), d2(n);\n\tfor (int i = 0, l = 0, r = -1; i < n; i++) {\n\t\tint k = i > r ? 1 : min(d1[l + r - i], r - i + 1);\n\t\twhile (i - k >= 0 && i + k < n && s[i - k] == s[i + k]) k++;\n\t\td1[i] = k--;\n\t\tif (i + k > r) l = i - k, r = i + k;\n\t}\n\tfor (int i = 0, l = 0, r = -1; i < n; i++) {\n\t\tint k = i > r ? 0 : min(d2[l + r - i + 1], r - i + 1);\n\t\twhile (i - k - 1 >= 0 && i + k < n && s[i - k - 1] == s[i + k]) k++;\n\t\td2[i] = k--;\n\t\tif (i + k > r) l = i - k - 1, r = i + k;\n\t}\n\treturn {d1, d2}; // {odd, even}\n}"
+    },
+    {
+      "id": "strings/palindromic-tree.cpp",
+      "category": "strings",
+      "title": "Árvore de palíndromos (eertree)",
+      "summary": "\\texttt{add(c)} acrescenta uma letra \\texttt{a--z} e retorna o nó do maior sufixo palíndromo atual. Nós $v\\ge2$ representam palíndromos distintos; 0 e 1 são raízes de comprimentos $-1$ e 0. \\texttt{link}: maior sufixo palíndromo próprio; \\texttt{end}: fim de uma ocorrência, 0-based. \\texttt{occurrences()[v]} conta todas as ocorrências, inclusive sobrepostas; contagem não destrutiva. \\texttt{cnt} conta apenas vezes como maior sufixo. Construção $O(n)$ para alfabeto fixo; contagem $O(n)$, memória $O(26n)$.",
+      "edition": "extended",
+      "code": "struct Eertree {\n\tstruct Node {\n\t\tint len, link = 0, cnt = 0, end = -1;\n\t\tarray<int,26> to{};\n\t\tNode(int len): len(len) {}\n\t};\n\tvector<Node> t = {Node(-1),Node(0)};\n\tvi s{-1}; int last = 1;\n\tint getLink(int v,int c) {\n\t\twhile (s[sz(s)-2-t[v].len] != c) v = t[v].link;\n\t\treturn v;\n\t}\n\tint add(char ch) {\n\t\tint c = ch-'a'; s.push_back(c);\n\t\tint v = getLink(last,c);\n\t\tif (!t[v].to[c]) {\n\t\t\tint u = sz(t); t.emplace_back(t[v].len+2);\n\t\t\tt[u].link = t[u].len == 1 ? 1 : t[getLink(t[v].link,c)].to[c];\n\t\t\tt[u].end = sz(s)-2;\n\t\t\tt[v].to[c] = u;\n\t\t}\n\t\tlast = t[v].to[c]; ++t[last].cnt;\n\t\treturn last;\n\t}\n\tvi occurrences() const {\n\t\tvi count;\n\t\tfor (auto &v : t) count.push_back(v.cnt);\n\t\tfor (int v = sz(t)-1; v >= 2; --v) count[t[v].link] += count[v];\n\t\treturn count;\n\t}\n};"
+    },
+    {
+      "id": "strings/lyndon.cpp",
+      "category": "strings",
+      "title": "Decomposição de Lyndon",
+      "summary": "\\texttt{lyndon(s)}: fronteiras $p=(0,\\ldots,n)$ da fatoração; fatores $s[p_i,p_{i+1})$ em ordem lexicográfica não crescente. String vazia retorna \\texttt{\\{0\\}}. $O(n)$.",
+      "edition": "core",
+      "code": "vi lyndon(string s) {\n\tint n = sz(s);\n\tvi p = {0};\n\tfor (int i = 0; i < n;) {\n\t\tint j = i + 1, k = i;\n\t\twhile (j < n && s[k] <= s[j]) {\n\t\t\tif (s[k] < s[j]) k = i;\n\t\t\telse k++;\n\t\t\tj++;\n\t\t}\n\t\twhile (i <= k) p.pb(i += j - k);\n\t}\n\treturn p;\n}"
+    },
+    {
+      "id": "strings/runs.cpp",
+      "category": "strings",
+      "title": "Encontrar runs em uma string",
+      "summary": "\\texttt{getRuns(s)}: triplas \\texttt{\\{p,l,r\\}} de repetições maximais em $[l,r)$, período mínimo $p$, $r-l\\ge2p$. $O(n\\log^2 n)$ nesta implementação.",
+      "edition": "core",
+      "code": "using tiii = tuple<int,int,int>;\nvector<tiii> getRuns(string &S) {\n\tint N = sz(S);\n\tvector<vector<pii>> B(N/2+1);\n\tauto dfs = [&](auto &&self,int L,int R) -> void {\n\t\tif (R-L < 2) return;\n\t\tint M = (L+R)/2;\n\t\tself(self,L,M); self(self,M,R);\n\t\tstring l = S.substr(L,M-L), r = S.substr(M,R-M);\n\t\tfor (int o : {0,1}) {\n\t\t\tint n = sz(l), m = sz(r);\n\t\t\tauto w = zFunc(r+l+r);\n\t\t\treverse(all(l)); auto z = zFunc(l);\n\t\t\trep(p,1,n+1) {\n\t\t\t\tint a = p == n ? n : min(p+z[p],n), b = min(w[n+m-p],m);\n\t\t\t\tif (a+b >= 2*p) B[p].eb(M-(o?b:a),-M-(o?a:b));\n\t\t\t}\n\t\t\tif (!o) { reverse(all(r)); l.swap(r); }\n\t\t}\n\t};\n\tdfs(dfs,0,N);\n\tvector<tiii> res;\n\tset<pii> done;\n\trep(p,1,sz(B)) {\n\t\tauto &v = B[p]; sort(all(v));\n\t\tint R = -1;\n\t\tfor (auto [l,r] : v) if (R < -r)\n\t\t\tif (done.emplace(l,R=-r).se) res.eb(p,l,R);\n\t}\n\treturn res;\n}"
+    },
+    {
+      "id": "geometry/core.cpp",
+      "category": "geometry",
+      "title": "Base",
+      "summary": "\\texttt{Pt=complex<ll>}; produtos devem caber em \\texttt{ll}. Inteiros: \\texttt{EPS=0}. Nas entradas marcadas \\emph{Reais}, troque \\texttt{Pt}, \\texttt{dot} e \\texttt{cross} para \\texttt{ld}.",
+      "edition": "core",
+      "code": "using Pt = complex<ll>;\n#define xx real()\n#define yy imag()\n\nll dot(Pt a, Pt b) { return (conj(a) * b).xx; }\nll cross(Pt a, Pt b) { return (conj(a) * b).yy; }\nPt perp(Pt a) { return Pt(-a.yy, a.xx); }\nconst ld EPS = 1e-9;\nint sgn(ld x) { return (x > EPS) - (x < -EPS); }"
+    },
+    {
+      "id": "geometry/line-intersection.cpp",
+      "category": "geometry",
+      "title": "Interseção de retas",
+      "summary": "\\texttt{lineInter}: Reais; retas infinitas $ab,cd$, não paralelas e não degeneradas.",
+      "edition": "core",
+      "code": "Pt lineInter(Pt a, Pt b, Pt c, Pt d) {\n\treturn a + (b - a) * cross(c - a, d - c) / cross(b - a, d - c);\n}"
+    },
+    {
+      "id": "geometry/segment-intersection.cpp",
+      "category": "geometry",
+      "title": "Interseção de segmentos",
+      "summary": "\\texttt{segInter} inclui extremos; \\texttt{properInter} exige cruzamento estrito.",
+      "edition": "core",
+      "code": "bool segInter(Pt a, Pt b, Pt c, Pt d) {\n\tint ab_c = sgn(cross(b - a, c - a)), ab_d = sgn(cross(b - a, d - a));\n\tint cd_a = sgn(cross(d - c, a - c)), cd_b = sgn(cross(d - c, b - c));\n\tif (ab_c * ab_d < 0 && cd_a * cd_b < 0) return 1;\n\tif (!ab_c && sgn(dot(c - a, c - b)) <= 0) return 1;\n\tif (!ab_d && sgn(dot(d - a, d - b)) <= 0) return 1;\n\tif (!cd_a && sgn(dot(a - c, a - d)) <= 0) return 1;\n\tif (!cd_b && sgn(dot(b - c, b - d)) <= 0) return 1;\n\treturn 0;\n}\n\nbool properInter(Pt a, Pt b, Pt c, Pt d) {\n\tint ab_c = sgn(cross(b - a, c - a)), ab_d = sgn(cross(b - a, d - a));\n\tint cd_a = sgn(cross(d - c, a - c)), cd_b = sgn(cross(d - c, b - c));\n\treturn ab_c * ab_d < 0 && cd_a * cd_b < 0;\n}"
+    },
+    {
+      "id": "geometry/polygon-area.cpp",
+      "category": "geometry",
+      "title": "Área orientada",
+      "summary": "\\texttt{polyArea}: dobro da área orientada; positivo em sentido anti-horário. $O(n)$.",
+      "edition": "core",
+      "code": "ll polyArea(vector<Pt> &pt) { // ld: change ret type to ld\n\tll n = sz(pt), s = 0; // ld: change to ld s \n\trep (i, 0, n) s += cross(pt[i], pt[(i + 1) % n]);\n\treturn s;\n}"
+    },
+    {
+      "id": "geometry/convex-hull.cpp",
+      "category": "geometry",
+      "title": "Convex hull",
+      "summary": "\\texttt{convHull}: índices do hull anti-horário; exclui colineares nas arestas. Remova duplicatas e trate $n\\le1$ fora. $O(n\\log n)$.",
+      "edition": "core",
+      "code": "vi convHull(vector<Pt> &pt) {\n\tint n = sz(pt), m;\n\tvi h, ord(n);\n\tauto add = [&]() {\n\t\tvi st;\n\t\tfor (int i: ord) {\n\t\t\twhile ((m = sz(st)) > 1) {\n\t\t\t\tPt a = pt[st[m - 1]], b = pt[st[m - 2]], c = pt[i];\n\t\t\t\tif (cross(b - a, c - a) < 0) break; // 1) > for clockwise, <= to include non-vertices\n\t\t\t\tst.pop_back();\n\t\t\t}\n\t\t\tst.pb(i);\n\t\t}\n\t\tst.pop_back();\n\t\th.insert(h.end(), all(st));\n\t};\n\tiota(all(ord), 0);\n\tauto top = [](auto a) { return pair(a.xx, a.yy); };\n\tsort(all(ord), [&](int i, int j) { return top(pt[i]) > top(pt[j]); });\n\tadd(), reverse(all(ord)), add();\n\treturn h;\n} // 1) ld: use sgn(cross(...)) < 0"
+    },
+    {
+      "id": "geometry/point-in-polygon.cpp",
+      "category": "geometry",
+      "title": "Ponto em convexo",
+      "summary": "\\texttt{pointInPoly}: convexo anti-horário, $n\\ge3$, sem repetir o primeiro vértice nem manter colineares consecutivos. \\texttt{border=true} inclui a borda. $O(\\log n)$.",
+      "edition": "core",
+      "code": "bool pointInPoly(vector<Pt> &pt, Pt q, bool border = true) {\n\tint n = pt.size(), t = border, l = 1, r = n - 1; // ld: ld t = border ? EPS : 0\n\tauto v = [&](int i) { return cross(q - pt[0], pt[i] - pt[0]); };\n\tif (v(l) >= t || v(r) <= -t) return 0;\n\twhile (r - l > 1) {\n\t\tint m = (l + r) / 2;\n\t\t(v(m) > 0 ? r : l) = m; // ld: use v(m) > EPS\n\t}\n\treturn cross(pt[r] - pt[l], pt[l] - q) < t; // ld: use the ld t above\n}"
+    },
+    {
+      "id": "geometry/polygon-cut.cpp",
+      "category": "geometry",
+      "title": "Corte de polígono",
+      "summary": "\\texttt{polyCut}: parte do polígono à esquerda da reta orientada $a\\to b$, incluindo a borda; $a\\ne b$. Reais. $O(n)$.",
+      "edition": "core",
+      "code": "vector<Pt> polyCut(vector<Pt> p, Pt a, Pt b) {\n\tvector<Pt> q;\n\trep(i,0,sz(p)) {\n\t\tPt c = p[i], d = p[(i + 1) % sz(p)];\n\t\tint sc = sgn(cross(b - a, c - a)), sd = sgn(cross(b - a, d - a));\n\t\tif (sc >= 0) q.pb(c);\n\t\tif (sc * sd < 0) q.pb(lineInter(a, b, c, d));\n\t}\n\treturn q;\n}"
+    },
+    {
+      "id": "geometry/halfplane-intersection.cpp",
+      "category": "geometry",
+      "title": "Interseção de semiplanos",
+      "summary": "\\texttt{Halfplane(a,b)} mantém a esquerda de $a\\to b$, com $a\\ne b$. \\texttt{halfplaneInter} intersecta também com $[-B,B]^2$, $B>0$; retorna polígono anti-horário ou vazio se sem área positiva. Reais. Não distingue regiões originalmente ilimitadas. Paralelos/repetidos permitidos; tolerância \\texttt{EPS}. $O(n\\log n)$.",
+      "edition": "core",
+      "code": "struct Halfplane {\n\tPt p, d; ld angle;\n\tHalfplane(Pt a, Pt b): p(a), d((b-a)/abs(b-a)), angle(arg(d)) {}\n\tbool out(Pt q) const { return cross(d,q-p) < -EPS; }\n};\nPt hpInter(Halfplane a, Halfplane b) {\n\treturn a.p + a.d * (cross(b.p-a.p,b.d)/cross(a.d,b.d));\n}\nvector<Pt> halfplaneInter(vector<Halfplane> h, ld bound) {\n\tvector<Pt> box = {{-bound,-bound},{bound,-bound},\n\t\t{bound,bound},{-bound,bound}};\n\trep(i,0,4) h.emplace_back(box[i],box[(i+1)%4]);\n\tsort(all(h), [](auto a, auto b) { return a.angle < b.angle; });\n\tvector<Halfplane> q = h;\n\tint l = 0, r = 0;\n\tfor (auto a : h) {\n\t\twhile (r-l>1 && a.out(hpInter(q[r-2],q[r-1]))) --r;\n\t\twhile (r-l>1 && a.out(hpInter(q[l],q[l+1]))) ++l;\n\t\tif (r>l && abs(cross(a.d,q[r-1].d)) < EPS) {\n\t\t\tif (dot(a.d,q[r-1].d) < 0) return {};\n\t\t\tif (!a.out(q[r-1].p)) continue;\n\t\t\t--r;\n\t\t}\n\t\tq[r++] = a;\n\t}\n\twhile (r-l>2 && q[l].out(hpInter(q[r-2],q[r-1]))) --r;\n\twhile (r-l>2 && q[r-1].out(hpInter(q[l],q[l+1]))) ++l;\n\tif (r-l<3) return {};\n\tvector<Pt> p;\n\trep(i,l,r) p.pb(hpInter(q[i],q[i+1<r ? i+1 : l]));\n\tld area = 0;\n\trep(i,0,sz(p)) area += cross(p[i]-p[0],p[(i+1)%sz(p)]-p[0]);\n\treturn area > EPS ? p : vector<Pt>{};\n}"
+    },
+    {
+      "id": "geometry/minkowski.cpp",
+      "category": "geometry",
+      "title": "Soma de Minkowski",
+      "summary": "\\texttt{minkowski}: convexos anti-horários, sem vértice final repetido; saída anti-horária, podendo manter colineares. $O(|a|+|b|)$.",
+      "edition": "core",
+      "code": "vector<Pt> minkowski(vector<Pt> a, vector<Pt> b) {\n\tauto norm = [&](vector<Pt>& p) {\n\t\tauto lt = [](Pt a, Pt b) { return a.xx != b.xx ? a.xx < b.xx : a.yy < b.yy; };\n\t\trotate(p.begin(), min_element(all(p), lt), p.end());\n\t\tp.pb(p[0]), p.pb(p[1]);\n\t};\n\tint n = sz(a), m = sz(b);\n\tnorm(a), norm(b);\n\tvector<Pt> c;\n\tfor (int i = 0, j = 0; i < n || j < m; ) {\n\t\tc.pb(a[i] + b[j]);\n\t\tll z = cross(a[i + 1] - a[i], b[j + 1] - b[j]); // ld: keep z in ld\n\t\tif (z >= 0 && i < n) i++; // ld: use z >= -EPS\n\t\tif (z <= 0 && j < m) j++; // ld: use z <= EPS\n\t}\n\treturn c;\n} //ld: a.xx != b.xx -> sgn(a.xx - b.xx)"
+    },
+    {
+      "id": "geometry/circle-line.cpp",
+      "category": "geometry",
+      "title": "Círculo--reta",
+      "summary": "\\texttt{circLineInter}: pontos do círculo com a reta $a+td$, $d\\ne0$. Reais.",
+      "edition": "core",
+      "code": "vector<Pt> circLineInter(Pt c, ld r, Pt a, Pt d) {\n\tPt f = a + d * dot(c - a, d) / norm(d);\n\tld h2 = r * r - norm(c - f);\n\tif (sgn(h2) < 0) return {};\n\tld dt = sqrt(max((ld)0, h2)) / abs(d);\n\tif (!sgn(h2)) return {f};\n\treturn {f - dt * d, f + dt * d};\n}"
+    },
+    {
+      "id": "geometry/circle-circle.cpp",
+      "category": "geometry",
+      "title": "Círculo--círculo",
+      "summary": "\\texttt{circCircInter}: Reais; trate círculos coincidentes fora.",
+      "edition": "core",
+      "code": "vector<Pt> circCircInter(Pt c1, ld r1, Pt c2, ld r2) {\n\tPt d = c2 - c1;\n\tld dist = abs(d);\n\tif (!sgn(dist)) return {};\n\tld a = (norm(d) + r1 * r1 - r2 * r2) / (2 * dist);\n\tld h2 = r1 * r1 - a * a;\n\tif (sgn(h2) < 0) return {};\n\tPt mid = c1 + d * (a / dist);\n\tif (!sgn(h2)) return {mid};\n\tPt p = perp(d) * (sqrt(max((ld)0, h2)) / dist);\n\treturn {mid - p, mid + p};\n}"
+    },
+    {
+      "id": "geometry/circle-tangents.cpp",
+      "category": "geometry",
+      "title": "Tangentes comuns",
+      "summary": "\\texttt{circTangents}: pares de pontos de tangência, externas e internas. Reais; trate centros iguais fora e remova duplicatas se necessário.",
+      "edition": "core",
+      "code": "vector<pair<Pt, Pt>> circTangents(Pt c1, ld r1, Pt c2, ld r2) {\n\tvector<pair<Pt, Pt>> res;\n\tfor (int s: {1, -1}) {\n\t\tld r = s * r2, dr = r1 - r;\n\t\tPt d = c2 - c1;\n\t\tld l2 = norm(d), h2 = max((ld)0, l2 - dr * dr);\n\t\tif (sgn(l2 - dr * dr) < 0) continue;\n\t\tfor (int t: {1, -1}) {\n\t\t\tPt n = (dr * d + perp(d) * (t * sqrt(h2))) / l2;\n\t\t\tres.pb({c1 + r1 * n, c2 + r * n});\n\t\t}\n\t}\n\treturn res;\n}"
+    },
+    {
+      "id": "geometry/enclosing-circle.cpp",
+      "category": "geometry",
+      "title": "Círculo mínimo",
+      "summary": "\\texttt{mec}: círculo \\texttt{\\{o,r\\}} mínimo. Reais. Vetor vazio retorna raio $-1$. $O(n)$ esperado.",
+      "edition": "core",
+      "code": "struct C {\n\tPt o;\n\tld r;\n};\n\nbool in(C c, Pt p) { return abs(p - c.o) <= c.r + EPS; }\n\nC circ(Pt a, Pt b) { return {(a + b) / (ld)2, abs(a - b) / 2}; }\n\nC circ(Pt a, Pt b, Pt c) {\n\tif (fabsl(cross(b - a, c - a)) < EPS) {\n\t\tC x = circ(a, b), y = circ(a, c), z = circ(b, c);\n\t\tif (in(x, c)) return x;\n\t\tif (in(y, b)) return y;\n\t\treturn z;\n\t}\n\tPt o = a + perp((b - a) * norm(c - a) - (c - a) * norm(b - a))\n\t\t/ cross(b - a, c - a) / (ld)2;\n\treturn {o, abs(a - o)};\n}\n\nC mec(vector<Pt> p) {\n\tshuffle(all(p), rng);\n\tC c{{0, 0}, -1};\n\trep(i,0,sz(p)) if (!in(c, p[i])) {\n\t\tc = {p[i], 0};\n\t\trep(j,0,i) if (!in(c, p[j])) {\n\t\t\tc = circ(p[i], p[j]);\n\t\t\trep(k,0,j) if (!in(c, p[k])) c = circ(p[i], p[j], p[k]);\n\t\t}\n\t}\n\treturn c;\n}"
+    },
+    {
+      "id": "geometry/circle-polygon-area.cpp",
+      "category": "geometry",
+      "title": "Área círculo--polígono",
+      "summary": "\\texttt{circlePolyArea}: área não negativa da interseção de um polígono simples com o disco de centro \\texttt{c} e raio $r\\ge0$. Reais; aceita ambas as orientações e vértices consecutivos repetidos. $O(n)$.",
+      "edition": "extended",
+      "code": "ld circlePolyArea(const vector<Pt> &p, Pt c, ld r) {\n\tif (r <= 0 || p.size() < 3) return 0;\n\tld ans = 0, r2 = r * r;\n\tfor (int i = 0, n = p.size(); i < n; i++) {\n\t\tPt a = p[i] - c, b = p[(i + 1) % n] - c, d = b - a;\n\t\tld len2 = norm(d);\n\t\tif (!len2) continue;\n\t\tvector<ld> ts = {0, 1};\n\t\tld t = -dot(a, d) / len2, h2 = r2 - norm(a + t * d);\n\t\tif (h2 > 0) {\n\t\t\tld dt = sqrt(h2 / len2);\n\t\t\tfor (ld x : {t - dt, t + dt})\n\t\t\t\tif (0 < x && x < 1) ts.push_back(x);\n\t\t}\n\t\tsort(ts.begin(), ts.end());\n\t\tfor (int j = 1; j < (int)ts.size(); j++) {\n\t\t\tPt u = a + ts[j - 1] * d, v = a + ts[j] * d;\n\t\t\tif (norm((u + v) / (ld)2) < r2) ans += cross(u, v);\n\t\t\telse ans += r2 * atan2(cross(u, v), dot(u, v));\n\t\t}\n\t}\n\treturn abs(ans) / 2;\n}"
+    },
+    {
+      "id": "geometry/closest-pair.cpp",
+      "category": "geometry",
+      "title": "Par mais próximo",
+      "summary": "\\texttt{closestPair}: par de pontos, não índices. Requer $n\\ge2$ e coordenadas inteiras; trate duplicatas antes. Distâncias ao quadrado devem caber em \\texttt{ll}. $O(n\\log n)$.",
+      "edition": "core",
+      "code": "bool cmpX(Pt a, Pt b) { return a.xx != b.xx ? a.xx < b.xx : a.yy < b.yy; }\n\npair<Pt,Pt> closestPair(vector<Pt> p) {\n\tsort(all(p), cmpX);\n\tset<pair<ll,ll>> s;\n\tpair<Pt,Pt> ret{p[0], p[1]};\n\tll best = norm(p[0] - p[1]);\n\tfor (int l = 0, i = 0; i < sz(p); i++) {\n\t\tll d = sqrtl((ld)best) + 1;\n\t\twhile (p[i].xx - p[l].xx > d) s.erase({p[l].yy, p[l].xx}), l++;\n\t\tauto it1 = s.lower_bound({p[i].yy - d, LLONG_MIN});\n\t\tauto it2 = s.upper_bound({p[i].yy + d, LLONG_MAX});\n\t\tfor (auto it = it1; it != it2; ++it) {\n\t\t\tPt q(it->se, it->fi);\n\t\t\tif (ll cur = norm(p[i] - q); cur < best) best = cur, ret = {p[i], q};\n\t\t}\n\t\ts.insert({p[i].yy, p[i].xx});\n\t}\n\treturn ret;\n}"
+    },
+    {
+      "id": "geometry/manhattan-mst.cpp",
+      "category": "geometry",
+      "title": "MST Manhattan",
+      "summary": "\\texttt{manhattanMST}: até $4n$ arestas \\texttt{(peso,u,v)} contendo uma MST de $|\\Delta x|+|\\Delta y|$. IDs originais, aceita duplicatas. \\texttt{Pt=complex<ll>}, $|x|,|y|\\le10^{18}$. $O(n\\log n)$ tempo, $O(n)$ memória.",
+      "edition": "core",
+      "code": "vector<tuple<ll,int,int>> manhattanMST(vector<Pt> p) {\n\tvi id(sz(p)); iota(all(id),0);\n\tvector<tuple<ll,int,int>> edges;\n\trep(k,0,4) {\n\t\tsort(all(id), [&](int i,int j) {\n\t\t\treturn p[i].xx+p[i].yy < p[j].xx+p[j].yy;\n\t\t});\n\t\tmap<ll,int> sweep;\n\t\tfor (int i : id) {\n\t\t\tfor (auto it = sweep.lower_bound(-p[i].yy); it != sweep.end();) {\n\t\t\t\tint j = it->second;\n\t\t\t\tPt d = p[i]-p[j];\n\t\t\t\tif (d.yy > d.xx) break;\n\t\t\t\tedges.emplace_back(d.xx+d.yy,i,j);\n\t\t\t\tit = sweep.erase(it);\n\t\t\t}\n\t\t\tsweep[-p[i].yy] = i;\n\t\t}\n\t\tfor (Pt &v : p) v = k&1 ? Pt(-v.xx,v.yy) : Pt(v.yy,v.xx);\n\t}\n\treturn edges;\n}"
+    },
+    {
+      "id": "geometry/planar-graph-faces.cpp",
+      "category": "geometry",
+      "title": "Faces de grafo planar",
+      "summary": "\\texttt{faces}: contornos como listas de vértices (podem repetir vértices). Requer grafo simples conexo, embedding sem cruzamentos e ambas as direções em \\texttt{g}. Inclui face externa. $O((n+m)\\log n)$.",
+      "edition": "extended",
+      "code": "ll half(Pt p) {\n\treturn p.yy < 0 || (p.yy == 0 && p.xx < 0);\n}\n\nll norm2(Pt a) {\n\treturn a.xx * a.xx + a.yy * a.yy;\n}\n\nvector<vi> faces(vector<Pt> &p, vector<vi> g) {\n\tint n = sz(g);\n\tvector<map<int, int>> id(n);\n\trep(i,0,n) {\n\t\tsort(all(g[i]), [&](int a, int b) {\n\t\t\tPt A = p[a] - p[i], B = p[b] - p[i];\n\t\t\tif (half(A) != half(B)) return half(A) < half(B);\n\t\t\tauto c = cross(A, B);\n\t\t\tif (c) return c > 0;\n\t\t\treturn norm2(A) < norm2(B); // only tie safety\n\t\t});\n\t\trep(j,0,sz(g[i])) id[i][g[i][j]] = j;\n\t}\n\tvector<vector<char>> vis(n);\n\trep(i,0,n) vis[i].assign(sz(g[i]), 0);\n\tvector<vi> fs;\n\trep(s,0,n) rep(e,0,sz(g[s])) if (!vis[s][e]) {\n\t\tvi f;\n\t\tint u = s, i = e;\n\t\twhile (!vis[u][i]) {\n\t\t\tvis[u][i] = 1;\n\t\t\tint v = g[u][i];\n\t\t\tf.pb(u);\n\t\t\tint j = id[v][u];\n\t\t\tu = v;\n\t\t\ti = (j - 1 + sz(g[u])) % sz(g[u]);\n\t\t}\n\t\tfs.pb(f);\n\t}\n\treturn fs;\n}"
+    },
+    {
+      "id": "geometry/delaunay.cpp",
+      "category": "geometry",
+      "title": "Triangulação de Delaunay",
+      "summary": "\\texttt{Delaunay d(p)}: pontos inteiros \\textbf{distintos}, $|x|,|y|\\le10^8$. \\texttt{triangles}: triplas anti-horárias de IDs originais; \\texttt{edges}: arestas não orientadas, inclusive cadeia se todos colineares. Aceita cocirculares e $n<3$. $O(n\\log n)$ tempo, $O(n)$ memória. A MST euclidiana está contida nessas arestas. Adaptado de \\href{https://cp-algorithms.com/geometry/delaunay.html}{cp-algorithms, SYury e colaboradores}, CC BY-SA 4.0.",
+      "edition": "extended",
+      "code": "struct Delaunay {\n\tusing I = __int128;\n\tstruct Point { ll x,y; };\n\tstruct Edge { int org=-1, next=0; };\n\tvector<Point> p;\n\tvi id, free;\n\tvector<Edge> e;\n\tvector<array<int,3>> triangles;\n\tvector<pair<int,int>> edges;\n\tstatic int rot(int a) { return (a&~3)|((a+1)&3); }\n\tint dest(int a) const { return e[a^2].org; }\n\tint prev(int a) const { return rot(e[rot(a)].next); }\n\tint left(int a) const { return rot(e[rot(a)^2].next); }\n\tI orient(int a,int b,int c) const {\n\t\treturn I(p[b].x-p[a].x)*(p[c].y-p[a].y)\n\t\t\t-I(p[b].y-p[a].y)*(p[c].x-p[a].x);\n\t}\n\tbool circle(int a,int b,int c,int d) const {\n\t\tI x=p[a].x-p[d].x, y=p[a].y-p[d].y;\n\t\tI u=p[b].x-p[d].x, v=p[b].y-p[d].y;\n\t\tI s=p[c].x-p[d].x, t=p[c].y-p[d].y;\n\t\treturn (x*x+y*y)*(u*t-v*s)-(u*u+v*v)*(x*t-y*s)\n\t\t\t+(s*s+t*t)*(x*v-y*u) > 0;\n\t}\n\tvoid splice(int a,int b) {\n\t\tint x=rot(e[a].next), y=rot(e[b].next);\n\t\tswap(e[x].next,e[y].next); swap(e[a].next,e[b].next);\n\t}\n\tint make(int a,int b) {\n\t\tint k;\n\t\tif (free.empty()) { k=sz(e); e.resize(k+4); }\n\t\telse { k=free.back(); free.pop_back(); }\n\t\te[k]={a,k}; e[k+2]={b,k+2};\n\t\te[k+1]={-1,k+3}; e[k+3]={-1,k+1}; return k;\n\t}\n\tvoid erase(int a) {\n\t\tsplice(a,prev(a)); splice(a^2,prev(a^2));\n\t\te[a].org=e[a^2].org=-1; free.push_back(a&~3);\n\t}\n\tint connect(int a,int b) {\n\t\tint c=make(dest(a),e[b].org);\n\t\tsplice(c,left(a)); splice(c^2,b); return c;\n\t}\n\tpair<int,int> build(int l,int r) {\n\t\tif (r-l <= 3) {\n\t\t\tint a=make(l,l+1);\n\t\t\tif (r-l == 2) return {a,a^2};\n\t\t\tint b=make(l+1,l+2); splice(a^2,b);\n\t\t\tI s=orient(l,l+1,l+2);\n\t\t\tif (!s) return {a,b^2};\n\t\t\tint c=connect(b,a);\n\t\t\treturn s>0 ? pair{a,b^2} : pair{c^2,c};\n\t\t}\n\t\tint m=(l+r)/2;\n\t\tauto [lo,li]=build(l,m); auto [ri,ro]=build(m,r);\n\t\twhile (true) {\n\t\t\tif (orient(e[li].org,dest(li),e[ri].org)>0) li=left(li);\n\t\t\telse if (orient(e[ri].org,dest(ri),e[li].org)<0) ri=e[ri^2].next;\n\t\t\telse break;\n\t\t}\n\t\tint base=connect(ri^2,li);\n\t\tif (e[li].org==e[lo].org) lo=base^2;\n\t\tif (e[ri].org==e[ro].org) ro=base;\n\t\tauto valid=[&](int a) { return orient(e[base].org,dest(base),dest(a))<0; };\n\t\twhile (true) {\n\t\t\tint a=e[base^2].next, b=prev(base);\n\t\t\tif (valid(a)) while (circle(dest(base),e[base].org,dest(a),dest(e[a].next))) {\n\t\t\t\tint t=e[a].next; erase(a); a=t;\n\t\t\t}\n\t\t\tif (valid(b)) while (circle(dest(base),e[base].org,dest(b),dest(prev(b)))) {\n\t\t\t\tint t=prev(b); erase(b); b=t;\n\t\t\t}\n\t\t\tif (!valid(a) && !valid(b)) break;\n\t\t\tif (!valid(a) || (valid(b) && circle(dest(a),e[a].org,e[b].org,dest(b))))\n\t\t\t\tbase=connect(b,base^2);\n\t\t\telse base=connect(base^2,a^2);\n\t\t}\n\t\treturn {lo,ro};\n\t}\n\tDelaunay(vector<Point> input) {\n\t\tint n=sz(input); id.resize(n); iota(all(id),0);\n\t\tsort(all(id),[&](int a,int b) {\n\t\t\treturn tie(input[a].x,input[a].y)<tie(input[b].x,input[b].y);\n\t\t});\n\t\tfor (int i : id) p.push_back(input[i]);\n\t\tif (n<2) return;\n\t\tbuild(0,n); vector<bool> seen(sz(e));\n\t\tfor (int a=0; a<sz(e); a+=2) if (e[a].org>=0) {\n\t\t\tif (!(a&2)) edges.push_back({id[e[a].org],id[dest(a)]});\n\t\t\tif (seen[a]) continue;\n\t\t\tvi face; int b=a;\n\t\t\tdo { seen[b]=true; face.push_back(e[b].org); b=left(b); } while (b!=a);\n\t\t\tif (sz(face)==3 && orient(face[0],face[1],face[2])>0)\n\t\t\t\ttriangles.push_back({id[face[0]],id[face[1]],id[face[2]]});\n\t\t}\n\t}\n};"
+    },
+    {
+      "id": "geometry/hull-3d.cpp",
+      "category": "geometry",
+      "title": "Convex hull 3D",
+      "summary": "\\texttt{hull3D(p)}: faces triangulares com IDs originais, orientadas para fora; aceita duplicatas e faces coplanares trianguladas. Pontos inteiros $|x|,|y|,|z|\\le10^9$. Retorna vazio se dimensão afim menor que 3. Tempo esperado $O(n^2)$, memória $O(n)$. \\texttt{volume6(a,b,c,d)>0} indica que $d$ está do lado externo da face orientada $abc$.",
+      "edition": "core",
+      "code": "struct Point3 {\n\tll x,y,z;\n\tPoint3 operator-(Point3 b) const { return {x-b.x,y-b.y,z-b.z}; }\n\tPoint3 operator^(Point3 b) const { return {y*b.z-z*b.y,z*b.x-x*b.z,x*b.y-y*b.x}; }\n\t__int128 operator*(Point3 b) const { return (__int128)x*b.x+(__int128)y*b.y+(__int128)z*b.z; }\n\tbool operator==(const Point3&) const = default;\n};\n__int128 volume6(Point3 a, Point3 b, Point3 c, Point3 d) { return ((b-a)^(c-a))*(d-a); }\nvector<array<int,3>> hull3D(const vector<Point3> &p) {\n\tint n = sz(p);\n\tif (n < 4) return {};\n\tvi id(n); iota(all(id),0);\n\trep(k,1,4) {\n\t\tint i = k;\n\t\twhile (i < n && (k == 1 ? p[id[i]] == p[0] : k == 2 ?\n\t\t\t((p[id[1]]-p[0])^(p[id[i]]-p[0])) == Point3{} :\n\t\t\t!volume6(p[0],p[id[1]],p[id[2]],p[id[i]]))) ++i;\n\t\tif (i == n) return {};\n\t\tswap(id[k],id[i]);\n\t}\n\tvector<array<int,3>> f = {{id[0],id[1],id[2]},{id[0],id[3],id[1]},\n\t\t{id[0],id[2],id[3]},{id[1],id[3],id[2]}};\n\tif (volume6(p[0],p[id[1]],p[id[2]],p[id[3]]) > 0)\n\t\tfor (auto &t : f) swap(t[1],t[2]);\n\trep(k,4,n) {\n\t\tunordered_set<uint64_t> boundary;\n\t\tint keep = 0;\n\t\tfor (auto t : f) {\n\t\t\tif (volume6(p[t[0]],p[t[1]],p[t[2]],p[id[k]]) <= 0) f[keep++] = t;\n\t\t\telse rep(j,0,3) {\n\t\t\t\tuint64_t a = t[j], b = t[(j+1)%3];\n\t\t\t\tif (!boundary.erase((b<<32)|a)) boundary.insert((a<<32)|b);\n\t\t\t}\n\t\t}\n\t\tf.resize(keep);\n\t\tfor (auto e : boundary) f.push_back({int(e>>32),int(uint32_t(e)),id[k]});\n\t}\n\treturn f;\n}"
+    },
+    {
+      "id": "problems/distinct-intervals.cpp",
+      "category": "problems",
+      "title": "Inteiros distintos em intervalos",
+      "summary": "\\texttt{distinctIntervals(ranges)}: intervalos fechados $[l_i,r_i]$. Retorna um inteiro distinto por intervalo, na ordem original, ou \\texttt{nullopt} se impossível. Aceita extremos em todo \\texttt{ll}, inclusive intervalos vazios. $O(n\\log n)$ tempo, $O(n)$ memória.",
+      "edition": "extended",
+      "code": "optional<vector<ll>> distinctIntervals(vector<pair<ll,ll>> ranges) {\n\tint n = ranges.size(), j = 0;\n\tvector<array<ll,3>> a;\n\tfor (int i = 0; i < n; ++i)\n\t\ta.push_back({ranges[i].first,ranges[i].second,i});\n\tsort(a.begin(),a.end());\n\tpriority_queue<pair<ll,int>,vector<pair<ll,int>>,greater<>> q;\n\tvector<ll> ans(n);\n\t__int128 x = 0;\n\tfor (int k = 0; k < n; ++k) {\n\t\tif (q.empty()) x = a[j][0];\n\t\twhile (j < n && a[j][0] <= x) {\n\t\t\tq.emplace(a[j][1],a[j][2]); ++j;\n\t\t}\n\t\tauto [r,id] = q.top(); q.pop();\n\t\tif (x > r) return nullopt;\n\t\tans[id] = x++;\n\t}\n\treturn ans;\n}"
+    },
+    {
+      "id": "problems/interval-assignment.cpp",
+      "category": "problems",
+      "title": "Atribuição em intervalos constantes",
+      "summary": "\\texttt{Intervals(n,x=0)}, $n>0$: domínio $[0,n)$. \\texttt{assign(l,r,x)} atribui em $[l,r)$. Em \\texttt{m}, cada chave inicia um trecho constante; a chave $n$ é sentinela. Atribuição: $O(\\log S+k)$ para $S$ trechos e $k$ apagados; consulta $O(\\log S)$.",
+      "edition": "extended",
+      "code": "struct Intervals {\n\tll n;\n\tmap<ll,ll> m;\n\tIntervals(ll n, ll x = 0): n(n), m{{0,x},{n,0}} {}\n\tauto split(ll p) {\n\t\tauto it = m.lower_bound(p);\n\t\tif (it->first == p) return it;\n\t\treturn m.emplace(p, prev(it)->second).first;\n\t}\n\tvoid assign(ll l, ll r, ll x) {\n\t\tif (l == r) return;\n\t\tauto b = split(r), a = split(l);\n\t\tm.erase(a, b);\n\t\ta = m.emplace(l, x).first;\n\t\tif (a != m.begin() && prev(a)->second == x) {\n\t\t\ta = prev(a); m.erase(next(a));\n\t\t}\n\t\tb = next(a);\n\t\tif (b->first < n && b->second == x) m.erase(b);\n\t}\n\tll get(ll p) { return prev(m.upper_bound(p))->second; }\n};"
+    },
+    {
+      "id": "problems/fenwick-2d.cpp",
+      "category": "problems",
+      "title": "Somas dinâmicas em retângulos",
+      "summary": "\\texttt{Fenwick2D(pts)}: registre todos os possíveis pontos de atualização \\texttt{add(x,y,v)}; limites de consulta livres, valores iniciais zero. \\texttt{sum(x,y)} soma pontos com coordenadas estritamente menores que $x,y$; \\texttt{rect(x1,y1,x2,y2)} soma $[x_1,x_2)\\times[y_1,y_2)$. Para $N$ pontos registrados: construção $O(N\\log^2N)$, operações $O(\\log^2N)$, memória $O(N\\log N)$.",
+      "edition": "extended",
+      "code": "struct Fenwick2D {\n\tvector<ll> x;\n\tvector<vector<ll>> y, t;\n\tint pos(vector<ll> &v, ll a) {\n\t\treturn lower_bound(v.begin(), v.end(), a)-v.begin();\n\t}\n\tFenwick2D(vector<pair<ll,ll>> pts) {\n\t\tfor (auto [a,b] : pts) x.push_back(a);\n\t\tsort(x.begin(), x.end());\n\t\tx.erase(unique(x.begin(), x.end()), x.end());\n\t\tint n = x.size();\n\t\ty.resize(n+1); t.resize(n+1);\n\t\tfor (auto [a,b] : pts)\n\t\t\tfor (int i = pos(x,a)+1; i <= n; i += i&-i)\n\t\t\t\ty[i].push_back(b);\n\t\tfor (int i = 1; i <= n; ++i) {\n\t\t\tsort(y[i].begin(), y[i].end());\n\t\t\ty[i].erase(unique(y[i].begin(), y[i].end()), y[i].end());\n\t\t\tt[i].resize(y[i].size()+1);\n\t\t}\n\t}\n\tvoid add(ll a, ll b, ll v) {\n\t\tfor (int i = pos(x,a)+1; i < int(t.size()); i += i&-i)\n\t\t\tfor (int j = pos(y[i],b)+1; j < int(t[i].size()); j += j&-j)\n\t\t\t\tt[i][j] += v;\n\t}\n\tll sum(ll a, ll b) {\n\t\tll s = 0;\n\t\tfor (int i = pos(x,a); i; i -= i&-i)\n\t\t\tfor (int j = pos(y[i],b); j; j -= j&-j)\n\t\t\t\ts += t[i][j];\n\t\treturn s;\n\t}\n\tll rect(ll a, ll b, ll c, ll d) {\n\t\treturn sum(c,d)-sum(a,d)-sum(c,b)+sum(a,b);\n\t}\n};"
+    },
+    {
+      "id": "problems/lis-3d.cpp",
+      "category": "problems",
+      "title": "LIS 3D com pesos",
+      "summary": "\\texttt{lis3D(p,w=\\{\\})}: cadeia de peso máximo com $x,y,z$ estritamente crescentes; pesos omitidos valem 1, caso contrário $|w|=|p|$. Retorna índices originais, 0-based, na ordem da cadeia; a ordem de entrada não restringe a escolha. Pesos negativos e coordenadas repetidas permitidos; cadeia não vazia se houver pontos. Empates arbitrários. $O(n\\log^2(n+1))$ tempo, $O(n)$ memória.",
+      "edition": "extended",
+      "code": "vector<int> lis3D(const vector<array<ll,3>> &p, vector<ll> w = {}) {\n\tint n = p.size();\n\tif (!n) return {};\n\tif (w.empty()) w.assign(n,1);\n\tvector<int> ord(n), z(n), par(n,-1);\n\tvector<ll> zs, dp = w;\n\tfor (auto a : p) zs.push_back(a[2]);\n\tsort(zs.begin(),zs.end());\n\tzs.erase(unique(zs.begin(),zs.end()),zs.end());\n\tfor (int i = 0; i < n; ++i)\n\t\tz[i] = lower_bound(zs.begin(),zs.end(),p[i][2])-zs.begin()+1;\n\tiota(ord.begin(),ord.end(),0);\n\tsort(ord.begin(),ord.end(),[&](int i,int j) {\n\t\treturn p[i][0] != p[j][0] ? p[i][0] < p[j][0] : p[i][1] > p[j][1];\n\t});\n\tvector<pair<ll,int>> bit(zs.size()+1,{0,-1});\n\tauto cdq = [&](auto &&self,int l,int r) -> void {\n\t\tif (r-l < 2) return;\n\t\tint m = (l+r)/2;\n\t\tself(self,l,m);\n\t\tvector<int> ids(r-l); iota(ids.begin(),ids.end(),l);\n\t\tsort(ids.begin(),ids.end(),[&](int i,int j) {\n\t\t\tll a = p[ord[i]][1], b = p[ord[j]][1];\n\t\t\treturn a != b ? a < b : i > j;\n\t\t});\n\t\tfor (int i : ids) {\n\t\t\tint u = ord[i];\n\t\t\tif (i < m) {\n\t\t\t\tfor (int k = z[u]; k < (int)bit.size(); k += k&-k)\n\t\t\t\t\tbit[k] = max(bit[k],pair{dp[u],u});\n\t\t\t} else for (int k = z[u]-1; k; k -= k&-k)\n\t\t\t\tif (bit[k].first+w[u] > dp[u])\n\t\t\t\t\tdp[u] = bit[k].first+w[u], par[u] = bit[k].second;\n\t\t}\n\t\tfor (int i = l; i < m; ++i)\n\t\t\tfor (int k = z[ord[i]]; k < (int)bit.size(); k += k&-k) bit[k] = {0,-1};\n\t\tself(self,m,r);\n\t};\n\tcdq(cdq,0,n);\n\tvector<int> ans;\n\tfor (int u = max_element(dp.begin(),dp.end())-dp.begin(); u >= 0; u = par[u])\n\t\tans.push_back(u);\n\treverse(ans.begin(),ans.end());\n\treturn ans;\n}"
+    },
+    {
+      "id": "problems/rectangle-union.cpp",
+      "category": "problems",
+      "title": "Área da união de retângulos",
+      "summary": "\\texttt{rectUnion(rects)}: retângulos alinhados aos eixos, \\texttt{\\{x1,y1,x2,y2\\}}, $x_1\\le x_2$, $y_1\\le y_2$. Ignora área zero; aceita duplicatas. Retorna área em \\texttt{i128}; coordenadas inteiras de módulo $\\le10^{18}$. $O(n\\log n)$ tempo, $O(n)$ memória.",
+      "edition": "extended",
+      "code": "i128 rectUnion(vector<array<ll,4>> rects) {\n\tvector<tuple<ll,int,ll,ll>> ev;\n\tvector<ll> y;\n\tfor (auto [a,b,c,d] : rects) if (a < c && b < d) {\n\t\tev.emplace_back(a, 1, b, d); ev.emplace_back(c, -1, b, d);\n\t\ty.push_back(b); y.push_back(d);\n\t}\n\tif (ev.empty()) return 0;\n\tsort(ev.begin(), ev.end()); sort(y.begin(), y.end());\n\ty.erase(unique(y.begin(), y.end()), y.end());\n\tint n = y.size()-1;\n\tvector<int> cnt(4*n);\n\tvector<ll> len(4*n);\n\tauto upd = [&](auto &&self, int p, int l, int r, int a, int b, int d) -> void {\n\t\tif (b <= l || r <= a) return;\n\t\tif (a <= l && r <= b) cnt[p] += d;\n\t\telse {\n\t\t\tint m = (l+r)/2;\n\t\t\tself(self, 2*p, l, m, a, b, d);\n\t\t\tself(self, 2*p+1, m, r, a, b, d);\n\t\t}\n\t\tlen[p] = cnt[p] ? y[r]-y[l] : (r-l == 1 ? 0 : len[2*p]+len[2*p+1]);\n\t};\n\ti128 area = 0;\n\tll last = get<0>(ev[0]);\n\tfor (auto [x,d,a,b] : ev) {\n\t\tarea += i128(x-last)*len[1]; last = x;\n\t\tint l = lower_bound(y.begin(), y.end(), a)-y.begin();\n\t\tint r = lower_bound(y.begin(), y.end(), b)-y.begin();\n\t\tupd(upd, 1, 0, n, l, r, d);\n\t}\n\treturn area;\n}"
+    },
+    {
+      "id": "problems/largest-rectangle.cpp",
+      "category": "problems",
+      "title": "Maior retângulo de células válidas",
+      "summary": "\\texttt{largestRectangle(a)}: matriz retangular, célula válida sse não zero. Retorna \\texttt{\\{r1,c1,r2,c2\\}} de área máxima em $[r_1,r_2)\\times[c_1,c_2)$, índices 0-based; tudo zero se não houver célula válida. Empates arbitrários. $O(nm)$ tempo, $O(m)$ memória.",
+      "edition": "extended",
+      "code": "array<int,4> largestRectangle(const vector<vector<int>> &a) {\n\tint n = a.size(), m = n ? a[0].size() : 0;\n\tvector<int> h(m+1), st;\n\tarray<int,4> ans{};\n\tll best = 0;\n\tfor (int i = 0; i < n; ++i) {\n\t\tfor (int j = 0; j < m; ++j) h[j] = a[i][j] ? h[j]+1 : 0;\n\t\tst.clear();\n\t\tfor (int j = 0; j <= m; ++j) {\n\t\t\twhile (!st.empty() && h[st.back()] >= h[j]) {\n\t\t\t\tint height = h[st.back()]; st.pop_back();\n\t\t\t\tint l = st.empty() ? 0 : st.back()+1;\n\t\t\t\tll area = ll(height)*(j-l);\n\t\t\t\tif (area > best) best = area, ans = {i+1-height,l,i+1,j};\n\t\t\t}\n\t\t\tst.push_back(j);\n\t\t}\n\t}\n\treturn ans;\n}"
+    },
+    {
+      "id": "problems/bounded-knapsack.cpp",
+      "category": "problems",
+      "title": "Mochila com quantidades limitadas",
+      "summary": "\\texttt{boundedKnapsack(W,items)}: itens \\texttt{\\{peso,\\allowbreak valor,\\allowbreak quantidade\\}}, peso positivo e quantidade não negativa. Retorna valor máximo por peso \\textbf{exato} em $[0,W]$; \\texttt{LLONG\\_MIN} se impossível. Aceita valores negativos; valores/intermediários em \\texttt{ll}, distintos de \\texttt{LLONG\\_MIN}. $O(nW)$ tempo, $O(W)$ memória.",
+      "edition": "extended",
+      "code": "vector<ll> boundedKnapsack(int W, vector<tuple<int,ll,int>> items) {\n\tvector<ll> dp(W+1, LLONG_MIN);\n\tdp[0] = 0;\n\tfor (auto [w,v,c] : items) {\n\t\tif (w > W || !c) continue;\n\t\tauto old = dp;\n\t\tfor (int r = 0; r < w; ++r) {\n\t\t\tdeque<pair<int,ll>> q;\n\t\t\tfor (int s = r, j = 0; s <= W; s += w, ++j) {\n\t\t\t\twhile (!q.empty() && q.front().first < j-c) q.pop_front();\n\t\t\t\tif (old[s] != LLONG_MIN) {\n\t\t\t\t\tll x = old[s]-j*v;\n\t\t\t\t\twhile (!q.empty() && q.back().second <= x) q.pop_back();\n\t\t\t\t\tq.emplace_back(j, x);\n\t\t\t\t}\n\t\t\t\tdp[s] = q.empty() ? LLONG_MIN : q.front().second+j*v;\n\t\t\t}\n\t\t}\n\t}\n\treturn dp;\n}"
+    },
+    {
+      "id": "problems/reroot.cpp",
+      "category": "problems",
+      "title": "DP para todas as raízes",
+      "summary": "\\texttt{reroot}: árvore não vazia; resposta por raiz. \\texttt{merge} associativa com neutro \\texttt{e}; agrega vizinhos na ordem de \\texttt{g[u]}. \\texttt{vertex(x,u)} incorpora $u$ ao agregado; \\texttt{edge(x,u,v)} transporta o resultado de $u$ para $v$. $O(n)$ tempo e memória para operações/cópias $O(1)$; sem recursão.",
+      "edition": "extended",
+      "code": "template<class T>\nvector<T> reroot(vector<vi> &g, T e, auto merge, auto vertex, auto edge) {\n\tint n = g.size();\n\tvi p(n, -1), ord{0};\n\tvector<T> down(n, e), up(n, e), ans(n);\n\tfor (int i = 0; i < n; ++i)\n\t\tfor (int v : g[ord[i]]) if (v != p[ord[i]])\n\t\t\tp[v] = ord[i], ord.push_back(v);\n\tfor (int i = n-1; i >= 0; --i) {\n\t\tint u = ord[i];\n\t\tT x = e;\n\t\tfor (int v : g[u]) if (v != p[u])\n\t\t\tx = merge(x, edge(down[v], v, u));\n\t\tdown[u] = vertex(x, u);\n\t}\n\tfor (int u : ord) {\n\t\tint m = g[u].size();\n\t\tvector<T> a(m), suf(m+1, e);\n\t\tfor (int i = 0; i < m; ++i) {\n\t\t\tint v = g[u][i];\n\t\t\ta[i] = v == p[u] ? up[u] : edge(down[v], v, u);\n\t\t}\n\t\tfor (int i = m-1; i >= 0; --i) suf[i] = merge(a[i], suf[i+1]);\n\t\tans[u] = vertex(suf[0], u);\n\t\tT pre = e;\n\t\tfor (int i = 0; i < m; ++i) {\n\t\t\tint v = g[u][i];\n\t\t\tif (v != p[u]) up[v] = edge(vertex(merge(pre, suf[i+1]), u), u, v);\n\t\t\tpre = merge(pre, a[i]);\n\t\t}\n\t}\n\treturn ans;\n}"
+    },
+    {
+      "id": "problems/potential-dsu.cpp",
+      "category": "problems",
+      "title": "Restrições de diferenças e paridade",
+      "summary": "\\texttt{PotentialDSU<>}: \\texttt{merge(u,v,w)} impõe $a_v-a_u=w$; retorna falso e rejeita a restrição se contraditória. \\texttt{diff(u,v)} retorna $a_v-a_u$, ou \\texttt{nullopt} se desconexos. \\texttt{PotentialDSU<true>}: substitui diferença por XOR, com $w\\in\\{0,1\\}$. $O(\\alpha(n))$ amortizado por operação.",
+      "edition": "extended",
+      "code": "template<bool parity = false> struct PotentialDSU {\n\tvector<int> p;\n\tvector<ll> d;\n\tPotentialDSU(int n): p(n, -1), d(n) {}\n\tll sum(ll a, ll b) { return parity ? (a^b) : a+b; }\n\tll neg(ll a) { return parity ? a : -a; }\n\tint root(int u) {\n\t\tif (p[u] < 0) return u;\n\t\tint v = p[u], r = root(v);\n\t\td[u] = sum(d[u], d[v]);\n\t\treturn p[u] = r;\n\t}\n\tbool merge(int u, int v, ll w) {\n\t\tint a = root(u), b = root(v);\n\t\tw = sum(sum(w, d[u]), neg(d[v]));\n\t\tif (a == b) return w == 0;\n\t\tif (p[a] > p[b]) swap(a, b), w = neg(w);\n\t\tp[a] += p[b]; p[b] = a; d[b] = w;\n\t\treturn true;\n\t}\n\toptional<ll> diff(int u, int v) {\n\t\tint a = root(u), b = root(v);\n\t\tif (a != b) return nullopt;\n\t\treturn sum(d[v], neg(d[u]));\n\t}\n};"
+    },
+    {
+      "id": "problems/bounded-flow.cpp",
+      "category": "problems",
+      "title": "Circulação com limites inferiores",
+      "summary": "\\texttt{BoundedFlow(n)} usa Dinic. \\texttt{add(u,v,l,r)} retorna ID, $0\\le l\\le r$. Após inserir tudo, chame \\texttt{feasible()} \\textbf{uma vez}; se verdadeiro, \\texttt{get(id)} recupera o fluxo. Para fluxo $s\\to t$ de valor em $[L,R]$, adicione $t\\to s$ com limites $[L,R]$. Capacidades, balanços e demanda total devem caber em \\texttt{ll}. Um fluxo máximo em grafo com $n+2$ vértices e $m+O(n)$ arestas.",
+      "edition": "extended",
+      "code": "struct BoundedFlow {\n\tint n;\n\tDinic d;\n\tvector<ll> bal, lo;\n\tvi ids;\n\tBoundedFlow(int n): n(n), d(n+2), bal(n) {}\n\tint add(int u, int v, ll l, ll r) {\n\t\tids.push_back(d.e.size()); lo.push_back(l);\n\t\td.addEdge(u, v, r-l);\n\t\tbal[u] -= l; bal[v] += l;\n\t\treturn ids.size()-1;\n\t}\n\tbool feasible() {\n\t\tll need = 0;\n\t\tfor (int u = 0; u < n; ++u)\n\t\t\tif (bal[u] > 0) d.addEdge(n, u, bal[u]), need += bal[u];\n\t\t\telse d.addEdge(u, n+1, -bal[u]);\n\t\treturn d.flow(n, n+1, need) == need;\n\t}\n\tll get(int id) { return lo[id]+d.e[ids[id]].f; }\n};"
+    }
+  ]
+}

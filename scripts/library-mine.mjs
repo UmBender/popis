@@ -6,15 +6,7 @@
 // Loads the pure TypeScript modules under src/typing/mine/ through Vite's
 // runnerImport so extensionless imports work with zero extra dependencies.
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { runnerImport } from "vite";
 
@@ -79,11 +71,6 @@ function loadRepoFiles(repoDir) {
 
 function writeOutputs(outDir, reportPath, result) {
   mkdirSync(outDir, { recursive: true });
-  for (const existing of readdirSync(outDir)) {
-    if (existing.endsWith(".cpp") || existing.endsWith(".py") || existing.endsWith(".json")) {
-      rmSync(join(outDir, existing));
-    }
-  }
   for (const file of result.files) {
     writeFileSync(join(outDir, file.filename), file.content, "utf8");
   }
@@ -104,13 +91,10 @@ async function main() {
   const result = module.mineLibrary(files, { commitSha });
   writeOutputs(DEFAULT_OUT_DIR, DEFAULT_REPORT_PATH, result);
 
-  const snippetCount = result.snippets.length;
   console.log(
     `mined comp@${commitSha.slice(0, 7)}: ${result.inventory.owned.length} owned, ` +
       `${result.inventory.thirdParty.length} third-party, ${result.inventory.duplicates.length} duplicates, ` +
-      `${result.inventory.flagged.length} flagged -> ${snippetCount} snippets` +
-      (result.template ? " + template.cpp" : "") +
-      " + profile.json",
+      `${result.inventory.flagged.length} flagged -> profile.json`,
   );
 }
 

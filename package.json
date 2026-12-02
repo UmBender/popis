@@ -20,6 +20,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "vim:oracle": "node scripts/vim-oracle.mjs",
     "library:mine": "node scripts/library-mine.mjs",
+    "notebook:import": "node scripts/notebook-import.mjs",
     "typing:oracle": "node scripts/typing-oracle.mjs",
     "gdb:oracle": "node scripts/gdb-oracle.mjs",
     "stl:oracle": "node scripts/stl-oracle.mjs",
