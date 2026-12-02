@@ -8,7 +8,8 @@ const STRUCTURES: readonly EntryDraft[] = [
   {
     id: "class_init_repr",
     title: "Classe com __init__ e __repr__",
-    signature: "class S:  def __init__(self, a): ...  def __repr__(self): ...  def __str__(self): ...",
+    signature:
+      "class S:  def __init__(self, a): ...  def __repr__(self): ...  def __str__(self): ...",
     complexity: "O(1) por objeto",
     example: p`class P:
     def __init__(self, x, y): self.x, self.y = x, y
@@ -179,7 +180,8 @@ except TypeError:
   {
     id: "arith_dunders",
     title: "__add__, __sub__, __mul__ e __neg__ (ponto, vetor, matriz)",
-    signature: "def __add__(self, o)  def __sub__(self, o)  def __mul__(self, o)  def __neg__(self)",
+    signature:
+      "def __add__(self, o)  def __sub__(self, o)  def __mul__(self, o)  def __neg__(self)",
     complexity: "O(1) para ponto e vetor, O(n³) para matriz n×n",
     example: p`class V:
     def __init__(self, x, y): self.x, self.y = x, y
@@ -191,7 +193,16 @@ print(r.x, r.y)`,
       "2 * v procura int.__mul__ e falha, então defina também __rmul__ (por exemplo __rmul__ = __mul__) para a ordem invertida.",
       "O += usa __iadd__ se existir e senão cai no __add__, que cria um objeto novo em vez de alterar o antigo.",
     ],
-    tags: ["operador", "dunder", "aritmética", "vetor", "ponto", "matriz", "geometria", "sobrecarga"],
+    tags: [
+      "operador",
+      "dunder",
+      "aritmética",
+      "vetor",
+      "ponto",
+      "matriz",
+      "geometria",
+      "sobrecarga",
+    ],
     pair: "cpp/operator_arith",
     link: `${REF}reference/datamodel.html#emulating-numeric-types`,
     when: "Quando você manipula pontos, vetores, frações ou matrizes e quer escrever a + b e a * k no lugar de chamadas de função, como na geometria e na exponenciação de matriz.",
@@ -573,7 +584,15 @@ print(next((x for x in a if x > 6), -1), next((x for x in a if x > 99), -1))`,
       "A generator expression se esgota depois de uma passada, então para percorrer duas vezes guarde uma lista.",
       "next(g) sem valor padrão levanta StopIteration quando o gerador acaba, então passe o segundo argumento ao procurar algo que pode não existir.",
     ],
-    tags: ["generator expression", "next", "sum", "lista", "memória", "primeiro elemento", "preguiçoso"],
+    tags: [
+      "generator expression",
+      "next",
+      "sum",
+      "lista",
+      "memória",
+      "primeiro elemento",
+      "preguiçoso",
+    ],
     link: `${REF}reference/expressions.html#generator-expressions`,
     when: "Quando você só precisa somar, contar ou achar o primeiro elemento, sem guardar a lista inteira, e quando uma busca pode não achar nada.",
     examples: [
