@@ -1,7 +1,7 @@
 ---
 id: T71
 title: KACTL - todo o código com créditos
-status: in-progress
+status: review
 wave: 0
 branch: task/T71-kactl-full-code
 depends_on: [T63]
@@ -234,13 +234,13 @@ export function importKactl(
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T71): specify full KACTL code under maintainer permission`
-- [ ] tests (T63) — `test(T71): amend T63 KACTL expectations for maintainer permission`
-- [ ] tests — `test(T71): add failing tests for maintainer permission`
-- [ ] models — `feat(T71): add the maintainer-permission licence class`
-- [ ] behaviour — `feat(T71): publish all KACTL code`
-- [ ] quality — `chore(T71): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T71): record full KACTL code log`
+- [x] spec — `docs(T71): specify full KACTL code under maintainer permission`
+- [x] tests (T63) — `test(T71): amend T63 KACTL expectations for maintainer permission`
+- [x] tests — `test(T71): add failing tests for maintainer permission`
+- [x] models — `feat(T71): add the maintainer-permission licence class`
+- [x] behaviour — `feat(T71): publish all KACTL code`
+- [x] quality — sem commit: nada mudou (ver Log)
+- [x] docs — `docs(T71): record full KACTL code log`
 
 ## Log
 
@@ -267,6 +267,13 @@ export function importKactl(
   `summary(...)` do MinCut, em commit `test(T71)` próprio. Depois falta
   `check`, `coverage`, o e2e e os passos 6 e 7. Os testes não foram
   alterados.
+- 2026-12-02 — O bloqueio acima foi resolvido pelo commit
+  `test(T71): compare the MinCut row with its summary`. Passo 6 sem
+  commit: `npm run check` verde (5529 testes), `npm run coverage` sem
+  `ERROR:`, `npm run test:e2e` 78 passados; lint e formato já estavam
+  limpos e nenhum limiar de cobertura foi alterado (`test:fuzz` não
+  rodado). Sem desvios do spec além das escolhas acima. Passo 7: status
+  `review`.
 - 2026-12-02 — UNATTENDED CHOICE: a página só link, sem dado real, passa a
   ser provada com fixture em `KactlScreen.link.test.tsx`, e o caso e2e só
   link vira o caso da permissão; por isso os dois arquivos entraram em
