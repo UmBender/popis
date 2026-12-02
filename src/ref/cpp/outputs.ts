@@ -1,4 +1,4 @@
-// Recorded by `npm run ref:oracle -- cpp --write` (ADR-T46-1). Do not edit by hand.
+// Recorded by `npm run ref:oracle -- cpp --write` (ADR-T46-1, ADR-T62-1). Do not edit by hand.
 
 export const CPP_OUTPUTS: Readonly<Record<string, string>> = {
   bits_stdcpp: "6\n",
@@ -18,6 +18,12 @@ export const CPP_OUTPUTS: Readonly<Record<string, string>> = {
   llong_max: "2147483647\n9223372036854775807\n1\n",
   shift_1ll: "1099511627776\n1073741824\n",
   numeric_limits: "2147483647\n-9223372036854775808\n-1.79769e+308\n",
+  struct_constructor: "7 2\n",
+  operator_compare: "1 2\n",
+  operator_arith: "4 6\n",
+  operator_stream: "3,4\n",
+  templates: "7 2.5 z\n",
+  const_ref: "11\n",
   vector: "2 7 7\n",
   vector_2d: "2 3 5\n",
   array: "3 1\n",
@@ -44,6 +50,12 @@ export const CPP_OUTPUTS: Readonly<Record<string, string>> = {
   ssize: "-1 ab\n",
   ctad: "1 3 30\n",
   span: "9 30\n",
+  functor: "369 15\n",
+  set_map_comparator: "3 2\n",
+  pq_comparator: "1 2\n",
+  custom_hash: "2 1\n",
+  iterator_invalidation: "1 3 5 \n",
+  emplace_back: "3 b\n",
   sort: "123 321\n",
   sort_lambda: "132\n",
   stable_sort: "bdac\n",
@@ -153,7 +165,25 @@ export const CPP_OUTPUTS: Readonly<Record<string, string>> = {
   fsanitize: "60\n",
   pretty_function: "main()::<lambda(T)> [with T = int]\nmain()::<lambda(T)> [with T = double]\n",
   views_zip: "11 22 \n",
+  auto_ref_capture: "13 2\n",
+  std_function: "55 5\n",
 };
 
 /** The output of each complete example, in order, for the entries that have examples. */
-export const CPP_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {};
+export const CPP_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
+  struct_constructor: ["1:5 2:7 0 5 0\n", "3 3 3 0\n"],
+  operator_compare: ["2,3 2,9 5,1 5,1 \n11\n3\n", "1,2\n111\n101\n"],
+  operator_arith: ["3 4\n5 6 8\n16\n", "55\n"],
+  operator_stream: ["(1, 2) (3, 4) (5, 6) \n(1, 2) -> (5, 6)\n", "3/4 5/6\n"],
+  templates: ["7 2.5 9 1099511627776\n", "49 2.25 3 4\n"],
+  const_ref: ["110 8 102\n6\n"],
+  functor: ["3,2 1,1 0,0 5,5 \n9 3\n"],
+  set_map_comparator: ["fig kiwi pear apple \na cc\n2 2\n"],
+  pq_comparator: ["2:3 3:5 1:7 \n1,5\n", "9/2 4/3 4/8 \n"],
+  custom_hash: ["3 1 2\n", "2 ac 0\n"],
+  iterator_invalidation: ["realocou\n5\n2\n"],
+  emplace_back: ["ctor1 move1 ctor2 ctor3 copy3 \n2\n"],
+  rope: ["bXYcdef XYc abcdef\nXYcabcdef 9\n", "abcdefgh abfgh a--bfgh \ncdeabfgh\n"],
+  auto_ref_capture: ["ana? bo? \n10 20\n12\n6 8\n"],
+  std_function: ["12 5\n7 12\n120\n"],
+};

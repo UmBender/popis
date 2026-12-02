@@ -24,7 +24,49 @@ cout << r.substr(1, 4) << ' ' << old << '\n';`,
       "Para strings também existe __gnu_cxx::crope (atalho para rope<char>), e o segundo argumento de erase e substr é o tamanho.",
     ],
     tags: ["rope", "crope", "persistente", "treap", "bloco", "__gnu_cxx"],
-    link: `${REF}string/basic_string`,
+    link: "https://gcc.gnu.org/onlinedocs/libstdc++/manual/ext_sgi.html",
+    when: "Quando você precisa inserir, apagar ou fatiar no meio de uma sequência longa muitas vezes (editor de texto, mover blocos), ou guardar versões antigas dela sem copiar tudo.",
+    examples: [
+      {
+        title: "Editar no meio e guardar a versão antiga",
+        code: c`#include <bits/stdc++.h>
+#include <ext/rope>
+using namespace std;
+using namespace __gnu_cxx;
+
+int main() {
+  rope<char> r("abcdef");
+  rope<char> old = r;              // cópia persistente: O(1)
+  r.insert(2, "XY");               // abXYcdef
+  r.erase(0, 1);                   // bXYcdef
+  cout << r << ' ' << r.substr(1, 3) << ' ' << old << '\n';
+  r = r.substr(1, 3) + old;        // concatenar também é O(log n)
+  cout << r << ' ' << r.size() << '\n';
+}`,
+      },
+      {
+        title: "Histórico de versões e troca de blocos",
+        code: c`#include <bits/stdc++.h>
+#include <ext/rope>
+using namespace std;
+using namespace __gnu_cxx;
+
+int main() {
+  crope s("abcdefgh");
+  vector<crope> v = {s};           // v[0] é a versão original
+  s.erase(2, 3);
+  v.push_back(s);
+  s.insert(1, "--");
+  v.push_back(s);
+  for (const crope& x : v) cout << x << ' ';
+  cout << '\n';
+  crope t = v[0].substr(2, 3) + v[0].substr(0, 2) + v[0].substr(5, 3);
+  cout << t << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O rope guarda a string como uma árvore balanceada de blocos: as folhas têm pedaços de texto e os nós internos só dizem como concatená-los. Inserir, apagar e fatiar cortam e religam a árvore em vez de mover os caracteres, por isso custam O(log n), contra O(n) da std::string. Os nós não são alterados no lugar, então a cópia (= r) só duplica o ponteiro da raiz em O(1) e as versões antigas seguem válidas. Na saída, old continua abcdef depois das edições em r, e no segundo exemplo cada versão guardada em v mostra o texto de quando foi salva.",
   },
   {
     id: "bitset_find_first",

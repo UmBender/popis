@@ -1,4 +1,4 @@
-// Recorded by `npm run ref:oracle -- py --write` (ADR-T47-1). Do not edit by hand.
+// Recorded by `npm run ref:oracle -- py --write` (ADR-T47-1, ADR-T62-1). Do not edit by hand.
 
 export const PY_OUTPUTS: Readonly<Record<string, string>> = {
   stdin_readline: "3 maratona\n",
@@ -36,12 +36,20 @@ export const PY_OUTPUTS: Readonly<Record<string, string>> = {
   bisect_key: "1 (4, 'b')\n",
   set: "3 True [1, 3, 5]\n",
   dict_antihash: "2 False\n",
+  class_init_repr: "P(1, 2) [P(3, 4)]\n",
+  slots: "False True\n",
+  hash_dunder: "a True\n",
+  arith_dunders: "-2 1\n",
+  container_dunders: "3 5 [4, 5, 6] True\n",
+  dataclass: "True True P(x=5, y=6)\n",
+  namedtuple: "P(x=3, y=4) 7 4 P(x=9, y=4)\n",
   sort_sorted: "[1, 2, 3] [1, 2, 3]\n",
   sort_key: "['cp', 'sol', 'maratona', 'algoritmo']\n",
   sort_reverse: "[4, 3, 2, 1]\n[2, 4, 1, 3] ['c', 'b', 'a']\n",
   cmp_to_key: "934330\n",
   timsort_stability: "bdac\n",
   sort_multi_key: "[('bia', 8), ('ana', 5), ('caio', 5)]\n",
+  total_ordering: "True True 9\n",
   accumulate: "[0, 3, 4, 8, 9, 14] 6\n",
   product:
     "[(0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1), (1, 0, 0), (1, 0, 1), (1, 1, 0), (1, 1, 1)]\n[('a', 1), ('a', 2), ('b', 1), ('b', 2)]\n",
@@ -55,6 +63,8 @@ export const PY_OUTPUTS: Readonly<Record<string, string>> = {
   pairwise: "[3, 6, 1]\n",
   zip_enumerate: "[(1, 'a'), (2, 'b'), (3, 'c')]\n[('a', 10), ('b', 20)]\n",
   any_all_min_max: "9 1 True True\n",
+  generators_yield: "0 [1, 4, 9]\n",
+  genexpr_next: "242\n8 -1\n",
   bigint: "3000000000000000000000000000021\n100\n",
   floor_div_mod: "-3 2\n-3 -2\n(-3, 2)\n",
   ceil_div: "4 4\n-3\n",
@@ -91,4 +101,29 @@ export const PY_OUTPUTS: Readonly<Record<string, string>> = {
 };
 
 /** The output of each complete example, in order, for the entries that have examples. */
-export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {};
+export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
+  class_init_repr: [
+    "[Edge(to=1, w=5), Edge(to=2, w=1)]\n->1(5) ->2(1)\nEdge(to=1, w=5) ->2(1)\n",
+    "[1, 2] []\n",
+  ],
+  slots: ["False ['x', 'y', 'z']\nsem z\n1000 961\n"],
+  hash_dunder: ["3 True False\n{Cell(0,0): 5}\n", "unhashable\n"],
+  arith_dunders: ["V(5, 8) V(3, 4) V(3, 6) V(2, 4) V(-1, -2)\n", "55\n"],
+  container_dunders: ["99 30 3 [10, 99] 139\n", "[0, 1, 4, 9, 16] True 9\n2 4\n"],
+  dataclass: [
+    "['a', 'b', 'c']\nTask(prio=1, name='x', tags=['urgent']) []\n",
+    "True True\nPos(r=0, c=3)\nfrozen\n",
+  ],
+  namedtuple: [
+    "[Edge(to=1, w=3), Edge(to=1, w=7), Edge(to=2, w=5)] 3\nItem(v=10, w=4) 2.5 {'v': 10, 'w': 4}\nTrue ok\n",
+  ],
+  total_ordering: [
+    "True True False False False True\n[(1, 9), (2, 3), (5, 0)] 5\n",
+    "['a', 'c', 'e']\nTrue a\n",
+  ],
+  generators_yield: [
+    "[0, 1, 3, 2]\n[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]\n",
+    "created\nstart\n0\n[2, 4]\n[]\n",
+  ],
+  genexpr_next: ["True 1000000\n0 1 [2, 3, 4] fim\nacabou\n1\n"],
+};

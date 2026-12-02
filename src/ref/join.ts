@@ -11,10 +11,9 @@ export function joinEntry(
   outputs: Readonly<Record<string, string>>,
   exampleOutputs: Readonly<Record<string, readonly string[]>>,
 ): Entry {
-  void draft;
-  void lang;
-  void section;
-  void outputs;
-  void exampleOutputs;
-  throw new Error("todo");
+  const { examples, ...rest } = draft;
+  const base = { ...rest, lang, section, output: outputs[draft.id] ?? "" };
+  if (examples === undefined) return base;
+  const recorded = exampleOutputs[draft.id];
+  return { ...base, examples: examples.map((ex, i) => ({ ...ex, output: recorded?.[i] ?? "" })) };
 }
