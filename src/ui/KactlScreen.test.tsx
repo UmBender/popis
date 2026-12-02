@@ -107,7 +107,7 @@ describe("KactlScreen topic", () => {
     // T71: MinCut is published with the maintainer's permission, no longer link-only.
     const minCutRow = screen.getByRole("link", { name: "MinCut" }).closest("li");
     expect(minCutRow?.textContent).not.toContain("só link");
-    expect(minCutRow?.textContent).toContain(fullAt("graph", "mincut").description);
+    expect(minCutRow?.textContent).toContain(summary(fullAt("graph", "mincut")));
     expect(screen.queryAllByText("só link")).toHaveLength(0);
     const nav = pathNav();
     expect(within(nav).getByRole("link", { name: "KACTL" }).getAttribute("href")).toBe("#kactl");
