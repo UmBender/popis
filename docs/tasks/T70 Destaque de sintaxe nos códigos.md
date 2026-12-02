@@ -341,7 +341,7 @@ interface*; o fim de `app.css` ganha, depois de `.mark-pending`, uma regra
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T70): specify syntax highlight`
-- [ ] tests — `test(T70): add failing tests for syntax highlight`
+- [x] tests — `test(T70): add failing tests for syntax highlight`
 - [ ] models — `feat(T70): add highlight types and signatures`
 - [ ] behaviour — `feat(T70): implement the tokenizer and wire the blocks`
 - [ ] quality — `chore(T70): pass lint, format and coverage ratchet`
@@ -379,3 +379,17 @@ interface*; o fim de `app.css` ganha, depois de `.mark-pending`, uma regra
 - 2026-12-02 — UNATTENDED CHOICE: as listas de palavras-chave e tipos e as
   regras léxicas da seção *Regras do tokenizador* são as propostas do
   agente; o dono pode ajustar as listas sem mudar a arquitetura.
+- 2026-12-02 — Testes (passo 3): `src/highlight/tokenize.test.ts`,
+  `src/highlight/tokenize.prop.test.ts`, `src/ui/Highlight.test.tsx`,
+  `tests/syntax-theme.test.ts` e `tests/e2e/highlight.spec.ts`, mais as
+  linhas `--syn-*` do Theme. Vermelhos pelo motivo certo: `Cannot find
+  module './tokenize'` / `../highlight/tokenize` e `--syn-keyword: expected
+  undefined to be defined`; `tests/colors.test.ts` falha porque o Theme já
+  lista os tokens que `theme.css` ainda não tem.
+- 2026-12-02 — Validação do spec: uma implementação descartável (não
+  commitada) passou em todos os testes novos, no `npx vitest run` inteiro
+  (275 arquivos, 5493 testes, nenhum teste existente alterado), no
+  `tsc --noEmit` e nos dois testes e2e novos no Chromium. Ela ficou no
+  stash `batch-T70-2026-12-02 throwaway validation` (o agente não tinha
+  permissão de apagar arquivos); serve só de referência e pode ser
+  descartada pelo dono.

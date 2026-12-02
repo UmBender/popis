@@ -1,7 +1,7 @@
 ---
 tags: [architecture]
 status: accepted
-adrs: ["[[ADR-0001 Kanagawa Dragon theme]]", "[[ADR-T03-1 The favicon uses theme tokens]]"]
+adrs: ["[[ADR-0001 Kanagawa Dragon theme]]", "[[ADR-T03-1 The favicon uses theme tokens]]", "[[ADR-T70-2 Tokens de cor para destaque de sintaxe]]"]
 ---
 
 # Theme
@@ -25,6 +25,13 @@ falha se aparecer um literal de cor em qualquer outro lugar de `src/`.
 | `--correct` | resposta aceita | `#8aa86e` |
 | `--wrong` | resposta errada, tempo esgotado | `#d16961` |
 | `--warning` | últimos segundos, questão pulada | `#ceb680` |
+| `--syn-keyword` | palavra-chave no destaque de sintaxe | `#aa88ac` |
+| `--syn-type` | tipo no destaque de sintaxe | `#82b0ab` |
+| `--syn-function` | nome de função chamada ou definida | `#7bb57b` |
+| `--syn-string` | string e caractere | `#75b8d3` |
+| `--syn-number` | número | `#c28f6f` |
+| `--syn-comment` | comentário (mesmo valor de `--muted`) | `#a6a69c` |
+| `--syn-preprocessor` | diretiva do pré-processador | `#ecc57e` |
 
 ## Ícone da aba
 
