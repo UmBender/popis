@@ -33,6 +33,13 @@ confere isso (ADR-T03-1).
 Tudo fora de `src/ui/` é TypeScript puro. Não usa DOM, `Math.random` nem
 `Date.now`, e por isso roda e é testado sem navegador.
 
+### Arquivos de dados grandes
+
+Não leia inteiros `src/vim/cases/`, `src/gdb/cases/transcripts.ts` e
+`src/shell/cases/transcripts.ts`: são dados de teste com milhares de linhas.
+Procure com `grep -n` pelo id ou pelo comando e depois use `Read` com
+`offset` e `limit` só no trecho que importa.
+
 ## Skills de agente
 
 - **`implement-task`** (`/implement-task T06`): implementa uma task de
