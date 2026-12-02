@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
 import { KACTL_DATA } from "../ref/kactl";
+import { permissionNotice, THIRD_PARTY_NOTICE } from "../ref/kactl/license";
 import type { KactlEntry, KactlFull } from "../ref/kactl/model";
 import { NOTICE_TEXTS } from "../ref/kactl/notices";
 import { allRows, countOf, findEntry, searchKactl, summary } from "../ref/kactl/query";
@@ -253,6 +254,89 @@ describe("KactlScreen algorithm", () => {
     expect(
       within(credits("HullDiameter")).getByRole("link", { name: "Boost Software License 1.0" }),
     ).toBeTruthy();
+  });
+});
+
+// T71 AC-5: entries published with the maintainer's permission (ADR-T71-1).
+describe("KactlScreen maintainer permission", () => {
+  it("permission page shows the highlighted code, the file licence field and the references", () => {
+    const simplex = fullAt("numerical", "simplex");
+    openAt("#kactl/numerical/simplex");
+    const page = article("Simplex");
+    const code = within(page).getByTestId("kactl-code");
+    expect(code.textContent).toBe(simplex.code);
+    expect(code.querySelector('[class^="syn-"]')).not.toBeNull();
+    expect(within(page).getByRole("button", { name: "copiar" })).toBeTruthy();
+    expect(within(page).queryByTestId("kactl-link-only")).toBeNull();
+    const box = credits("Simplex");
+    expect(within(box).getByTestId("kactl-permission").textContent).toBe(
+      "publicado com permissão do mantenedor do KACTL; licença do arquivo: MIT",
+    );
+    expect(within(box).getByTestId("kactl-permission").textContent).toBe(permissionNotice("MIT"));
+    expect(within(box).getByTestId("kactl-third-party").textContent).toBe(THIRD_PARTY_NOTICE);
+    expect(box.textContent).toContain("Autor: Stanford");
+    expect(box.textContent).toContain("Fonte: Stanford Notebook");
+    expect(box.textContent).toContain("Status: seems to work?");
+    expect(box.textContent).not.toContain("Licença:");
+    expect(within(box).queryByRole("link", { name: "MIT" })).toBeNull();
+    expect(within(box).getByRole("link", { name: "ver no GitHub" }).getAttribute("href")).toBe(
+      simplex.url,
+    );
+    expect(screen.queryByText("texto da licença")).toBeNull();
+  });
+
+  it("permission page shows ausente or Unknown as the file licence field", () => {
+    openAt("#kactl/graph/mincut");
+    const box = credits("MinCut");
+    expect(within(box).getByTestId("kactl-permission").textContent).toBe(
+      "publicado com permissão do mantenedor do KACTL; licença do arquivo: ausente",
+    );
+    expect(within(box).getByTestId("kactl-third-party").textContent).toBe(THIRD_PARTY_NOTICE);
+    expect(box.textContent).toContain("Autor: Simon Lindholm");
+    expect(box.textContent).toContain("Data: 2015-05-13");
+    expect(box.textContent).toContain("Fonte: Wikipedia");
+    expect(within(article("MinCut")).queryByTestId("kactl-code")).toBeNull();
+
+    go("#kactl/strings/suffixarray");
+    const suffixArray = credits("SuffixArray");
+    expect(within(suffixArray).getByTestId("kactl-permission").textContent).toBe(
+      "publicado com permissão do mantenedor do KACTL; licença do arquivo: Unknown",
+    );
+    expect(suffixArray.textContent).toContain("Autor: 罗穗骞, chilli");
+  });
+
+  it("permission page without a source has no third-party notice", () => {
+    const template = fullAt("contest", "template-cpp");
+    openAt("#kactl/contest/template-cpp");
+    const page = article("template.cpp");
+    expect(within(page).getByTestId("kactl-code").textContent).toBe(template.code);
+    expect(within(page).getByText("depende de: bits/stdc++.h")).toBeTruthy();
+    const box = credits("template.cpp");
+    expect(within(box).getByTestId("kactl-permission").textContent).toBe(
+      "publicado com permissão do mantenedor do KACTL; licença do arquivo: ausente",
+    );
+    expect(within(box).queryByTestId("kactl-third-party")).toBeNull();
+    expect(box.textContent).not.toContain("Autor:");
+    expect(box.textContent).not.toContain("Fonte:");
+    expect(within(box).getByRole("link", { name: "ver no GitHub" }).getAttribute("href")).toBe(
+      template.url,
+    );
+  });
+
+  it("pages under the five licences show neither permission notice", () => {
+    openAt("#kactl/graph/floydwarshall");
+    expect(screen.queryByTestId("kactl-permission")).toBeNull();
+    expect(screen.queryByTestId("kactl-third-party")).toBeNull();
+    for (const hash of [
+      "#kactl/geometry/fastdelaunay",
+      "#kactl/numerical/fastsubsettransform",
+      "#kactl/geometry/convexhull",
+    ]) {
+      go(hash);
+      expect(screen.queryByTestId("kactl-permission"), hash).toBeNull();
+      expect(screen.queryByTestId("kactl-third-party"), hash).toBeNull();
+      expect(screen.getByText("Licença:", { exact: false }), hash).toBeTruthy();
+    }
   });
 });
 
