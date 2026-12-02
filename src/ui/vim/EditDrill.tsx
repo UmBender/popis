@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../../core/clock";
+import type { HighlightLang } from "../../highlight/tokenize";
 import { editEvents } from "../../stats/derive";
 import { loadEvents, recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
@@ -806,6 +807,7 @@ export function Buffer({
   cursor,
   insert = false,
   selection,
+  lang = null,
 }: {
   readonly lines: readonly string[];
   readonly mask: readonly boolean[];
@@ -814,7 +816,10 @@ export function Buffer({
   readonly insert?: boolean;
   /** The columns `[from, to)` of a line that are selected (visual mode). */
   readonly selection?: (line: number) => { readonly from: number; readonly to: number } | null;
+  /** Syntax highlight language; null leaves the text plain. */
+  readonly lang?: HighlightLang | null;
 }): ReactNode {
+  void lang; // todo: wired in the behaviour step
   // Where each line starts in the text the mask was made from.
   const starts = lines.map((_, i) => lines.slice(0, i).reduce((sum, l) => sum + l.length + 1, 0));
   return (
