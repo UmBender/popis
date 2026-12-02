@@ -71,5 +71,6 @@ Não se aplica.
 - O flag `--max-turns` não existe nesta versão do `claude`; usado
   `--max-budget-usd`, que termina a sessão entre duas chamadas com
   `subtype: error_max_budget_usd`.
-- Aviso: o disco tem 3 GB livres e o runner exige 5 GB
-  (`BATCH_MIN_FREE_GB`); sem liberar espaço, o batch para na hora.
+- Aviso: o runner exige 5 GB livres (`BATCH_MIN_FREE_GB`); sem espaço,
+  o batch para na hora. Correção: os 3 GB citados antes foram medidos no
+  `/tmp` (tmpfs); o disco real tem 96 GB livres.
