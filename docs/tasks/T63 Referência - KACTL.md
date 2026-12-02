@@ -1,7 +1,7 @@
 ---
 id: T63
 title: Referência - KACTL
-status: review
+status: done
 depends_on: []
 branch: task/T63-reference-kactl
 adrs: ["ADR-T63-1", "ADR-T46-1", "ADR-T47-1", "ADR-T34-1"]

@@ -1,7 +1,7 @@
 ---
 id: ADR-T63-1
 title: KACTL importado de um commit fixo com política de licença por arquivo
-status: proposed
+status: accepted
 kind: decision        # decision | rollback
 date: 2026-11-30
 task: T63
