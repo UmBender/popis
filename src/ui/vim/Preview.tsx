@@ -194,20 +194,22 @@ function ModalExample({ lesson }: { readonly lesson: CurriculumLesson }): ReactN
         {frame.lines.map((text, line) => (
           <Fragment key={line}>
             {line > 0 ? "\n" : null}
-            {frame.cursor.line === line
-              ? [...(frame.cursor.col >= text.length ? `${text} ` : text)].map((ch, col) =>
-                  col === frame.cursor.col ? (
-                    <span
-                      key={col}
-                      className={`vim-cursor${frame.mode === "insert" ? " vim-insert" : ""}`}
-                    >
-                      {ch}
-                    </span>
-                  ) : (
-                    <Tokens key={col} tokens={[{ kind: kinds[line]?.[col] ?? "plain", text: ch }]} />
-                  ),
-                )
-              : <Tokens tokens={tokens[line] ?? []} />}
+            {frame.cursor.line === line ? (
+              [...(frame.cursor.col >= text.length ? `${text} ` : text)].map((ch, col) =>
+                col === frame.cursor.col ? (
+                  <span
+                    key={col}
+                    className={`vim-cursor${frame.mode === "insert" ? " vim-insert" : ""}`}
+                  >
+                    {ch}
+                  </span>
+                ) : (
+                  <Tokens key={col} tokens={[{ kind: kinds[line]?.[col] ?? "plain", text: ch }]} />
+                ),
+              )
+            ) : (
+              <Tokens tokens={tokens[line] ?? []} />
+            )}
           </Fragment>
         ))}
       </pre>

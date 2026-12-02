@@ -1,23 +1,10 @@
 // Own syntax tokenizer, pure TypeScript (ADR-T70-1). No DOM.
 
-import {
-  BASH_KEYWORDS,
-  CPP_KEYWORDS,
-  CPP_TYPES,
-  PYTHON_KEYWORDS,
-  PYTHON_TYPES,
-} from "./words";
+import { BASH_KEYWORDS, CPP_KEYWORDS, CPP_TYPES, PYTHON_KEYWORDS, PYTHON_TYPES } from "./words";
 
 export type HighlightLang = "cpp" | "python" | "bash";
 export type TokenKind =
-  | "plain"
-  | "keyword"
-  | "type"
-  | "function"
-  | "string"
-  | "number"
-  | "comment"
-  | "preprocessor";
+  "plain" | "keyword" | "type" | "function" | "string" | "number" | "comment" | "preprocessor";
 export type Token = { readonly kind: TokenKind; readonly text: string };
 
 /** "cpp" | "c++" → cpp; "py" | "python" → python; "bash" | "sh" | "shell" → bash
@@ -136,7 +123,7 @@ function delimitedAt(lang: HighlightLang, text: string, at: number): Span | null
 /** A word (identifier, keyword, type, call or prefixed Python string) at `at`. */
 function wordAt(lang: HighlightLang, text: string, at: number): Span {
   IDENT.lastIndex = at;
-  const word = IDENT.exec(text)?.[0] ?? (text[at] ?? "");
+  const word = IDENT.exec(text)?.[0] ?? text[at] ?? "";
   const after = at + word.length;
   if (
     lang === "python" &&
