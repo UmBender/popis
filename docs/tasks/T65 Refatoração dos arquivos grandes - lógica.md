@@ -1,7 +1,7 @@
 ---
 id: T65
 title: Refatoração dos arquivos grandes - lógica
-status: in-progress
+status: review
 depends_on: [T60]
 branch: task/T65-large-logic-refactor
 adrs: [ADR-T65-1]
@@ -193,13 +193,13 @@ e precisam continuar passando. Os de AC-2 e AC-5 começam vermelhos.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T65): specify logic file split`
-- [ ] tests — `test(T65): pin public API and generator output`
-- [ ] models — pulado se não houver tipo novo (dizer no *Log*)
-- [ ] behaviour — `refactor(T65): split large logic files by responsibility`
+- [x] tests — `test(T65): pin public API and generator output`
+- [x] models — pulado: nenhum tipo novo (só movimentação de código)
+- [x] behaviour — `refactor(T65): split large logic files by responsibility`
   e `docs(T65): add large data files guidance to AGENTS.md` (pode ser um
   commit só)
-- [ ] quality — `chore(T65): pass check` (pulado se nada mudar)
-- [ ] docs — `docs(T65): record logic split log`
+- [x] quality — `chore(T65): pass check` (pulado se nada mudar)
+- [x] docs — `docs(T65): record logic split log`
 
 ## Log
 
@@ -240,3 +240,9 @@ e precisam continuar passando. Os de AC-2 e AC-5 começam vermelhos.
   serializador da T60 ganhou `bigint`, `Uint8Array` e ciclos (`cycle`),
   porque o `MemoryState` das saídas do GDB tem structs que apontam para si.
   Nenhum teste existente foi tocado.
+- 2026-12-02 — Implementação: os sete arquivos viraram índices que só
+  reexportam (2–35 linhas) com módulos por responsabilidade; o maior módulo
+  novo tem 566 linhas (`src/shell/parse/parser.ts`). Passo de modelos
+  pulado (nenhum tipo novo). `npm run check` e `npm run coverage` verdes
+  (5488 testes); nenhum teste foi alterado. Sem desvios do spec. O
+  `AGENTS.md` ganhou a seção *Arquivos de dados grandes*.
