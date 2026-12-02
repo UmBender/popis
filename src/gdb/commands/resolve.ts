@@ -349,7 +349,11 @@ export const GDB_CATCH_WORDS: readonly string[] = [
   "vfork",
 ];
 
-export function formatAmbiguous(kindLabel: string, word: string, matches: readonly string[]): string {
+export function formatAmbiguous(
+  kindLabel: string,
+  word: string,
+  matches: readonly string[],
+): string {
   const shown: string[] = [];
   let len = 0;
   let truncated = false;

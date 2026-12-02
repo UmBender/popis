@@ -1,11 +1,4 @@
-import {
-  firstNonBlank,
-  joinLines,
-  replaceLine,
-  snapshot,
-  withCursor,
-  withUndo,
-} from "../buffer";
+import { firstNonBlank, joinLines, replaceLine, snapshot, withCursor, withUndo } from "../buffer";
 import type { Change, Pos, Snapshot, VimState } from "../state";
 
 // ---------------------------------------------------------------- other commands
