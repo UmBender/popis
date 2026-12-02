@@ -1,7 +1,7 @@
 ---
 id: T62
 title: Referência - ampliação de C++ e Python
-status: in-progress
+status: review
 depends_on: []
 branch: task/T62-reference-expansion
 adrs: [ADR-T46-1, ADR-T47-1, ADR-T62-1]
@@ -355,11 +355,11 @@ Regras de conteúdo (todas cobradas por teste, exceto onde dito):
 
 - [x] spec — `docs(T62): specify reference expansion acceptance criteria`
 - [x] test fix — `test(T62): accept the GCC manual link for rope only`
-- [ ] tests — `test(T62): add failing tests for reference expansion`
-- [ ] models — `feat(T62): add entry example types and signatures`
-- [ ] behaviour — `feat(T62): implement full examples, rope and 24 entries`
-- [ ] quality — `chore(T62): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T62): record reference expansion log`
+- [x] tests — `test(T62): add failing tests for reference expansion`
+- [x] models — `feat(T62): add entry example types and signatures`
+- [x] behaviour — `feat(T62): implement full examples, rope and 24 entries`
+- [x] quality — `chore(T62): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T62): record reference expansion log`
 
 ## Log
 
@@ -403,3 +403,32 @@ Regras de conteúdo (todas cobradas por teste, exceto onde dito):
   porque os tipos (`examples`, `joinEntry`, `docsLabel`,
   `EXAMPLE_MAX_LINES`, `*_EXAMPLE_OUTPUTS`) ainda não existem; some no
   passo 4.
+- 2026-12-02 — Fase 2 (passos 4–7), sem mudar nenhum teste. Modelos: tipos
+  em `model.ts`, `join.ts` e `docsLabel` com `todo`, `classes.ts` vazios e
+  mapas de saída vazios; os índices já chamavam `joinEntry`, então o commit
+  do passo 4 deixa a suíte inteira vermelha até o passo 5 (só o `tsc`
+  passa). Comportamento: `joinEntry`, `docsLabel`, busca com `when`,
+  `compat.ts`, oráculo (cada exemplo vira um verbete `<id>_ex<n>`, em C++
+  sem `wrap`; `--write` grava os dois mapas), `RefScreen` e `app.css`, o
+  `rope` refeito (link do manual do GCC, 2 exemplos, `explain`) e os 24
+  verbetes em `cpp/classes.ts` e `py/classes.ts`.
+- 2026-12-02 — Oráculo (AC-8): `ref:oracle -- cpp` 189/189 ok e
+  `-- py` 112/112 ok, 0 output mismatches (23 e 17 exemplos completos).
+  Dois ajustes de conteúdo pelo próprio oráculo: em C++ a função `apply`
+  do exemplo de `std_function` colidiu com `std::apply` por ADL (virou
+  `twice_call`); em Python a mensagem do `TypeError` de `unhashable`
+  difere entre PyPy e CPython 3.14, então o exemplo imprime só
+  `unhashable`.
+- 2026-12-02 — Gates: `npm run check` verde (279 arquivos, 5523 testes),
+  `npm run coverage` sem `ERROR` (limiares inalterados: `src/ref` está fora
+  dos limiares por pasta e `src/ui` segue em 100% de statements),
+  `npm run test:e2e` 78/78 e `npm run test:fuzz` 327/327.
+- 2026-12-02 — UNATTENDED CHOICE: no exemplo curto de `total_ordering` (6
+  linhas no máximo) `__eq__` e `__lt__` vão numa linha só, como lambdas
+  separadas por `;`; os exemplos completos usam `def`. O exemplo curto de
+  `operator_stream` usa uma lambda que devolve `ostream&`, porque um
+  `friend` ou uma função livre não cabem dentro do `main` do `wrap`.
+- 2026-12-02 — Para o dono conferir à mão: ler os 24 verbetes novos e o
+  `rope` no app (texto de `when`/`explain`, que descrevem a saída gravada),
+  e o aspecto dos exemplos completos (`ref-full-example`) com o destaque da
+  T70.
