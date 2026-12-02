@@ -154,3 +154,6 @@ export const CPP_OUTPUTS: Readonly<Record<string, string>> = {
   pretty_function: "main()::<lambda(T)> [with T = int]\nmain()::<lambda(T)> [with T = double]\n",
   views_zip: "11 22 \n",
 };
+
+/** The output of each complete example, in order, for the entries that have examples. */
+export const CPP_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {};

@@ -19,6 +19,19 @@ export const LANG_DOCS: Readonly<Record<Lang, string>> = {
   py: "docs.python.org",
 };
 
+/** The host each language's own documentation lives on (ADR-T62-1). */
+export const LANG_DOCS_HOST: Readonly<Record<Lang, string>> = {
+  cpp: "en.cppreference.com",
+  py: "docs.python.org",
+};
+
+/** The label of a documentation link: the language's site, or the hostname of any other. */
+export function docsLabel(lang: Lang, link: string): string {
+  void lang;
+  void link;
+  throw new Error("todo");
+}
+
 const CONTENT: Readonly<Record<Lang, { sections: readonly Section[]; entries: readonly Entry[] }>> =
   {
     cpp: { sections: CPP_SECTIONS, entries: CPP_ENTRIES },

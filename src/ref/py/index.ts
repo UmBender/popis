@@ -2,22 +2,24 @@ import type { Entry, EntryDraft, Section } from "../model";
 import { IO } from "./io";
 import { ITER_FUNC } from "./iter_func";
 import { NUMBERS } from "./numbers";
-import { PY_OUTPUTS } from "./outputs";
+import { PY_EXAMPLE_OUTPUTS, PY_OUTPUTS } from "./outputs";
 import { PERF } from "./perf";
 import { PITFALLS } from "./pitfalls";
 import { RECURSION } from "./recursion";
 import { SORTING } from "./sorting";
 import { STRINGS } from "./strings";
 import { STRUCTURES } from "./structures";
+import { CLASSES } from "./classes";
+import { joinEntry } from "../join";
 
 /** Each section in reading order, with its drafts. */
 const TABLE: readonly (readonly [id: string, title: string, drafts: readonly EntryDraft[]])[] = [
   ["io", "Entrada e saída rápidas", IO],
   ["perf", "Desempenho", PERF],
   ["recursion", "Recursão", RECURSION],
-  ["structures", "Estruturas", STRUCTURES],
-  ["sorting", "Ordenação", SORTING],
-  ["iter_func", "itertools e functools", ITER_FUNC],
+  ["structures", "Estruturas", [...STRUCTURES, ...CLASSES.structures]],
+  ["sorting", "Ordenação", [...SORTING, ...CLASSES.sorting]],
+  ["iter_func", "itertools e functools", [...ITER_FUNC, ...CLASSES.iter_func]],
   ["numbers", "Números", NUMBERS],
   ["strings", "Strings", STRINGS],
   ["pitfalls", "Armadilhas", PITFALLS],
@@ -35,10 +37,5 @@ export const PY_SECTIONS: readonly Section[] = TABLE.map(([id, title]) => ({
  * one output per entry, and `model.test.ts` fails when one is missing.
  */
 export const PY_ENTRIES: readonly Entry[] = TABLE.flatMap(([section, , drafts]) =>
-  drafts.map((draft) => ({
-    ...draft,
-    lang: "py" as const,
-    section,
-    output: PY_OUTPUTS[draft.id] as string,
-  })),
+  drafts.map((draft) => joinEntry(draft, "py", section, PY_OUTPUTS, PY_EXAMPLE_OUTPUTS)),
 );

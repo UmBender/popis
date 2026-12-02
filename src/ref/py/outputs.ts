@@ -89,3 +89,6 @@ export const PY_OUTPUTS: Readonly<Record<string, string>> = {
   late_binding_closure: "[2, 2, 2] [0, 1, 2]\n",
   modify_while_iterating: "[1, 3] {1: 'a'}\n",
 };
+
+/** The output of each complete example, in order, for the entries that have examples. */
+export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {};
