@@ -48,6 +48,7 @@ function entryOf(
   file: SourceFile,
   commit: string,
   blurbs: Readonly<Record<string, string>>,
+  permitted: readonly string[],
 ): KactlEntry {
   const { path, content } = file;
   const ext = extension(path);
@@ -58,7 +59,7 @@ function entryOf(
   const topic = folderName(path);
   const url = fileUrl(commit, path);
   const licenseField = field("License");
-  const licence = classifyLicense(licenseField, path);
+  const licence = classifyLicense(licenseField, path, permitted);
   if (licence.kind === "link") {
     const blurb = Object.hasOwn(blurbs, path) ? blurbs[path] : undefined;
     if (blurb === undefined) throw new Error(`missing blurb for ${path}`);
@@ -82,8 +83,7 @@ function entryOf(
     topic,
     url,
     license: licence.license,
-    // A published entry always has the field: no field means link only.
-    licenseField: String(licenseField).trim(),
+    licenseField: licenseField === undefined ? "" : licenseField.trim(),
     notice: licence.notice,
     ...optional("author", "Author"),
     ...optional("date", "Date"),
@@ -137,7 +137,6 @@ export function importKactl(
   blurbs: Readonly<Record<string, string>>,
   permitted: readonly string[] = [],
 ): KactlData {
-  void permitted;
   const byPath = new Map(files.map((f) => [f.path, f.content]));
   const book = byPath.get("kactl.tex");
   if (book === undefined) throw new Error("missing kactl.tex");
@@ -147,7 +146,7 @@ export function importKactl(
   const order = [...new Set([...listed, ...folders])];
   const used = new Set<string>();
   const entry = (file: SourceFile) => {
-    const built = entryOf(file, commit, blurbs);
+    const built = entryOf(file, commit, blurbs, permitted);
     if (built.kind === "link") used.add(built.path);
     return built;
   };

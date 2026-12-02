@@ -55,12 +55,13 @@ async function main() {
 
   const { importKactl, isCodeFile } = await load("import");
   const { LINK_ONLY_BLURBS } = await load("blurbs");
+  const { MAINTAINER_PERMITTED } = await load("license");
   const { allRows } = await load("query");
   const files = walk(content)
     .filter((path) => path === "kactl.tex" || path.endsWith("/chapter.tex") || isCodeFile(path))
     .sort()
     .map((path) => ({ path, content: readFileSync(join(content, path), "utf8") }));
-  const data = importKactl(files, KACTL_COMMIT, LINK_ONLY_BLURBS);
+  const data = importKactl(files, KACTL_COMMIT, LINK_ONLY_BLURBS, MAINTAINER_PERMITTED);
 
   const options = { ...(await resolveConfig(OUT)), parser: "json" };
   writeFileSync(OUT, await format(JSON.stringify(data), options), "utf8");

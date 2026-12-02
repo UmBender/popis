@@ -20,7 +20,14 @@ export function classifyLicense(
   path: string,
   permitted: readonly string[] = [],
 ): LicenseClass {
-  void permitted;
+  const result = classifyByTable(field, path);
+  if (result.kind === "link" && permitted.includes(path)) {
+    return { kind: "full", license: "maintainer-permission", notice: null };
+  }
+  return result;
+}
+
+function classifyByTable(field: string | undefined, path: string): LicenseClass {
   if (field === undefined) return { kind: "link", reason: "missing" };
   const value = field.trim();
   if (value === "Unknown") return { kind: "link", reason: "unknown" };
@@ -45,14 +52,39 @@ export function classifyLicense(
 }
 
 /** The 23 link-only paths of a699a7a published with the maintainer's permission (ADR-T71-1). */
-export const MAINTAINER_PERMITTED: readonly string[] = [];
+export const MAINTAINER_PERMITTED: readonly string[] = [
+  "combinatorial/multinomial.h",
+  "contest/hash.sh",
+  "contest/template.cpp",
+  "data-structures/Treap.h",
+  "geometry/3dHull.h",
+  "geometry/DelaunayTriangulation.h",
+  "geometry/PolygonUnion.h",
+  "geometry/PolyhedronVolume.h",
+  "geometry/kdTree.h",
+  "graph/LinkCutTree.h",
+  "graph/MaximumIndependentSet.h",
+  "graph/MinCostMaxFlow.h",
+  "graph/MinCut.h",
+  "graph/TopoSort.h",
+  "number-theory/euclid.h",
+  "numerical/IntDeterminant.h",
+  "numerical/MatrixInverse-mod.h",
+  "numerical/MatrixInverse.h",
+  "numerical/Polynomial.h",
+  "numerical/Simplex.h",
+  "strings/Manacher.h",
+  "strings/SuffixArray.h",
+  "strings/SuffixTree.h",
+];
 
 export function permissionNotice(licenseField: string): string {
-  void licenseField;
-  throw new Error("todo");
+  const field = licenseField === "" ? "ausente" : licenseField;
+  return `publicado com permissão do mantenedor do KACTL; licença do arquivo: ${field}`;
 }
 
-export const THIRD_PARTY_NOTICE: string = "";
+export const THIRD_PARTY_NOTICE =
+  "a fonte indicada pode ser de terceiros: a permissão do mantenedor do KACTL não muda os direitos de quem escreveu a fonte";
 
 export const LICENSE_INFO: Readonly<
   Record<FreeLicense, { readonly label: string; readonly url: string }>
