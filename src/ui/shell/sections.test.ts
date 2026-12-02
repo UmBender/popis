@@ -29,6 +29,7 @@ const SCREENS: readonly ItemId[] = [
   "guide",
   "ref-cpp",
   "ref-py",
+  "ref-kactl",
   "contests",
 ];
 
@@ -45,12 +46,12 @@ describe("sections", () => {
       ["Shell", ["Aprender", "Comandos"]],
       ["Regex", ["Aprender", "Prática"]],
       ["Maratona", ["Ler o erro", "Caça ao WA", "STL", "Placar", "Guia"]],
-      ["Referência", ["C++", "Python"]],
+      ["Referência", ["C++", "Python", "KACTL"]],
       ["Agenda", ["Contests"]],
     ]);
   });
 
-  it("Referência folder follows Maratona with C++ and Python on touch screens", () => {
+  it("Referência folder follows Maratona with C++, Python and KACTL on touch screens", () => {
     const maratonaIdx = SECTIONS.findIndex((f) => f.id === "maratona");
     const refIdx = SECTIONS.findIndex((f) => f.id === "referencia");
     expect(refIdx).toBe(maratonaIdx + 1);
@@ -60,6 +61,7 @@ describe("sections", () => {
     expect(ref?.items.map((i) => [i.id, i.label, i.touch, i.shortcut])).toEqual([
       ["ref-cpp", "C++", true, null],
       ["ref-py", "Python", true, null],
+      ["ref-kactl", "KACTL", true, null],
     ]);
     expect(ITEMS.slice(1, 10).map((i) => i.id)).toEqual([
       "arithmetic",

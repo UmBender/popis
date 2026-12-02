@@ -78,9 +78,11 @@ import { GuideScreen } from "./GuideScreen";
 import { IcpcScreen } from "./IcpcScreen";
 import { RegexScreen, type RegexDrill } from "./RegexScreen";
 import type { GuideLearnItem, GuideLink } from "../guide/content";
+import { parseKactlHash } from "../ref/kactl/link";
 import { parseRefHash } from "../ref/link";
 import type { Lang } from "../ref/model";
 import { ContestsScreen } from "./ContestsScreen";
+import { KactlScreen } from "./KactlScreen";
 import { RefScreen } from "./RefScreen";
 
 export type AppProps = {
@@ -136,6 +138,7 @@ const REF_ITEMS: Readonly<Record<Lang, ItemId>> = { cpp: "ref-cpp", py: "ref-py"
 
 /** The reference item a `#<lang>/<id>` hash opens, if any. */
 function hashItem(): ItemId | null {
+  if (parseKactlHash(window.location.hash) !== null) return "ref-kactl";
   const target = parseRefHash(window.location.hash);
   return target === null ? null : REF_ITEMS[target.lang];
 }
@@ -713,6 +716,8 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
         return <RefScreen key="cpp" lang="cpp" />;
       case "ref-py":
         return <RefScreen key="py" lang="py" />;
+      case "ref-kactl":
+        return <KactlScreen />;
       case "contests":
         return <ContestsScreen clock={clock} store={store} />;
       case "data":
