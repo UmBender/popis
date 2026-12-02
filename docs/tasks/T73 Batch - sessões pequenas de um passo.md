@@ -1,7 +1,7 @@
 ---
 id: T73
 title: Batch - sessões pequenas de um passo
-status: review
+status: done
 wave: 0
 branch: fix/batch-small-sessions
 depends_on: []
