@@ -135,7 +135,9 @@ export function importKactl(
   files: readonly SourceFile[],
   commit: string,
   blurbs: Readonly<Record<string, string>>,
+  permitted: readonly string[] = [],
 ): KactlData {
+  void permitted;
   const byPath = new Map(files.map((f) => [f.path, f.content]));
   const book = byPath.get("kactl.tex");
   if (book === undefined) throw new Error("missing kactl.tex");

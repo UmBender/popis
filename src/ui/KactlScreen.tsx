@@ -307,7 +307,7 @@ function Published({ entry }: { readonly entry: KactlFull }): ReactNode {
 }
 
 function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
-  const { label, url } = LICENSE_INFO[entry.license];
+  const info = entry.license === "maintainer-permission" ? undefined : LICENSE_INFO[entry.license];
   return (
     <footer className="kactl-credits" aria-label="Créditos">
       {entry.author !== undefined && <p>{`Autor: ${entry.author}`}</p>}
@@ -323,10 +323,12 @@ function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
         </p>
       )}
       {entry.status !== undefined && <p>{`Status: ${entry.status}`}</p>}
-      <p>
-        {"Licença: "}
-        <External href={url}>{label}</External>
-      </p>
+      {info !== undefined && (
+        <p>
+          {"Licença: "}
+          <External href={info.url}>{info.label}</External>
+        </p>
+      )}
       <p>
         <External href={entry.url}>ver no GitHub</External>
       </p>

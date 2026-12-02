@@ -15,7 +15,12 @@ export const MIT_NOTICES: Readonly<Record<string, NoticeId>> = {
 };
 
 /** The licence table of ADR-T63-1: anything not accepted here is link-only. */
-export function classifyLicense(field: string | undefined, path: string): LicenseClass {
+export function classifyLicense(
+  field: string | undefined,
+  path: string,
+  permitted: readonly string[] = [],
+): LicenseClass {
+  void permitted;
   if (field === undefined) return { kind: "link", reason: "missing" };
   const value = field.trim();
   if (value === "Unknown") return { kind: "link", reason: "unknown" };
@@ -38,6 +43,16 @@ export function classifyLicense(field: string | undefined, path: string): Licens
     }
   }
 }
+
+/** The 23 link-only paths of a699a7a published with the maintainer's permission (ADR-T71-1). */
+export const MAINTAINER_PERMITTED: readonly string[] = [];
+
+export function permissionNotice(licenseField: string): string {
+  void licenseField;
+  throw new Error("todo");
+}
+
+export const THIRD_PARTY_NOTICE: string = "";
 
 export const LICENSE_INFO: Readonly<
   Record<FreeLicense, { readonly label: string; readonly url: string }>
