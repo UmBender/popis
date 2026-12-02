@@ -105,3 +105,28 @@ describe("search", () => {
     expect(normalize("  Ação  ÚNICA ")).toBe("acao unica");
   });
 });
+
+// T62 AC-4: the search also covers `when`, at the lowest rank (ADR-T62-1).
+
+describe("search over when", () => {
+  it("search finds an entry by a word of its when", () => {
+    const w = entry("w", { title: "alpha", when: "Use para contar Inversões." });
+    const other = entry("other", { title: "beta" });
+    expect(search([other, w], "inversoes").map((e) => e.id)).toEqual(["w"]);
+  });
+
+  it("search ranks a signature match above a when match", () => {
+    const byWhen = entry("byWhen", { title: "alpha", when: "zebra" });
+    const bySignature = entry("bySignature", { title: "beta", signature: "zebra()" });
+    expect(search([byWhen, bySignature], "zebra").map((e) => e.id)).toEqual([
+      "bySignature",
+      "byWhen",
+    ]);
+  });
+
+  it("search matches terms split between title and when", () => {
+    const both = entry("both", { title: "map", when: "Chave com hash próprio." });
+    const one = entry("one", { title: "map" });
+    expect(search([one, both], "map hash proprio").map((e) => e.id)).toEqual(["both"]);
+  });
+});

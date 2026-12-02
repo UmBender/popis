@@ -242,3 +242,72 @@ describe("RefScreen", () => {
     expect(toPy.getAttribute("href")).toBe("#py/heapq_max_tuples");
   });
 });
+
+// T62 AC-7: the card shows when to use, the full examples and how it works (ADR-T62-1).
+
+describe("RefScreen T62", () => {
+  const byId = (lang: "cpp" | "py", id: string) => {
+    const found = entriesOf(lang).find((e) => e.id === id);
+    if (found === undefined) throw new Error(`missing ${lang}/${id}`);
+    return found;
+  };
+
+  it("rope card shows when, full examples and explain", () => {
+    const rope = byId("cpp", "rope");
+    render(<RefScreen lang="cpp" />);
+    const card = entry(rope.title);
+    expect(within(card).getByTestId("ref-when").textContent).toBe(
+      `quando usar: ${rope.when ?? ""}`,
+    );
+    expect(within(card).getByTestId("ref-explain").textContent).toBe(
+      `como funciona: ${rope.explain ?? ""}`,
+    );
+    const examples = rope.examples ?? [];
+    expect(examples.length).toBeGreaterThanOrEqual(1);
+    const figures = within(card).getAllByTestId("ref-full-example");
+    expect(figures).toHaveLength(examples.length);
+    examples.forEach((ex, i) => {
+      const fig = figures[i] as HTMLElement;
+      expect(within(fig).getByTestId("ref-full-title").textContent).toBe(ex.title);
+      expect(within(fig).getByTestId("ref-full-code").textContent).toBe(ex.code);
+      expect(within(fig).getByTestId("ref-full-output").textContent).toBe(ex.output);
+    });
+    // The short example stays where it was.
+    expect(within(card).getByTestId("ref-example").textContent).toBe(rope.example);
+  });
+
+  it("rope card links to gcc.gnu.org", () => {
+    render(<RefScreen lang="cpp" />);
+    const card = entry(byId("cpp", "rope").title);
+    expect(within(card).getByRole("link", { name: "gcc.gnu.org" }).getAttribute("href")).toBe(
+      "https://gcc.gnu.org/onlinedocs/libstdc++/manual/ext_sgi.html",
+    );
+    expect(within(card).queryByRole("link", { name: "cppreference" })).toBeNull();
+  });
+
+  it("full example input is shown when present", () => {
+    const stream = byId("cpp", "operator_stream");
+    render(<RefScreen lang="cpp" />);
+    const fig = within(entry(stream.title)).getAllByTestId("ref-full-example")[0] as HTMLElement;
+    expect(within(fig).getByTestId("ref-full-input").textContent).toBe(stream.examples?.[0]?.input);
+  });
+
+  it("card without the new fields shows none of them", () => {
+    render(<RefScreen lang="cpp" />);
+    const card = entry(titleOf("vector"));
+    expect(within(card).queryByTestId("ref-when")).toBeNull();
+    expect(within(card).queryByTestId("ref-examples")).toBeNull();
+    expect(within(card).queryByTestId("ref-explain")).toBeNull();
+    expect(within(card).getByRole("link", { name: "cppreference" })).toBeTruthy();
+  });
+
+  it("python dataclass card shows the new fields", () => {
+    const dc = byId("py", "dataclass");
+    render(<RefScreen lang="py" />);
+    const card = entry(dc.title);
+    expect(within(card).getByTestId("ref-when").textContent).toContain(dc.when ?? "?");
+    expect(within(card).getByTestId("ref-explain").textContent).toContain(dc.explain ?? "?");
+    expect(within(card).getAllByTestId("ref-full-example")).toHaveLength(dc.examples?.length ?? -1);
+    expect(within(card).getByRole("link", { name: "docs.python.org" })).toBeTruthy();
+  });
+});

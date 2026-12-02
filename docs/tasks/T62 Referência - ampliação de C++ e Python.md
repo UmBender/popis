@@ -354,7 +354,7 @@ Regras de conteúdo (todas cobradas por teste, exceto onde dito):
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T62): specify reference expansion acceptance criteria`
-- [ ] test fix — `test(T62): accept the GCC manual link for rope only`
+- [x] test fix — `test(T62): accept the GCC manual link for rope only`
 - [ ] tests — `test(T62): add failing tests for reference expansion`
 - [ ] models — `feat(T62): add entry example types and signatures`
 - [ ] behaviour — `feat(T62): implement full examples, rope and 24 entries`
@@ -389,3 +389,17 @@ Regras de conteúdo (todas cobradas por teste, exceto onde dito):
   `functor`, comparadores, `iterator_invalidation`, `emplace_back`,
   `auto_ref_capture` e `std_function` ficam sem par (não há verbete
   Python livre equivalente).
+- 2026-12-02 — Testes (passo 3): `join.test.ts`, `examples.test.ts`,
+  `standard.test.ts`, `langs.test.ts` (novos) e casos novos em
+  `search.test.ts`, `py/compat.test.ts` e `RefScreen.test.tsx`. Vermelhos
+  pelo motivo certo: `Cannot find module './join'`, `EXAMPLE_MAX_LINES`,
+  `docsLabel` e `CPP_EXAMPLE_OUTPUTS` indefinidos, verbetes novos ausentes,
+  busca sem `when`, `compat.ts` sem `dataclass slots=`, link do `rope`
+  ainda no cppreference. `card without the new fields shows none of them`
+  já passa (é guarda). Fase 2: os passos 4–7 não mudam nenhum teste.
+  Resultado: `src/ref` com 7 arquivos e 19 testes vermelhos (270
+  verdes); `RefScreen.test.tsx` com 4 vermelhos e 16 verdes (todos os
+  antigos verdes). O `eslint` dos testes novos acusa `no-unsafe-*` só
+  porque os tipos (`examples`, `joinEntry`, `docsLabel`,
+  `EXAMPLE_MAX_LINES`, `*_EXAMPLE_OUTPUTS`) ainda não existem; some no
+  passo 4.
