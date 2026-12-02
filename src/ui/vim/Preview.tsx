@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { charKindsByLine, tokenizeLines } from "../../highlight/tokenize";
+import { Tokens } from "../Highlight";
 import {
   commandDescription,
   curriculumExampleFrames,
@@ -183,6 +185,8 @@ function ModalExample({ lesson }: { readonly lesson: CurriculumLesson }): ReactN
   }, [index, last]);
 
   const frame = frames[index] as Frame;
+  const tokens = tokenizeLines("cpp", frame.lines);
+  const kinds = charKindsByLine("cpp", frame.lines);
   return (
     <div className="vim-example">
       <h3>Exemplo</h3>
@@ -200,10 +204,10 @@ function ModalExample({ lesson }: { readonly lesson: CurriculumLesson }): ReactN
                       {ch}
                     </span>
                   ) : (
-                    ch
+                    <Tokens key={col} tokens={[{ kind: kinds[line]?.[col] ?? "plain", text: ch }]} />
                   ),
                 )
-              : text}
+              : <Tokens tokens={tokens[line] ?? []} />}
           </Fragment>
         ))}
       </pre>

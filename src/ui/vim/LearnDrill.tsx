@@ -293,6 +293,7 @@ function Example({ lesson }: { readonly lesson: CurriculumLesson }): ReactNode {
           mark={lesson.example.kind === "motion" ? "vim-target" : ""}
           cursor={frame.cursor}
           insert={frame.mode === "insert"}
+          lang="cpp"
         />
       </pre>
       <p className="vim-status" data-testid="learn-keys">
@@ -490,11 +491,18 @@ function Exercise({
           cursor={vim.mode === "cmdline" ? null : vim.cursor}
           insert={vim.mode === "insert"}
           selection={(line) => selectionRange(vim, line)}
+          lang="cpp"
         />
       </pre>
       {exercise.kind === "edit" && (
         <pre className="vim-after" data-testid="vim-after">
-          <Buffer lines={exercise.after} mask={masks.bMask} mark="vim-diff-add" cursor={null} />
+          <Buffer
+            lines={exercise.after}
+            mask={masks.bMask}
+            mark="vim-diff-add"
+            cursor={null}
+            lang="cpp"
+          />
         </pre>
       )}
       <p className="vim-status" data-testid="vim-status">

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { toHighlightLang } from "../highlight/tokenize";
 import { entriesOf, LANG_DOCS, LANG_LABEL, LANG_TARGET, sectionsOf } from "../ref/langs";
 import { parseRefHash } from "../ref/link";
 import { JUDGE_BADGE, type Entry, type Lang } from "../ref/model";
 import { search } from "../ref/search";
+import { Highlighted } from "./Highlight";
 import { PanelTitle } from "./shell/panel";
 import { isField } from "./shell/Shell";
 
@@ -201,7 +203,9 @@ function EntryCard({ entry, open, copied, onOpen, onCopy }: CardProps): ReactNod
         {entry.judge === true && <span className="ref-badge ref-judge">{JUDGE_BADGE}</span>}
       </header>
       <pre className="ref-signature" data-testid="ref-signature">
-        <code>{entry.signature}</code>
+        <code>
+          <Highlighted lang={toHighlightLang(entry.lang)} text={entry.signature} />
+        </code>
       </pre>
       {typeof complexity === "string" && (
         <p className="ref-complexity" data-testid="ref-complexity">
@@ -229,7 +233,9 @@ function EntryCard({ entry, open, copied, onOpen, onCopy }: CardProps): ReactNod
         </button>
       </div>
       <pre className="ref-code" data-testid="ref-example">
-        <code>{entry.example}</code>
+        <code>
+          <Highlighted lang={toHighlightLang(entry.lang)} text={entry.example} />
+        </code>
       </pre>
       {entry.input !== undefined && (
         <>

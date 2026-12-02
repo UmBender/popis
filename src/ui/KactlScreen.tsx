@@ -13,6 +13,7 @@ import type {
 import { NOTICE_TEXTS } from "../ref/kactl/notices";
 import { allRows, countOf, findEntry, resolveView, searchKactl, summary } from "../ref/kactl/query";
 import { treeUrl } from "../ref/kactl/source";
+import { Highlighted } from "./Highlight";
 import { PanelTitle } from "./shell/panel";
 import { isField } from "./shell/Shell";
 
@@ -296,7 +297,7 @@ function Published({ entry }: { readonly entry: KactlFull }): ReactNode {
             {copied ? "copiado" : "copiar"}
           </button>
           <pre className="ref-code" data-testid="kactl-code">
-            {entry.code}
+            <Highlighted lang="cpp" text={entry.code} />
           </pre>
         </>
       )}

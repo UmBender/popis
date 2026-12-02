@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from "react";
+import { tokenizeLines } from "../../highlight/tokenize";
+import { Tokens } from "../Highlight";
 
 export type CodeLinePickerProps = {
   readonly code: string;
@@ -44,6 +46,7 @@ export function CodeLinePicker({
   ariaLabel = DEFAULT_CODE_ARIA,
 }: CodeLinePickerProps): ReactNode {
   const lines = useMemo(() => code.split("\n"), [code]);
+  const tokens = useMemo(() => tokenizeLines("cpp", lines), [lines]);
 
   return (
     <div
@@ -54,7 +57,7 @@ export function CodeLinePicker({
       role="group"
       aria-label={ariaLabel}
     >
-      {lines.map((text, idx) => {
+      {lines.map((_text, idx) => {
         const lineNo = idx + 1;
         const isCorrect = disabled && correctLine === lineNo;
         const isWrong = disabled && wrongLine === lineNo && correctLine !== lineNo;
@@ -89,7 +92,9 @@ export function CodeLinePicker({
             <span className="compile-gutter" aria-hidden="true">
               {String(lineNo).padStart(2, " ")}
             </span>
-            <span className="compile-line-text">{text}</span>
+            <span className="compile-line-text">
+              <Tokens tokens={tokens[idx] ?? []} />
+            </span>
           </button>
         );
       })}

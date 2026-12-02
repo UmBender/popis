@@ -1,5 +1,6 @@
-import { memo, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
+import { charKinds, type TokenKind } from "../highlight/tokenize";
 import { codeEvents, codePaceUnits, traceCode, type KeyTrace } from "../stats/keytrace";
 import { detectPlateau, weeklyRate } from "../stats/learning";
 import { recordEvents } from "../storage/events";
@@ -48,6 +49,7 @@ import {
   type PaceRoundSummary,
 } from "../typing/pace";
 import { seconds } from "./format";
+import { synClass } from "./Highlight";
 import { matchTrainingKey } from "./keys";
 import { RoundHistory } from "./shell/History";
 import { PanelTitle, useRunning } from "./shell/panel";
@@ -242,6 +244,13 @@ export function TypingScreen({
   const markCodes = marks(typing)
     .map((m) => MARK_CODES[m])
     .join("");
+  const kindCodes = useMemo(
+    () =>
+      charKinds(snippet.language, snippet.text)
+        .map((kind) => KIND_CODES[kind])
+        .join(""),
+    [snippet.language, snippet.text],
+  );
   useRunning(onRunning, running);
 
   useEffect(() => {
@@ -408,6 +417,7 @@ export function TypingScreen({
               key={start}
               text={text}
               marks={markCodes.slice(start, start + text.length)}
+              kinds={kindCodes.slice(start, start + text.length)}
               cursor={!finished ? typing.typed.length - start : -1}
               ghost={ghostPos >= 0 ? ghostPos - start : -1}
             />
@@ -447,6 +457,21 @@ export function TypingScreen({
 const MARK_CODES: Readonly<Record<Mark, string>> = { correct: "c", wrong: "w", pending: "p" };
 const MARKS_BY_CODE: Readonly<Record<string, Mark>> = { c: "correct", w: "wrong", p: "pending" };
 
+/** One character per syntax kind, so a line's kinds fit in a memo-friendly string. */
+const KIND_CODES: Readonly<Record<TokenKind, string>> = {
+  plain: " ",
+  keyword: "k",
+  type: "t",
+  function: "f",
+  string: "s",
+  number: "n",
+  comment: "c",
+  preprocessor: "p",
+};
+const KINDS_BY_CODE: Readonly<Record<string, TokenKind>> = Object.fromEntries(
+  Object.entries(KIND_CODES).map(([kind, code]) => [code, kind as TokenKind]),
+);
+
 /** The snippet's lines, each with its trailing newline and its offset. */
 function lines(text: string): { start: number; text: string }[] {
   const out: { start: number; text: string }[] = [];
@@ -465,12 +490,15 @@ function lines(text: string): { start: number; text: string }[] {
 const Line = memo(function Line({
   text,
   marks,
+  kinds,
   cursor,
   ghost,
 }: {
   readonly text: string;
   /** One code per character: c(orrect), w(rong) or p(ending). */
   readonly marks: string;
+  /** One code per character, see KIND_CODES: the syntax kind of pending text. */
+  readonly kinds: string;
   /** Column of the cursor in this line, or outside [0, length) when absent. */
   readonly cursor: number;
   /** Column of the ghost caret in this line, or outside [0, length) when absent. */
@@ -483,6 +511,10 @@ const Line = memo(function Line({
     if (ch === " ") classes.push("space");
     if (isGhost) classes.push("ghost-cursor");
     if (i === cursor) classes.push("cursor");
+    else if (mark === "pending") {
+      const syn = synClass(KINDS_BY_CODE[kinds.charAt(i)] ?? "plain");
+      if (syn !== "") classes.push(syn);
+    }
     return (
       <span
         key={i}
