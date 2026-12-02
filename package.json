@@ -30,6 +30,7 @@
     "ref:oracle": "node scripts/ref-oracle.mjs",
     "kactl:import": "node scripts/kactl-import.mjs",
     "contests:fetch": "node scripts/contests-fetch.mjs",
+    "profile:link": "node scripts/profile-link.mjs",
     "build:pages": "vite build --base=/popis/"
   },
   "dependencies": {
