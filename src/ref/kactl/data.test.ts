@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { LINK_ONLY_BLURBS } from "./blurbs";
 import { entryId, entryName } from "./import";
 import { KACTL_DATA } from "./index";
-import { classifyLicense } from "./license";
+import { classifyLicense, MAINTAINER_PERMITTED } from "./license";
 import type { KactlEntry, KactlFull, KactlTopic } from "./model";
 import { allRows, countOf } from "./query";
 import { fileUrl, KACTL_COMMIT, KACTL_REPO, treeUrl } from "./source";
 
 // T63 AC-3/AC-6: the data generated from the pinned commit publishes code only under a
-// redistributable licence (ADR-T63-1).
+// redistributable licence (ADR-T63-1) or, for the 23 listed files, with the maintainer's
+// permission (T71 AC-4, ADR-T71-1).
 
 const ROWS = allRows(KACTL_DATA);
 const ENTRIES: readonly KactlEntry[] = ROWS.map((r) => r.entry);
@@ -30,36 +31,51 @@ const topic = (id: string): KactlTopic => {
 const layout = (id: string) =>
   topic(id).sections.map((s) => [s.title, s.entries.map((e) => e.name)]);
 
-const LINK_ONLY: Readonly<Record<string, string>> = {
-  "combinatorial/multinomial.h": "missing",
-  "contest/hash.sh": "missing",
-  "contest/template.cpp": "missing",
-  "data-structures/Treap.h": "missing",
-  "geometry/3dHull.h": "missing",
-  "geometry/DelaunayTriangulation.h": "missing",
-  "geometry/PolyhedronVolume.h": "missing",
-  "geometry/kdTree.h": "missing",
-  "graph/LinkCutTree.h": "missing",
-  "graph/MaximumIndependentSet.h": "missing",
-  "graph/MinCostMaxFlow.h": "missing",
-  "graph/MinCut.h": "missing",
-  "graph/TopoSort.h": "missing",
-  "number-theory/euclid.h": "missing",
-  "numerical/IntDeterminant.h": "missing",
-  "numerical/MatrixInverse-mod.h": "missing",
-  "numerical/MatrixInverse.h": "missing",
-  "numerical/Polynomial.h": "missing",
-  "strings/Manacher.h": "missing",
-  "strings/SuffixTree.h": "missing",
-  "geometry/PolygonUnion.h": "unknown",
-  "strings/SuffixArray.h": "unknown",
-  "numerical/Simplex.h": "unconfirmed",
+/**
+ * The 23 files that were link-only under ADR-T63-1, now published with the maintainer's
+ * permission (ADR-T71-1), with their License field as written ("" when the file has none).
+ */
+const PERMITTED: Readonly<Record<string, string>> = {
+  "combinatorial/multinomial.h": "",
+  "contest/hash.sh": "",
+  "contest/template.cpp": "",
+  "data-structures/Treap.h": "",
+  "geometry/3dHull.h": "",
+  "geometry/DelaunayTriangulation.h": "",
+  "geometry/PolyhedronVolume.h": "",
+  "geometry/kdTree.h": "",
+  "graph/LinkCutTree.h": "",
+  "graph/MaximumIndependentSet.h": "",
+  "graph/MinCostMaxFlow.h": "",
+  "graph/MinCut.h": "",
+  "graph/TopoSort.h": "",
+  "number-theory/euclid.h": "",
+  "numerical/IntDeterminant.h": "",
+  "numerical/MatrixInverse-mod.h": "",
+  "numerical/MatrixInverse.h": "",
+  "numerical/Polynomial.h": "",
+  "strings/Manacher.h": "",
+  "strings/SuffixTree.h": "",
+  "geometry/PolygonUnion.h": "Unknown",
+  "strings/SuffixArray.h": "Unknown",
+  "numerical/Simplex.h": "MIT",
 };
+
+/** Published files whose source is only the header comment. */
+const NO_CODE: readonly string[] = [
+  "graph/MaximumIndependentSet.h",
+  "graph/MinCut.h",
+  "various/KnuthDP.h",
+];
+
+/** Published files without an Author field. */
+const NO_AUTHOR: readonly string[] = ["contest/hash.sh", "contest/template.cpp"];
 
 /** Includes marked `/** keep-include *\/` in the source stay in the code, without the marker. */
 const KEPT_INCLUDES: Readonly<Record<string, readonly string[]>> = {
   "data-structures/HashMap.h": ["#include <bits/extc++.h>"],
   "data-structures/OrderStatisticTree.h": ["#include <bits/extc++.h>"],
+  "graph/MinCostMaxFlow.h": ["#include <bits/extc++.h>"],
   "various/SIMD.h": ['#include "immintrin.h"'],
 };
 
@@ -187,15 +203,16 @@ describe("kactl data", () => {
     expect(layout("tex")).toEqual([["Outros", ["preprocessor.py"]]]);
   });
 
-  it("kactl data publishes code only under a redistributable licence", () => {
+  it("kactl data publishes code only under a redistributable licence or the maintainer permission", () => {
     for (const e of ENTRIES) {
       if (e.kind === "full") {
-        expect(classifyLicense(e.licenseField, e.path), e.path).toEqual({
+        const field = e.licenseField === "" ? undefined : e.licenseField;
+        expect(classifyLicense(field, e.path, MAINTAINER_PERMITTED), e.path).toEqual({
           kind: "full",
           license: e.license,
           notice: e.notice,
         });
-        expect(e.code === "", e.path).toBe(e.path === "various/KnuthDP.h");
+        expect(e.code === "", e.path).toBe(NO_CODE.includes(e.path));
       } else {
         expect(e.kind, e.path).toBe("link");
         expect(Object.keys(e).sort(), e.path).toEqual(
@@ -205,18 +222,34 @@ describe("kactl data", () => {
     }
   });
 
-  it("kactl data lists exactly the 23 link-only files with their reasons", () => {
+  it("kactl data lists no link-only file and the 23 permitted files with their licence field", () => {
     const links = Object.fromEntries(
       ENTRIES.flatMap((e) => (e.kind === "link" ? [[e.path, e.reason] as const] : [])),
     );
-    expect(links).toEqual(LINK_ONLY);
+    expect(links).toEqual({});
+    const permitted = Object.fromEntries(
+      ENTRIES.flatMap((e) =>
+        e.kind === "full" && e.license === "maintainer-permission"
+          ? [[e.path, e.licenseField] as const]
+          : [],
+      ),
+    );
+    expect(permitted).toEqual(PERMITTED);
+    expect([...MAINTAINER_PERMITTED].sort()).toEqual(Object.keys(PERMITTED).sort());
   });
 
-  it("kactl data counts licences and reasons as in ADR-T63-1", () => {
+  it("kactl data counts licences as in ADR-T71-1", () => {
     const full = ENTRIES.flatMap((e) => (e.kind === "full" ? [e.license] : []));
     const links = ENTRIES.flatMap((e) => (e.kind === "link" ? [e.reason] : []));
-    expect(count(full)).toEqual({ CC0: 116, Unlicense: 2, MIT: 1, "BSL-1.0": 2, "GFDL-1.2": 1 });
-    expect(count(links)).toEqual({ missing: 20, unknown: 2, unconfirmed: 1 });
+    expect(count(full)).toEqual({
+      CC0: 116,
+      Unlicense: 2,
+      MIT: 1,
+      "BSL-1.0": 2,
+      "GFDL-1.2": 1,
+      "maintainer-permission": 23,
+    });
+    expect(count(links)).toEqual({});
   });
 
   it("link-only entries carry the blurbs of blurbs.ts", () => {
@@ -236,7 +269,8 @@ describe("kactl data", () => {
         lines.filter((l) => l.trim().startsWith("#include")),
         e.path,
       ).toEqual(KEPT_INCLUDES[e.path] ?? []);
-      expect(e.author?.length ?? 0, e.path).toBeGreaterThan(0);
+      if (NO_AUTHOR.includes(e.path)) expect(e.author, e.path).toBeUndefined();
+      else expect(e.author?.length ?? 0, e.path).toBeGreaterThan(0);
     }
   });
 });
@@ -332,9 +366,65 @@ describe("kactl data spot checks", () => {
     });
   });
 
-  it("Simplex and MinCut are link-only", () => {
-    expect(byPath("numerical/Simplex.h")).toMatchObject({ kind: "link", reason: "unconfirmed" });
-    expect(byPath("graph/MinCut.h")).toMatchObject({ kind: "link", reason: "missing" });
-    expect(byPath("strings/SuffixArray.h")).toMatchObject({ kind: "link", reason: "unknown" });
+  it("Simplex, MinCut, SuffixArray and the contest files are published with the maintainer permission", () => {
+    const simplex = fullAt("numerical/Simplex.h");
+    expect(simplex).toMatchObject({
+      kind: "full",
+      license: "maintainer-permission",
+      licenseField: "MIT",
+      notice: null,
+      author: "Stanford",
+      source: "Stanford Notebook",
+      status: "seems to work?",
+      includes: [],
+    });
+    expect(simplex.code.startsWith("typedef double T;")).toBe(true);
+    expect(simplex.code).toContain("struct LPSolver {");
+
+    expect(byPath("graph/MinCut.h")).toMatchObject({
+      kind: "full",
+      license: "maintainer-permission",
+      licenseField: "",
+      notice: null,
+      author: "Simon Lindholm",
+      date: "2015-05-13",
+      source: "Wikipedia",
+      status: "works",
+      includes: [],
+      code: "",
+    });
+
+    const suffixArray = fullAt("strings/SuffixArray.h");
+    expect(suffixArray).toMatchObject({
+      license: "maintainer-permission",
+      licenseField: "Unknown",
+      notice: null,
+      author: "罗穗骞, chilli",
+      date: "2019-04-11",
+      source:
+        "Suffix array - a powerful tool for dealing with strings\n(Chinese IOI National team training paper, 2009)",
+      status: "stress-tested",
+    });
+    expect(suffixArray.code.startsWith("struct SuffixArray {")).toBe(true);
+
+    const template = fullAt("contest/template.cpp");
+    expect(template).toMatchObject({
+      license: "maintainer-permission",
+      licenseField: "",
+      includes: ["bits/stdc++.h"],
+    });
+    expect(template.author).toBeUndefined();
+    expect(template.code.startsWith("using namespace std;")).toBe(true);
+
+    expect(fullAt("contest/hash.sh")).toMatchObject({
+      license: "maintainer-permission",
+      licenseField: "",
+      includes: [],
+      code: [
+        "# Hashes a file, ignoring all whitespace and comments. Use for",
+        "# verifying that code was correctly typed.",
+        "cpp -dD -P -fpreprocessed | tr -d '[:space:]'| md5sum |cut -c-6",
+      ].join("\n"),
+    });
   });
 });

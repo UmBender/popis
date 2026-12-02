@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// T63 AC-10: the KACTL area on desktop and phone: tree, topic, algorithm, link-only page,
-// search and the GFDL notice.
+// T63 AC-10: the KACTL area on desktop and phone: tree, topic, algorithm, search and the
+// GFDL notice; T71 AC-7: a page published with the maintainer's permission.
 
 async function expectNoHorizontalScroll(page: Page, where: string) {
   const { scroll, client } = await page.evaluate(() => ({
@@ -39,20 +39,35 @@ test("T63: open KACTL from the tree, then a topic and an algorithm", async ({ pa
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("Grafos");
 });
 
-test("T63: a hash link opens a link-only algorithm without code", async ({ page }) => {
+// T71 AC-7: the T63 link-only case has no real data left (ADR-T71-1); the former link-only
+// pages now open with the maintainer's permission. The link-only page itself is proven with
+// fixture data in src/ui/KactlScreen.link.test.tsx.
+test("T71: a hash link opens an algorithm published with the maintainer permission", async ({
+  page,
+}) => {
   await page.goto("./#kactl/graph/mincut");
   await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/kactl");
   const minCut = page.getByRole("article", { name: "MinCut", exact: true });
   await expect(minCut).toBeVisible();
-  await expect(minCut.getByTestId("kactl-link-only")).toHaveText(
-    "Código não publicado aqui: o arquivo não declara licença.",
+  await expect(minCut.getByTestId("kactl-link-only")).toHaveCount(0);
+  await expect(minCut.getByTestId("kactl-permission")).toHaveText(
+    "publicado com permissão do mantenedor do KACTL; licença do arquivo: ausente",
   );
-  await expect(minCut.getByTestId("kactl-code")).toHaveCount(0);
   await expect(minCut.getByRole("link", { name: "ver no GitHub" })).toHaveAttribute(
     "href",
     "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/graph/MinCut.h",
   );
-  await expectNoHorizontalScroll(page, "kactl link-only");
+
+  await page.goto("./#kactl/numerical/simplex");
+  const simplex = page.getByRole("article", { name: "Simplex", exact: true });
+  await expect(simplex).toBeVisible();
+  await expect(simplex.getByTestId("kactl-code")).toContainText("struct LPSolver {");
+  await expect(simplex.getByTestId("kactl-permission")).toHaveText(
+    "publicado com permissão do mantenedor do KACTL; licença do arquivo: MIT",
+  );
+  await expect(simplex.getByTestId("kactl-third-party")).toBeVisible();
+  await expect(simplex.getByLabel("Créditos")).toContainText("Fonte: Stanford Notebook");
+  await expectNoHorizontalScroll(page, "kactl maintainer permission");
 });
 
 test("T63: / searches every topic", async ({ page }) => {

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
 import { KACTL_DATA } from "../ref/kactl";
-import type { KactlEntry, KactlFull, KactlLink } from "../ref/kactl/model";
+import type { KactlEntry, KactlFull } from "../ref/kactl/model";
 import { NOTICE_TEXTS } from "../ref/kactl/notices";
 import { allRows, countOf, findEntry, searchKactl, summary } from "../ref/kactl/query";
 import { treeUrl } from "../ref/kactl/source";
@@ -33,11 +33,6 @@ const entryAt = (topic: string, id: string): KactlEntry => {
 const fullAt = (topic: string, id: string): KactlFull => {
   const entry = entryAt(topic, id);
   if (entry.kind !== "full") throw new Error(`${id} is link-only`);
-  return entry;
-};
-const linkAt = (topic: string, id: string): KactlLink => {
-  const entry = entryAt(topic, id);
-  if (entry.kind !== "link") throw new Error(`${id} is published`);
   return entry;
 };
 const algorithms = (n: number) => `${String(n)} ${n === 1 ? "algoritmo" : "algoritmos"}`;
@@ -108,9 +103,11 @@ describe("KactlScreen topic", () => {
     expect(floydRow?.textContent).toContain(summary(FLOYD));
     expect(floydRow?.textContent).toContain("O(N^3)");
     expect(floydRow?.textContent).not.toContain("só link");
+    // T71: MinCut is published with the maintainer's permission, no longer link-only.
     const minCutRow = screen.getByRole("link", { name: "MinCut" }).closest("li");
-    expect(minCutRow?.textContent).toContain("só link");
-    expect(minCutRow?.textContent).toContain(linkAt("graph", "mincut").blurb);
+    expect(minCutRow?.textContent).not.toContain("só link");
+    expect(minCutRow?.textContent).toContain(fullAt("graph", "mincut").description);
+    expect(screen.queryAllByText("só link")).toHaveLength(0);
     const nav = pathNav();
     expect(within(nav).getByRole("link", { name: "KACTL" }).getAttribute("href")).toBe("#kactl");
     expect(nav.textContent).toContain("Grafos");
@@ -209,13 +206,15 @@ describe("KactlScreen algorithm", () => {
   });
 
   it("link-only entry shows the blurb and why the code is not here", () => {
-    const minCut = linkAt("graph", "mincut");
+    // T71 AC-6: the pinned commit has no link-only entry left; the link-only page is proven
+    // with fixture data in KactlScreen.link.test.tsx. The three former link-only pages
+    // (missing, unconfirmed, unknown) now show their entry instead.
+    const minCut = fullAt("graph", "mincut");
     openAt("#kactl/graph/mincut");
     const page = article("MinCut");
-    expect(within(page).getByTestId("kactl-blurb").textContent).toBe(minCut.blurb);
-    expect(within(page).getByTestId("kactl-link-only").textContent).toBe(
-      "Código não publicado aqui: o arquivo não declara licença.",
-    );
+    expect(within(page).queryByTestId("kactl-blurb")).toBeNull();
+    expect(within(page).queryByTestId("kactl-link-only")).toBeNull();
+    expect(within(page).getByTestId("kactl-description").textContent).toBe(minCut.description);
     expect(within(page).queryByTestId("kactl-code")).toBeNull();
     expect(within(page).queryByRole("button", { name: "copiar" })).toBeNull();
     expect(within(page).getByRole("link", { name: "ver no GitHub" }).getAttribute("href")).toBe(
@@ -223,12 +222,12 @@ describe("KactlScreen algorithm", () => {
     );
 
     go("#kactl/numerical/simplex");
-    expect(screen.getByTestId("kactl-link-only").textContent).toBe(
-      "Código não publicado aqui: o aviso que a licença exige não pôde ser conferido.",
-    );
+    expect(screen.queryByTestId("kactl-link-only")).toBeNull();
+    expect(screen.getByTestId("kactl-code").textContent).toBe(fullAt("numerical", "simplex").code);
     go("#kactl/strings/suffixarray");
-    expect(screen.getByTestId("kactl-link-only").textContent).toBe(
-      "Código não publicado aqui: a licença do arquivo é desconhecida.",
+    expect(screen.queryByTestId("kactl-link-only")).toBeNull();
+    expect(screen.getByTestId("kactl-code").textContent).toBe(
+      fullAt("strings", "suffixarray").code,
     );
   });
 
