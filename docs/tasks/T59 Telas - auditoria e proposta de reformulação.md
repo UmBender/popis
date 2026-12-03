@@ -1,7 +1,7 @@
 ---
 id: T59
 title: Telas - auditoria e proposta de reformulação
-status: review
+status: done
 depends_on: []
 branch: task/T59-screens-redesign-proposal
 adrs: []
@@ -413,3 +413,6 @@ importa só `ITEMS` e `folderOf` de `src/ui/shell/sections.ts` (leitura).
 - 2026-12-03: o dono escolheu Inter na interface e Hack no código e
   aprovou as cores de sintaxe (três tokens novos, ADR na implementação).
   O destaque de sintaxe ainda não está em nenhuma task `M<n>`.
+- 2026-12-03: o dono deu a task por terminada e pediu merge e push. Status
+  `done`. A proposta segue `awaiting-verdicts`: a tabela *Ranking* ainda
+  não recebeu vereditos.
