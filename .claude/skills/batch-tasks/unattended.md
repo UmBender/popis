@@ -149,7 +149,7 @@ says so and names your phase.
 
 ## Status file: the last thing you do
 
-Write `.batch/out/<ID>.status` with the Write tool:
+Write `.batch/out/<ID>.status` with the Write tool. The first line is one bare word (`review`, `blocked` or `spec-done`), with nothing after it:
 
 ```
 review

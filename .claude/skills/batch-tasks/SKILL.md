@@ -175,7 +175,7 @@ Do this with the owner present; it is the only time questions are allowed.
 
 ```sh
 .claude/skills/batch-tasks/batch.sh check       # all ok?
-tmux new -d -s batch '.claude/skills/batch-tasks/batch.sh run'
+tmux new -d -s popis-batch '.claude/skills/batch-tasks/batch.sh run'
 # or: nohup .claude/skills/batch-tasks/batch.sh run >/dev/null 2>&1 &
 ```
 

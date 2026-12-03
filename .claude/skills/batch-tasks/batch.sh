@@ -508,7 +508,7 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
         read -r out err rc < <(session "$id" "$base" "$mode" "$reason")
 
         if [[ -f $B/out/$id.status ]]; then
-            status=$(head -1 "$B/out/$id.status" | tr -d '[:space:]')
+            status=$(head -1 "$B/out/$id.status" | awk '{print $1}')
             note=$(sed -n '2,$p' "$B/out/$id.status" | tr '\n' ' ' | cut -c1-400)
             if [[ $status == step-done ]]; then
                 # One workflow step finished: the next one gets a fresh,

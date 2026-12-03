@@ -41,7 +41,7 @@ Tudo fora de `src/ui/` é TypeScript puro. Não usa DOM, `Math.random` nem
   1. `/batch-tasks plan T06 T07 …`, com o dono presente: resolve as
      decisões, aprova os comandos e grava `.batch/` (ignorado pelo git).
   2. No terminal: `.claude/skills/batch-tasks/batch.sh check` e
-     `tmux new -d -s batch '.claude/skills/batch-tasks/batch.sh run'`.
+     `tmux new -d -s popis-batch '.claude/skills/batch-tasks/batch.sh run'`.
   3. De manhã: `batch.sh report` e `/batch-tasks triage`. As tasks param em
      `review`; o merge é feito depois, como sempre.
 
