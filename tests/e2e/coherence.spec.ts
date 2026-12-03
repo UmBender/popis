@@ -101,6 +101,9 @@ test("vim edit fits 1280x800 with side-by-side buffers", async ({ page }) => {
 test("mobile game stacks prompt above answer box", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu" });
+  if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
+  await page.getByRole("radio", { name: "Aritmética", exact: true }).click();
   await page.getByRole("button", { name: "Começar" }).click();
 
   const prompt = await page.getByTestId("prompt").boundingBox();

@@ -4,6 +4,11 @@ import { expect, test } from "@playwright/test";
 
 test("the menu is walked with the keyboard alone", async ({ page }) => {
   await page.goto("/");
+  // T75: the app opens on the home; choose Aritmética and leave the radio.
+  await page.getByRole("radio", { name: "Aritmética" }).click();
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
   await expect(page.getByRole("radio", { name: "Aritmética" })).toBeChecked();
 
   await page.keyboard.press("j");

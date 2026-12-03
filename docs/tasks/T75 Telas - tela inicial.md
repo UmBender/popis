@@ -183,7 +183,7 @@ testes.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T75): …`
-- [ ] tests — `test(T75): …` (3a feito; 3b: e2e e testes adaptados)
+- [ ] tests — `test(T75): …` (3a e 3b feitos; 3c: testes de componente adaptados)
 - [ ] models — `feat(T75): …`
 - [ ] behaviour — `feat(T75): …`
 - [ ] quality — `chore(T75): …`
@@ -225,3 +225,35 @@ testes.
   testes que contam com abrir no último item (`grep` por `setup(`/`render(<App`
   em `src/ui/` e `tests/`; passo extra: clicar no `radio` do item), em
   commit próprio, listando aqui os arquivos.
+- 2026-12-03 — passo de testes **3b** (feito): e2e novos
+  `tests/e2e/home.spec.ts` (`home fills 1280x720 in columns without
+  scrolling`), `identity.spec.ts` (`reload shows the home and one enter
+  starts the daily plan`, com relógio fixo e 6 eventos de ontem em
+  `popis.events.v1`) e `mobile.spec.ts` (`home at 390px is one column
+  without horizontal scroll`). Adaptados (política *Existing tests*, só o
+  caminho até a tela): `zetamac.spec.ts`, `adaptive.spec.ts` e
+  `coherence.spec.ts` (`mobile game stacks…`) clicam no radio
+  `Aritmética` antes; `shell.spec.ts` clica em `Aritmética` e tira o foco
+  do radio antes de andar com `j`; `mobile.spec.ts` (`the drawer opens…`)
+  troca a pré-condição "caminho contém aritmética" por "abre no Início".
+  Os demais e2e já escolhem o item pela árvore ou pelo hash (os
+  `Começar` visíveis em `mobile.spec.ts` continuam valendo: a tela inicial
+  tem um). O e2e não foi rodado (a tela não existe ainda; roda no passo 6).
+- 2026-12-03 — passo de testes dividido de novo (orçamento): **3c**
+  (falta, ainda fase 1, commit `test(T75)` próprio): adaptar os testes de
+  componente que renderizam `<App` e contam com abrir no último item:
+  `App.test.tsx` (helper `setup`, ~45 casos), `Adaptive.test.tsx`,
+  `TrainingLog.test.tsx`, `coherence.test.tsx`, `progress/ProgressScreen.test.tsx`,
+  `shell/Shell.test.tsx`, `ContestsScreen.test.tsx`, `GuideScreen.test.tsx`,
+  `RefScreen.test.tsx`, `KactlScreen.test.tsx`, `StlScreen.test.tsx`,
+  `IcpcScreen.test.tsx`, `WaScreen.test.tsx`, `CompileScreen.test.tsx`,
+  `RegexScreen.test.tsx`, `RegexScreenLearn.test.tsx`, `VimScreenEdit.test.tsx`,
+  `VimScreenLearn.test.tsx`, `GdbScreenCommands.test.tsx`,
+  `GdbScreenOutput.test.tsx`, `GdbScreenLearn.test.tsx`,
+  `ShellScreenCommands.test.tsx`, `ShellScreenLearn.test.tsx`,
+  `WeakTypingScreen.test.tsx` (todos em `src/ui/`). Muitos já escolhem o
+  item pela árvore e não mudam; os que contam com o item inicial ganham o
+  clique no `radio` do item (por nome) logo depois do `render`. Sugestão:
+  um helper só de teste em `src/ui/testing/leaveHome.ts` que clica no
+  radio pelo nome (abrindo a pasta se estiver fechada). Os testes de
+  `describe("home screen")` não mudam.
