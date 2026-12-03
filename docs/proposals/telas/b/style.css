@@ -1,7 +1,7 @@
 /* Direção B: interface limpa. Sem elementos de terminal, mais respiro, um
    cartão por vez; monoespaçada só em código e comandos. Só cores da paleta
-   de origem (ADR-0001). A fonte de texto é do sistema; a fonte final é uma
-   decisão do dono. */
+   de origem (ADR-0001). Fontes escolhidas pelo dono: Inter na interface e
+   Hack no código. */
 :root {
   --bg: #181616;
   --surface: #0d0c0c;
@@ -28,14 +28,18 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    17px / 1.6 system-ui,
-    "Inter",
+    17px / 1.6 "Inter",
+    system-ui,
     sans-serif;
 }
 
 code,
 pre {
-  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-family: "Hack", ui-monospace, monospace;
+}
+
+a {
+  color: var(--accent);
 }
 
 header.top {
@@ -151,7 +155,7 @@ h1 {
 
 .stage .prompt {
   font-size: 56px;
-  font-family: ui-monospace, "JetBrains Mono", monospace;
+  font-family: "Hack", ui-monospace, monospace;
 }
 
 .stage input {
@@ -160,7 +164,8 @@ h1 {
   border: 0;
   border-bottom: 2px solid var(--accent);
   font:
-    28px ui-monospace,
+    28px "Hack",
+    ui-monospace,
     monospace;
   padding: var(--s1);
   width: 8ch;
@@ -204,4 +209,432 @@ h1 {
 
 .wrong {
   color: var(--wrong);
+}
+
+/* Início no computador: duas colunas, tudo visível sem rolar. */
+main.home {
+  max-width: 1080px;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+  padding-bottom: var(--s2);
+}
+
+.home h1 {
+  grid-column: 1 / -1;
+}
+
+.home .contests {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+
+@media (max-width: 900px) {
+  main.home {
+    grid-template-columns: 1fr;
+  }
+
+  .home .contests {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+/* Início: margens enxutas para caber em 1280×720. */
+.home .card {
+  align-content: start;
+  gap: var(--s1);
+  padding: calc(var(--s1) * 3);
+}
+
+.home .card p {
+  margin: 0;
+}
+
+/* Aula e configuração também cabem em 1280×720. */
+.card p {
+  margin: 0;
+}
+
+main {
+  gap: var(--s2);
+  padding-bottom: var(--s2);
+}
+
+/* Início e menu no computador: ocupam a janela inteira, sem rolar. */
+@media (min-width: 901px) {
+  body:has(> main.home, > main.menu) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  main.home,
+  main.menu {
+    flex: 1;
+    width: 100%;
+    max-width: 1440px;
+    padding: var(--s2) var(--s3) var(--s3);
+    gap: calc(var(--s1) * 3);
+    font-size: clamp(17px, 2.2vh, 23px);
+  }
+
+  main.home {
+    grid-template-rows: auto 1fr 1fr;
+  }
+
+  .home .card {
+    align-content: center;
+    gap: 1.5vh;
+    padding: var(--s3);
+  }
+
+  .home .contests {
+    grid-template-rows: auto 1fr auto;
+    align-content: stretch;
+    justify-items: stretch;
+  }
+
+  .home .contests .list {
+    align-content: space-evenly;
+  }
+
+  .home .contests p {
+    justify-self: start;
+  }
+
+  .home .muted,
+  .home .card h2 {
+    font-size: 0.9em;
+  }
+}
+
+/* Menu que expande: fechado, cada grupo mostra o nome e um dado útil;
+   aberto, os itens. Só um grupo fica aberto por vez. */
+main.menu {
+  max-width: 880px;
+  align-content: center;
+  gap: 0;
+}
+
+.menu .group + .group {
+  border-top: 1px solid var(--surface);
+}
+
+.menu summary {
+  display: grid;
+  grid-template-columns: 10em 1fr auto;
+  align-items: baseline;
+  padding: 2.2vh var(--s2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu summary::after {
+  content: "+";
+  color: var(--muted);
+}
+
+.menu [open] summary::after {
+  content: "−";
+}
+
+.menu summary:hover,
+.menu summary:focus-visible,
+.menu .group[open] {
+  background: var(--surface);
+}
+
+.menu h2,
+.menu h3 {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 400;
+}
+
+.menu h2 {
+  color: var(--accent);
+}
+
+.menu .info,
+.menu h3 {
+  color: var(--muted);
+}
+
+.menu .content {
+  display: grid;
+  gap: 1vh;
+  padding: 0 var(--s2) 2.2vh calc(10em + var(--s2));
+}
+
+.menu .row {
+  display: flex;
+  align-items: baseline;
+}
+
+.menu h3 {
+  width: 7em;
+  flex: none;
+}
+
+.menu .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1vh var(--s3);
+}
+
+.menu .links a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu .links a:hover,
+.menu .links a:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .menu summary {
+    grid-template-columns: 1fr auto;
+  }
+
+  .menu .info {
+    grid-row: 2;
+  }
+
+  .menu .content {
+    padding-left: var(--s2);
+  }
+}
+
+/* Abertura animada e rápida. O conteúdo desliza em qualquer navegador; a
+   altura também anima onde há ::details-content e interpolate-size. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  .menu .group::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 180ms ease-out,
+      content-visibility 180ms allow-discrete;
+  }
+
+  .menu .group[open]::details-content {
+    block-size: auto;
+  }
+
+  .menu .group[open] .content {
+    animation: reveal 180ms ease-out;
+  }
+
+  .menu .group {
+    transition: background-color 180ms ease-out;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* Navegadores sem interpolate-size (Firefox, Zen): a altura cresce por
+   max-height na abertura. */
+@supports not (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+    .menu .group[open] .content {
+      overflow: hidden;
+      animation:
+        reveal 180ms ease-out,
+        grow 180ms ease-out;
+    }
+  }
+}
+
+@keyframes grow {
+  from {
+    max-height: 0;
+    padding-bottom: 0;
+  }
+
+  to {
+    max-height: 16em;
+  }
+}
+
+/* Código, cores dos tokens e comparação de fontes (instaladas no sistema). */
+:root {
+  --font-ui: "Inter";
+  --font-mono: "Hack";
+  --code-keyword: #aa88ac; /* precisa de ADR */
+  --code-type: #82b0ab; /* precisa de ADR */
+  --code-number: #c28f6f; /* precisa de ADR */
+}
+
+:root:has(#f-inter:checked) {
+  --font-ui: "Inter";
+}
+
+:root:has(#f-noto:checked) {
+  --font-ui: "Noto Sans";
+}
+
+:root:has(#f-adwaita:checked) {
+  --font-ui: "Adwaita Sans";
+}
+
+:root:has(#f-cantarell:checked) {
+  --font-ui: "Cantarell";
+}
+
+:root:has(#f-jet:checked) {
+  --font-mono: "JetBrains Mono", "JetBrainsMono Nerd Font";
+}
+
+:root:has(#f-hack:checked) {
+  --font-mono: "Hack";
+}
+
+:root:has(#f-adwm:checked) {
+  --font-mono: "Adwaita Mono";
+}
+
+:root:has(#f-notom:checked) {
+  --font-mono: "Noto Sans Mono";
+}
+
+body:has(.code-page) {
+  font-family: var(--font-ui), sans-serif;
+}
+
+main.code-page {
+  max-width: 1280px;
+  grid-template-columns: 1.15fr 1fr;
+  align-content: start;
+  padding-top: 0;
+}
+
+.fonts {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.fonts fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.fonts legend {
+  float: left;
+  width: 11em;
+  color: var(--muted);
+}
+
+.code-page .card {
+  align-content: start;
+  gap: var(--s1);
+  padding: var(--s2);
+}
+
+.code-page pre {
+  margin: 0;
+  overflow-x: auto;
+  font:
+    15px / 1.45 var(--font-mono),
+    monospace;
+}
+
+.code-page code {
+  font-family: var(--font-mono), monospace;
+}
+
+.side {
+  display: grid;
+  gap: var(--s2);
+  align-content: start;
+}
+
+.code-page table {
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.code-page td {
+  padding: 3px var(--s1) 3px 0;
+}
+
+.code-page small {
+  margin-left: var(--s1);
+  color: var(--warning);
+}
+
+.kw {
+  color: var(--code-keyword);
+}
+
+.type {
+  color: var(--code-type);
+}
+
+.num {
+  color: var(--code-number);
+}
+
+.str {
+  color: var(--correct);
+}
+
+.fn {
+  color: var(--accent);
+}
+
+.com,
+.todo {
+  color: var(--muted);
+}
+
+.ok {
+  color: var(--text);
+}
+
+.bad,
+.miss {
+  color: var(--wrong);
+}
+
+.miss {
+  text-decoration: underline;
+}
+
+.cur {
+  background: var(--selection);
+  color: var(--selection-text);
+}
+
+@media (max-width: 900px) {
+  main.code-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Sem ligaduras: o código deve mostrar as teclas que serão digitadas. */
+.code-page pre,
+.code-page code,
+.code-page .card p {
+  font-variant-ligatures: none;
 }

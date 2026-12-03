@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · código, cores e fontes (direção B)</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="inicio.html">popis</a>
+      <nav aria-label="Menu">
+        <a href="menu.html">Treinar</a>
+        <a class="active" href="codigo.html">Código</a>
+      </nav>
+    </header>
+    <main class="code-page">
+      <form class="fonts">
+        <fieldset>
+          <legend>Fonte da interface</legend>
+          <label><input type="radio" name="ui" id="f-inter" checked /> Inter</label>
+          <label><input type="radio" name="ui" id="f-noto" /> Noto Sans</label>
+          <label><input type="radio" name="ui" id="f-adwaita" /> Adwaita Sans</label>
+          <label><input type="radio" name="ui" id="f-cantarell" /> Cantarell</label>
+        </fieldset>
+        <fieldset>
+          <legend>Fonte do código</legend>
+          <label><input type="radio" name="mono" id="f-jet" /> JetBrains Mono</label>
+          <label><input type="radio" name="mono" id="f-hack" checked /> Hack</label>
+          <label><input type="radio" name="mono" id="f-adwm" /> Adwaita Mono</label>
+          <label><input type="radio" name="mono" id="f-notom" /> Noto Sans Mono</label>
+        </fieldset>
+      </form>
+      <section class="card sample">
+        <h2>Leitura, com cores de sintaxe</h2>
+        <pre><span class="com">// Soma de prefixos: responde cada consulta em O(1).</span>
+<span class="kw">#include</span> <span class="str">&lt;bits/stdc++.h&gt;</span>
+<span class="kw">using namespace</span> std;
+
+<span class="type">int</span> <span class="fn">main</span>() {
+    <span class="type">int</span> n, q;
+    cin &gt;&gt; n &gt;&gt; q;
+    <span class="type">vector</span>&lt;<span class="type">long long</span>&gt; p(n + <span class="num">1</span>);
+    <span class="kw">for</span> (<span class="type">int</span> i = <span class="num">1</span>; i &lt;= n; i++) {
+        cin &gt;&gt; p[i];
+        p[i] += p[i - <span class="num">1</span>];
+    }
+    <span class="kw">while</span> (q--) {
+        <span class="type">int</span> l, r;
+        cin &gt;&gt; l &gt;&gt; r;
+        <span class="fn">printf</span>(<span class="str">"%lld\n"</span>, p[r] - p[l - <span class="num">1</span>]);
+    }
+}</pre>
+      </section>
+      <div class="side">
+        <section class="card">
+          <h2>Digitando: certo, erro, cursor e o que falta</h2>
+          <pre><span class="ok">    for (int i = 1; i </span><span class="miss">&gt;</span><span class="cur">=</span><span class="todo"> n; i++) {</span></pre>
+        </section>
+        <section class="card">
+          <h2>Tokens (contraste sobre o fundo do cartão)</h2>
+          <table>
+            <tr>
+              <td class="kw">■</td>
+              <td><code>--code-keyword</code><small>precisa de ADR</small></td>
+              <td>palavra-chave</td>
+              <td>6.4:1</td>
+            </tr>
+            <tr>
+              <td class="type">■</td>
+              <td><code>--code-type</code><small>precisa de ADR</small></td>
+              <td>tipo</td>
+              <td>8.1:1</td>
+            </tr>
+            <tr>
+              <td class="num">■</td>
+              <td><code>--code-number</code><small>precisa de ADR</small></td>
+              <td>número</td>
+              <td>6.9:1</td>
+            </tr>
+            <tr>
+              <td class="str">■</td>
+              <td><code>--correct</code></td>
+              <td>texto</td>
+              <td>7.4:1</td>
+            </tr>
+            <tr>
+              <td class="fn">■</td>
+              <td><code>--accent</code></td>
+              <td>função</td>
+              <td>7.7:1</td>
+            </tr>
+            <tr>
+              <td class="com">■</td>
+              <td><code>--muted</code></td>
+              <td>comentário</td>
+              <td>8.0:1</td>
+            </tr>
+            <tr>
+              <td class="bad">■</td>
+              <td><code>--wrong</code></td>
+              <td>erro de digitação</td>
+              <td>5.5:1</td>
+            </tr>
+          </table>
+          <p class="muted">Amostra: 0O 1lI |! {} () [] == != &lt;= -&gt;</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -208,3 +208,37 @@ td {
 .correct {
   color: var(--correct);
 }
+
+/* Início no computador: duas colunas, tudo visível sem rolar. */
+main.home {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto;
+}
+
+.home h1 {
+  grid-column: 1 / -1;
+}
+
+.home .contests {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+}
+
+@media (max-width: 900px) {
+  main.home {
+    grid-template-columns: 1fr;
+  }
+
+  .home .contests {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+.home .card {
+  align-content: start;
+}
+
+.home .card p {
+  margin: 0;
+}
