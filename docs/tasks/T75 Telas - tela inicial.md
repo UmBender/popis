@@ -1,7 +1,7 @@
 ---
 id: T75
 title: Telas - tela inicial
-status: ready
+status: in-progress
 wave: 0
 branch: task/T75-home-screen
 depends_on: [T74]
@@ -20,12 +20,152 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 
 ## Spec
 
-- **AC-1** — Abrir ou recarregar mostra a tela inicial (links diretos para a Referência continuam valendo), e um único Enter começa o próximo bloco do Treino do dia; com o plano concluído, sugere o último treino usado. *Teste:* `src/ui/App.test.tsx`, `tests/e2e/identity.spec.ts`.
-- **AC-2** — O próximo treino traz o motivo em uma linha e a duração. *Teste:* `src/ui/App.test.tsx`.
-- **AC-3** — O resumo mostra os dias com treino nos últimos 7, até 3 habilidades mais fracas e a tendência contra a semana anterior, comparando só tentativas da mesma configuração e nível. *Teste:* `src/ui/home/summary.test.ts`.
-- **AC-4** — Aparecem os contests em andamento e os 5 próximos, com data, hora, quanto falta e link para a Agenda. *Teste:* `src/ui/App.test.tsx`.
-- **AC-5** — No computador a tela ocupa a janela inteira, em colunas, sem rolagem a partir de 1280×720; em 390 px usa uma coluna sem rolagem horizontal. *Teste:* `tests/e2e/home.spec.ts`, `tests/e2e/mobile.spec.ts`.
-- **AC-6** — A marca `popis` leva à tela inicial. *Teste:* `src/ui/shell/Shell.test.tsx`.
+- **AC-1** — Abrir ou recarregar mostra a tela inicial (links diretos para a Referência continuam valendo), e um único Enter começa o próximo bloco do Treino do dia; com o plano concluído, sugere o último treino usado. *Teste:* `src/ui/App.test.tsx` (`describe("home screen")`: `app opens on the home screen`, `app with a reference hash opens the reference, not the home`, `enter on the home starts the first block of the daily plan`, `start button on the home starts the first block of the daily plan`, `home after a daily session today suggests and starts the last mode`), `tests/e2e/identity.spec.ts` (`reload shows the home and one enter starts the daily plan`).
+- **AC-2** — O próximo treino traz o motivo em uma linha e a duração. *Teste:* `src/ui/home/next.test.ts` (todos os casos), `src/ui/App.test.tsx` (`home next card shows title, one-line reason and duration`).
+- **AC-3** — O resumo mostra os dias com treino nos últimos 7, até 3 habilidades mais fracas e a tendência contra a semana anterior, comparando só tentativas da mesma configuração e nível. *Teste:* `src/ui/home/summary.test.ts` (todos os casos), `src/ui/App.test.tsx` (`home summary shows days, weakest skills and trend text`).
+- **AC-4** — Aparecem os contests em andamento e os 5 próximos, com data, hora, quanto falta e link para a Agenda. *Teste:* `src/ui/App.test.tsx` (`home lists running contests and the next five upcoming`, `home contests link opens the agenda`, `home contests without data shows a short message`).
+- **AC-5** — No computador a tela ocupa a janela inteira, em colunas, sem rolagem a partir de 1280×720; em 390 px usa uma coluna sem rolagem horizontal. *Teste:* `tests/e2e/home.spec.ts` (`home fills 1280x720 in columns without scrolling`), `tests/e2e/mobile.spec.ts` (`home at 390px is one column without horizontal scroll`).
+- **AC-6** — A marca `popis` leva à tela inicial. *Teste:* `src/ui/shell/Shell.test.tsx` (`brand link calls onHome`), `src/ui/App.test.tsx` (`brand link returns to the home from a drill`).
+
+### Contrato para a implementação
+
+Decisões tomadas no spec (UNATTENDED CHOICE, ver *Log*); a fase 2 não decide nada.
+
+**Navegação (App).** `App` ganha o estado `home: boolean`, inicial
+`hashItem() === null`. Com `home === true` o painel do `Shell` mostra
+`<HomeScreen>` em vez da tela do item; a árvore continua lá, sem nenhum
+item marcado. Escolher qualquer item (árvore, atalho numérico, hash)
+faz `home = false`. A marca leva de volta (`home = true`, `screen` vira
+`menu`). `prefs.item` e `settings.mode` continuam gravados como hoje (a
+tela inicial não é gravada). `AppProps` ganha
+`readonly fetchData?: typeof fetch`, repassado a `HomeScreen` e a
+`ContestsScreen`.
+
+**Shell.** `ShellProps` ganha `readonly onHome: () => void`.
+`TreeState.item` passa a `ItemId | null` (`null` = nenhum radio
+marcado). A barra do topo mostra a marca como
+`<a className="brand" href="./">popis</a>`; o clique faz
+`preventDefault()` e chama `onHome`.
+
+**Arquivos novos.**
+
+- `src/ui/home/summary.ts` (puro, sem DOM):
+  ```ts
+  export type WeekSummary = {
+    readonly activeDays: number;           // 0..7
+    readonly weakest: readonly string[];   // até 3 rótulos
+    readonly trend: number | null;         // pontos percentuais inteiros
+  };
+  export function weekSummary(input: {
+    readonly events: readonly TrainingEvent[];
+    readonly now: number;
+    readonly dayKey: (ms: number) => string;
+    readonly labelOfKc: (kc: string) => string;
+  }): WeekSummary;
+  export function trendText(trend: number | null): string;
+  export function weakestText(weakest: readonly string[]): string;
+  export function daysText(activeDays: number): string;
+  ```
+  - `activeDays`: quantas das chaves `dayKey(now - i * DAY_MS)`, `i = 0..6`,
+    aparecem como `dayKey(e.at)` de algum evento com `e.at <= now`.
+  - `weakest`: eventos com `now - 7 * DAY_MS < e.at <= now`, agrupados por
+    `kc`; só grupos com pelo menos 5 eventos; ordena por acerto
+    (`ok`/total) crescente, empate por `kc` crescente; os 3 primeiros,
+    passados por `labelOfKc`.
+  - `trend`: grupos pela chave `` `${e.drill}|${e.config}` `` (o `config`
+    traz modo e nível: mesma configuração e nível). Semana atual:
+    `now - 7d < at <= now`; anterior: `now - 14d < at <= now - 7d`. Só
+    entram grupos com pelo menos 5 eventos em **cada** semana. `trend =
+    Math.round(100 * média(acertoAtual − acertoAnterior))`; sem grupo,
+    `null`. `-0` vira `0`.
+  - `trendText`: `> 0` → `"+8% contra a semana anterior"`; `< 0` →
+    `"-8% contra a semana anterior"` (hífen ASCII); `0` → `"0% contra a
+    semana anterior"`; `null` → `"Sem dados para comparar com a semana
+    anterior"`.
+  - `weakestText`: `["a","b"]` → `"Mais fracas: a, b"`; `[]` → `"Mais
+    fracas: poucos dados ainda"`.
+  - `daysText(5)` → `"5 de 7 dias com treino"`.
+- `src/ui/home/next.ts` (puro):
+  ```ts
+  export type NextTraining =
+    | { readonly kind: "daily"; readonly title: string; readonly reason: string; readonly minutes: number }
+    | { readonly kind: "last"; readonly mode: Mode; readonly title: string; readonly reason: string; readonly minutes: number };
+  export const DAILY_DONE_REASON = "Treino do dia concluído hoje. Repita o último treino.";
+  export function nextTraining(input: {
+    readonly plan: DailyPlan;
+    readonly dailySessions: readonly DailySessionRecord[];
+    readonly lastMode: Mode;
+    readonly lastModeLabel: string;
+    readonly durationS: number;
+    readonly now: number;
+    readonly dayKey: (ms: number) => string;
+  }): NextTraining;
+  export function durationText(minutes: number): string; // 5 → "5 min"
+  ```
+  - Plano concluído = existe `r` em `dailySessions` com
+    `dayKey(r.finishedAt) === dayKey(now)`, ou `plan.blocks` vazio. Então
+    `{ kind: "last", mode: lastMode, title: lastModeLabel, reason:
+    DAILY_DONE_REASON, minutes: Math.max(1, Math.round(durationS / 60)) }`.
+  - Senão `{ kind: "daily", title: plan.blocks[0].title, reason: primeira
+    linha de plan.blocks[0].reason (corta no primeiro "\n"), minutes:
+    plan.estimatedMinutes }`.
+- `src/ui/home/HomeScreen.tsx`:
+  ```ts
+  export type HomeScreenProps = {
+    readonly store: KeyValueStore;
+    readonly clock: Clock;
+    readonly fetchData?: typeof fetch;
+    readonly lastMode: Mode;
+    readonly durationS: number;
+    readonly onStart: (next: NextTraining) => void;
+    readonly onAgenda: () => void;
+  };
+  export function HomeScreen(props: HomeScreenProps): ReactNode;
+  ```
+  Marcação (seguir `telas/b/inicio.html`): `<main className="home">` com
+  `<h1>Início</h1>` e três `<section className="card">`, cada uma com
+  `aria-labelledby` para o seu `h2`: **"Próximo treino"**, **"Resumo da
+  semana"**, **"Próximos contests"** (acessíveis como `region` por nome).
+  - Próximo treino: título; `<p data-testid="home-next-reason">` com o
+    motivo; `<span data-testid="home-next-duration">` com
+    `durationText(minutes)`; botão **"Começar"** e o texto "ou Enter".
+    O plano vem de `buildDailyPlan` com as mesmas entradas que
+    `DailyScreen` usa (`loadAdaptiveSettings`, `syncReviewDeck`,
+    `dueReviewCards`, `loadAllEvents`, `replayElo`, `skillLabel`).
+  - Enter: listener de `keydown` no `window` enquanto a tela está
+    montada; ignora o evento se `event.target` for `input`, `textarea`,
+    `select`, `button` ou `a` (o clique nativo já age), ou se houver
+    modificador. Enter e "Começar" chamam `onStart(next)`.
+  - Resumo: `<p data-testid="home-days">`, `<p data-testid="home-weakest">`,
+    `<p data-testid="home-trend">` com os textos de `summary.ts`
+    (`dayKey` igual ao da Agenda: data local `YYYY-MM-DD`;
+    `labelOfKc = skillLabel`).
+  - Contests: mesma carga do `ContestsScreen` (`contests.json` via
+    `fetchData ?? fetch`, `parseSnapshot`, sites de `loadContestsPrefs`,
+    `buildAgenda`). Lista todos os `running` e os 5 primeiros `upcoming`,
+    cada um um `<li data-testid="home-contest">` com o nome e
+    `<dia da semana> <dd/mm> <HH:MM> · <formatCountdown>`; os em andamento
+    dizem `em andamento`. Botão **"Ver agenda"** chama `onAgenda`. Sem
+    dados (falha, offline): `"Agenda indisponível agora."`; sem contests:
+    `"Nenhum contest nos próximos dias."`.
+- `src/ui/home/home.css` (importado por `HomeScreen.tsx`): grade de 3
+  colunas a partir de 48rem que ocupa a altura do painel sem rolagem em
+  1280×720; abaixo de 48rem, uma coluna. Só `var(--token)` de
+  `theme.css`/`scale.css`.
+
+**App ao começar.** `onStart({kind:"daily"})` → `home = false`, item
+`daily`, e o `DailyScreen` começa o bloco 1 sozinho: `DailyScreenProps`
+ganha `readonly autoStart?: boolean`, que chama
+`startBlockAt(0, 0, 0, 0)` uma vez ao montar. `onStart({kind:"last",
+mode})` → `home = false`, item `mode`, e a rodada desse modo começa com
+os parâmetros gravados (o mesmo caminho do botão Começar da tela do
+modo). `onAgenda` → `home = false`, item `contests`.
+
+**Testes existentes.** Como o app agora abre na tela inicial, os testes
+que contam com abrir no último item ganham um passo para sair dela
+(clicar no `radio` do item na árvore, por nome), conforme a política
+*Existing tests* do plano; a busca e a lista ficam no *Log* do passo de
+testes.
 
 ## Out of scope
 
@@ -34,12 +174,15 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 
 ## Files owned
 
-- `src/ui/`
-- `tests/e2e/`
+- `src/ui/` (novos: `src/ui/home/summary.ts`, `next.ts`, `HomeScreen.tsx`,
+  `home.css` e seus testes; alterados: `App.tsx`, `shell/Shell.tsx`,
+  `DailyScreen.tsx`, `ContestsScreen.tsx` só se preciso exportar a carga)
+- `tests/e2e/` (novo `home.spec.ts`; `identity.spec.ts`, `mobile.spec.ts`
+  e specs que contam com abrir no último item)
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T75): …`
+- [x] spec — `docs(T75): …`
 - [ ] tests — `test(T75): …`
 - [ ] models — `feat(T75): …`
 - [ ] behaviour — `feat(T75): …`
@@ -49,3 +192,23 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 ## Log
 
 - 2026-12-03: nota criada a pedido do dono, a partir do plano da T59.
+- 2026-12-03 — spec (batch, fase 1). Decisões do dono aplicadas:
+  tendência só entre tentativas da mesma configuração e nível (chave
+  `drill|config` dos eventos); layout de `inicio.html`, sem rolagem a
+  partir de 1280×720.
+- 2026-12-03 — UNATTENDED CHOICE: a tela inicial é um estado `home` do
+  `App` dentro do `Shell` (a árvore fica visível, sem item marcado), e
+  não um `ItemId` novo, para não mexer nos mapas por item nem no menu
+  que a T79 refaz.
+- 2026-12-03 — UNATTENDED CHOICE: o título é `Início` e não a saudação
+  por horário do protótipo (independe de fuso nos testes).
+- 2026-12-03 — UNATTENDED CHOICE: resumo calculado só dos
+  `TrainingEvent` (todos os drills gravam eventos); mais fracas exigem 5
+  eventos por habilidade na semana, e a tendência 5 por configuração em
+  cada semana. Sem dados: textos neutros curtos (padrão do plano).
+- 2026-12-03 — UNATTENDED CHOICE: "plano concluído" = já existe um
+  `DailySessionRecord` com o mesmo dia local de hoje; então o cartão
+  sugere o último modo (`settings.mode`) com a duração gravada.
+- 2026-12-03 — UNATTENDED CHOICE: Enter é tratado no `window` pela tela
+  inicial (o botão não recebe foco automático, para não disparar duas
+  vezes); `DailyScreen` ganha `autoStart` para o Enter começar o bloco 1.
