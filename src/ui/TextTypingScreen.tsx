@@ -133,11 +133,14 @@ export function TextTypingScreen({
     setPace(nextPace);
   };
 
-  /** Takes in the state reached at time `t`, recording the round when it ends. */
+  /**
+   * Takes in the state reached at time `t`, recording the round when it ends.
+   * Returns false when there was nothing new to take in.
+   */
   const commit = useCallback(
     (state: WordsState, t: number) => {
       const run = latest.current;
-      if (state === run.state) return;
+      if (state === run.state) return false;
       let next = state;
       if (next.timeLimitMs !== null && next.words.length - next.current < TIME_LOOKAHEAD) {
         const more = wordsFrom(run.seed, run.settings, next.words.length, TIME_LOOKAHEAD);
@@ -180,6 +183,7 @@ export function TextTypingScreen({
         setResults(loadTextResults(store));
       }
       show({ ...run, state: next, trace, paceSummary });
+      return true;
     },
     [clock, show, store],
   );
@@ -201,10 +205,8 @@ export function TextTypingScreen({
 
   const apply = useCallback(
     (state: WordsState) => {
-      if (state === latest.current.state) return;
       const t = clock.now();
-      setNow(t);
-      commit(state, t);
+      if (commit(state, t)) setNow(t);
     },
     [clock, commit, setNow],
   );

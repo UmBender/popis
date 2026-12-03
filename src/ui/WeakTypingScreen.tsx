@@ -165,11 +165,14 @@ export function WeakTypingScreen({
     setPace(nextPace);
   };
 
-  /** Takes in the state reached at time `t`, closing the block when it ends. */
+  /**
+   * Takes in the state reached at time `t`, closing the block when it ends.
+   * Returns false when there was nothing new to take in.
+   */
   const commit = useCallback(
     (state: WordsState, t: number) => {
       const run = latest.current;
-      if (run === null || run.round.finished || state === run.state) return;
+      if (run === null || run.round.finished || state === run.state) return false;
       const active = currentWeakTarget(run.round) as WeakTarget;
       let next = state;
       let linesGenerated = run.linesGenerated;
@@ -198,7 +201,7 @@ export function WeakTypingScreen({
 
         if (nextRound.finished) {
           show({ ...run, round: nextRound, state: next, trace, linesGenerated, lastBlock });
-          return;
+          return true;
         }
         const nextTarget = currentWeakTarget(nextRound) as WeakTarget;
         const nextBlockSeed = newSeed();
@@ -212,10 +215,11 @@ export function WeakTypingScreen({
           lastBlock,
           run: run.run + 1,
         });
-        return;
+        return true;
       }
 
       show({ ...run, state: next, trace, linesGenerated });
+      return true;
     },
     [clock, newSeed, show, store],
   );
@@ -230,10 +234,8 @@ export function WeakTypingScreen({
 
   const apply = useCallback(
     (state: WordsState) => {
-      if (state === latest.current?.state) return;
       const t = clock.now();
-      setNow(t);
-      commit(state, t);
+      if (commit(state, t)) setNow(t);
     },
     [clock, commit, setNow],
   );
