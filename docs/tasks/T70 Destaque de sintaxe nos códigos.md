@@ -1,7 +1,7 @@
 ---
 id: T70
 title: Destaque de sintaxe nos códigos
-status: review
+status: done
 wave: 0
 branch: task/T70-syntax-highlight
 depends_on: []

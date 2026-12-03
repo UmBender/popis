@@ -1,7 +1,7 @@
 ---
 id: T71
 title: KACTL - todo o código com créditos
-status: review
+status: done
 wave: 0
 branch: task/T71-kactl-full-code
 depends_on: [T63]

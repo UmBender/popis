@@ -1,7 +1,7 @@
 ---
 id: T62
 title: Referência - ampliação de C++ e Python
-status: review
+status: done
 depends_on: []
 branch: task/T62-reference-expansion
 adrs: [ADR-T46-1, ADR-T47-1, ADR-T62-1]
