@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { classifyLicense } from "./license";
+import { classifyLicense, MAINTAINER_PERMITTED } from "./license";
 
 // T63 AC-1: no field value other than the five accepted ones ever publishes code.
 
@@ -50,6 +50,32 @@ describe("classifyLicense properties", () => {
       fc.property(fc.string(), (path) => {
         expect(classifyLicense(undefined, path)).toEqual({ kind: "link", reason: "missing" });
       }),
+    );
+  });
+
+  // T71 AC-1: the permission only turns link-only results of permitted paths into the new class.
+  it("classifyLicense with permission differs from the T63 table only on permitted link-only paths", () => {
+    const paths = fc.oneof(fc.constantFrom(...PATHS, ...MAINTAINER_PERMITTED), fc.string());
+    fc.assert(
+      fc.property(
+        fc.option(field, { nil: undefined }),
+        paths,
+        fc.array(paths, { maxLength: 4 }),
+        (value, path, extra) => {
+          const permitted = [...MAINTAINER_PERMITTED, ...extra];
+          const base = classifyLicense(value, path);
+          const withPermission = classifyLicense(value, path, permitted);
+          if (base.kind === "link" && permitted.includes(path)) {
+            expect(withPermission).toEqual({
+              kind: "full",
+              license: "maintainer-permission",
+              notice: null,
+            });
+          } else {
+            expect(withPermission).toEqual(base);
+          }
+        },
+      ),
     );
   });
 });

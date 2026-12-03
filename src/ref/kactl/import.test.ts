@@ -426,6 +426,121 @@ describe("importKactl", () => {
   });
 });
 
+// T71 AC-3: the importer publishes the permitted files it is given (ADR-T71-1).
+
+describe("importKactl with the maintainer permission", () => {
+  const PERMITTED = ["contest/template.cpp", "graph/MinCut.h"];
+  const REST = { "graph/BadLicense.h": "Licença estranha." };
+
+  it("importKactl publishes permitted files without a licence as maintainer-permission", () => {
+    const byPath = new Map(
+      entries(importKactl(FILES, COMMIT, REST, PERMITTED)).map((e) => [e.path, e]),
+    );
+    expect(byPath.get("contest/template.cpp")).toEqual({
+      kind: "full",
+      id: "template-cpp",
+      name: "template.cpp",
+      path: "contest/template.cpp",
+      topic: "contest",
+      url: `${BLOB}contest/template.cpp`,
+      license: "maintainer-permission",
+      licenseField: "",
+      notice: null,
+      includes: ["bits/stdc++.h"],
+      code: "int main() {}",
+    });
+    const minCut = byPath.get("graph/MinCut.h");
+    expect(minCut).toEqual({
+      kind: "full",
+      id: "mincut",
+      name: "MinCut",
+      path: "graph/MinCut.h",
+      topic: "graph",
+      url: `${BLOB}graph/MinCut.h`,
+      license: "maintainer-permission",
+      licenseField: "",
+      notice: null,
+      author: "someone",
+      description: "Cut.",
+      includes: [],
+      code: "int cut;",
+    });
+    expect(Object.keys(minCut ?? {})).toEqual([
+      "kind",
+      "id",
+      "name",
+      "path",
+      "topic",
+      "url",
+      "license",
+      "licenseField",
+      "notice",
+      "author",
+      "description",
+      "includes",
+      "code",
+    ]);
+    expect(byPath.get("graph/BadLicense.h")).toMatchObject({
+      kind: "link",
+      reason: "unrecognised",
+      blurb: "Licença estranha.",
+    });
+    expect(byPath.get("graph/Dinic.h")).toMatchObject({ kind: "full", license: "CC0" });
+  });
+
+  it("importKactl keeps the licence field of a permitted file trimmed", () => {
+    const files: readonly SourceFile[] = [
+      { path: "kactl.tex", content: "\\kactlchapter{strings}\n" },
+      {
+        path: "strings/SuffixArray.h",
+        content: "/**\n * Author: A\n * License:  Unknown  \n * Description: S.\n */\nint sa;\n",
+      },
+      {
+        path: "strings/Simplex.h",
+        content:
+          "/**\n * Author: S\n * Source: Stanford Notebook\n * License: MIT\n */\n#pragma once\nint lp;\n",
+      },
+    ];
+    const permitted = ["strings/SuffixArray.h", "strings/Simplex.h"];
+    const byName = new Map(
+      entries(importKactl(files, COMMIT, {}, permitted)).map((e) => [e.name, e]),
+    );
+    expect(byName.get("SuffixArray")).toMatchObject({
+      kind: "full",
+      license: "maintainer-permission",
+      licenseField: "Unknown",
+      notice: null,
+      code: "int sa;",
+    });
+    expect(byName.get("Simplex")).toMatchObject({
+      kind: "full",
+      license: "maintainer-permission",
+      licenseField: "MIT",
+      notice: null,
+      author: "S",
+      source: "Stanford Notebook",
+      code: "int lp;",
+    });
+  });
+
+  it("importKactl without the permitted list keeps those files link-only", () => {
+    expect(importKactl(FILES, COMMIT, BLURBS, [])).toEqual(EXPECTED);
+    expect(importKactl(FILES, COMMIT, BLURBS)).toEqual(EXPECTED);
+  });
+
+  it("importKactl fails on a blurb for a permitted file", () => {
+    expect(() => importKactl(FILES, COMMIT, BLURBS, PERMITTED)).toThrow(
+      "unused blurb for contest/template.cpp",
+    );
+  });
+
+  it("importKactl still requires a blurb for a file without licence outside the list", () => {
+    expect(() => importKactl(FILES, COMMIT, {}, ["contest/template.cpp"])).toThrow(
+      "missing blurb for graph/MinCut.h",
+    );
+  });
+});
+
 describe("import helpers", () => {
   it("isCodeFile accepts the five code extensions and skips dot files and others", () => {
     expect(CODE_EXTENSIONS).toEqual(["h", "cpp", "py", "sh", "java"]);

@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { KACTL_DATA } from "../ref/kactl";
-import { LICENSE_INFO, LINK_ONLY_REASON } from "../ref/kactl/license";
+import {
+  LICENSE_INFO,
+  LINK_ONLY_REASON,
+  permissionNotice,
+  THIRD_PARTY_NOTICE,
+} from "../ref/kactl/license";
 import { kactlHref, parseKactlHash } from "../ref/kactl/link";
 import type {
   KactlEntry,
@@ -307,7 +312,7 @@ function Published({ entry }: { readonly entry: KactlFull }): ReactNode {
 }
 
 function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
-  const { label, url } = LICENSE_INFO[entry.license];
+  const info = entry.license === "maintainer-permission" ? undefined : LICENSE_INFO[entry.license];
   return (
     <footer className="kactl-credits" aria-label="Créditos">
       {entry.author !== undefined && <p>{`Autor: ${entry.author}`}</p>}
@@ -323,10 +328,19 @@ function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
         </p>
       )}
       {entry.status !== undefined && <p>{`Status: ${entry.status}`}</p>}
-      <p>
-        {"Licença: "}
-        <External href={url}>{label}</External>
-      </p>
+      {info !== undefined ? (
+        <p>
+          {"Licença: "}
+          <External href={info.url}>{info.label}</External>
+        </p>
+      ) : (
+        <>
+          <p data-testid="kactl-permission">{permissionNotice(entry.licenseField)}</p>
+          {entry.source !== undefined && (
+            <p data-testid="kactl-third-party">{THIRD_PARTY_NOTICE}</p>
+          )}
+        </>
+      )}
       <p>
         <External href={entry.url}>ver no GitHub</External>
       </p>

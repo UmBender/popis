@@ -3,8 +3,11 @@
 export type FreeLicense = "CC0" | "Unlicense" | "MIT" | "BSL-1.0" | "GFDL-1.2";
 export type NoticeId = "BSL-1.0" | "GFDL-1.2" | "MIT-delaunay-triangulation";
 export type LinkOnlyReason = "missing" | "unknown" | "unrecognised" | "unconfirmed";
+export type PermissionLicense = "maintainer-permission";
+export type EntryLicense = FreeLicense | PermissionLicense;
 export type LicenseClass =
   | { readonly kind: "full"; readonly license: FreeLicense; readonly notice: NoticeId | null }
+  | { readonly kind: "full"; readonly license: PermissionLicense; readonly notice: null }
   | { readonly kind: "link"; readonly reason: LinkOnlyReason };
 /** A file of the clone, path relative to `content/` with "/" separators. */
 export type SourceFile = { readonly path: string; readonly content: string };
@@ -17,8 +20,8 @@ type EntryBase = {
 };
 export type KactlFull = EntryBase & {
   readonly kind: "full";
-  readonly license: FreeLicense;
-  readonly licenseField: string; // the License value, trimmed
+  readonly license: EntryLicense;
+  readonly licenseField: string; // the License value, trimmed; "" without the field
   readonly notice: NoticeId | null;
   readonly author?: string;
   readonly date?: string;

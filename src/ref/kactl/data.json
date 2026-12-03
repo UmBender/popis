@@ -9,24 +9,30 @@
           "title": "",
           "entries": [
             {
-              "kind": "link",
+              "kind": "full",
               "id": "template-cpp",
               "name": "template.cpp",
               "path": "contest/template.cpp",
               "topic": "contest",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/contest/template.cpp",
-              "reason": "missing",
-              "blurb": "Modelo inicial de um programa C++ de maratona, com atalhos comuns."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "includes": ["bits/stdc++.h"],
+              "code": "using namespace std;\n\n#define rep(i, a, b) for(int i = a; i < (b); ++i)\n#define all(x) begin(x), end(x)\n#define sz(x) (int)(x).size()\ntypedef long long ll;\ntypedef pair<int, int> pii;\ntypedef vector<int> vi;\n\nint main() {\n\tcin.tie(0)->sync_with_stdio(0);\n\tcin.exceptions(cin.failbit);\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "hash-sh",
               "name": "hash.sh",
               "path": "contest/hash.sh",
               "topic": "contest",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/contest/hash.sh",
-              "reason": "missing",
-              "blurb": "Gera um hash curto de um arquivo, sem espaços nem comentários, para conferir a digitação."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "includes": [],
+              "code": "# Hashes a file, ignoring all whitespace and comments. Use for\n# verifying that code was correctly typed.\ncpp -dD -P -fpreprocessed | tr -d '[:space:]'| md5sum |cut -c-6"
             }
           ]
         }
@@ -192,14 +198,23 @@
               "code": "struct Line {\n\tmutable ll k, m, p;\n\tbool operator<(const Line& o) const { return k < o.k; }\n\tbool operator<(ll x) const { return p < x; }\n};\n\nstruct LineContainer : multiset<Line, less<>> {\n\t// (for doubles, use inf = 1/.0, div(a,b) = a/b)\n\tstatic const ll inf = LLONG_MAX;\n\tll div(ll a, ll b) { // floored division\n\t\treturn a / b - ((a ^ b) < 0 && a % b); }\n\tbool isect(iterator x, iterator y) {\n\t\tif (y == end()) return x->p = inf, 0;\n\t\tif (x->k == y->k) x->p = x->m > y->m ? inf : -inf;\n\t\telse x->p = div(y->m - x->m, x->k - y->k);\n\t\treturn x->p >= y->p;\n\t}\n\tvoid add(ll k, ll m) {\n\t\tauto z = insert({k, m, 0}), y = z++, x = y;\n\t\twhile (isect(y, z)) z = erase(z);\n\t\tif (x != begin() && isect(--x, y)) isect(x, y = erase(y));\n\t\twhile ((y = x) != begin() && (--x)->p >= y->p)\n\t\t\tisect(x, erase(y));\n\t}\n\tll query(ll x) {\n\t\tassert(!empty());\n\t\tauto l = *lower_bound(x);\n\t\treturn l.k * x + l.m;\n\t}\n};"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "treap",
               "name": "Treap",
               "path": "data-structures/Treap.h",
               "topic": "data-structures",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/data-structures/Treap.h",
-              "reason": "missing",
-              "blurb": "Árvore balanceada ao acaso que guarda uma sequência, com divisão e junção rápidas."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "someone on Codeforces",
+              "date": "2017-03-14",
+              "source": "folklore",
+              "description": "A short self-balancing tree. It acts as a sequential container with log-time splits/joins, and is easy to augment with additional data.",
+              "time": "O(log N)",
+              "status": "stress-tested",
+              "includes": [],
+              "code": "struct Node {\n\tNode *l = 0, *r = 0;\n\tint val, y, c = 1;\n\tNode(int val) : val(val), y(rand()) {}\n\tvoid recalc();\n};\n\nint cnt(Node* n) { return n ? n->c : 0; }\nvoid Node::recalc() { c = cnt(l) + cnt(r) + 1; }\n\ntemplate<class F> void each(Node* n, F f) {\n\tif (n) { each(n->l, f); f(n->val); each(n->r, f); }\n}\n\npair<Node*, Node*> split(Node* n, int k) {\n\tif (!n) return {};\n\tif (cnt(n->l) >= k) { // \"n->val >= k\" for lower_bound(k)\n\t\tauto [L,R] = split(n->l, k);\n\t\tn->l = R;\n\t\tn->recalc();\n\t\treturn {L, n};\n\t} else {\n\t\tauto [L,R] = split(n->r,k - cnt(n->l) - 1); // and just \"k\"\n\t\tn->r = L;\n\t\tn->recalc();\n\t\treturn {n, R};\n\t}\n}\n\nNode* merge(Node* l, Node* r) {\n\tif (!l) return r;\n\tif (!r) return l;\n\tif (l->y > r->y) {\n\t\tl->r = merge(l->r, r);\n\t\treturn l->recalc(), l;\n\t} else {\n\t\tr->l = merge(l, r->l);\n\t\treturn r->recalc(), r;\n\t}\n}\n\nNode* ins(Node* t, Node* n, int pos) {\n\tauto [l,r] = split(t, pos);\n\treturn merge(merge(l, n), r);\n}\n\n// Example application: move the range [l, r) to index k\nvoid move(Node*& t, int l, int r, int k) {\n\tNode *a, *b, *c;\n\ttie(a,b) = split(t, l); tie(b,c) = split(b, r - l);\n\tif (k <= l) t = merge(ins(a, b, k), c);\n\telse t = merge(a, ins(c, b, k - r));\n}"
             },
             {
               "kind": "full",
@@ -313,14 +328,19 @@
           "title": "Polynomials and recurrences",
           "entries": [
             {
-              "kind": "link",
+              "kind": "full",
               "id": "polynomial",
               "name": "Polynomial",
               "path": "numerical/Polynomial.h",
               "topic": "numerical",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/numerical/Polynomial.h",
-              "reason": "missing",
-              "blurb": "Estrutura de polinômio com avaliação, derivada e divisão por uma raiz."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "David Rydh, Per Austrin",
+              "date": "2003-03-16",
+              "includes": [],
+              "code": "struct Poly {\n\tvector<double> a;\n\tdouble operator()(double x) const {\n\t\tdouble val = 0;\n\t\tfor (int i = sz(a); i--;) (val *= x) += a[i];\n\t\treturn val;\n\t}\n\tvoid diff() {\n\t\trep(i,1,sz(a)) a[i-1] = i*a[i];\n\t\ta.pop_back();\n\t}\n\tvoid divroot(double x0) {\n\t\tdouble b = a.back(), c; a.back() = 0;\n\t\tfor(int i=sz(a)-1; i--;) c = a[i], a[i] = a[i+1]*x0+b, b=c;\n\t\ta.pop_back();\n\t}\n};"
             },
             {
               "kind": "full",
@@ -479,14 +499,23 @@
               "code": "typedef double d;\n#define S(a,b) (f(a) + 4*f((a+b) / 2) + f(b)) * (b-a) / 6\n\ntemplate <class F>\nd rec(F& f, d a, d b, d eps, d S) {\n\td c = (a + b) / 2;\n\td S1 = S(a, c), S2 = S(c, b), T = S1 + S2;\n\tif (abs(T - S) <= 15 * eps || b - a < 1e-10)\n\t\treturn T + (T - S) / 15;\n\treturn rec(f, a, c, eps / 2, S1) + rec(f, c, b, eps / 2, S2);\n}\ntemplate<class F>\nd quad(d a, d b, F f, d eps = 1e-8) {\n\treturn rec(f, a, b, eps, S(a, b));\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "simplex",
               "name": "Simplex",
               "path": "numerical/Simplex.h",
               "topic": "numerical",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/numerical/Simplex.h",
-              "reason": "unconfirmed",
-              "blurb": "Resolve problemas de maximização linear pelo método simplex."
+              "license": "maintainer-permission",
+              "licenseField": "MIT",
+              "notice": null,
+              "author": "Stanford",
+              "source": "Stanford Notebook",
+              "description": "Solves a general linear maximization problem: maximize c^T x subject to Ax ≤ b, x ≥ 0. Returns -inf if there is no solution, inf if there are arbitrarily good solutions, or the maximum value of c^T x otherwise. The input vector is set to an optimal x (or in the unbounded case, an arbitrary solution fulfilling the constraints). Numerical stability is not guaranteed. For better performance, define variables such that x = 0 is viable.",
+              "usage": "vvd A = {{1,-1}, {-1,1}, {-1,-2}};\nvd b = {1,1,-4}, c = {-1,-1}, x;\nT val = LPSolver(A, b, c).solve(x);",
+              "time": "O(NM * #pivots), where a pivot may be e.g. an edge relaxation. O(2^n) in the general case.",
+              "status": "seems to work?",
+              "includes": [],
+              "code": "typedef double T; // long double, Rational, double + mod<P>...\ntypedef vector<T> vd;\ntypedef vector<vd> vvd;\n\nconst T eps = 1e-8, inf = 1/.0;\n#define MP make_pair\n#define ltj(X) if(s == -1 || MP(X[j],N[j]) < MP(X[s],N[s])) s=j\n\nstruct LPSolver {\n\tint m, n;\n\tvi N, B;\n\tvvd D;\n\n\tLPSolver(const vvd& A, const vd& b, const vd& c) :\n\t\tm(sz(b)), n(sz(c)), N(n+1), B(m), D(m+2, vd(n+2)) {\n\t\t\trep(i,0,m) rep(j,0,n) D[i][j] = A[i][j];\n\t\t\trep(i,0,m) { B[i] = n+i; D[i][n] = -1; D[i][n+1] = b[i];}\n\t\t\trep(j,0,n) { N[j] = j; D[m][j] = -c[j]; }\n\t\t\tN[n] = -1; D[m+1][n] = 1;\n\t\t}\n\n\tvoid pivot(int r, int s) {\n\t\tT *a = D[r].data(), inv = 1 / a[s];\n\t\trep(i,0,m+2) if (i != r && abs(D[i][s]) > eps) {\n\t\t\tT *b = D[i].data(), inv2 = b[s] * inv;\n\t\t\trep(j,0,n+2) b[j] -= a[j] * inv2;\n\t\t\tb[s] = a[s] * inv2;\n\t\t}\n\t\trep(j,0,n+2) if (j != s) D[r][j] *= inv;\n\t\trep(i,0,m+2) if (i != r) D[i][s] *= -inv;\n\t\tD[r][s] = inv;\n\t\tswap(B[r], N[s]);\n\t}\n\n\tbool simplex(int phase) {\n\t\tint x = m + phase - 1;\n\t\tfor (;;) {\n\t\t\tint s = -1;\n\t\t\trep(j,0,n+1) if (N[j] != -phase) ltj(D[x]);\n\t\t\tif (D[x][s] >= -eps) return true;\n\t\t\tint r = -1;\n\t\t\trep(i,0,m) {\n\t\t\t\tif (D[i][s] <= eps) continue;\n\t\t\t\tif (r == -1 || MP(D[i][n+1] / D[i][s], B[i])\n\t\t\t\t             < MP(D[r][n+1] / D[r][s], B[r])) r = i;\n\t\t\t}\n\t\t\tif (r == -1) return false;\n\t\t\tpivot(r, s);\n\t\t}\n\t}\n\n\tT solve(vd &x) {\n\t\tint r = 0;\n\t\trep(i,1,m) if (D[i][n+1] < D[r][n+1]) r = i;\n\t\tif (D[r][n+1] < -eps) {\n\t\t\tpivot(r, n);\n\t\t\tif (!simplex(2) || D[m+1][n+1] < -eps) return -inf;\n\t\t\trep(i,0,m) if (B[i] == -1) {\n\t\t\t\tint s = 0;\n\t\t\t\trep(j,1,n+1) ltj(D[i]);\n\t\t\t\tpivot(i, s);\n\t\t\t}\n\t\t}\n\t\tbool ok = simplex(1); x = vd(n);\n\t\trep(i,0,m) if (B[i] < n) x[B[i]] = D[i][n+1];\n\t\treturn ok ? D[m][n+1] : inf;\n\t}\n};"
             }
           ]
         },
@@ -513,14 +542,23 @@
               "code": "double det(vector<vector<double>>& a) {\n\tint n = sz(a); double res = 1;\n\trep(i,0,n) {\n\t\tint b = i;\n\t\trep(j,i+1,n) if (fabs(a[j][i]) > fabs(a[b][i])) b = j;\n\t\tif (i != b) swap(a[i], a[b]), res *= -1;\n\t\tres *= a[i][i];\n\t\tif (res == 0) return 0;\n\t\trep(j,i+1,n) {\n\t\t\tdouble v = a[j][i] / a[i][i];\n\t\t\tif (v != 0) rep(k,i+1,n) a[j][k] -= v * a[i][k];\n\t\t}\n\t}\n\treturn res;\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "intdeterminant",
               "name": "IntDeterminant",
               "path": "numerical/IntDeterminant.h",
               "topic": "numerical",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/numerical/IntDeterminant.h",
-              "reason": "missing",
-              "blurb": "Calcula o determinante de uma matriz de inteiros com módulo."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Unknown",
+              "date": "2014-11-27",
+              "source": "somewhere on github",
+              "description": "Calculates determinant using modular arithmetics. Modulos can also be removed to get a pure-integer version.",
+              "time": "O(N^3)",
+              "status": "bruteforce-tested for N <= 3, mod <= 7",
+              "includes": [],
+              "code": "const ll mod = 12345;\nll det(vector<vector<ll>>& a) {\n\tint n = sz(a); ll ans = 1;\n\trep(i,0,n) {\n\t\trep(j,i+1,n) {\n\t\t\twhile (a[j][i] != 0) { // gcd step\n\t\t\t\tll t = a[i][i] / a[j][i];\n\t\t\t\tif (t) rep(k,i,n)\n\t\t\t\t\ta[i][k] = (a[i][k] - a[j][k] * t) % mod;\n\t\t\t\tswap(a[i], a[j]);\n\t\t\t\tans *= -1;\n\t\t\t}\n\t\t}\n\t\tans = ans * a[i][i] % mod;\n\t\tif (!ans) return 0;\n\t}\n\treturn (ans + mod) % mod;\n}"
             },
             {
               "kind": "full",
@@ -578,14 +616,22 @@
               "code": "typedef bitset<1000> bs;\n\nint solveLinear(vector<bs>& A, vi& b, bs& x, int m) {\n\tint n = sz(A), rank = 0, br;\n\tassert(m <= sz(x));\n\tvi col(m); iota(all(col), 0);\n\trep(i,0,n) {\n\t\tfor (br=i; br<n; ++br) if (A[br].any()) break;\n\t\tif (br == n) {\n\t\t\trep(j,i,n) if(b[j]) return -1;\n\t\t\tbreak;\n\t\t}\n\t\tint bc = (int)A[br]._Find_next(i-1);\n\t\tswap(A[i], A[br]);\n\t\tswap(b[i], b[br]);\n\t\tswap(col[i], col[bc]);\n\t\trep(j,0,n) if (A[j][i] != A[j][bc]) {\n\t\t\tA[j].flip(i); A[j].flip(bc);\n\t\t}\n\t\trep(j,i+1,n) if (A[j][i]) {\n\t\t\tb[j] ^= b[i];\n\t\t\tA[j] ^= A[i];\n\t\t}\n\t\trank++;\n\t}\n\n\tx = bs();\n\tfor (int i = rank; i--;) {\n\t\tif (!b[i]) continue;\n\t\tx[col[i]] = 1;\n\t\trep(j,0,i) b[j] ^= A[j][i];\n\t}\n\treturn rank; // (multiple solutions if rank < m)\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "matrixinverse",
               "name": "MatrixInverse",
               "path": "numerical/MatrixInverse.h",
               "topic": "numerical",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/numerical/MatrixInverse.h",
-              "reason": "missing",
-              "blurb": "Inverte uma matriz de números reais e devolve o posto."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Max Bennedich",
+              "date": "2004-02-08",
+              "description": "Invert matrix A. Returns rank; result is stored in A unless singular (rank < n). Can easily be extended to prime moduli; for prime powers, repeatedly set A^(-1) = A^(-1) (2I - AA^(-1)) (mod p^k) where A^(-1) starts as the inverse of A mod p, and k is doubled in each step.",
+              "time": "O(n^3)",
+              "status": "Slightly tested",
+              "includes": [],
+              "code": "int matInv(vector<vector<double>>& A) {\n\tint n = sz(A); vi col(n);\n\tvector<vector<double>> tmp(n, vector<double>(n));\n\trep(i,0,n) tmp[i][i] = 1, col[i] = i;\n\n\trep(i,0,n) {\n\t\tint r = i, c = i;\n\t\trep(j,i,n) rep(k,i,n)\n\t\t\tif (fabs(A[j][k]) > fabs(A[r][c]))\n\t\t\t\tr = j, c = k;\n\t\tif (fabs(A[r][c]) < 1e-12) return i;\n\t\tA[i].swap(A[r]); tmp[i].swap(tmp[r]);\n\t\trep(j,0,n)\n\t\t\tswap(A[j][i], A[j][c]), swap(tmp[j][i], tmp[j][c]);\n\t\tswap(col[i], col[c]);\n\t\tdouble v = A[i][i];\n\t\trep(j,i+1,n) {\n\t\t\tdouble f = A[j][i] / v;\n\t\t\tA[j][i] = 0;\n\t\t\trep(k,i+1,n) A[j][k] -= f*A[i][k];\n\t\t\trep(k,0,n) tmp[j][k] -= f*tmp[i][k];\n\t\t}\n\t\trep(j,i+1,n) A[i][j] /= v;\n\t\trep(j,0,n) tmp[i][j] /= v;\n\t\tA[i][i] = 1;\n\t}\n\n\tfor (int i = n-1; i > 0; --i) rep(j,0,i) {\n\t\tdouble v = A[j][i];\n\t\trep(k,0,n) tmp[j][k] -= v*tmp[i][k];\n\t}\n\n\trep(i,0,n) rep(j,0,n) A[col[i]][col[j]] = tmp[i][j];\n\treturn n;\n}"
             },
             {
               "kind": "full",
@@ -693,14 +739,23 @@
           "title": "Outros",
           "entries": [
             {
-              "kind": "link",
+              "kind": "full",
               "id": "matrixinverse-mod",
               "name": "MatrixInverse-mod",
               "path": "numerical/MatrixInverse-mod.h",
               "topic": "numerical",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/numerical/MatrixInverse-mod.h",
-              "reason": "missing",
-              "blurb": "Inverte uma matriz módulo um primo e devolve o posto."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Simon Lindholm",
+              "date": "2016-12-08",
+              "source": "The regular matrix inverse code",
+              "description": "Invert matrix A modulo a prime. Returns rank; result is stored in A unless singular (rank < n). For prime powers, repeatedly set A^(-1) = A^(-1) (2I - AA^(-1)) (mod p^k) where A^(-1) starts as the inverse of A mod p, and k is doubled in each step.",
+              "time": "O(n^3)",
+              "status": "Slightly tested",
+              "includes": ["../number-theory/ModPow.h"],
+              "code": "int matInv(vector<vector<ll>>& A) {\n\tint n = sz(A); vi col(n);\n\tvector<vector<ll>> tmp(n, vector<ll>(n));\n\trep(i,0,n) tmp[i][i] = 1, col[i] = i;\n\n\trep(i,0,n) {\n\t\tint r = i, c = i;\n\t\trep(j,i,n) rep(k,i,n) if (A[j][k]) {\n\t\t\tr = j; c = k; goto found;\n\t\t}\n\t\treturn i;\nfound:\n\t\tA[i].swap(A[r]); tmp[i].swap(tmp[r]);\n\t\trep(j,0,n)\n\t\t\tswap(A[j][i], A[j][c]), swap(tmp[j][i], tmp[j][c]);\n\t\tswap(col[i], col[c]);\n\t\tll v = modpow(A[i][i], mod - 2);\n\t\trep(j,i+1,n) {\n\t\t\tll f = A[j][i] * v % mod;\n\t\t\tA[j][i] = 0;\n\t\t\trep(k,i+1,n) A[j][k] = (A[j][k] - f*A[i][k]) % mod;\n\t\t\trep(k,0,n) tmp[j][k] = (tmp[j][k] - f*tmp[i][k]) % mod;\n\t\t}\n\t\trep(j,i+1,n) A[i][j] = A[i][j] * v % mod;\n\t\trep(j,0,n) tmp[i][j] = tmp[i][j] * v % mod;\n\t\tA[i][i] = 1;\n\t}\n\n\tfor (int i = n-1; i > 0; --i) rep(j,0,i) {\n\t\tll v = A[j][i];\n\t\trep(k,0,n) tmp[j][k] = (tmp[j][k] - v*tmp[i][k]) % mod;\n\t}\n\n\trep(i,0,n) rep(j,0,n)\n\t\tA[col[i]][col[j]] = tmp[i][j] % mod + (tmp[i][j] < 0)*mod;\n\treturn n;\n}"
             }
           ]
         }
@@ -908,14 +963,21 @@
           "title": "Divisibility",
           "entries": [
             {
-              "kind": "link",
+              "kind": "full",
               "id": "euclid",
               "name": "euclid",
               "path": "number-theory/euclid.h",
               "topic": "number-theory",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/number-theory/euclid.h",
-              "reason": "missing",
-              "blurb": "Algoritmo de Euclides estendido: acha os coeficientes de Bézout e o mdc."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Unknown",
+              "date": "2002-09-15",
+              "source": "predates tinyKACTL",
+              "description": "Finds two integers x and y, such that ax+by=gcd(a,b). If you just need gcd, use the built in __gcd instead. If a and b are coprime, then x is the inverse of a \\pmod{b}.",
+              "includes": [],
+              "code": "ll euclid(ll a, ll b, ll &x, ll &y) {\n\tif (!b) return x = 1, y = 0, a;\n\tll d = euclid(b, a % b, y, x);\n\treturn y -= a/b * x, d;\n}"
             },
             {
               "kind": "full",
@@ -1072,14 +1134,22 @@
           "title": "Partitions and subsets",
           "entries": [
             {
-              "kind": "link",
+              "kind": "full",
               "id": "multinomial",
               "name": "multinomial",
               "path": "combinatorial/multinomial.h",
               "topic": "combinatorial",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/combinatorial/multinomial.h",
-              "reason": "missing",
-              "blurb": "Calcula o coeficiente multinomial a partir dos tamanhos dos grupos."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Mattias de Zalenski, Fredrik Niemelä, Per Austrin, Simon Lindholm",
+              "date": "2002-09-26",
+              "source": "Max Bennedich",
+              "description": "Computes C(k_1 + … + k_n, k_1, k_2, …, k_n) = ((Σ k_i)!)/(k_1!k_2!...k_n!).",
+              "status": "Tested on kattis:lexicography",
+              "includes": [],
+              "code": "ll multinomial(vi& v) {\n\tll c = 1, m = v.empty() ? 1 : v[0];\n\trep(i,1,sz(v)) rep(j,0,v[i]) c = c * ++m / (j+1);\n\treturn c;\n}"
             }
           ]
         }
@@ -1131,14 +1201,23 @@
               "code": "const ll inf = 1LL << 62;\nvoid floydWarshall(vector<vector<ll>>& m) {\n\tint n = sz(m);\n\trep(i,0,n) m[i][i] = min(m[i][i], 0LL);\n\trep(k,0,n) rep(i,0,n) rep(j,0,n)\n\t\tif (m[i][k] != inf && m[k][j] != inf) {\n\t\t\tauto newDist = max(m[i][k] + m[k][j], -inf);\n\t\t\tm[i][j] = min(m[i][j], newDist);\n\t\t}\n\trep(k,0,n) if (m[k][k] < 0) rep(i,0,n) rep(j,0,n)\n\t\tif (m[i][k] != inf && m[k][j] != inf) m[i][j] = -inf;\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "toposort",
               "name": "TopoSort",
               "path": "graph/TopoSort.h",
               "topic": "graph",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/graph/TopoSort.h",
-              "reason": "missing",
-              "blurb": "Ordena topologicamente os vértices de um grafo dirigido e acusa ciclos."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Unknown",
+              "date": "2002-09-13",
+              "source": "predates tinyKACTL",
+              "description": "Topological sorting. Given is an oriented graph. Output is an ordering of vertices, such that there are edges only from left to right. If there are cycles, the returned list will have size smaller than n -- nodes reachable from cycles will not be returned.",
+              "time": "O(|V|+|E|)",
+              "status": "stress-tested",
+              "includes": [],
+              "code": "vi topoSort(const vector<vi>& gr) {\n\tvi indeg(sz(gr)), q;\n\tfor (auto& li : gr) for (int x : li) indeg[x]++;\n\trep(i,0,sz(gr)) if (indeg[i] == 0) q.push_back(i);\n\trep(j,0,sz(q)) for (int x : gr[q[j]])\n\t\tif (--indeg[x] == 0) q.push_back(x);\n\treturn q;\n}"
             }
           ]
         },
@@ -1165,14 +1244,23 @@
               "code": "struct PushRelabel {\n\tstruct Edge {\n\t\tint dest, back;\n\t\tll f, c;\n\t};\n\tvector<vector<Edge>> g;\n\tvector<ll> ec;\n\tvector<Edge*> cur;\n\tvector<vi> hs; vi H;\n\tPushRelabel(int n) : g(n), ec(n), cur(n), hs(2*n), H(n) {}\n\n\tvoid addEdge(int s, int t, ll cap, ll rcap=0) {\n\t\tif (s == t) return;\n\t\tg[s].push_back({t, sz(g[t]), 0, cap});\n\t\tg[t].push_back({s, sz(g[s])-1, 0, rcap});\n\t}\n\n\tvoid addFlow(Edge& e, ll f) {\n\t\tEdge &back = g[e.dest][e.back];\n\t\tif (!ec[e.dest] && f) hs[H[e.dest]].push_back(e.dest);\n\t\te.f += f; e.c -= f; ec[e.dest] += f;\n\t\tback.f -= f; back.c += f; ec[back.dest] -= f;\n\t}\n\tll calc(int s, int t) {\n\t\tint v = sz(g); H[s] = v; ec[t] = 1;\n\t\tvi co(2*v); co[0] = v-1;\n\t\trep(i,0,v) cur[i] = g[i].data();\n\t\tfor (Edge& e : g[s]) addFlow(e, e.c);\n\n\t\tfor (int hi = 0;;) {\n\t\t\twhile (hs[hi].empty()) if (!hi--) return -ec[s];\n\t\t\tint u = hs[hi].back(); hs[hi].pop_back();\n\t\t\twhile (ec[u] > 0)  // discharge u\n\t\t\t\tif (cur[u] == g[u].data() + sz(g[u])) {\n\t\t\t\t\tH[u] = 1e9;\n\t\t\t\t\tfor (Edge& e : g[u]) if (e.c && H[u] > H[e.dest]+1)\n\t\t\t\t\t\tH[u] = H[e.dest]+1, cur[u] = &e;\n\t\t\t\t\tif (++co[H[u]], !--co[hi] && hi < v)\n\t\t\t\t\t\trep(i,0,v) if (hi < H[i] && H[i] < v)\n\t\t\t\t\t\t\t--co[H[i]], H[i] = v + 1;\n\t\t\t\t\thi = H[u];\n\t\t\t\t} else if (cur[u]->c && H[u] == H[cur[u]->dest]+1)\n\t\t\t\t\taddFlow(*cur[u], min(ec[u], cur[u]->c));\n\t\t\t\telse ++cur[u];\n\t\t}\n\t}\n\tbool leftOfMinCut(int a) { return H[a] >= sz(g); }\n};"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "mincostmaxflow",
               "name": "MinCostMaxFlow",
               "path": "graph/MinCostMaxFlow.h",
               "topic": "graph",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/graph/MinCostMaxFlow.h",
-              "reason": "missing",
-              "blurb": "Encontra o fluxo máximo de custo mínimo em uma rede."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Stanford",
+              "date": "Unknown",
+              "source": "Stanford Notebook",
+              "description": "Min-cost max-flow. If costs can be negative, call setpi before maxflow, but note that negative cost cycles are not supported. To obtain the actual flow, look at positive values only.",
+              "time": "O(F E log(V)) where F is max flow. O(VE) for setpi.",
+              "status": "Tested on kattis:mincostmaxflow, stress-tested against another implementation",
+              "includes": [],
+              "code": "#include <bits/extc++.h>\n\nconst ll INF = numeric_limits<ll>::max() / 4;\n\nstruct MCMF {\n\tstruct edge {\n\t\tint from, to, rev;\n\t\tll cap, cost, flow;\n\t};\n\tint N;\n\tvector<vector<edge>> ed;\n\tvi seen;\n\tvector<ll> dist, pi;\n\tvector<edge*> par;\n\n\tMCMF(int N) : N(N), ed(N), seen(N), dist(N), pi(N), par(N) {}\n\n\tvoid addEdge(int from, int to, ll cap, ll cost) {\n\t\tif (from == to) return;\n\t\ted[from].push_back(edge{ from,to,sz(ed[to]),cap,cost,0 });\n\t\ted[to].push_back(edge{ to,from,sz(ed[from])-1,0,-cost,0 });\n\t}\n\n\tvoid path(int s) {\n\t\tfill(all(seen), 0);\n\t\tfill(all(dist), INF);\n\t\tdist[s] = 0; ll di;\n\n\t\t__gnu_pbds::priority_queue<pair<ll, int>> q;\n\t\tvector<decltype(q)::point_iterator> its(N);\n\t\tq.push({ 0, s });\n\n\t\twhile (!q.empty()) {\n\t\t\ts = q.top().second; q.pop();\n\t\t\tseen[s] = 1; di = dist[s] + pi[s];\n\t\t\tfor (edge& e : ed[s]) if (!seen[e.to]) {\n\t\t\t\tll val = di - pi[e.to] + e.cost;\n\t\t\t\tif (e.cap - e.flow > 0 && val < dist[e.to]) {\n\t\t\t\t\tdist[e.to] = val;\n\t\t\t\t\tpar[e.to] = &e;\n\t\t\t\t\tif (its[e.to] == q.end())\n\t\t\t\t\t\tits[e.to] = q.push({ -dist[e.to], e.to });\n\t\t\t\t\telse\n\t\t\t\t\t\tq.modify(its[e.to], { -dist[e.to], e.to });\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\trep(i,0,N) pi[i] = min(pi[i] + dist[i], INF);\n\t}\n\n\tpair<ll, ll> maxflow(int s, int t) {\n\t\tll totflow = 0, totcost = 0;\n\t\twhile (path(s), seen[t]) {\n\t\t\tll fl = INF;\n\t\t\tfor (edge* x = par[t]; x; x = par[x->from])\n\t\t\t\tfl = min(fl, x->cap - x->flow);\n\n\t\t\ttotflow += fl;\n\t\t\tfor (edge* x = par[t]; x; x = par[x->from]) {\n\t\t\t\tx->flow += fl;\n\t\t\t\ted[x->to][x->rev].flow -= fl;\n\t\t\t}\n\t\t}\n\t\trep(i,0,N) for(edge& e : ed[i]) totcost += e.cost * e.flow;\n\t\treturn {totflow, totcost/2};\n\t}\n\n\t// If some costs can be negative, call this before maxflow:\n\tvoid setpi(int s) { // (otherwise, leave this out)\n\t\tfill(all(pi), INF); pi[s] = 0;\n\t\tint it = N, ch = 1; ll v;\n\t\twhile (ch-- && it--)\n\t\t\trep(i,0,N) if (pi[i] != INF)\n\t\t\t  for (edge& e : ed[i]) if (e.cap)\n\t\t\t\t  if ((v = pi[i] + e.cost) < pi[e.to])\n\t\t\t\t\t  pi[e.to] = v, ch = 1;\n\t\tassert(it >= 0); // negative cost cycle\n\t}\n};"
             },
             {
               "kind": "full",
@@ -1193,14 +1281,22 @@
               "code": "template<class T> T edmondsKarp(vector<unordered_map<int, T>>&\n\t\tgraph, int source, int sink) {\n\tassert(source != sink);\n\tT flow = 0;\n\tvi par(sz(graph)), q = par;\n\n\tfor (;;) {\n\t\tfill(all(par), -1);\n\t\tpar[source] = 0;\n\t\tint ptr = 1;\n\t\tq[0] = source;\n\n\t\trep(i,0,ptr) {\n\t\t\tint x = q[i];\n\t\t\tfor (auto e : graph[x]) {\n\t\t\t\tif (par[e.first] == -1 && e.second > 0) {\n\t\t\t\t\tpar[e.first] = x;\n\t\t\t\t\tq[ptr++] = e.first;\n\t\t\t\t\tif (e.first == sink) goto out;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\treturn flow;\nout:\n\t\tT inc = numeric_limits<T>::max();\n\t\tfor (int y = sink; y != source; y = par[y])\n\t\t\tinc = min(inc, graph[par[y]][y]);\n\n\t\tflow += inc;\n\t\tfor (int y = sink; y != source; y = par[y]) {\n\t\t\tint p = par[y];\n\t\t\tif ((graph[p][y] -= inc) <= 0) graph[p].erase(y);\n\t\t\tgraph[y][p] += inc;\n\t\t}\n\t}\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "mincut",
               "name": "MinCut",
               "path": "graph/MinCut.h",
               "topic": "graph",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/graph/MinCut.h",
-              "reason": "missing",
-              "blurb": "Explica como recuperar o corte mínimo depois de calcular o fluxo máximo."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Simon Lindholm",
+              "date": "2015-05-13",
+              "source": "Wikipedia",
+              "description": "After running max-flow, the left side of a min-cut from s to t is given by all vertices reachable from s, only traversing edges with positive residual capacity.",
+              "status": "works",
+              "includes": [],
+              "code": ""
             },
             {
               "kind": "full",
@@ -1489,14 +1585,21 @@
               "code": "typedef bitset<200> B;\ntypedef vector<B> vb;\nvi maxClique(vb g) {\n\tint n = sz(g); vi deg(n), id(n), q, best; vb e(n); B P;\n\trep(i,0,n) deg[i] = g[i].count(), P[i] = 1;\n\tfor (int i = n; i--;) {\n\t\tint v = -1;\n\t\trep(u,0,n) if (P[u] && (v < 0 || deg[u] < deg[v])) v = u;\n\t\tid[i] = v, P[v] = 0;\n\t\trep(u,0,n) if (g[v][u]) deg[u]--;\n\t}\n\trep(i,0,n) rep(j,0,n) e[i][j] = !g[id[i]][id[j]], P[i] = 1;\n\tauto rec = [&](auto& self, B P) -> void {\n\t\tvi ord, col;\n\t\tint k = 0, v, mn = sz(best) - sz(q);\n\t\tfor (B U = P; (v = U._Find_first()) < n; k++)\n\t\t\tfor (B Q = U; v < n; v = Q._Find_next(v)) {\n\t\t\t\tU[v] = 0, Q &= e[v];\n\t\t\t\tif (k >= mn) ord.push_back(v), col.push_back(k + 1);\n\t\t\t}\n\t\tfor (int i = sz(ord); i--;) {\n\t\t\tif (sz(q) + col[i] <= sz(best)) return;\n\t\t\tv = ord[i]; q.push_back(v), P[v] = 0;\n\t\t\tself(self, P & ~e[v]);\n\t\t\tif (sz(q) > sz(best)) best = q;\n\t\t\tq.pop_back();\n\t\t}\n\t};\n\trec(rec, P);\n\tfor (int& x : best) x = id[x];\n\treturn best;\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "maximumindependentset",
               "name": "MaximumIndependentSet",
               "path": "graph/MaximumIndependentSet.h",
               "topic": "graph",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/graph/MaximumIndependentSet.h",
-              "reason": "missing",
-              "blurb": "Explica como obter um conjunto independente máximo a partir da clique no grafo complementar."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "chilli",
+              "date": "2019-05-17",
+              "source": "Wikipedia",
+              "description": "To obtain a maximum independent set of a graph, find a max clique of the complement. If the graph is bipartite, see MinimumVertexCover.",
+              "includes": [],
+              "code": ""
             }
           ]
         },
@@ -1579,14 +1682,23 @@
               "code": "template <bool VALS_EDGES> struct HLD {\n\tint N, tim = 0;\n\tvector<vi> adj;\n\tvi par, siz, rt, pos;\n\tNode *tree;\n\tHLD(vector<vi> adj_)\n\t\t: N(sz(adj_)), adj(adj_), par(N, -1), siz(N, 1),\n\t\t  rt(N),pos(N),tree(new Node(0, N)){ dfsSz(0); dfsHld(0); }\n\tvoid dfsSz(int v) {\n\t\tfor (int& u : adj[v]) {\n\t\t\tadj[u].erase(find(all(adj[u]), v));\n\t\t\tpar[u] = v;\n\t\t\tdfsSz(u);\n\t\t\tsiz[v] += siz[u];\n\t\t\tif (siz[u] > siz[adj[v][0]]) swap(u, adj[v][0]);\n\t\t}\n\t}\n\tvoid dfsHld(int v) {\n\t\tpos[v] = tim++;\n\t\tfor (int u : adj[v]) {\n\t\t\trt[u] = (u == adj[v][0] ? rt[v] : u);\n\t\t\tdfsHld(u);\n\t\t}\n\t}\n\ttemplate <class B> void process(int u, int v, B op) {\n\t\tfor (;; v = par[rt[v]]) {\n\t\t\tif (pos[u] > pos[v]) swap(u, v);\n\t\t\tif (rt[u] == rt[v]) break;\n\t\t\top(pos[rt[v]], pos[v] + 1);\n\t\t}\n\t\top(pos[u] + VALS_EDGES, pos[v] + 1);\n\t}\n\tvoid modifyPath(int u, int v, int val) {\n\t\tprocess(u, v, [&](int l, int r) { tree->add(l, r, val); });\n\t}\n\tint queryPath(int u, int v) { // Modify depending on problem\n\t\tint res = -1e9;\n\t\tprocess(u, v, [&](int l, int r) {\n\t\t\t\tres = max(res, tree->query(l, r));\n\t\t});\n\t\treturn res;\n\t}\n\tint querySubtree(int v) { // modifySubtree is similar\n\t\treturn tree->query(pos[v] + VALS_EDGES, pos[v] + siz[v]);\n\t}\n};"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "linkcuttree",
               "name": "LinkCutTree",
               "path": "graph/LinkCutTree.h",
               "topic": "graph",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/graph/LinkCutTree.h",
-              "reason": "missing",
-              "blurb": "Mantém uma floresta dinâmica: ligar, cortar arestas e testar se dois nós estão conectados."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Simon Lindholm",
+              "date": "2016-07-25",
+              "source": "https://github.com/ngthanhtrung23/ACM_Notebook_new/blob/master/DataStructure/LinkCutTree.h",
+              "description": "Represents a forest of unrooted trees. You can add and remove edges (as long as the result is still a forest), and check whether two nodes are in the same tree.",
+              "time": "All operations take amortized O(log N).",
+              "status": "Stress-tested a bit for N <= 20",
+              "includes": [],
+              "code": "struct Node { // Splay tree. Root's pp contains tree's parent.\n\tNode *p = 0, *pp = 0, *c[2];\n\tbool flip = 0;\n\tNode() { c[0] = c[1] = 0; fix(); }\n\tvoid fix() {\n\t\tif (c[0]) c[0]->p = this;\n\t\tif (c[1]) c[1]->p = this;\n\t\t// (+ update sum of subtree elements etc. if wanted)\n\t}\n\tvoid pushFlip() {\n\t\tif (!flip) return;\n\t\tflip = 0; swap(c[0], c[1]);\n\t\tif (c[0]) c[0]->flip ^= 1;\n\t\tif (c[1]) c[1]->flip ^= 1;\n\t}\n\tint up() { return p ? p->c[1] == this : -1; }\n\tvoid rot(int i, int b) {\n\t\tint h = i ^ b;\n\t\tNode *x = c[i], *y = b == 2 ? x : x->c[h], *z = b ? y : x;\n\t\tif ((y->p = p)) p->c[up()] = y;\n\t\tc[i] = z->c[i ^ 1];\n\t\tif (b < 2) {\n\t\t\tx->c[h] = y->c[h ^ 1];\n\t\t\ty->c[h ^ 1] = x;\n\t\t}\n\t\tz->c[i ^ 1] = this;\n\t\tfix(); x->fix(); y->fix();\n\t\tif (p) p->fix();\n\t\tswap(pp, y->pp);\n\t}\n\tvoid splay() {\n\t\tfor (pushFlip(); p; ) {\n\t\t\tif (p->p) p->p->pushFlip();\n\t\t\tp->pushFlip(); pushFlip();\n\t\t\tint c1 = up(), c2 = p->up();\n\t\t\tif (c2 == -1) p->rot(c1, 2);\n\t\t\telse p->p->rot(c2, c1 != c2);\n\t\t}\n\t}\n\tNode* first() {\n\t\tpushFlip();\n\t\treturn c[0] ? c[0]->first() : (splay(), this);\n\t}\n};\n\nstruct LinkCut {\n\tvector<Node> node;\n\tLinkCut(int N) : node(N) {}\n\n\tvoid link(int u, int v) { // add an edge (u, v)\n\t\tassert(!connected(u, v));\n\t\tmakeRoot(&node[u]);\n\t\tnode[u].pp = &node[v];\n\t}\n\tvoid cut(int u, int v) { // remove an edge (u, v)\n\t\tNode *x = &node[u], *top = &node[v];\n\t\tmakeRoot(top); x->splay();\n\t\tassert(top == (x->pp ?: x->c[0]));\n\t\tif (x->pp) x->pp = 0;\n\t\telse {\n\t\t\tx->c[0] = top->p = 0;\n\t\t\tx->fix();\n\t\t}\n\t}\n\tbool connected(int u, int v) { // are u, v in the same tree?\n\t\tNode* nu = access(&node[u])->first();\n\t\treturn nu == access(&node[v])->first();\n\t}\n\tvoid makeRoot(Node* u) {\n\t\taccess(u);\n\t\tu->splay();\n\t\tif(u->c[0]) {\n\t\t\tu->c[0]->p = 0;\n\t\t\tu->c[0]->flip ^= 1;\n\t\t\tu->c[0]->pp = u;\n\t\t\tu->c[0] = 0;\n\t\t\tu->fix();\n\t\t}\n\t}\n\tNode* access(Node* u) {\n\t\tu->splay();\n\t\twhile (Node* pp = u->pp) {\n\t\t\tpp->splay(); u->pp = 0;\n\t\t\tif (pp->c[1]) {\n\t\t\t\tpp->c[1]->p = 0; pp->c[1]->pp = pp; }\n\t\t\tpp->c[1] = u; pp->fix(); u = pp;\n\t\t}\n\t\treturn u;\n\t}\n};"
             },
             {
               "kind": "full",
@@ -2080,14 +2192,22 @@
               "code": "typedef Point<ll> P;\npair<P, P> closest(vector<P> v) {\n\tassert(sz(v) > 1);\n\tset<P> S;\n\tsort(all(v), [](P a, P b) { return a.y < b.y; });\n\tpair<ll, pair<P, P>> ret{LLONG_MAX, {P(), P()}};\n\tint j = 0;\n\tfor (P p : v) {\n\t\tP d{1 + (ll)sqrt(ret.first), 0};\n\t\twhile (v[j].y <= p.y - d.x) S.erase(v[j++]);\n\t\tauto lo = S.lower_bound(p - d), hi = S.upper_bound(p + d);\n\t\tfor (; lo != hi; ++lo)\n\t\t\tret = min(ret, {(*lo - p).dist2(), {*lo, p}});\n\t\tS.insert(p);\n\t}\n\treturn ret.second;\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "kdtree",
               "name": "kdTree",
               "path": "geometry/kdTree.h",
               "topic": "geometry",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/geometry/kdTree.h",
-              "reason": "missing",
-              "blurb": "Árvore k-d no plano para achar o ponto mais próximo de uma consulta."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Stanford",
+              "date": "Unknown",
+              "source": "Stanford Notebook",
+              "description": "KD-tree (2d, can be extended to 3d)",
+              "status": "Tested on excellentengineers",
+              "includes": ["Point.h"],
+              "code": "typedef long long T;\ntypedef Point<T> P;\nconst T INF = numeric_limits<T>::max();\n\nbool on_x(P a, P b) { return a.x < b.x; }\nbool on_y(P a, P b) { return a.y < b.y; }\n\nstruct Node {\n\tP pt; // if this is a leaf, the single point in it\n\tT x0 = INF, x1 = -INF, y0 = INF, y1 = -INF; // bounds\n\tNode *first = 0, *second = 0;\n\n\tT distance(P p) { // min squared distance to a point\n\t\tT x = (p.x < x0 ? x0 : p.x > x1 ? x1 : p.x);\n\t\tT y = (p.y < y0 ? y0 : p.y > y1 ? y1 : p.y);\n\t\treturn (P(x,y) - p).dist2();\n\t}\n\n\tNode(vector<P>&& vp) : pt(vp[0]) {\n\t\tfor (P p : vp) {\n\t\t\tx0 = min(x0, p.x); x1 = max(x1, p.x);\n\t\t\ty0 = min(y0, p.y); y1 = max(y1, p.y);\n\t\t}\n\t\tif (vp.size() > 1) {\n\t\t\t// split on x if width >= height (not ideal...)\n\t\t\tsort(all(vp), x1 - x0 >= y1 - y0 ? on_x : on_y);\n\t\t\t// divide by taking half the array for each child (not\n\t\t\t// best performance with many duplicates in the middle)\n\t\t\tint half = sz(vp)/2;\n\t\t\tfirst = new Node({vp.begin(), vp.begin() + half});\n\t\t\tsecond = new Node({vp.begin() + half, vp.end()});\n\t\t}\n\t}\n};\n\nstruct KDTree {\n\tNode* root;\n\tKDTree(const vector<P>& vp) : root(new Node({all(vp)})) {}\n\n\tpair<T, P> search(Node *node, P p) {\n\t\tif (!node->first) {\n\t\t\t// uncomment if we should not find the point itself:\n\t\t\t// if (p == node->pt) return {INF, P()};\n\t\t\treturn make_pair((p - node->pt).dist2(), node->pt);\n\t\t}\n\n\t\tNode *f = node->first, *s = node->second;\n\t\tT bfirst = f->distance(p), bsec = s->distance(p);\n\t\tif (bfirst > bsec) swap(bsec, bfirst), swap(f, s);\n\n\t\t// search closest side first, other side if needed\n\t\tauto best = search(f, p);\n\t\tif (bsec < best.first)\n\t\t\tbest = min(best, search(s, p));\n\t\treturn best;\n\t}\n\n\t// find nearest point to a point, and its squared distance\n\t// (requires an arbitrary operator< for Point)\n\tpair<T, P> nearest(P p) {\n\t\treturn search(root, p);\n\t}\n};"
             },
             {
               "kind": "full",
@@ -2114,14 +2234,21 @@
           "title": "3D",
           "entries": [
             {
-              "kind": "link",
+              "kind": "full",
               "id": "polyhedronvolume",
               "name": "PolyhedronVolume",
               "path": "geometry/PolyhedronVolume.h",
               "topic": "geometry",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/geometry/PolyhedronVolume.h",
-              "reason": "missing",
-              "blurb": "Calcula o volume com sinal de um poliedro a partir das faces."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Mattias de Zalenski",
+              "date": "2002-11-04",
+              "description": "Magic formula for the volume of a polyhedron. Faces should point outwards.",
+              "status": "tested",
+              "includes": [],
+              "code": "template<class V, class L>\ndouble signedPolyVolume(const V& p, const L& trilist) {\n\tdouble v = 0;\n\tfor (auto i : trilist) v += p[i.a].cross(p[i.b]).dot(p[i.c]);\n\treturn v / 6;\n}"
             },
             {
               "kind": "full",
@@ -2141,14 +2268,23 @@
               "code": "template<class T> struct Point3D {\n\ttypedef Point3D P;\n\tT x, y, z;\n\texplicit Point3D(T x=0, T y=0, T z=0) : x(x), y(y), z(z) {}\n\tbool operator<(P p) const {\n\t\treturn tie(x, y, z) < tie(p.x, p.y, p.z); }\n\tbool operator==(P p) const {\n\t\treturn tie(x, y, z) == tie(p.x, p.y, p.z); }\n\tP operator+(P p) const { return P(x+p.x, y+p.y, z+p.z); }\n\tP operator-(P p) const { return P(x-p.x, y-p.y, z-p.z); }\n\tP operator*(T d) const { return P(x*d, y*d, z*d); }\n\tP operator/(T d) const { return P(x/d, y/d, z/d); }\n\tT dot(P p) const { return x*p.x + y*p.y + z*p.z; }\n\tP cross(P p) const {\n\t\treturn P(y*p.z - z*p.y, z*p.x - x*p.z, x*p.y - y*p.x);\n\t}\n\tT dist2() const { return x*x + y*y + z*z; }\n\tdouble dist() const { return sqrt((double)dist2()); }\n\t//Azimuthal angle (longitude) to x-axis in interval [-pi, pi]\n\tdouble phi() const { return atan2(y, x); } \n\t//Zenith angle (latitude) to the z-axis in interval [0, pi]\n\tdouble theta() const { return atan2(sqrt(x*x+y*y),z); }\n\tP unit() const { return *this/(T)dist(); } //makes dist()=1\n\t//returns unit vector normal to *this and p\n\tP normal(P p) const { return cross(p).unit(); }\n\t//returns point rotated 'angle' radians ccw around axis\n\tP rotate(double angle, P axis) const {\n\t\tdouble s = sin(angle), c = cos(angle); P u = axis.unit();\n\t\treturn u*dot(u)*(1-c) + (*this)*c - cross(u)*s;\n\t}\n};"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "3dhull",
               "name": "3dHull",
               "path": "geometry/3dHull.h",
               "topic": "geometry",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/geometry/3dHull.h",
-              "reason": "missing",
-              "blurb": "Encontra as faces do fecho convexo de um conjunto de pontos em 3D."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Johan Sannemo",
+              "date": "2017-04-18",
+              "source": "derived from https://gist.github.com/msg555/4963794 by Mark Gordon",
+              "description": "Computes all faces of the 3-dimension hull of a point set. *No four points must be coplanar*, or else random results will be returned. All faces will point outwards.",
+              "time": "O(n^2)",
+              "status": "tested on SPOJ CH3D",
+              "includes": ["Point3D.h"],
+              "code": "typedef Point3D<double> P3;\n\nstruct PR {\n\tvoid ins(int x) { (a == -1 ? a : b) = x; }\n\tvoid rem(int x) { (a == x ? a : b) = -1; }\n\tint cnt() { return (a != -1) + (b != -1); }\n\tint a, b;\n};\n\nstruct F { P3 q; int a, b, c; };\n\nvector<F> hull3d(const vector<P3>& A) {\n\tassert(sz(A) >= 4);\n\tvector<vector<PR>> E(sz(A), vector<PR>(sz(A), {-1, -1}));\n#define E(x,y) E[f.x][f.y]\n\tvector<F> FS;\n\tauto mf = [&](int i, int j, int k, int l) {\n\t\tP3 q = (A[j] - A[i]).cross((A[k] - A[i]));\n\t\tif (q.dot(A[l]) > q.dot(A[i]))\n\t\t\tq = q * -1;\n\t\tF f{q, i, j, k};\n\t\tE(a,b).ins(k); E(a,c).ins(j); E(b,c).ins(i);\n\t\tFS.push_back(f);\n\t};\n\trep(i,0,4) rep(j,i+1,4) rep(k,j+1,4)\n\t\tmf(i, j, k, 6 - i - j - k);\n\n\trep(i,4,sz(A)) {\n\t\trep(j,0,sz(FS)) {\n\t\t\tF f = FS[j];\n\t\t\tif(f.q.dot(A[i]) > f.q.dot(A[f.a])) {\n\t\t\t\tE(a,b).rem(f.c);\n\t\t\t\tE(a,c).rem(f.b);\n\t\t\t\tE(b,c).rem(f.a);\n\t\t\t\tswap(FS[j--], FS.back());\n\t\t\t\tFS.pop_back();\n\t\t\t}\n\t\t}\n\t\tint nw = sz(FS);\n\t\trep(j,0,nw) {\n\t\t\tF f = FS[j];\n#define C(a, b, c) if (E(a,b).cnt() != 2) mf(f.a, f.b, i, f.c);\n\t\t\tC(a, b, c); C(a, c, b); C(b, c, a);\n\t\t}\n\t}\n\tfor (F& it : FS) if ((A[it.b] - A[it.a]).cross(\n\t\tA[it.c] - A[it.a]).dot(it.q) <= 0) swap(it.c, it.b);\n\treturn FS;\n};"
             },
             {
               "kind": "full",
@@ -2192,14 +2328,23 @@
               "code": "template<class P>\nvector<P> circleLine(P c, double r, P a, P b) {\n\tP ab = b - a, p = a + ab * (c-a).dot(ab) / ab.dist2();\n\tdouble s = a.cross(b, c), h2 = r*r - s*s / ab.dist2();\n\tif (h2 < 0) return {};\n\tif (h2 == 0) return {p};\n\tP h = ab.unit() * sqrt(h2);\n\treturn {p - h, p + h};\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "delaunaytriangulation",
               "name": "DelaunayTriangulation",
               "path": "geometry/DelaunayTriangulation.h",
               "topic": "geometry",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/geometry/DelaunayTriangulation.h",
-              "reason": "missing",
-              "blurb": "Monta a triangulação de Delaunay de pontos no plano, em tempo quadrático."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Mattias de Zalenski",
+              "date": "Unknown",
+              "source": "Geometry in C",
+              "description": "Computes the Delaunay triangulation of a set of points. Each circumcircle contains none of the input points. If any three points are collinear or any four are on the same circle, behavior is undefined.",
+              "time": "O(n^2)",
+              "status": "stress-tested",
+              "includes": ["Point.h", "3dHull.h"],
+              "code": "template<class P, class F>\nvoid delaunay(vector<P>& ps, F trifun) {\n\tif (sz(ps) == 3) { int d = (ps[0].cross(ps[1], ps[2]) < 0);\n\t\ttrifun(0,1+d,2-d); }\n\tvector<P3> p3;\n\tfor (P p : ps) p3.emplace_back(p.x, p.y, p.dist2());\n\tif (sz(ps) > 3) for(auto t:hull3d(p3)) if ((p3[t.b]-p3[t.a]).\n\t\t\tcross(p3[t.c]-p3[t.a]).dot(P3(0,0,1)) < 0)\n\t\ttrifun(t.a, t.c, t.b);\n}"
             },
             {
               "kind": "full",
@@ -2239,14 +2384,23 @@
               "code": "typedef Point<int> P;\nvector<array<int, 3>> manhattanMST(vector<P> ps) {\n\tvi id(sz(ps));\n\tiota(all(id), 0);\n\tvector<array<int, 3>> edges;\n\trep(k,0,4) {\n\t\tsort(all(id), [&](int i, int j) {\n\t\t     return (ps[i]-ps[j]).x < (ps[j]-ps[i]).y;});\n\t\tmap<int, int> sweep;\n\t\tfor (int i : id) {\n\t\t\tfor (auto it = sweep.lower_bound(-ps[i].y);\n\t\t\t\t        it != sweep.end(); sweep.erase(it++)) {\n\t\t\t\tint j = it->second;\n\t\t\t\tP d = ps[i] - ps[j];\n\t\t\t\tif (d.y > d.x) break;\n\t\t\t\tedges.push_back({d.y + d.x, i, j});\n\t\t\t}\n\t\t\tsweep[-ps[i].y] = i;\n\t\t}\n\t\tfor (P& p : ps) if (k & 1) p.x = -p.x; else swap(p.x, p.y);\n\t}\n\treturn edges;\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "polygonunion",
               "name": "PolygonUnion",
               "path": "geometry/PolygonUnion.h",
               "topic": "geometry",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/geometry/PolygonUnion.h",
-              "reason": "unknown",
-              "blurb": "Calcula a área da união de vários polígonos no plano."
+              "license": "maintainer-permission",
+              "licenseField": "Unknown",
+              "notice": null,
+              "author": "black_horse2014, chilli",
+              "date": "2019-10-29",
+              "source": "https://codeforces.com/gym/101673/submission/50481926",
+              "description": "Calculates the area of the union of n polygons (not necessarily convex). The points within each polygon must be given in CCW order. (Epsilon checks may optionally be added to sideOf/sgn, but shouldn't be needed.)",
+              "time": "O(N^2), where N is the total number of points",
+              "status": "stress-tested, Submitted on ECNA 2017 Problem A",
+              "includes": ["Point.h", "sideOf.h"],
+              "code": "typedef Point<double> P;\ndouble rat(P a, P b) { return sgn(b.x) ? a.x/b.x : a.y/b.y; }\ndouble polyUnion(vector<vector<P>>& poly) {\n\tdouble ret = 0;\n\trep(i,0,sz(poly)) rep(v,0,sz(poly[i])) {\n\t\tP A = poly[i][v], B = poly[i][(v + 1) % sz(poly[i])];\n\t\tvector<pair<double, int>> segs = {{0, 0}, {1, 0}};\n\t\trep(j,0,sz(poly)) if (i != j) {\n\t\t\trep(u,0,sz(poly[j])) {\n\t\t\t\tP C = poly[j][u], D = poly[j][(u + 1) % sz(poly[j])];\n\t\t\t\tint sc = sideOf(A, B, C), sd = sideOf(A, B, D);\n\t\t\t\tif (sc != sd) {\n\t\t\t\t\tdouble sa = C.cross(D, A), sb = C.cross(D, B);\n\t\t\t\t\tif (min(sc, sd) < 0)\n\t\t\t\t\t\tsegs.emplace_back(sa / (sa - sb), sgn(sc - sd));\n\t\t\t\t} else if (!sc && !sd && j<i && sgn((B-A).dot(D-C))>0){\n\t\t\t\t\tsegs.emplace_back(rat(C - A, B - A), 1);\n\t\t\t\t\tsegs.emplace_back(rat(D - A, B - A), -1);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\tsort(all(segs));\n\t\tfor (auto& s : segs) s.first = min(max(s.first, 0.0), 1.0);\n\t\tdouble sum = 0;\n\t\tint cnt = segs[0].second;\n\t\trep(j,1,sz(segs)) {\n\t\t\tif (!cnt) sum += segs[j].first - segs[j - 1].first;\n\t\t\tcnt += segs[j].second;\n\t\t}\n\t\tret += A.cross(B) * sum;\n\t}\n\treturn ret / 2;\n}"
             }
           ]
         }
@@ -2295,14 +2449,22 @@
               "code": "vi Z(const string& S) {\n\tvi z(sz(S));\n\tint l = -1, r = -1;\n\trep(i,1,sz(S)) {\n\t\tz[i] = i >= r ? 0 : min(r - i, z[i - l]);\n\t\twhile (i + z[i] < sz(S) && S[i + z[i]] == S[z[i]])\n\t\t\tz[i]++;\n\t\tif (i + z[i] > r)\n\t\t\tl = i, r = i + z[i];\n\t}\n\treturn z;\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "manacher",
               "name": "Manacher",
               "path": "strings/Manacher.h",
               "topic": "strings",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/strings/Manacher.h",
-              "reason": "missing",
-              "blurb": "Acha, em tempo linear, o maior palíndromo centrado em cada posição de uma string."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "User adamant on CodeForces",
+              "source": "http://codeforces.com/blog/entry/12143",
+              "description": "For each position in a string, computes p[0][i] = half length of longest even palindrome around pos i, p[1][i] = longest odd (half rounded down).",
+              "time": "O(N)",
+              "status": "Stress-tested",
+              "includes": [],
+              "code": "array<vi, 2> manacher(const string& s) {\n\tint n = sz(s);\n\tarray<vi,2> p = {vi(n+1), vi(n)};\n\trep(z,0,2) for (int i=0,l=0,r=0; i < n; i++) {\n\t\tint t = r-i+!z;\n\t\tif (i<r) p[z][i] = min(t, p[z][l+t]);\n\t\tint L = i-p[z][i], R = i+p[z][i]-!z;\n\t\twhile (L>=1 && R+1<n && s[L-1] == s[R+1])\n\t\t\tp[z][i]++, L--, R++;\n\t\tif (R>r) l=L, r=R;\n\t}\n\treturn p;\n}"
             },
             {
               "kind": "full",
@@ -2324,24 +2486,42 @@
               "code": "int minRotation(string s) {\n\tint a=0, N=sz(s); s += s;\n\trep(b,0,N) rep(k,0,N) {\n\t\tif (a+k == b || s[a+k] < s[b+k]) {b += max(0, k-1); break;}\n\t\tif (s[a+k] > s[b+k]) { a = b; break; }\n\t}\n\treturn a;\n}"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "suffixarray",
               "name": "SuffixArray",
               "path": "strings/SuffixArray.h",
               "topic": "strings",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/strings/SuffixArray.h",
-              "reason": "unknown",
-              "blurb": "Constrói o vetor de sufixos de uma string e os prefixos comuns entre vizinhos."
+              "license": "maintainer-permission",
+              "licenseField": "Unknown",
+              "notice": null,
+              "author": "罗穗骞, chilli",
+              "date": "2019-04-11",
+              "source": "Suffix array - a powerful tool for dealing with strings\n(Chinese IOI National team training paper, 2009)",
+              "description": "Builds suffix array for a string. sa[i] is the starting index of the suffix which is i'th in the sorted suffix array. The returned vector is of size n+1, and sa[0] = n. The lcp array contains longest common prefixes for neighbouring strings in the suffix array: lcp[i] = lcp(sa[i], sa[i-1]), lcp[0] = 0. The input string must not contain any nul chars.",
+              "time": "O(n log n)",
+              "status": "stress-tested",
+              "includes": [],
+              "code": "struct SuffixArray {\n\tvi sa, lcp;\n\tSuffixArray(string s, int lim=256) { // or vector<int>\n\t\ts.push_back(0); int n = sz(s), k = 0, a, b;\n\t\tvi x(all(s)), y(n), ws(max(n, lim));\n\t\tsa = lcp = y, iota(all(sa), 0);\n\t\tfor (int j = 0, p = 0; p < n; j = max(1, j * 2), lim = p) {\n\t\t\tp = j, iota(all(y), n - j);\n\t\t\trep(i,0,n) if (sa[i] >= j) y[p++] = sa[i] - j;\n\t\t\tfill(all(ws), 0);\n\t\t\trep(i,0,n) ws[x[i]]++;\n\t\t\trep(i,1,lim) ws[i] += ws[i - 1];\n\t\t\tfor (int i = n; i--;) sa[--ws[x[y[i]]]] = y[i];\n\t\t\tswap(x, y), p = 1, x[sa[0]] = 0;\n\t\t\trep(i,1,n) a = sa[i - 1], b = sa[i], x[b] =\n\t\t\t\t(y[a] == y[b] && y[a + j] == y[b + j]) ? p - 1 : p++;\n\t\t}\n\t\tfor (int i = 0, j; i < n - 1; lcp[x[i++]] = k)\n\t\t\tfor (k && k--, j = sa[x[i] - 1];\n\t\t\t\t\ts[i + k] == s[j + k]; k++);\n\t}\n};"
             },
             {
-              "kind": "link",
+              "kind": "full",
               "id": "suffixtree",
               "name": "SuffixTree",
               "path": "strings/SuffixTree.h",
               "topic": "strings",
               "url": "https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/strings/SuffixTree.h",
-              "reason": "missing",
-              "blurb": "Constrói a árvore de sufixos de uma string com o algoritmo de Ukkonen."
+              "license": "maintainer-permission",
+              "licenseField": "",
+              "notice": null,
+              "author": "Unknown",
+              "date": "2017-05-15",
+              "source": "https://e-maxx.ru/algo/ukkonen",
+              "description": "Ukkonen's algorithm for online suffix tree construction. Each node contains indices [l, r) into the string, and a list of child nodes. Suffixes are given by traversals of this tree, joining [l, r) substrings. The root is 0 (has l = -1, r = 0), non-existent children are -1. To get a complete tree, append a dummy symbol -- otherwise it may contain an incomplete path (still useful for substring matching, though).",
+              "time": "O(26N)",
+              "status": "stress-tested a bit",
+              "includes": [],
+              "code": "struct SuffixTree {\n\tenum { N = 200010, ALPHA = 26 }; // N ~ 2*maxlen+10\n\tint toi(char c) { return c - 'a'; }\n\tstring a; // v = cur node, q = cur position\n\tint t[N][ALPHA],l[N],r[N],p[N],s[N],v=0,q=0,m=2;\n\n\tvoid ukkadd(int i, int c) { suff:\n\t\tif (r[v]<=q) {\n\t\t\tif (t[v][c]==-1) { t[v][c]=m;  l[m]=i;\n\t\t\t\tp[m++]=v; v=s[v]; q=r[v];  goto suff; }\n\t\t\tv=t[v][c]; q=l[v];\n\t\t}\n\t\tif (q==-1 || c==toi(a[q])) q++; else {\n\t\t\tl[m+1]=i;  p[m+1]=m;  l[m]=l[v];  r[m]=q;\n\t\t\tp[m]=p[v];  t[m][c]=m+1;  t[m][toi(a[q])]=v;\n\t\t\tl[v]=q;  p[v]=m;  t[p[m]][toi(a[l[m]])]=m;\n\t\t\tv=s[p[m]];  q=l[m];\n\t\t\twhile (q<r[m]) { v=t[v][toi(a[q])];  q+=r[v]-l[v]; }\n\t\t\tif (q==r[m])  s[m]=v;  else s[m]=m+2;\n\t\t\tq=r[v]-(q-r[m]);  m+=2;  goto suff;\n\t\t}\n\t}\n\n\tSuffixTree(string a) : a(a) {\n\t\tfill(r,r+N,sz(a));\n\t\tmemset(s, 0, sizeof s);\n\t\tmemset(t, -1, sizeof t);\n\t\tfill(t[1],t[1]+ALPHA,0);\n\t\ts[0] = 1; l[0] = l[1] = -1; r[0] = r[1] = p[0] = p[1] = 0;\n\t\trep(i,0,sz(a)) ukkadd(i, toi(a[i]));\n\t}\n\n\t// example: find longest common substring (uses ALPHA = 28)\n\tpii best;\n\tint lcs(int node, int i1, int i2, int olen) {\n\t\tif (l[node] <= i1 && i1 < r[node]) return 1;\n\t\tif (l[node] <= i2 && i2 < r[node]) return 2;\n\t\tint mask = 0, len = node ? olen + (r[node] - l[node]) : 0;\n\t\trep(c,0,ALPHA) if (t[node][c] != -1)\n\t\t\tmask |= lcs(t[node][c], i1, i2, len);\n\t\tif (mask == 3)\n\t\t\tbest = max(best, {len, r[node] - len});\n\t\treturn mask;\n\t}\n\tstatic pii LCS(string s, string t) {\n\t\tSuffixTree st(s + (char)('z' + 1) + t + (char)('z' + 2));\n\t\tst.lcs(0, sz(s), sz(s) + 1 + sz(t), 0);\n\t\treturn st.best;\n\t}\n};"
             },
             {
               "kind": "full",

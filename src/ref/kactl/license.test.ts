@@ -4,7 +4,10 @@ import {
   LICENSE_FIELDS,
   LICENSE_INFO,
   LINK_ONLY_REASON,
+  MAINTAINER_PERMITTED,
   MIT_NOTICES,
+  permissionNotice,
+  THIRD_PARTY_NOTICE,
 } from "./license";
 import type { LicenseClass } from "./model";
 
@@ -68,7 +71,110 @@ describe("classifyLicense", () => {
   });
 });
 
+// T71 AC-1: the maintainer's permission (ADR-T71-1) for the listed paths only.
+
+const PERMISSION: LicenseClass = { kind: "full", license: "maintainer-permission", notice: null };
+const MIN_CUT = "graph/MinCut.h";
+
+const PERMISSION_CASES: readonly (readonly [
+  field: string | undefined,
+  path: string,
+  expected: LicenseClass,
+])[] = [
+  [undefined, MIN_CUT, PERMISSION],
+  ["", MIN_CUT, PERMISSION],
+  ["GPL", MIN_CUT, PERMISSION],
+  ["Unknown", "strings/SuffixArray.h", PERMISSION],
+  [" Unknown ", "geometry/PolygonUnion.h", PERMISSION],
+  ["MIT", "numerical/Simplex.h", PERMISSION],
+  [undefined, "contest/hash.sh", PERMISSION],
+  ["CC0", MIN_CUT, { kind: "full", license: "CC0", notice: null }],
+  ["Boost Software License", MIN_CUT, { kind: "full", license: "BSL-1.0", notice: "BSL-1.0" }],
+  ["MIT", DELAUNAY, { kind: "full", license: "MIT", notice: "MIT-delaunay-triangulation" }],
+  [undefined, OTHER, { kind: "link", reason: "missing" }],
+  ["Unknown", OTHER, { kind: "link", reason: "unknown" }],
+  ["MIT", OTHER, { kind: "link", reason: "unconfirmed" }],
+  ["GPL", OTHER, { kind: "link", reason: "unrecognised" }],
+  [undefined, "graph/NewFile.h", { kind: "link", reason: "missing" }],
+  [undefined, "content/graph/MinCut.h", { kind: "link", reason: "missing" }],
+  [undefined, "graph/mincut.h", { kind: "link", reason: "missing" }],
+  [undefined, "graph/MinCut", { kind: "link", reason: "missing" }],
+  [undefined, "constructor", { kind: "link", reason: "missing" }],
+];
+
+describe("classifyLicense with the maintainer permission", () => {
+  for (const [field, path, expected] of PERMISSION_CASES) {
+    it(`classifyLicense with permission maps ${JSON.stringify(field)} at ${path} to ${expected.kind}`, () => {
+      expect(classifyLicense(field, path, MAINTAINER_PERMITTED)).toEqual(expected);
+    });
+  }
+
+  it("classifyLicense without a permitted list keeps permitted paths link-only", () => {
+    expect(classifyLicense(undefined, MIN_CUT)).toEqual({ kind: "link", reason: "missing" });
+    expect(classifyLicense(undefined, MIN_CUT, [])).toEqual({ kind: "link", reason: "missing" });
+    expect(classifyLicense("MIT", "numerical/Simplex.h", [])).toEqual({
+      kind: "link",
+      reason: "unconfirmed",
+    });
+  });
+
+  it("classifyLicense honours the permitted list it is given", () => {
+    expect(classifyLicense(undefined, "x/Y.h", ["x/Y.h"])).toEqual(PERMISSION);
+    expect(classifyLicense("Unknown", "x/Y.h", ["x/Y.h"])).toEqual(PERMISSION);
+    expect(classifyLicense(undefined, MIN_CUT, ["x/Y.h"])).toEqual({
+      kind: "link",
+      reason: "missing",
+    });
+  });
+});
+
 describe("licence tables", () => {
+  it("maintainer permission lists exactly the 23 files of the pinned commit", () => {
+    expect(MAINTAINER_PERMITTED).toEqual([
+      "combinatorial/multinomial.h",
+      "contest/hash.sh",
+      "contest/template.cpp",
+      "data-structures/Treap.h",
+      "geometry/3dHull.h",
+      "geometry/DelaunayTriangulation.h",
+      "geometry/PolygonUnion.h",
+      "geometry/PolyhedronVolume.h",
+      "geometry/kdTree.h",
+      "graph/LinkCutTree.h",
+      "graph/MaximumIndependentSet.h",
+      "graph/MinCostMaxFlow.h",
+      "graph/MinCut.h",
+      "graph/TopoSort.h",
+      "number-theory/euclid.h",
+      "numerical/IntDeterminant.h",
+      "numerical/MatrixInverse-mod.h",
+      "numerical/MatrixInverse.h",
+      "numerical/Polynomial.h",
+      "numerical/Simplex.h",
+      "strings/Manacher.h",
+      "strings/SuffixArray.h",
+      "strings/SuffixTree.h",
+    ]);
+  });
+
+  it("permission notice shows the file licence field or ausente", () => {
+    expect(permissionNotice("")).toBe(
+      "publicado com permissão do mantenedor do KACTL; licença do arquivo: ausente",
+    );
+    expect(permissionNotice("Unknown")).toBe(
+      "publicado com permissão do mantenedor do KACTL; licença do arquivo: Unknown",
+    );
+    expect(permissionNotice("MIT")).toBe(
+      "publicado com permissão do mantenedor do KACTL; licença do arquivo: MIT",
+    );
+  });
+
+  it("third-party notice is written in Portuguese", () => {
+    expect(THIRD_PARTY_NOTICE).toBe(
+      "a fonte indicada pode ser de terceiros: a permissão do mantenedor do KACTL não muda os direitos de quem escreveu a fonte",
+    );
+  });
+
   it("licence fields accept exactly the five redistributable values", () => {
     expect(LICENSE_FIELDS).toEqual({
       CC0: "CC0",
