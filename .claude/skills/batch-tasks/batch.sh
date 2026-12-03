@@ -481,11 +481,18 @@ session() { # session ID BASE MODE(start|resume) REASON → "OUT ERR RC"; output
         return
     fi
     # bypassPermissions inside the sandbox: every command but the deny list
-    # of .batch/settings.json (ADR-T81-1). Deny rules hold in this mode.
+    # of .batch/settings.json (ADR-T81-1). Deny rules hold in this mode. The
+    # few commands Claude Code still asks about (sed -i, node -e, env …,
+    # bash -c …) are answered by approve.py, which re-checks the deny list
+    # (ADR-T81-3). --strict-mcp-config: no MCP server of the user's.
+    local mcp
+    mcp=$(jq -cn --arg py "$SKILL_DIR/approve.py" '{mcpServers: {batch: {type: "stdio", command: "python3", args: [$py]}}}')
     local -a common=(
         -p --output-format json
         --model "$(task_model "$id")" --effort "$(task_effort "$id")"
-        --permission-mode bypassPermissions --permission-prompts none
+        --permission-mode bypassPermissions
+        --permission-prompts host --permission-prompt-tool mcp__batch__approve
+        --mcp-config "$mcp" --strict-mcp-config
         --settings "$B/settings.json"
         --disallowedTools AskUserQuestion
         --append-system-prompt "$(cat "$SKILL_DIR/unattended.md")"
@@ -503,7 +510,7 @@ session() { # session ID BASE MODE(start|resume) REASON → "OUT ERR RC"; output
     set_state "$id" session "$sid"
     set_state "$id" session_agent claude
     log "$id: session run $n (claude $(task_model "$id")/$(task_effort "$id")$(task_split "$id" && echo ", $(task_phase "$id") phase"), budget \$$SESSION_BUDGET), fresh session $sid${reason:+ ($reason)}"
-    BATCH_ROOT=$ROOT timeout --kill-after=60 "$TASK_TIMEOUT" "$SANDBOX" --claude -- "$CLAUDE_BIN" "${common[@]}" \
+    BATCH_TASK_ID=$id BATCH_ROOT=$ROOT timeout --kill-after=60 "$TASK_TIMEOUT" "$SANDBOX" --claude -- "$CLAUDE_BIN" "${common[@]}" \
         --max-budget-usd "$SESSION_BUDGET" --session-id "$sid" \
         "$prompt" >"$out" 2>"$err" </dev/null
     local rc=$?

@@ -7,9 +7,10 @@ sandbox would undo it (ADR-T81-1). So this hook (wired in
 .agents/hooks.json, BATCH_TASK_ID set by the runner) brings the sandbox to
 each tool call instead:
 
-- run_command: denied if the command, or any part of it (split on
-  && || ; |), matches a deny rule `Bash(<glob>)` of .batch/settings.json
-  (the same list Claude Code sessions get). Otherwise allowed, rewritten
+- run_command: denied if the command, any part of it (split on
+  && || ; |) or a command quoted in it (`bash -c '…'`) matches a deny rule
+  `Bash(<glob>)` of .batch/settings.json (deny_rules.py, the same check
+  approve.py makes for Claude Code sessions). Otherwise allowed, rewritten
   to run inside sandbox.sh (the same bwrap as the Claude Code sessions)
   and outside agy's own terminal sandbox (`BypassSandbox`, which mounts
   .git read-only so `git commit` would fail).
@@ -27,12 +28,14 @@ conversation id to .batch/logs/<ID>.conversation. Outside a batch
 as it was.
 """
 
-import fnmatch
 import json
 import os
 import re
 import shlex
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from deny_rules import denied, deny_rules, load_settings  # noqa: E402
 
 WRITE = re.compile(r"write|edit|replace|create|delete|remove|move|rename", re.I)
 NETWORK = re.compile(r"url|web|browser|fetch|search|http", re.I)
@@ -49,51 +52,6 @@ def answer(decision, reason="", overwrite=None):
         out["overwrite"] = overwrite
     print(json.dumps(out))
     sys.exit(0)
-
-
-def deny_rules(settings, kind):
-    """Bash globs or WebFetch domains of the deny list."""
-    out = []
-    for rule in settings.get("permissions", {}).get("deny", []):
-        m = re.fullmatch(r"Bash\((.*)\)", rule, re.S) if kind == "bash" else re.fullmatch(r"WebFetch\(domain:(.*)\)", rule)
-        if m:
-            out.append(m.group(1) if kind == "bash" else m.group(1).lower())
-    return out
-
-
-def split_command(command):
-    """Parts of a compound command, split on && || ; | outside quotes."""
-    parts, buf, quote, i = [], "", None, 0
-    while i < len(command):
-        c = command[i]
-        if quote:
-            buf += c
-            if c == quote:
-                quote = None
-        elif c in "'\"":
-            quote = c
-            buf += c
-        elif command.startswith(("&&", "||"), i):
-            parts.append(buf)
-            buf = ""
-            i += 1
-        elif c in ";|\n":
-            parts.append(buf)
-            buf = ""
-        else:
-            buf += c
-        i += 1
-    parts.append(buf)
-    return [p.strip() for p in parts if p.strip()]
-
-
-def gate_command(command, settings):
-    deny = deny_rules(settings, "bash")
-    for piece in [command.strip()] + split_command(command):
-        hit = next((g for g in deny if fnmatch.fnmatchcase(piece, g)), None)
-        if hit:
-            return f"`{piece}` matches the deny rule Bash({hit}) of this batch"
-    return None
 
 
 def protected(rel):
@@ -158,15 +116,11 @@ def main():
             f.write(event["conversationId"] + "\n")
     call = event.get("toolCall") or {}
     name, args = call.get("name", ""), call.get("args") or {}
-    try:
-        with open(os.path.join(batch, "settings.json")) as f:
-            settings = json.load(f)
-    except (OSError, ValueError):
-        settings = {}
+    settings = load_settings(root)
 
     command = str(args.get("CommandLine", ""))
     if name == "run_command":
-        why = gate_command(command, settings)
+        why = denied(command, settings)
     elif ASK.search(name):
         why = "nobody is at the keyboard: follow .batch/plan.md, decide-and-record, or block"
     elif NETWORK.search(name):
