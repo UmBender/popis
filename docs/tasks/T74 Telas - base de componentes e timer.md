@@ -1,7 +1,7 @@
 ---
 id: T74
 title: Telas - base de componentes e timer
-status: in-progress
+status: review
 wave: 0
 branch: task/T74-ui-base
 depends_on: []
@@ -165,9 +165,10 @@ linha de `@import`.
 - [x] spec — `docs(T74): specify ui base acceptance criteria`
 - [x] tests — `test(T74): add failing tests for ui base`
 - [x] models — `feat(T74): add ui base signatures`
-- [ ] behaviour — `feat(T74): …`
-- [ ] quality — `chore(T74): …`
-- [ ] docs — `docs(T74): …`
+- [x] behaviour — `feat(T74): add shared timer hook and common components`
+      e `feat(T74): move the type and space scale to scale.css`
+- [x] quality — sem commit (ver *Log*)
+- [x] docs — `docs(T74): record ui base log`
 
 ## Log
 
@@ -216,3 +217,16 @@ linha de `@import`.
   `scale.css`. Nenhum valor esperado muda.
 - 2026-12-03 — a saída da escala de `app.css` contradiz uma frase do
   ADR-T18-1; o ADR-T74-1 a emenda.
+- 2026-12-03 — bloqueio resolvido: testes corrigidos em `a4d123a`, stash
+  aplicado e AC-1 concluído. A cobertura de `src/ui/**` ficou em 99,95% de
+  statements pela guarda repetida no `apply` de `TextTypingScreen` e
+  `WeakTypingScreen`; `commit` passou a devolver se houve estado novo, e
+  `apply` só então atualiza `now`, como antes da T74.
+- 2026-12-03 — gates: `npm run check` verde (284 arquivos, 5644 testes e
+  build), `npm run test:e2e` 78 de 78, `npm run coverage` sem `ERROR`,
+  `npm run test:fuzz` 328 de 328. Nenhum limiar subiu (`src/ui/**`: ramos
+  97,7%, limiar 97). Passo de qualidade sem commit: nada a mudar.
+- 2026-12-03 — fora desta task: `VimScreen` e `DailyTypingBlock` ainda têm
+  `setInterval` próprio e não estão na lista do AC-3.
+- 2026-12-03 — conferência manual do dono: comparar algumas telas antes e
+  depois (nada deve mudar).

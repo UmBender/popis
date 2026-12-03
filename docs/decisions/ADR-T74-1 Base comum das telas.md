@@ -1,7 +1,7 @@
 ---
 id: ADR-T74-1
 title: Base comum das telas
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-03
 task: T74
