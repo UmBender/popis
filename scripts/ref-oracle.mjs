@@ -12,7 +12,10 @@
 //   npm run ref:oracle -- cpp --write    record outputs into src/ref/cpp/outputs.ts
 //   npm run ref:oracle -- py             check every Python entry
 //   npm run ref:oracle -- py --write     record outputs into src/ref/py/outputs.ts
-//   npm run ref:oracle -- py --only id   check one entry
+//   npm run ref:oracle -- py --only id   check one entry and its complete examples
+//
+// Complete examples (`examples`, ADR-T62-1) are checked as entries of their own, with id
+// `<id>_ex<n>`; in C++ they are whole programs and do not go through `wrap`.
 //
 // Needs `g++` (cpp) or `pypy3` + `python3` (py) in PATH, so it stays out of `npm run check`.
 import { execFile, spawn } from "node:child_process";
@@ -80,8 +83,29 @@ function run(cmd, args, input) {
   });
 }
 
+/**
+ * Everything the oracle checks: each entry and each complete example of an entry, the
+ * latter as an entry of its own with id `<id>_ex<n>` (ADR-T62-1).
+ */
+export function jobsOf(entries) {
+  return entries.flatMap((entry) => [
+    { ...entry, parent: entry.id, index: -1 },
+    ...(entry.examples ?? []).map((ex, i) => ({
+      id: `${entry.id}_ex${String(i + 1)}`,
+      parent: entry.id,
+      index: i,
+      example: ex.code,
+      input: ex.input,
+      output: ex.output,
+      judge: entry.judge,
+      since: entry.since,
+      whole: true,
+    })),
+  ]);
+}
+
 async function checkCppEntry(dir, entry) {
-  const source = wrap(entry.example);
+  const source = entry.whole === true ? entry.example : wrap(entry.example);
   const problems = [];
   let std = "gnu++20";
   if (entry.judge === true) {
@@ -167,15 +191,26 @@ async function pool(items, size, fn) {
   return results;
 }
 
-function formatOutputs(lang, exportName, entries, outputs) {
+export function formatOutputs(lang, exportName, entries, outputs, exampleOutputs) {
   const adr = lang === "cpp" ? "ADR-T46-1" : "ADR-T47-1";
   const rows = entries
     .filter((e) => (outputs.get(e.id) ?? "") !== "")
     .map((e) => `  ${e.id}: ${JSON.stringify(outputs.get(e.id))},`);
+  const exampleName = exportName.replace("_OUTPUTS", "_EXAMPLE_OUTPUTS");
+  const exampleRows = entries
+    .filter((e) => (e.examples ?? []).length > 0)
+    .map((e) => {
+      const list = (exampleOutputs.get(e.id) ?? []).map((o) => JSON.stringify(o));
+      return `  ${e.id}: [${list.join(", ")}],`;
+    });
   return (
-    `// Recorded by \`npm run ref:oracle -- ${lang} --write\` (${adr}). Do not edit by hand.\n\n` +
+    `// Recorded by \`npm run ref:oracle -- ${lang} --write\` (${adr}, ADR-T62-1). Do not edit by hand.\n\n` +
     `export const ${exportName}: Readonly<Record<string, string>> = {\n` +
     rows.join("\n") +
+    "\n};\n\n" +
+    `/** The output of each complete example, in order, for the entries that have examples. */\n` +
+    `export const ${exampleName}: Readonly<Record<string, readonly string[]>> = {\n` +
+    exampleRows.join("\n") +
     "\n};\n"
   );
 }
@@ -222,20 +257,29 @@ async function main() {
   const only = onlyAt >= 0 ? args[onlyAt + 1] : undefined;
 
   const target = await loadLang(lang);
-  const entries = only === undefined ? target.all : target.all.filter((e) => e.id === only);
-  console.log(`ref:oracle ${lang}: ${String(entries.length)} entries, ${target.banner}`);
+  const picked = only === undefined ? target.all : target.all.filter((e) => e.id === only);
+  const entries = jobsOf(picked);
+  console.log(
+    `ref:oracle ${lang}: ${String(picked.length)} entries, ` +
+      `${String(entries.length - picked.length)} complete examples, ${target.banner}`,
+  );
 
   const dir = mkdtempSync(join(tmpdir(), "popis-"));
   try {
     const results = await pool(entries, availableParallelism(), (e) => target.check(dir, e));
     const outputs = new Map(target.all.map((e) => [e.id, e.output]));
+    const exampleOutputs = new Map(
+      target.all.map((e) => [e.id, (e.examples ?? []).map((x) => x.output)]),
+    );
     let failures = 0;
     let mismatches = 0;
     entries.forEach((entry, i) => {
       const { problems, output } = results[i];
       if (output !== undefined && output !== entry.output) {
-        if (write) outputs.set(entry.id, output);
-        else {
+        if (write) {
+          if (entry.index < 0) outputs.set(entry.id, output);
+          else exampleOutputs.get(entry.parent)[entry.index] = output;
+        } else {
           mismatches += 1;
           problems.push(`output differs\n--- recorded\n${entry.output}--- real\n${output}`);
         }
@@ -245,7 +289,7 @@ async function main() {
         console.log(`FAIL ${entry.id}${entry.judge ? " (judge)" : ""}\n  ${problems.join("\n  ")}`);
       }
     });
-    const judged = entries.filter((e) => e.judge === true).length;
+    const judged = entries.filter((e) => e.judge === true && e.index < 0).length;
     console.log(
       `ref:oracle ${lang}: ${String(entries.length - failures)}/${String(entries.length)} ok` +
         ` (${String(judged)} judge entries, ${String(mismatches)} output mismatches)`,
@@ -253,7 +297,7 @@ async function main() {
     if (write) {
       writeFileSync(
         target.outputsFile,
-        formatOutputs(lang, target.exportName, target.all, outputs),
+        formatOutputs(lang, target.exportName, target.all, outputs, exampleOutputs),
       );
       await execFileAsync(PRETTIER, ["--write", target.outputsFile], { cwd: ROOT });
       console.log(`wrote ${target.outputsFile}`);

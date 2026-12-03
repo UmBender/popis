@@ -8,6 +8,8 @@ export type Post39Api = {
 /** Hand-maintained list of post-3.9 stdlib APIs used by the Python oracle and content tests. */
 export const POST_39_APIS: readonly Post39Api[] = [
   { name: "itertools.pairwise", since: "Python 3.10", pattern: /\bpairwise\b/ },
+  { name: "dataclass slots=", since: "Python 3.10", pattern: /\bdataclass\([^)]*\bslots\s*=/ },
+  { name: "dataclass kw_only=", since: "Python 3.10", pattern: /\bdataclass\([^)]*\bkw_only\s*=/ },
   {
     name: "bisect key=",
     since: "Python 3.10",

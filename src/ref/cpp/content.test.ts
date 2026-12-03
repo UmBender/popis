@@ -147,6 +147,11 @@ const MINIMUM_T50: Readonly<Record<string, readonly string[]>> = {
   extras: ["dbg_macro", "fsanitize", "pretty_function", "views_zip"],
 };
 
+/** Entries cppreference does not document, with their exact link (T62 AC-9, ADR-T62-1). */
+const OTHER_DOCS: Readonly<Record<string, string>> = {
+  rope: "https://gcc.gnu.org/onlinedocs/libstdc++/manual/ext_sgi.html",
+};
+
 const CONTAINERS = [
   "vector",
   "array",
@@ -210,7 +215,9 @@ describe("cpp content", () => {
 
   it("every entry links to cppreference", () => {
     for (const e of ENTRIES) {
-      expect(e.link, e.id).toMatch(/^https:\/\/en\.cppreference\.com\/w\/cpp\//);
+      const other = OTHER_DOCS[e.id];
+      if (other !== undefined) expect(e.link, e.id).toBe(other);
+      else expect(e.link, e.id).toMatch(/^https:\/\/en\.cppreference\.com\/w\/cpp\//);
     }
   });
 

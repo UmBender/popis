@@ -17,7 +17,7 @@ function rank(entry: Entry, query: string, terms: readonly string[]): number | n
   if (title.includes(query)) return 1;
   if (tags.some((t) => t.includes(query))) return 2;
   if (signature.includes(query)) return 3;
-  const all = [title, ...tags, signature].join("\n");
+  const all = [title, ...tags, signature, normalize(entry.when ?? "")].join("\n");
   return terms.every((t) => all.includes(t)) ? 4 : null;
 }
 

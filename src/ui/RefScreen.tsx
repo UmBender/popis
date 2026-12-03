@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toHighlightLang } from "../highlight/tokenize";
-import { entriesOf, LANG_DOCS, LANG_LABEL, LANG_TARGET, sectionsOf } from "../ref/langs";
+import { docsLabel, entriesOf, LANG_LABEL, LANG_TARGET, sectionsOf } from "../ref/langs";
 import { parseRefHash } from "../ref/link";
 import { JUDGE_BADGE, type Entry, type Lang } from "../ref/model";
 import { search } from "../ref/search";
@@ -226,6 +226,11 @@ function EntryCard({ entry, open, copied, onOpen, onCopy }: CardProps): ReactNod
           </tbody>
         </table>
       )}
+      {entry.when !== undefined && (
+        <p className="ref-when" data-testid="ref-when">
+          <span className="muted">quando usar:</span> {entry.when}
+        </p>
+      )}
       <div className="ref-example-head">
         <span className="muted">exemplo</span>
         <button type="button" className="link ref-copy" onClick={onCopy}>
@@ -249,6 +254,37 @@ function EntryCard({ entry, open, copied, onOpen, onCopy }: CardProps): ReactNod
       <pre className="ref-io" data-testid="ref-output">
         {entry.output}
       </pre>
+      {entry.examples !== undefined && (
+        <div className="ref-examples" data-testid="ref-examples">
+          {entry.examples.map((ex) => (
+            <figure key={ex.title} className="ref-full-example" data-testid="ref-full-example">
+              <figcaption data-testid="ref-full-title">{ex.title}</figcaption>
+              <pre className="ref-code" data-testid="ref-full-code">
+                <code>
+                  <Highlighted lang={toHighlightLang(entry.lang)} text={ex.code} />
+                </code>
+              </pre>
+              {ex.input !== undefined && (
+                <>
+                  <span className="muted">entrada</span>
+                  <pre className="ref-io" data-testid="ref-full-input">
+                    {ex.input}
+                  </pre>
+                </>
+              )}
+              <span className="muted">saída</span>
+              <pre className="ref-io" data-testid="ref-full-output">
+                {ex.output}
+              </pre>
+            </figure>
+          ))}
+        </div>
+      )}
+      {entry.explain !== undefined && (
+        <p className="ref-explain" data-testid="ref-explain">
+          <span className="muted">como funciona:</span> {entry.explain}
+        </p>
+      )}
       <ul className="ref-pitfalls">
         {entry.pitfalls.map((p) => (
           <li key={p}>{p}</li>
@@ -257,7 +293,7 @@ function EntryCard({ entry, open, copied, onOpen, onCopy }: CardProps): ReactNod
       <footer className="ref-links">
         {entry.link !== undefined && (
           <a className="ref-link" href={entry.link} target="_blank" rel="noreferrer">
-            {LANG_DOCS[entry.lang]}
+            {docsLabel(entry.lang, entry.link)}
           </a>
         )}
         {pair !== null && (

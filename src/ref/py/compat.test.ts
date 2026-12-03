@@ -49,4 +49,37 @@ describe("python 3.9 compatibility checks", () => {
       expect(findPost39Apis(source), source).toEqual([]);
     }
   });
+
+  // T62 AC-5: dataclass(slots=True) and kw_only= are Python 3.10 (ADR-T62-1).
+  it("findPost39Apis catches dataclass slots= and kw_only=", () => {
+    const post39Cases: readonly (readonly [string, string])[] = [
+      [
+        "from dataclasses import dataclass\n@dataclass(slots=True)\nclass P:\n    x: int",
+        "dataclass slots=",
+      ],
+      [
+        "import dataclasses\n@dataclasses.dataclass(order=True, slots=True)\nclass P:\n    x: int",
+        "dataclass slots=",
+      ],
+      ["@dataclass(kw_only=True)\nclass P:\n    x: int", "dataclass kw_only="],
+    ];
+    for (const [source, expected] of post39Cases) {
+      const hits = findPost39Apis(source);
+      expect(
+        hits.map((hit) => hit.name),
+        source,
+      ).toContain(expected);
+      for (const hit of hits) expect(hit.since, source).toBe("Python 3.10");
+    }
+
+    const py39Valid: readonly string[] = [
+      "@dataclass(order=True, frozen=True)\nclass P:\n    x: int",
+      "@dataclass\nclass P:\n    x: int",
+      'class P:\n    __slots__ = ("x", "y")',
+      "# @dataclass(slots=True) in a comment does not count\nprint(1)",
+    ];
+    for (const source of py39Valid) {
+      expect(findPost39Apis(source), source).toEqual([]);
+    }
+  });
 });

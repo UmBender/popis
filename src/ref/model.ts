@@ -37,10 +37,32 @@ export type Entry = {
   /** Equivalent entry in another language, e.g. "cpp/priority_queue" (ADR-T47-1). */
   readonly pair?: string;
   readonly link?: string;
+  /** When to reach for it (ADR-T62-1). */
+  readonly when?: string;
+  /** Complete examples with the output recorded by the oracle (ADR-T62-1). */
+  readonly examples?: readonly Example[];
+  /** How it works and why the output is what it is (ADR-T62-1). */
+  readonly explain?: string;
 };
 
-/** An entry as written in a section file: the section, language and output are joined later. */
-export type EntryDraft = Omit<Entry, "lang" | "section" | "output">;
+/** A complete example of an entry, as written in a section file (ADR-T62-1). */
+export type ExampleDraft = {
+  readonly title: string;
+  /** A whole program: C++ with its own #include and int main(; at most 30 lines. */
+  readonly code: string;
+  readonly input?: string;
+};
+
+/** A complete example with the output recorded by the oracle. */
+export type Example = ExampleDraft & { readonly output: string };
+
+/** The longest a complete example may be. */
+export const EXAMPLE_MAX_LINES = 30;
+
+/** An entry as written in a section file: the section, language and outputs are joined later. */
+export type EntryDraft = Omit<Entry, "lang" | "section" | "output" | "examples"> & {
+  readonly examples?: readonly ExampleDraft[];
+};
 
 /** The badge of an entry with `judge`. */
 export const JUDGE_BADGE = "não existe na WF";
