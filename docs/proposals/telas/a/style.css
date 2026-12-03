@@ -1,0 +1,210 @@
+/* Direção A: terminal refinado. Uma escala de tipografia (13, 15, 20, 40 px)
+   e uma de espaçamento (4, 8, 16, 24 px). Só cores da paleta de origem
+   (ADR-0001); nenhum token novo. */
+:root {
+  --bg: #181616;
+  --surface: #0d0c0c;
+  --text: #c5c9c5;
+  --muted: #a6a69c;
+  --accent: #7fa8bc;
+  --selection: #2d4f67;
+  --selection-text: #c8c093;
+  --correct: #8aa86e;
+  --wrong: #d16961;
+  --warning: #ceb680;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --t-small: 13px;
+  --t-body: 15px;
+  --t-title: 20px;
+  --t-hero: 40px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    var(--t-body) / 1.5 ui-monospace,
+    "JetBrains Mono",
+    monospace;
+}
+
+.window {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  min-height: 100vh;
+}
+
+.window.narrow {
+  grid-template-columns: 1fr;
+  max-width: 390px;
+}
+
+.tree {
+  background: var(--surface);
+  border-right: 1px solid var(--muted);
+  padding: var(--s3);
+}
+
+.tree a {
+  display: block;
+  padding: var(--s1) var(--s2);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tree a.active {
+  background: var(--selection);
+  color: var(--selection-text);
+}
+
+.tree h2 {
+  margin: var(--s3) 0 var(--s1);
+  font-size: var(--t-small);
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+main {
+  padding: var(--s4);
+  display: grid;
+  gap: var(--s3);
+  align-content: start;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--t-title);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  padding: var(--s3);
+  display: grid;
+  gap: var(--s2);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+
+.button {
+  display: inline-block;
+  padding: var(--s2) var(--s3);
+  background: var(--accent);
+  color: var(--bg);
+  border: 0;
+  font: inherit;
+  text-decoration: none;
+}
+
+.button.ghost {
+  background: none;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.notice {
+  border-left: 4px solid var(--warning);
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+}
+
+.notice.ok {
+  border-color: var(--correct);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--s1) var(--s2);
+  border-bottom: 1px solid var(--muted);
+}
+
+.round {
+  display: grid;
+  gap: var(--s4);
+  justify-items: center;
+  align-content: center;
+  min-height: 100vh;
+}
+
+.round .metrics {
+  display: flex;
+  gap: var(--s4);
+  color: var(--accent);
+}
+
+.round .prompt {
+  font-size: var(--t-hero);
+}
+
+.round input {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  font-family: inherit;
+  font-size: var(--t-title);
+  padding: var(--s2) var(--s3);
+  width: 12ch;
+  text-align: center;
+}
+
+.steps {
+  display: flex;
+  gap: var(--s3);
+}
+
+.steps span {
+  padding: var(--s1) var(--s2);
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+
+.steps span.current {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.field {
+  display: grid;
+  gap: var(--s1);
+}
+
+.field select,
+.field input {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  font: inherit;
+  padding: var(--s2);
+}
+
+.wrong {
+  color: var(--wrong);
+}
+
+.correct {
+  color: var(--correct);
+}
