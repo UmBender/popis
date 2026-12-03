@@ -80,6 +80,7 @@ test("home at 390px is one column without horizontal scroll", async ({ page }) =
   }
   for (let i = 1; i < boxes.length; i++) {
     const [above, below] = [boxes[i - 1], boxes[i]];
+    if (!above || !below) throw new Error("missing region box");
     // One column: same left edge, each below the previous one.
     expect(Math.abs(below.x - above.x), `${names[i]} in the same column`).toBeLessThan(2);
     expect(below.y, `${names[i]} below ${names[i - 1]}`).toBeGreaterThanOrEqual(

@@ -13,7 +13,7 @@ function ev(
   ok: boolean,
   kc = "add",
   config = "arith|1",
-  drill: TrainingEvent["drill"] = "arith",
+  drill: TrainingEvent["drill"] = "calc",
 ): TrainingEvent {
   seed += 1;
   return { at, drill, config, kc, ok, timeMs: 1000, extra: { seed, i: 0 } };
@@ -124,7 +124,7 @@ describe("weekSummary trend", () => {
   it("weekSummary never compares different drills with the same config", () => {
     const current = many(5, 5, NOW, "add", "x");
     const previous = Array.from({ length: 5 }, () =>
-      ev(NOW - 8 * DAY, false, "add", "x", "factor"),
+      ev(NOW - 8 * DAY, false, "add", "x", "gdb.cmd"),
     );
     expect(summary([...current, ...previous]).trend).toBeNull();
   });

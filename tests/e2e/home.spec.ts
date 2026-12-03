@@ -17,6 +17,7 @@ test("home fills 1280x720 in columns without scrolling", async ({ page }) => {
   }
   for (let i = 1; i < boxes.length; i++) {
     const [left, right] = [boxes[i - 1], boxes[i]];
+    if (!left || !right) throw new Error("missing region box");
     // Side by side: same row, each to the right of the previous one.
     expect(Math.abs(right.y - left.y), `${REGIONS[i]} on the same row`).toBeLessThan(2);
     expect(right.x, `${REGIONS[i]} right of ${REGIONS[i - 1]}`).toBeGreaterThanOrEqual(

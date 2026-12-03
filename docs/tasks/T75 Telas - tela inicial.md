@@ -290,3 +290,16 @@ testes.
   4 ficaram no stash `batch-T75-2026-12-03` (`git stash pop`; o
   `ShellProps.onHome`, o `TreeState.item` anulável e o
   `DailyScreenProps.autoStart` ainda faltam).
+- 2026-12-03 — o dono aprovou a correção dos testes, feita em commit
+  `test(T75)` próprio, sem mudar nenhum valor esperado: em
+  `summary.test.ts`, o drill padrão `"arith"` virou `"calc"` e o
+  `"factor"` virou `"gdb.cmd"` (o caso continua comparando dois drills
+  diferentes com a mesma configuração); em `home.spec.ts` e
+  `mobile.spec.ts`, uma guarda lança erro se faltar uma das caixas. O
+  `tsc` agora acusa só os módulos `home/next` e `home/summary` e a prop
+  `fetchData`, que o passo 4 cria; com os modelos do stash aplicados numa
+  cópia, ele fica limpo. Vermelhos: os 13 casos novos da T75.
+- 2026-12-03 — o stash `batch-T75-2026-12-03` continua guardado, só como
+  referência para o passo 4 (`git stash show --include-untracked -p
+  stash@{0}`); ele ainda não tem `ShellProps.onHome`, `TreeState.item`
+  anulável nem `DailyScreenProps.autoStart`.
