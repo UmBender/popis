@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { charKindsByLine, tokenizeLines } from "../../highlight/tokenize";
+import { Tokens } from "../Highlight";
 import {
   commandDescription,
   curriculumExampleFrames,
@@ -183,6 +185,8 @@ function ModalExample({ lesson }: { readonly lesson: CurriculumLesson }): ReactN
   }, [index, last]);
 
   const frame = frames[index] as Frame;
+  const tokens = tokenizeLines("cpp", frame.lines);
+  const kinds = charKindsByLine("cpp", frame.lines);
   return (
     <div className="vim-example">
       <h3>Exemplo</h3>
@@ -190,20 +194,22 @@ function ModalExample({ lesson }: { readonly lesson: CurriculumLesson }): ReactN
         {frame.lines.map((text, line) => (
           <Fragment key={line}>
             {line > 0 ? "\n" : null}
-            {frame.cursor.line === line
-              ? [...(frame.cursor.col >= text.length ? `${text} ` : text)].map((ch, col) =>
-                  col === frame.cursor.col ? (
-                    <span
-                      key={col}
-                      className={`vim-cursor${frame.mode === "insert" ? " vim-insert" : ""}`}
-                    >
-                      {ch}
-                    </span>
-                  ) : (
-                    ch
-                  ),
-                )
-              : text}
+            {frame.cursor.line === line ? (
+              [...(frame.cursor.col >= text.length ? `${text} ` : text)].map((ch, col) =>
+                col === frame.cursor.col ? (
+                  <span
+                    key={col}
+                    className={`vim-cursor${frame.mode === "insert" ? " vim-insert" : ""}`}
+                  >
+                    {ch}
+                  </span>
+                ) : (
+                  <Tokens key={col} tokens={[{ kind: kinds[line]?.[col] ?? "plain", text: ch }]} />
+                ),
+              )
+            ) : (
+              <Tokens tokens={tokens[line] ?? []} />
+            )}
           </Fragment>
         ))}
       </pre>

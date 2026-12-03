@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { BreakpointMark } from "../../gdb/cmd-drill";
+import { tokenizeLines } from "../../highlight/tokenize";
+import { Tokens } from "../Highlight";
 
 type Props = {
   readonly file: string;
@@ -21,6 +23,7 @@ export function CodeView({
   codeTestId,
   sessionTestId,
 }: Props): ReactNode {
+  const tokens = useMemo(() => tokenizeLines("cpp", lines), [lines]);
   const bpByLine = new Map<number, BreakpointMark>();
   for (const bp of breakpoints) bpByLine.set(bp.line, bp);
 
@@ -28,7 +31,7 @@ export function CodeView({
     <div className="gdb-viewer">
       <div className="gdb-file-bar">{file}</div>
       <pre className="gdb-code" data-testid={codeTestId}>
-        {lines.map((text, idx) => {
+        {lines.map((_text, idx) => {
           const lineNo = idx + 1;
           const isCurrent = currentLine === lineNo;
           const bp = bpByLine.get(lineNo);
@@ -54,7 +57,9 @@ export function CodeView({
                 {isCurrent ? "=>" : "  "}
               </span>
               <span className="gdb-gutter-num">{String(lineNo).padStart(2, " ")}</span>{" "}
-              <span className="gdb-line-text">{text}</span>
+              <span className="gdb-line-text">
+                <Tokens tokens={tokens[idx] ?? []} />
+              </span>
             </span>
           );
         })}

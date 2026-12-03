@@ -1015,6 +1015,29 @@ th {
   opacity: 0.55;
 }
 
+/* Syntax highlight (T70). After .mark-pending so pending code keeps its colour. */
+.syn-keyword {
+  color: var(--syn-keyword);
+}
+.syn-type {
+  color: var(--syn-type);
+}
+.syn-function {
+  color: var(--syn-function);
+}
+.syn-string {
+  color: var(--syn-string);
+}
+.syn-number {
+  color: var(--syn-number);
+}
+.syn-comment {
+  color: var(--syn-comment);
+}
+.syn-preprocessor {
+  color: var(--syn-preprocessor);
+}
+
 .mark-correct {
   color: var(--text);
 }

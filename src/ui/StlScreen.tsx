@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
+import { tokenizeLines } from "../highlight/tokenize";
+import { Tokens } from "./Highlight";
 import { STL_LEVEL_LABELS, STL_LEVELS, STL_MODEL_LABELS } from "../stl/drill";
 import {
   isStlRoundFinished,
@@ -317,10 +319,12 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
             <div className="gdb-viewer">
               <div className="gdb-file-bar">{`sol.cpp · ${STL_MODEL_LABELS[round.current.model]}`}</div>
               <pre className="gdb-code" data-testid="stl-code">
-                {round.current.lines.map((line, idx) => (
+                {tokenizeLines("cpp", round.current.lines).map((tokens, idx) => (
                   <span key={idx} className="gdb-line">
                     <span className="gdb-gutter-num">{String(idx + 1).padStart(2, " ")}</span>{" "}
-                    <span className="gdb-line-text">{line}</span>
+                    <span className="gdb-line-text">
+                      <Tokens tokens={tokens} />
+                    </span>
                   </span>
                 ))}
               </pre>

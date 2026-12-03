@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => ({
         "src/gdb/**": { lines: 99, statements: 99, functions: 100, branches: 96 },
         "src/gen/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/guide/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
+        "src/highlight/**": { lines: 99, statements: 98, functions: 100, branches: 92 },
         "src/icpc/**": { lines: 100, statements: 99, functions: 100, branches: 95 },
         "src/learn/**": { lines: 100, statements: 100, functions: 100, branches: 100 },
         "src/math/**": { lines: 99, statements: 99, functions: 100, branches: 96 },

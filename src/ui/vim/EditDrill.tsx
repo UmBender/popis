@@ -1,6 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../../core/clock";
+import { charKindsByLine, type HighlightLang } from "../../highlight/tokenize";
 import { editEvents } from "../../stats/derive";
+import { CORPUS } from "../../typing/corpus";
+import { synClass } from "../Highlight";
 import { loadEvents, recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
 import {
@@ -395,6 +398,7 @@ export function EditDrill({
   }, [apply, clock]);
 
   const { target, vim } = round;
+  const lang = CORPUS.find((snippet) => snippet.id === target.snippetId)?.language ?? null;
   const masks = useMemo(
     () => diffText(vim.lines.join("\n"), target.after.join("\n")),
     [vim.lines, target.after],
@@ -643,10 +647,17 @@ export function EditDrill({
                   cursor={vim.mode === "cmdline" ? null : vim.cursor}
                   insert={insert}
                   selection={(line) => selectionRange(vim, line)}
+                  lang={lang}
                 />
               </pre>
               <pre className="vim-after" data-testid="vim-after" data-reference={target.reference}>
-                <Buffer lines={target.after} mask={masks.bMask} mark="vim-diff-add" cursor={null} />
+                <Buffer
+                  lines={target.after}
+                  mask={masks.bMask}
+                  mark="vim-diff-add"
+                  cursor={null}
+                  lang={lang}
+                />
               </pre>
             </div>
             <p className="vim-status" data-testid="vim-status">
@@ -806,6 +817,7 @@ export function Buffer({
   cursor,
   insert = false,
   selection,
+  lang = null,
 }: {
   readonly lines: readonly string[];
   readonly mask: readonly boolean[];
@@ -814,7 +826,10 @@ export function Buffer({
   readonly insert?: boolean;
   /** The columns `[from, to)` of a line that are selected (visual mode). */
   readonly selection?: (line: number) => { readonly from: number; readonly to: number } | null;
+  /** Syntax highlight language; null leaves the text plain. */
+  readonly lang?: HighlightLang | null;
 }): ReactNode {
+  const kinds = useMemo(() => charKindsByLine(lang, lines), [lang, lines]);
   // Where each line starts in the text the mask was made from.
   const starts = lines.map((_, i) => lines.slice(0, i).reduce((sum, l) => sum + l.length + 1, 0));
   return (
@@ -838,7 +853,15 @@ export function Buffer({
               ]
                 .filter(Boolean)
                 .join(" ");
-              if (className === "") return ch;
+              if (className === "") {
+                const kind = col < text.length ? (kinds[line]?.[col] ?? "plain") : "plain";
+                if (kind === "plain") return ch;
+                return (
+                  <span key={col} className={synClass(kind)}>
+                    {ch}
+                  </span>
+                );
+              }
               return col === at ? (
                 <span
                   key={col}
