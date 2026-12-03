@@ -1,7 +1,7 @@
 ---
 id: T74
 title: Telas - base de componentes e timer
-status: review
+status: done
 wave: 0
 branch: task/T74-ui-base
 depends_on: []

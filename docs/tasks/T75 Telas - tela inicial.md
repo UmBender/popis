@@ -1,7 +1,7 @@
 ---
 id: T75
 title: Telas - tela inicial
-status: todo
+status: ready
 wave: 0
 branch: task/T75-home-screen
 depends_on: [T74]

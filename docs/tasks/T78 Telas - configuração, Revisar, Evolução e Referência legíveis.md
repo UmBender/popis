@@ -1,7 +1,7 @@
 ---
 id: T78
 title: Telas - configuração, Revisar, Evolução e Referência legíveis
-status: todo
+status: ready
 wave: 0
 branch: task/T78-readable-screens
 depends_on: [T74]

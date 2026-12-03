@@ -1,7 +1,7 @@
 ---
 id: T76
 title: Telas - rodada limpa
-status: todo
+status: ready
 wave: 0
 branch: task/T76-clean-round
 depends_on: [T74]
