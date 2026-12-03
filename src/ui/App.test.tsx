@@ -24,6 +24,7 @@ import { appendDailySession } from "../storage/adaptive";
 import { MODE_IDS } from "../modes";
 import { App } from "./App";
 import { answerText } from "./format";
+import { leaveHome } from "./testing/leaveHome";
 
 const SEED = 5;
 
@@ -48,6 +49,7 @@ afterEach(() => {
 
 function setup(store: KeyValueStore = memoryStore()) {
   render(<App clock={clock} store={store} newSeed={() => SEED} />);
+  leaveHome(store);
   return store;
 }
 

@@ -20,6 +20,7 @@ import { generateEdit } from "../vim/drills/edit";
 import { generateTarget } from "../vim/drills/target";
 import { parseKeys } from "../vim/keys";
 import { App } from "./App";
+import { leaveHome } from "./testing/leaveHome";
 import { TextTypingScreen } from "./TextTypingScreen";
 import { TypingScreen } from "./TypingScreen";
 import { VimScreen } from "./VimScreen";
@@ -76,6 +77,7 @@ describe("training log", () => {
       [SETTINGS_KEY]: JSON.stringify({ arithmetic: ONE_PLUS_ONE, durationS: 30 }),
     });
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
+    leaveHome(store);
     fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Resposta" }), { target: { value: "2" } });
 

@@ -13,6 +13,7 @@ import {
   type SessionRecord,
 } from "../../storage/history";
 import { App } from "../App";
+import { leaveHome } from "../testing/leaveHome";
 import { Reference } from "./panel";
 import { DEFAULT_PREFS, loadPrefs, SHELL_KEY } from "./prefs";
 import { ITEMS } from "./sections";
@@ -43,6 +44,7 @@ afterEach(() => {
 
 function setup(store: KeyValueStore = memoryStore(), narrow = false) {
   const view = render(<App clock={clock} store={store} newSeed={() => SEED} narrow={narrow} />);
+  leaveHome(store);
   return { store, view };
 }
 

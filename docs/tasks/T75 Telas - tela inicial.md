@@ -183,7 +183,7 @@ testes.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T75): …`
-- [ ] tests — `test(T75): …` (3a e 3b feitos; 3c: testes de componente adaptados)
+- [x] tests — `test(T75): …` (3a, 3b e 3c: testes de componente adaptados)
 - [ ] models — `feat(T75): …`
 - [ ] behaviour — `feat(T75): …`
 - [ ] quality — `chore(T75): …`
@@ -257,3 +257,16 @@ testes.
   um helper só de teste em `src/ui/testing/leaveHome.ts` que clica no
   radio pelo nome (abrindo a pasta se estiver fechada). Os testes de
   `describe("home screen")` não mudam.
+- 2026-12-03 — passo de testes **3c** (feito): helper só de teste
+  `src/ui/testing/leaveHome.ts` (`rememberedItem(store)`, `pickItem(id)`,
+  `leaveHome(store)`: se o `h1` `Início` estiver na tela, clica no radio
+  do item lembrado, `prefs.item` ou `settings.mode` como o `firstItem` do
+  `App`; senão não faz nada, então links com hash seguem iguais). Chamado
+  logo depois do `render(<App`: `App.test.tsx` (`setup`),
+  `Adaptive.test.tsx` (`setup`), `coherence.test.tsx` (`setup`),
+  `shell/Shell.test.tsx` (`setup`) e `TrainingLog.test.tsx` (`a finished
+  calc session leaves its events`, que clica em `Começar`). Os demais
+  arquivos da lista já escolhem o item pela árvore (radio) ou pelo hash
+  logo após o `render`, ou só olham a migração/o menu, e não mudaram.
+  Hoje: só os 13 casos novos da T75 falham (`describe("home screen")`
+  e `brand link calls onHome`); o resto passa.
