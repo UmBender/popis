@@ -1,7 +1,7 @@
 ---
 id: T74
 title: Telas - base de componentes e timer
-status: ready
+status: in-progress
 wave: 0
 branch: task/T74-ui-base
 depends_on: []
@@ -20,10 +20,132 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 
 ## Spec
 
-- **AC-1** — Há uma escala de poucos degraus de fonte e espaçamento em variáveis CSS, e os componentes comuns a usam. *Teste:* `src/ui/coherence.test.tsx`.
-- **AC-2** — Botão, cartão, tabela e faixa de aviso são componentes comuns, com CSS por componente; `app.css` só diminui. *Teste:* `src/ui/coherence.test.tsx`.
-- **AC-3** — Um hook de timer com relógio injetado substitui os laços próprios nas telas migradas. *Teste:* `src/ui/useTimer.test.tsx`.
-- **AC-4** — Nenhum literal de cor fora de `theme.css`. *Teste:* `tests/colors.test.ts`.
+Regra do dono: **nenhuma mudança visível**. Os valores da escala são os
+que já existem em `app.css`; os componentes novos não trocam a marcação de
+nenhuma tela nesta task (a migração visual é M2–M7).
+
+- **AC-1** — A escala fica em `src/ui/scale.css`, num bloco `:root` com
+  exatamente `--text-sm`, `--text-md`, `--text-lg`, `--text-xl`,
+  `--text-xxl` e `--space-1` … `--space-5`, com os mesmos valores de hoje
+  (movidos das linhas 3–12 de `app.css`). A primeira regra de `app.css`
+  (depois do comentário da linha 1) é `@import "./scale.css";`, e ele não define mais nenhum `--text-*` ou
+  `--space-*`. Nos CSS de `src/ui/common/`, todo `font-size` usa
+  `var(--text-*)` e todo `padding`, `margin` e `gap` usa só `var(--space-*)`
+  ou `0`. *Testes* (`src/ui/coherence.test.tsx`, `describe("T74 AC-1: …")`):
+  - `scale.css defines the type and space scale with today's values`
+  - `app.css imports scale.css and no longer defines scale tokens`
+  - `common component css uses only scale tokens for size and spacing`
+- **AC-2** — `Button`, `Card`, `Table` e `Notice` são componentes em
+  `src/ui/common/`, cada um com seu `.css` importado pelo próprio `.tsx`.
+  `app.css` tem menos de 3914 linhas (o tamanho na `main` ao abrir a task).
+  *Testes* (`src/ui/common/common.test.tsx`; o tamanho de `app.css` em
+  `src/ui/coherence.test.tsx`):
+  - `Button renders a typed button with btn class and forwards clicks`
+  - `Button submit and primary variant set type and class`
+  - `Card renders a section with card class and optional heading`
+  - `Table renders caption, header cells and body rows`
+  - `Notice renders a status region with tone class`
+  - `Notice warning tone uses role alert`
+  - `each common component imports its own css file` (coherence)
+  - `app.css is smaller than at the start of T74` (coherence)
+- **AC-3** — `useTimer` (relógio injetado, tique de 100 ms) substitui o
+  `setInterval` próprio das oito telas migradas: `GameScreen`,
+  `TypingScreen`, `TextTypingScreen`, `WeakTypingScreen`, `StlScreen`,
+  `CompileScreen`, `IcpcScreen`, `WaScreen`. Os drills em `vim/`, `gdb/`,
+  `shell-drill/` e `regex/` ficam para as tasks M3/M4. Os testes de tela já
+  existentes continuam verdes sem mudança. *Testes*:
+  - `src/ui/useTimer.test.tsx`:
+    - `useTimer starts at the clock time`
+    - `useTimer updates now every tick while running`
+    - `useTimer calls onTick with the clock time on each tick`
+    - `useTimer stops ticking when running turns false`
+    - `useTimer uses the latest onTick without restarting the interval`
+    - `useTimer setter overrides now until the next tick`
+    - `useTimer clears its interval on unmount`
+  - `src/ui/coherence.test.tsx`: `migrated screens use useTimer instead of their own interval`
+- **AC-4** — Nenhum literal de cor fora de `theme.css`, inclusive nos CSS
+  novos. *Teste:* `tests/colors.test.ts` (já existente; cobre `src/`).
+
+### Contrato para a implementação
+
+Arquivos novos (todos em `src/ui/`):
+
+- `scale.css` — só o bloco `:root` do AC-1.
+- `useTimer.ts`:
+  ```ts
+  export const TIMER_TICK_MS = 100;
+  export function useTimer(
+    clock: Clock,
+    running: boolean,
+    onTick?: (now: number) => void,
+  ): readonly [now: number, setNow: (t: number) => void];
+  ```
+  Estado inicial `clock.now()` (lazy). Enquanto `running`, a cada
+  `TIMER_TICK_MS`: `t = clock.now()`, `setNow(t)`, `onTick?.(t)`. `onTick`
+  fica num ref atualizado a cada render, então trocá-lo não reinicia o
+  intervalo; as dependências do efeito são só `[clock, running]`. O
+  intervalo é limpo quando `running` vira `false` e no unmount. `setNow` é o
+  setter do `useState` (estável).
+- `common/Button.tsx` + `common/Button.css`:
+  ```ts
+  export interface ButtonProps
+    extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
+    type?: "button" | "submit";   // padrão "button"
+    variant?: "default" | "primary"; // padrão "default"
+  }
+  export function Button(props: ButtonProps): ReactNode;
+  ```
+  Renderiza `<button>` com `type`, classe `btn` (mais `btn-primary` se
+  `variant="primary"`, mais `className` se dado) e o resto das props.
+- `common/Card.tsx` + `common/Card.css`:
+  ```ts
+  export interface CardProps {
+    title?: string; className?: string; children: ReactNode;
+  }
+  export function Card(props: CardProps): ReactNode;
+  ```
+  `<section class="card …">`; com `title`, um `<h2 class="card-title">`
+  primeiro e a seção com `aria-label` igual ao título.
+- `common/Table.tsx` + `common/Table.css`:
+  ```ts
+  export interface TableProps {
+    caption?: string; className?: string;
+    head: readonly ReactNode[];
+    rows: readonly (readonly ReactNode[])[];
+  }
+  export function Table(props: TableProps): ReactNode;
+  ```
+  `<table class="table …">`, `<caption>` se houver, `<thead>` com um
+  `<th scope="col">` por item de `head`, `<tbody>` com um `<tr>` por linha
+  e um `<td>` por célula.
+- `common/Notice.tsx` + `common/Notice.css`:
+  ```ts
+  export type NoticeTone = "info" | "warning" | "success";
+  export interface NoticeProps {
+    tone?: NoticeTone; className?: string; children: ReactNode;
+  }
+  export function Notice(props: NoticeProps): ReactNode;
+  ```
+  `<div class="notice notice-<tone>">` (padrão `info`), `role="alert"`
+  para `warning` e `role="status"` para os outros.
+
+CSS dos componentes: cores só por `var(--token)` de `theme.css`
+(`.btn`: borda `--muted`, texto `--text`; `.btn-primary`: borda e texto
+`--accent`; `.card`: fundo `--surface`; `.table th`: `--muted`;
+`.notice-warning`: `--warning`, `.notice-success`: `--correct`,
+`.notice-info`: `--accent`).
+
+Telas migradas: trocar `const [now, setNow] = useState(() => clock.now())`
+e o `useEffect` com `setInterval` por
+`const [now, setNow] = useTimer(clock, running, onTick)`, onde `onTick` é
+o corpo antigo do intervalo sem o `setNow` (ex.: `(t) => apply(tick(latest.current, t))`;
+`TypingScreen` e `WaScreen` sem `onTick`). Remover a constante local
+`TICK_MS` desses oito arquivos quando ela não tiver outro uso; se tiver,
+importar `TIMER_TICK_MS`. A variável `running` de cada tela é a condição
+que o efeito antigo usava no `if (!running) return`.
+
+`app.css` diminui porque perde o bloco da escala (linhas 3–12) e ganha uma
+linha de `@import`.
 
 ## Out of scope
 
@@ -32,11 +154,13 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 
 ## Files owned
 
-- `src/ui/`
+- `src/ui/` — em particular: `scale.css`, `app.css`, `useTimer.ts`,
+  `useTimer.test.tsx`, `common/` (8 arquivos + `common.test.tsx`),
+  `coherence.test.tsx` e as oito telas do AC-3.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T74): …`
+- [x] spec — `docs(T74): specify ui base acceptance criteria`
 - [ ] tests — `test(T74): …`
 - [ ] models — `feat(T74): …`
 - [ ] behaviour — `feat(T74): …`
@@ -46,3 +170,12 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 ## Log
 
 - 2026-12-03: nota criada a pedido do dono, a partir do plano da T59.
+- 2026-12-03 — UNATTENDED CHOICE: a escala mantém os cinco degraus de fonte e
+  os cinco de espaço que já existem (o plano sugeria ~4), porque mudar
+  valores seria mudança visível, e o dono pediu nenhuma.
+- 2026-12-03 — UNATTENDED CHOICE: os componentes comuns são criados e
+  testados, mas nenhuma tela troca de marcação nesta task (sem mudança
+  visível); as tasks M2–M7 os adotam. `app.css` diminui pela saída da escala.
+- 2026-12-03 — UNATTENDED CHOICE: o `useTimer` migra só as oito telas de
+  topo com o laço padrão; os drills de `vim/`, `gdb/`, `shell-drill/` e
+  `regex/` ficam para T76/T77, que reescrevem essas telas.
