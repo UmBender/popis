@@ -5,7 +5,7 @@ status: in-progress
 wave: 0
 branch: fix/batch-sandbox
 depends_on: [T73]
-adrs: [ADR-T81-1, ADR-T81-2]
+adrs: [ADR-T81-1, ADR-T81-2, ADR-T81-3]
 tags: [task]
 ---
 
@@ -57,12 +57,14 @@ sandbox de verdade.
   fila, o plano nem o runner, nem instala um hook que o runner rodaria.
   *Teste:* `test_sandbox_protects_runner_files`.
 - **AC-3** — A sessão do claude usa `--permission-mode bypassPermissions`
-  com `--permission-prompts none` e o `.batch/settings.json`, que só tem
-  a lista de negação: `git push`, `reset --hard`, `rebase`,
-  `branch -D/-d`, `commit --amend`, `filter-branch`, `tag`,
-  `stash drop/clear`, `clean`, `npm install`, `sudo` (e `claude`/`agy`,
-  ver ADR-T81-1). `git stash pop/apply` ficam livres. *Testes:*
-  `test_claude_session_runs_sandboxed_in_bypass_mode`,
+  com `--permission-prompts host` e `--permission-prompt-tool
+  mcp__batch__approve` (ADR-T81-3), `--strict-mcp-config` e o
+  `.batch/settings.json`, que só tem a lista de negação: `git push`,
+  `reset --hard`, `rebase`, `branch -D/-d`, `commit --amend`,
+  `filter-branch`, `tag`, `stash drop/clear`, `clean`, `npm install`,
+  `sudo` (e `claude`/`agy`, ver ADR-T81-1). `git stash pop/apply` ficam
+  livres. O modelo de settings desliga a atribuição de commits e PRs ao
+  agente. *Testes:* `test_claude_session_runs_sandboxed_in_bypass_mode`,
   `test_settings_template_is_a_deny_list`.
 - **AC-4** — Proteção de refs. Antes de cada sessão o runner guarda
   `refs/heads`, `refs/tags` e o stash; depois, uma branch que não é a da
@@ -126,6 +128,15 @@ sandbox de verdade.
   `test_agy_gate_denies_push`, `test_agy_gate_denies_runner_file_write`.
 - **AC-11** — `batch.sh check` falha sem `bwrap` ou se o autoteste do
   sandbox falhar. *Teste:* `test_check_fails_without_bwrap`.
+- **AC-12** — `approve.py` (servidor MCP de stdio) responde aos pedidos de
+  aprovação que restam no `bypassPermissions`: aprova o que não casa a
+  lista de negação (`sed -i`, `node -e`, `env …`, `bash -n -c`), nega o que
+  casa, também dentro de aspas (`bash -c 'git push origin main'`), e
+  registra cada resposta em `.batch/out/<ID>-approvals.jsonl`. A mesma
+  regra (`deny_rules.py`) vale no `agy-gate.py`. *Testes:*
+  `test_approve_tool_allows_commands_outside_the_deny_list`,
+  `test_approve_tool_denies_quoted_push`,
+  `test_agy_gate_denies_quoted_push`.
 
 Preservado: sessões de um passo, nunca `--resume`, teto de gasto por
 sessão, espera por limite de uso, `systemd-run` com limite de memória,
@@ -140,9 +151,9 @@ adaptador `agy` e `batch.sh cost`.
 
 ## Files owned
 
-- `.claude/skills/batch-tasks/` (todos os arquivos, mais `sandbox.sh`,
+- `.claude/skills/batch-tasks/` (todos os arquivos, mais `sandbox.sh`, `approve.py`, `deny_rules.py`,
   `junit-check.py` e `tests/`)
-- `docs/decisions/ADR-T81-1 …`, `docs/decisions/ADR-T81-2 …`
+- `docs/decisions/ADR-T81-1 …`, `ADR-T81-2 …`, `ADR-T81-3 …`
 - `AGENTS.md` (seção *Skills de agente*)
 
 ## Subtasks (one commit each)
@@ -179,3 +190,14 @@ Não se aplica.
 - `claude -p` dentro do `bwrap` (protótipo): o repositório gravável,
   `touch ~/outside.txt` falhou com "Sistema de arquivos somente para
   leitura", a sessão terminou normalmente.
+- Correção do spec depois do passo de comportamento: uma sessão real no
+  `sandbox.sh`, com as opções do runner, teve `sed -i`, `node -e`,
+  `env FOO=1 true` e `bash -n -c` recusados mesmo em `bypassPermissions`.
+  Também com uma regra `Bash` liberando tudo, com um hook `PreToolUse`
+  `allow` e com `--dangerously-skip-permissions`. Com
+  `--permission-prompt-tool` (ADR-T81-3) os oito comandos do levantamento
+  rodaram, e a lista de negação continuou valendo (seis comandos negados,
+  `git -C . push` incluído). AC-3 mudou e AC-12 entrou. Na mesma sessão o
+  haiku pôs um trailer `Co-Authored-By` no commit (o repositório de teste
+  não tinha `AGENTS.md`), por isso AC-3 também pede a atribuição
+  desligada.
