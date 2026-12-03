@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../../core/clock";
@@ -534,7 +534,8 @@ describe("Dados and tokens", () => {
 
   it("app.css defines the text, space and rail tokens of Shell", () => {
     // From the project root: under jsdom, import.meta.url is not a file URL.
-    const css = readFileSync("src/ui/app.css", "utf8");
+    const scale = existsSync("src/ui/scale.css") ? readFileSync("src/ui/scale.css", "utf8") : "";
+    const css = readFileSync("src/ui/app.css", "utf8") + scale;
     for (const token of [
       "--text-sm: 0.8125rem",
       "--text-md: 1rem",

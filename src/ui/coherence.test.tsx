@@ -453,7 +453,7 @@ function commonCssFiles(): string[] {
 function declarations(css: string): { prop: string; value: string }[] {
   const out: { prop: string; value: string }[] = [];
   const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  for (const m of body.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g)) {
+  for (const m of body.matchAll(/([a-z0-9-]+)\s*:\s*([^;{}]+);/g)) {
     out.push({ prop: m[1]!, value: m[2]!.trim() });
   }
   return out;
