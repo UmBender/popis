@@ -291,7 +291,11 @@ class SessionTest(unittest.TestCase):
         s = repo.sessions()[0]
         argv = s["argv"]
         self.assertEqual(argv[argv.index("--permission-mode") + 1], "bypassPermissions")
-        self.assertEqual(argv[argv.index("--permission-prompts") + 1], "none")
+        self.assertEqual(argv[argv.index("--permission-prompts") + 1], "host")
+        self.assertEqual(argv[argv.index("--permission-prompt-tool") + 1], "mcp__batch__approve")
+        self.assertIn("--strict-mcp-config", argv)
+        mcp = json.loads(argv[argv.index("--mcp-config") + 1])
+        self.assertIn("approve.py", " ".join(mcp["mcpServers"]["batch"]["args"]))
         self.assertIn("--settings", argv)
         self.assertIn("--max-budget-usd", argv)
         self.assertNotIn("--resume", argv)
@@ -308,6 +312,8 @@ class SessionTest(unittest.TestCase):
             return any(fnmatch.fnmatchcase(cmd, g) for g in deny)
 
         self.assertEqual(allow, [])
+        self.assertEqual(settings["attribution"], {"commit": "", "pr": ""})
+        self.assertIs(settings["includeCoAuthoredBy"], False)
         for cmd in (
             "git push",
             "git push origin main",
@@ -700,6 +706,13 @@ class AgyGateTest(unittest.TestCase):
             self.assertEqual(self.gate(repo, "run_command", {"CommandLine": cmd})["decision"], "deny", cmd)
         self.assertEqual(self.gate(repo, "run_command", {"CommandLine": "git stash pop"})["decision"], "allow")
 
+    def test_agy_gate_denies_quoted_push(self):
+        repo = Repo(self)
+
+        out = self.gate(repo, "run_command", {"CommandLine": "bash -c 'git push origin main'"})
+
+        self.assertEqual(out["decision"], "deny")
+
     def test_agy_gate_denies_runner_file_write(self):
         repo = Repo(self)
 
@@ -713,6 +726,59 @@ class AgyGateTest(unittest.TestCase):
         self.assertEqual(decide(str(repo.home / "x")), "deny")
         self.assertEqual(decide(".batch/out/T1.status"), "allow")
         self.assertEqual(decide("src/a.ts"), "allow")
+
+
+# --- AC-12: the permission prompt tool -------------------------------------
+
+
+class ApproveToolTest(unittest.TestCase):
+    def ask(self, repo, *commands):
+        """Answers of approve.py (MCP over stdio) to one prompt per command."""
+        msgs = [
+            {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        ]
+        for i, cmd in enumerate(commands):
+            msgs.append(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 10 + i,
+                    "method": "tools/call",
+                    "params": {"name": "approve", "arguments": {"tool_name": "Bash", "input": {"command": cmd}, "tool_use_id": f"t{i}"}},
+                }
+            )
+        r = subprocess.run(
+            ["python3", str(SKILL / "approve.py")],
+            input="".join(json.dumps(m) + "\n" for m in msgs),
+            cwd=repo.root,
+            env=repo.env(BATCH_TASK_ID="T1"),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        replies = {m["id"]: m for m in map(json.loads, r.stdout.splitlines())}
+        self.assertEqual([t["name"] for t in replies[1]["result"]["tools"]], ["approve"], r.stderr)
+        return [json.loads(replies[10 + i]["result"]["content"][0]["text"]) for i in range(len(commands))]
+
+    def test_approve_tool_allows_commands_outside_the_deny_list(self):
+        repo = Repo(self)
+        cmds = ["sed -i s/hi/ho/ b.txt", "node -e 'console.log(1)'", "env FOO=1 true", "bash -n -c 'true'"]
+
+        answers = self.ask(repo, *cmds)
+
+        self.assertEqual([a["behavior"] for a in answers], ["allow"] * 4)
+        self.assertEqual([a["updatedInput"]["command"] for a in answers], cmds)
+        log = (repo.root / ".batch/out/T1-approvals.jsonl").read_text().splitlines()
+        self.assertEqual(len(log), 4)
+
+    def test_approve_tool_denies_quoted_push(self):
+        repo = Repo(self)
+
+        answers = self.ask(repo, "bash -c 'git push origin main'", "sh -c \"git tag v1\"")
+
+        self.assertEqual([a["behavior"] for a in answers], ["deny", "deny"])
+        self.assertIn("deny rule", answers[0]["message"])
 
 
 # --- AC-11: check -----------------------------------------------------------
