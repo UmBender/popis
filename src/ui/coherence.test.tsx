@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
@@ -436,5 +436,123 @@ describe("T19 edge cases", () => {
     typeInto(motionBox, ":x");
     fireEvent.keyDown(motionBox, { key: "Enter" });
     expect(screen.getByTestId("vim-status").textContent).toContain("NORMAL");
+  });
+});
+
+const COMMON_DIR = "src/ui/common";
+const COMMON_COMPONENTS = ["Button", "Card", "Notice", "Table"];
+
+function commonCssFiles(): string[] {
+  if (!existsSync(COMMON_DIR)) return [];
+  return readdirSync(COMMON_DIR)
+    .filter((f) => f.endsWith(".css"))
+    .sort();
+}
+
+/** Declarations `prop: value` of every rule in a stylesheet, comments removed. */
+function declarations(css: string): { prop: string; value: string }[] {
+  const out: { prop: string; value: string }[] = [];
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of body.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g)) {
+    out.push({ prop: m[1]!, value: m[2]!.trim() });
+  }
+  return out;
+}
+
+describe("T74 AC-1: one type and space scale", () => {
+  it("scale.css defines the type and space scale with today's values", () => {
+    const css = existsSync("src/ui/scale.css") ? readFileSync("src/ui/scale.css", "utf8") : "";
+    const root = /:root\s*\{([^}]*)\}/.exec(css);
+
+    expect(root).not.toBeNull();
+    const tokens = Object.fromEntries(
+      declarations(`x{${root![1]!}}`).map(({ prop, value }) => [prop, value]),
+    );
+    expect(tokens).toEqual({
+      "--text-sm": "0.8125rem",
+      "--text-md": "1rem",
+      "--text-lg": "1.25rem",
+      "--text-xl": "2rem",
+      "--text-xxl": "4.5rem",
+      "--space-1": "0.25rem",
+      "--space-2": "0.5rem",
+      "--space-3": "1rem",
+      "--space-4": "1.5rem",
+      "--space-5": "3rem",
+    });
+  });
+
+  it("app.css imports scale.css and no longer defines scale tokens", () => {
+    const css = readFileSync("src/ui/app.css", "utf8");
+    const firstRule = css
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .map((l) => l.trim())
+      .find((l) => l !== "");
+
+    expect(firstRule).toBe('@import "./scale.css";');
+    expect(css).not.toMatch(/--(text|space)-[\w-]*\s*:/);
+  });
+
+  it("common component css uses only scale tokens for size and spacing", () => {
+    const files = commonCssFiles();
+    expect(files).toEqual(COMMON_COMPONENTS.map((c) => `${c}.css`));
+
+    const bad: string[] = [];
+    for (const file of files) {
+      const css = readFileSync(`${COMMON_DIR}/${file}`, "utf8");
+      for (const { prop, value } of declarations(css)) {
+        if (prop === "font-size" && !/^var\(--text-(sm|md|lg|xl|xxl)\)$/.test(value)) {
+          bad.push(`${file}: ${prop}: ${value}`);
+        }
+        if (/^(padding|margin|gap|row-gap|column-gap)(-[a-z-]+)?$/.test(prop)) {
+          const parts = value.split(/\s+/);
+          if (!parts.every((p) => p === "0" || /^var\(--space-[1-5]\)$/.test(p))) {
+            bad.push(`${file}: ${prop}: ${value}`);
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("T74 AC-2: common components and smaller app.css", () => {
+  it("each common component imports its own css file", () => {
+    for (const name of COMMON_COMPONENTS) {
+      const path = `${COMMON_DIR}/${name}.tsx`;
+      const source = existsSync(path) ? readFileSync(path, "utf8") : "";
+      expect(source, path).toContain(`import "./${name}.css";`);
+      expect(existsSync(`${COMMON_DIR}/${name}.css`), `${name}.css`).toBe(true);
+    }
+  });
+
+  it("app.css is smaller than at the start of T74", () => {
+    const lines = readFileSync("src/ui/app.css", "utf8").trimEnd().split("\n").length;
+
+    expect(lines).toBeLessThan(3914);
+  });
+});
+
+describe("T74 AC-3: shared timer", () => {
+  it("migrated screens use useTimer instead of their own interval", () => {
+    const screens = [
+      "GameScreen",
+      "TypingScreen",
+      "TextTypingScreen",
+      "WeakTypingScreen",
+      "StlScreen",
+      "CompileScreen",
+      "IcpcScreen",
+      "WaScreen",
+    ];
+    const bad: string[] = [];
+    for (const name of screens) {
+      const source = readFileSync(`src/ui/${name}.tsx`, "utf8");
+      if (source.includes("setInterval")) bad.push(`${name} has setInterval`);
+      if (!/\buseTimer\(clock,/.test(source)) bad.push(`${name} does not call useTimer`);
+      if (!/from "\.\/useTimer"/.test(source)) bad.push(`${name} does not import useTimer`);
+    }
+    expect(bad).toEqual([]);
   });
 });

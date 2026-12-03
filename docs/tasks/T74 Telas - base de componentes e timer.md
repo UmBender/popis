@@ -161,7 +161,7 @@ linha de `@import`.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T74): specify ui base acceptance criteria`
-- [ ] tests — `test(T74): …`
+- [x] tests — `test(T74): add failing tests for ui base`
 - [ ] models — `feat(T74): …`
 - [ ] behaviour — `feat(T74): …`
 - [ ] quality — `chore(T74): …`
@@ -179,3 +179,8 @@ linha de `@import`.
 - 2026-12-03 — UNATTENDED CHOICE: o `useTimer` migra só as oito telas de
   topo com o laço padrão; os drills de `vim/`, `gdb/`, `shell-drill/` e
   `regex/` ficam para T76/T77, que reescrevem essas telas.
+- 2026-12-03 — testes (passo 3): `useTimer.test.tsx` e `common/common.test.tsx`
+  falham por módulo ausente; os seis testes T74 de `coherence.test.tsx` falham
+  por `scale.css`, componentes e `useTimer` ausentes e `app.css` com 3914
+  linhas. Nos CSS de `common/`, `padding*`, `margin*` e `gap`/`row-gap`/
+  `column-gap` só aceitam `0` ou `var(--space-1..5)` (um valor por parte).
