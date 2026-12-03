@@ -74,9 +74,11 @@ class Repo:
         tc.addCleanup(shutil.rmtree, self.tmp, True)
         self.root = self.tmp / "repo"
         self.home = self.tmp / "home"
-        self.scenario = self.tmp / "scenario"
-        self.scenario.mkdir()
         self._home()
+        # Under $HOME: the sandbox hides the rest of /tmp, and the fake
+        # agent reads its scripts from inside it.
+        self.scenario = self.home / "scenario"
+        self.scenario.mkdir()
         self.root.mkdir()
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.name", "Batch Test")
