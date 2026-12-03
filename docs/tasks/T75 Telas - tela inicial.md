@@ -183,7 +183,7 @@ testes.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T75): …`
-- [ ] tests — `test(T75): …`
+- [ ] tests — `test(T75): …` (3a feito; 3b: e2e e testes adaptados)
 - [ ] models — `feat(T75): …`
 - [ ] behaviour — `feat(T75): …`
 - [ ] quality — `chore(T75): …`
@@ -212,3 +212,16 @@ testes.
 - 2026-12-03 — UNATTENDED CHOICE: Enter é tratado no `window` pela tela
   inicial (o botão não recebe foco automático, para não disparar duas
   vezes); `DailyScreen` ganha `autoStart` para o Enter começar o bloco 1.
+- 2026-12-03 — passo de testes dividido em dois commits `test(T75)`
+  (grande demais para uma sessão): **3a** (feito) `summary.test.ts`,
+  `next.test.ts`, `Shell.test.tsx` (`brand link calls onHome`) e
+  `App.test.tsx` (`describe("home screen")`, mais dois casos extras:
+  `enter typed in a field or with a modifier does not start`,
+  `home contests with no contests says so`). Falham porque `home/` não
+  existe e o App não abre na tela inicial. Os casos diários semeiam 6
+  eventos `calc` de ontem: sem eventos o `buildDailyPlan` não tem blocos e
+  a sugestão seria "last". **3b** (falta, ainda fase 1): e2e
+  (`home.spec.ts`, `identity.spec.ts`, `mobile.spec.ts`) e adaptar os
+  testes que contam com abrir no último item (`grep` por `setup(`/`render(<App`
+  em `src/ui/` e `tests/`; passo extra: clicar no `radio` do item), em
+  commit próprio, listando aqui os arquivos.

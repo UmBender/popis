@@ -114,6 +114,16 @@ function reviewStore(): KeyValueStore {
 }
 
 describe("shell window", () => {
+  it("brand link calls onHome", () => {
+    setup();
+    fireEvent.click(radio("Primos"));
+    const link = within(screen.getByTestId("shell-bar")).getByRole("link", { name: "popis" });
+    expect(link.getAttribute("href")).toBe("./");
+    fireEvent.click(link);
+    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeTruthy();
+    expect(radio("Primos").checked).toBe(false);
+  });
+
   it("the path bar shows popis, the folder and the item", () => {
     setup();
     expect(path()).toBe("popis/cálculo/aritmética");

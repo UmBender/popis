@@ -20,6 +20,7 @@ import {
   type KeyValueStore,
   type SessionRecord,
 } from "../storage/history";
+import { appendDailySession } from "../storage/adaptive";
 import { MODE_IDS } from "../modes";
 import { App } from "./App";
 import { answerText } from "./format";
@@ -784,5 +785,214 @@ describe("primes mode", () => {
     expect(screen.getByTestId("skipped").textContent).toContain(
       `${nth(settings, 1).prompt} = ${nth(settings, 1).answer}`,
     );
+  });
+});
+
+describe("home screen", () => {
+  // 2026-11-26 12:00 UTC.
+  const NOW = Date.UTC(2026, 10, 26, 12, 0, 0);
+  const DAY = 86_400_000;
+  const MIN = 60_000;
+
+  /** Six wrong division answers yesterday: the daily plan has a block. */
+  function trainedStore(extra: Record<string, string> = {}): KeyValueStore {
+    const events = Array.from({ length: 6 }, (_, i) => [
+      NOW - DAY,
+      "calc",
+      "division",
+      "division.floor",
+      0,
+      1700,
+      { seed: i + 40, i: i + 40 },
+    ]);
+    return memoryStore({ "popis.events.v1": JSON.stringify(events), ...extra });
+  }
+
+  function contest(id: string, startMs: number) {
+    return {
+      site: "codeforces",
+      id,
+      name: `Round ${id}`,
+      url: `https://codeforces.com/contests/${id}`,
+      startMs,
+      durationMs: 2 * 60 * MIN,
+    };
+  }
+
+  function snapshotFetch(body: unknown, status = 200): typeof fetch {
+    return vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response(JSON.stringify(body), { status })),
+    );
+  }
+
+  const EMPTY = snapshotFetch({ generatedAt: NOW, contests: [], errors: [] });
+
+  function home(store: KeyValueStore = memoryStore(), fetchData = EMPTY) {
+    render(<App clock={clock} store={store} newSeed={() => SEED} fetchData={fetchData} />);
+  }
+
+  async function flush() {
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  }
+
+  function homeHeading() {
+    return screen.queryByRole("heading", { level: 1, name: "Início" });
+  }
+
+  function enter() {
+    fireEvent.keyDown(window, { key: "Enter" });
+  }
+
+  beforeEach(() => {
+    clock = manualClock(NOW);
+    history.replaceState(null, "", "/");
+  });
+
+  afterEach(() => {
+    history.replaceState(null, "", "/");
+  });
+
+  it("app opens on the home screen", () => {
+    home();
+    expect(homeHeading()).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Próximo treino" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Resumo da semana" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Próximos contests" })).toBeTruthy();
+    const tree = screen.getByRole("radiogroup", { name: "Treinos" });
+    const checked = within(tree)
+      .getAllByRole<HTMLInputElement>("radio")
+      .filter((r) => r.checked);
+    expect(checked).toHaveLength(0);
+  });
+
+  it("app with a reference hash opens the reference, not the home", () => {
+    history.replaceState(null, "", "/#cpp/sort");
+    Element.prototype.scrollIntoView = vi.fn();
+    home();
+    expect(homeHeading()).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "C++" }).checked).toBe(true);
+  });
+
+  it("enter on the home starts the first block of the daily plan", () => {
+    home(trainedStore());
+    enter();
+    expect(homeHeading()).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Treino do dia" }).checked).toBe(
+      true,
+    );
+    expect(screen.getByTestId("daily-progress").textContent).toMatch(/^Bloco 1 de \d+: /);
+  });
+
+  it("start button on the home starts the first block of the daily plan", () => {
+    home(trainedStore());
+    const card = screen.getByRole("region", { name: "Próximo treino" });
+    fireEvent.click(within(card).getByRole("button", { name: "Começar" }));
+    expect(homeHeading()).toBeNull();
+    expect(screen.getByTestId("daily-progress").textContent).toMatch(/^Bloco 1 de \d+: /);
+  });
+
+  it("home after a daily session today suggests and starts the last mode", () => {
+    const store = trainedStore({
+      [SETTINGS_KEY]: JSON.stringify({
+        mode: "arithmetic",
+        arithmetic: ONE_PLUS_ONE,
+        durationS: 120,
+      }),
+    });
+    appendDailySession(store, {
+      finishedAt: NOW - 30 * MIN,
+      week: "2026-W48",
+      mode: "interleaved",
+      accuracy: 1,
+      hitsPerMin: 10,
+      itemsCompleted: 10,
+    });
+    home(store);
+    const card = screen.getByRole("region", { name: "Próximo treino" });
+    expect(within(card).getByText("Aritmética")).toBeTruthy();
+    expect(screen.getByTestId("home-next-reason").textContent).toBe(
+      "Treino do dia concluído hoje. Repita o último treino.",
+    );
+    expect(screen.getByTestId("home-next-duration").textContent).toBe("2 min");
+    enter();
+    expect(homeHeading()).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aritmética" }).checked).toBe(true);
+    expect(prompt()).toBe("1 + 1");
+  });
+
+  it("enter typed in a field or with a modifier does not start", () => {
+    home(trainedStore());
+    fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+    const card = screen.getByRole("region", { name: "Próximo treino" });
+    fireEvent.keyDown(within(card).getByRole("button", { name: "Começar" }), { key: "Enter" });
+    expect(homeHeading()).toBeTruthy();
+  });
+
+  it("home next card shows title, one-line reason and duration", () => {
+    home(trainedStore());
+    const card = screen.getByRole("region", { name: "Próximo treino" });
+    expect(within(card).getByRole("heading", { level: 2, name: "Próximo treino" })).toBeTruthy();
+    const reason = screen.getByTestId("home-next-reason").textContent ?? "";
+    expect(reason.length).toBeGreaterThan(0);
+    expect(reason).not.toContain("\n");
+    expect(screen.getByTestId("home-next-duration").textContent).toMatch(/^\d+ min$/);
+  });
+
+  it("home summary shows days, weakest skills and trend text", () => {
+    home(trainedStore());
+    expect(screen.getByTestId("home-days").textContent).toBe("1 de 7 dias com treino");
+    const weakest = screen.getByTestId("home-weakest").textContent ?? "";
+    expect(weakest).toMatch(/^Mais fracas: /);
+    expect(weakest).not.toContain("poucos dados");
+    expect(screen.getByTestId("home-trend").textContent).toBe(
+      "Sem dados para comparar com a semana anterior",
+    );
+  });
+
+  it("home lists running contests and the next five upcoming", async () => {
+    const contests = [
+      contest("running", NOW - 30 * MIN),
+      ...Array.from({ length: 7 }, (_, i) => contest(`u${String(i)}`, NOW + (i + 1) * DAY)),
+    ];
+    home(memoryStore(), snapshotFetch({ generatedAt: NOW, contests, errors: [] }));
+    await flush();
+    const items = screen.getAllByTestId("home-contest");
+    expect(items).toHaveLength(6);
+    expect(items[0]?.textContent).toContain("Round running");
+    expect(items[0]?.textContent).toContain("em andamento");
+    expect(items[1]?.textContent).toContain("Round u0");
+    expect(items[1]?.textContent).toMatch(/\d{2}\/\d{2} \d{2}:\d{2} · /);
+    expect(items[5]?.textContent).toContain("Round u4");
+  });
+
+  it("home contests link opens the agenda", async () => {
+    home();
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Ver agenda" }));
+    expect(homeHeading()).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Contests" }).checked).toBe(true);
+  });
+
+  it("home contests without data shows a short message", async () => {
+    home(memoryStore(), snapshotFetch("missing", 404));
+    await flush();
+    expect(screen.getByText("Agenda indisponível agora.")).toBeTruthy();
+  });
+
+  it("home contests with no contests says so", async () => {
+    home();
+    await flush();
+    expect(screen.getByText("Nenhum contest nos próximos dias.")).toBeTruthy();
+  });
+
+  it("brand link returns to the home from a drill", () => {
+    home();
+    fireEvent.click(screen.getByRole("radio", { name: "Aritmética" }));
+    expect(homeHeading()).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "popis" }));
+    expect(homeHeading()).toBeTruthy();
   });
 });
