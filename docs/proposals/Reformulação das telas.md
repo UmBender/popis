@@ -214,6 +214,8 @@ atendido, em que task do plano entra e qual teste vai prová-lo.
   nos últimos 7), até 3 habilidades mais fracas e a tendência contra a semana
   anterior, com o detalhe na Evolução. Lista os contests que estão acontecendo
   e os 5 próximos, com data, hora e quanto falta, mais um link para a Agenda.
+  No computador, a tela inicial cabe inteira na janela, em colunas e sem
+  rolagem (conferido nos protótipos a partir de 1280×720).
 - **Task** — M2
 - **Teste** — `src/ui/App.test.tsx` (abrir mostra a tela inicial e Enter
   começa o bloco) e `tests/e2e/identity.spec.ts` (do app aberto ao treino com
@@ -316,6 +318,16 @@ a reformulação não exigir reescrever testes.
 ## Decisions for the owner
 
 Perguntas que a pontuação não resolve:
+
+**Decidido em 2026-12-03:** o dono escolheu a **direção B**, depois de ver
+os protótipos ajustados (item 1). Também decidiu: **menos pastas, mantendo os grupos de tópicos** (item 3;
+protótipo em `docs/proposals/telas/b/menu.html`, com Hoje, Cálculo,
+Código, Maratona, Referência e Agenda); a **ordem** sugerida,
+M1 a M7 (item 5); e a tendência comparada só na mesma configuração e nível
+(item 6). Escolheu ainda a **fonte**: Inter na interface e
+Hack no código (item 2), e aceitou as cores de sintaxe, com três **tokens**
+novos: `--code-keyword`, `--code-type` e `--code-number` (item 4;
+`docs/proposals/telas/b/codigo.html`), a registrar em ADR na implementação.
 
 1. **Direção A ou direção B.** Veja os protótipos lado a lado (`inicio.html`,
    `menu.html`, `treino.html`, `aula.html`, `configuracao.html` e

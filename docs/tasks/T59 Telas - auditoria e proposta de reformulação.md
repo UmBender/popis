@@ -384,3 +384,32 @@ importa só `ITEMS` e `folderOf` de `src/ui/shell/sections.ts` (leitura).
   rodado. Para o dono: rodar `npm run screenshots` para conferir as
   capturas, ler a proposta e dar os vereditos (AC-3, AC-6, AC-7 e AC-8
   são só de revisão).
+- 2026-12-03: retorno do dono sobre os protótipos: a tela inicial no
+  computador não deve precisar de rolagem, e o menu da direção B estava
+  feio (links com a cor padrão do navegador, cartões empilhados). Início
+  A e B passam a duas colunas, o menu B a três, e as telas da B ficaram
+  mais enxutas; conferido sem rolagem a partir de 1280×720. O requisito
+  entrou no `R1` da proposta.
+- 2026-12-03: o dono escolheu a **direção B**. Registrado em *Decisions
+  for the owner* da proposta. A coluna *Verdict* segue `pending` até os
+  vereditos das ideias; o ADR de identidade (emenda do ADR-0001) nasce na
+  task de implementação.
+- 2026-12-03: o dono aprovou o início da B ocupando a janela e decidiu
+  agrupar o menu em menos pastas mantendo os tópicos, seguir a ordem
+  sugerida das tasks e comparar a tendência só na mesma configuração e
+  nível. O menu B passou a mostrar os 33 itens em seis grupos.
+- 2026-12-03: o menu B em cartões e botões ficou cheio demais para o
+  dono; passou a uma lista sem cartões nem bordas, um grupo por faixa.
+- 2026-12-03: o dono pediu um menu que expande, com só o útil na primeira
+  leitura. O menu B passou a seis faixas fechadas, cada uma com um dado
+  (próximo treino, habilidades fracas, próximo contest…), que abrem uma
+  por vez.
+- 2026-12-03: a pedido do dono, a abertura dos grupos do menu B ganhou
+  uma animação curta (180 ms), desligada com `prefers-reduced-motion`.
+- 2026-12-03: a pedido do dono, `telas/b/codigo.html` mostra código com
+  cores de sintaxe, os estados de digitação, o contraste de cada token e
+  a troca entre fontes instaladas. Três tokens novos propostos
+  (`--code-keyword`, `--code-type`, `--code-number`), ainda sem veredito.
+- 2026-12-03: o dono escolheu Inter na interface e Hack no código e
+  aprovou as cores de sintaxe (três tokens novos, ADR na implementação).
+  O destaque de sintaxe ainda não está em nenhuma task `M<n>`.
