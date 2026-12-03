@@ -1,7 +1,7 @@
 ---
 id: T59
 title: Telas - auditoria e proposta de reformulação
-status: in-progress
+status: review
 depends_on: []
 branch: task/T59-screens-redesign-proposal
 adrs: []
@@ -329,11 +329,12 @@ importa só `ITEMS` e `folderOf` de `src/ui/shell/sections.ts` (leitura).
 
 - [x] spec — `docs(T59): specify screens audit and redesign proposal`
 - [x] tests — `test(T59): check screens map and redesign proposal`
-- [ ] models — pulado: a task não tem tipos nem código de produção.
-- [ ] behaviour — `feat(T59): add screenshot script` e
+- [x] models — pulado: a task não tem tipos nem código de produção.
+- [x] behaviour — `feat(T59): add screenshot script` e
       `docs(T59): audit screens and propose redesign`
-- [ ] quality — `chore(T59): pass check`
-- [ ] docs — `docs(T59): record screens redesign proposal log`
+- [x] quality — pulado: `npm run check` já estava verde após o
+      comportamento; nada a mudar.
+- [x] docs — `docs(T59): record screens redesign proposal log`
 
 ## Log
 
@@ -371,3 +372,15 @@ importa só `ITEMS` e `folderOf` de `src/ui/shell/sections.ts` (leitura).
   repetem. Para o passo de comportamento: crie `scripts/screenshots.mjs`,
   o script npm, rode `npm run screenshots`, e escreva o mapa, a proposta
   e os protótipos no formato do *Contrato dos testes*.
+- 2026-12-02: comportamento e docs (batch, fase 2). Entregues: o script
+  `scripts/screenshots.mjs` (`npm run screenshots`), o mapa
+  `docs/architecture/Telas.md`, a proposta
+  `docs/proposals/Reformulação das telas.md` (status
+  `awaiting-verdicts`), os protótipos A e B e as capturas. O passo de
+  modelos e o de qualidade foram pulados (sem tipos nem código de
+  produção; `check` já verde). `npm run check` verde (272 arquivos,
+  5448 testes) e `npm run coverage` sem erro de limiar; nenhum limiar
+  mudou. Nenhum arquivo de `src/ui/` foi tocado, então o e2e não foi
+  rodado. Para o dono: rodar `npm run screenshots` para conferir as
+  capturas, ler a proposta e dar os vereditos (AC-3, AC-6, AC-7 e AC-8
+  são só de revisão).
