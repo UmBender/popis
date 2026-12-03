@@ -270,3 +270,23 @@ testes.
   logo após o `render`, ou só olham a migração/o menu, e não mudaram.
   Hoje: só os 13 casos novos da T75 falham (`describe("home screen")`
   e `brand link calls onHome`); o resto passa.
+- 2026-12-03 — BLOCKED (batch): o passo 4 (modelos) não consegue deixar o
+  `npx tsc --noEmit` verde porque há 12 erros de tipo em testes já
+  commitados, que a fase 2 não pode alterar e que nada em `src/` resolve
+  sem mudar um tipo de domínio ou afrouxar o `tsconfig.json`. Conferido
+  criando os modelos (`summary.ts`, `next.ts`, `HomeScreen.tsx`,
+  `AppProps.fetchData`) e rodando o `tsc`: os outros erros somem e sobram
+  só estes. (a) `src/ui/home/summary.test.ts:16` usa o drill `"arith"` e a
+  linha 127 usa `"factor"`; nenhum dos dois está em `DRILLS`
+  (`src/stats/event.ts`). (b) `tests/e2e/home.spec.ts:21-23` (`left`,
+  `right`) e `tests/e2e/mobile.spec.ts:84-86` (`above`, `below`) são
+  `possibly undefined` com `noUncheckedIndexedAccess`. Correção
+  recomendada, em commit `test(T75)` próprio, sem mudar nenhum valor
+  esperado: trocar `"arith"` por `"calc"` na linha 16 e `"factor"` por
+  `"gdb.cmd"` na linha 127; nos dois e2e, logo depois do
+  `const [...] = [boxes[i - 1], boxes[i]]`, acrescentar
+  `if (!left || !right) throw new Error("missing region box");` (e o mesmo
+  com `above`/`below`). Depois, rodar de novo a fase 2. Os modelos do passo
+  4 ficaram no stash `batch-T75-2026-12-03` (`git stash pop`; o
+  `ShellProps.onHome`, o `TreeState.item` anulável e o
+  `DailyScreenProps.autoStart` ainda faltam).
