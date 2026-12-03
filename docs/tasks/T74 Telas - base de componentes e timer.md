@@ -162,7 +162,7 @@ linha de `@import`.
 
 - [x] spec — `docs(T74): specify ui base acceptance criteria`
 - [x] tests — `test(T74): add failing tests for ui base`
-- [ ] models — `feat(T74): …`
+- [x] models — `feat(T74): add ui base signatures`
 - [ ] behaviour — `feat(T74): …`
 - [ ] quality — `chore(T74): …`
 - [ ] docs — `docs(T74): …`
