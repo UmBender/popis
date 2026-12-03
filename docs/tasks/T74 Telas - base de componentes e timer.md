@@ -184,3 +184,27 @@ linha de `@import`.
   por `scale.css`, componentes e `useTimer` ausentes e `app.css` com 3914
   linhas. Nos CSS de `common/`, `padding*`, `margin*` e `gap`/`row-gap`/
   `column-gap` só aceitam `0` ou `var(--space-1..5)` (um valor por parte).
+- 2026-12-03 — comportamento (parcial): `useTimer`, os quatro componentes
+  comuns e as oito telas migradas estão commitados; `tsc`, ESLint em
+  `src/ui` e os testes que já existiam passam. Em `TextTypingScreen` e
+  `WeakTypingScreen` o antigo `apply` virou `commit(state, t)` (usado pelo
+  `onTick`) mais um `apply` que atualiza `now`, porque o hook precisa vir
+  depois da função que o `onTick` chama (regras do React Compiler no lint).
+  Falta o AC-1: `scale.css` e a edição de `app.css` estão prontos no stash
+  `batch-T74-2026-12-03`. 16 testes T74 seguem vermelhos.
+- 2026-12-03 — BLOCKED (batch): três defeitos nos testes commitados, que a
+  fase de implementação não pode alterar. (1) `src/ui/useTimer.test.tsx` e
+  `src/ui/common/common.test.tsx` não têm `// @vitest-environment jsdom`, e
+  os 13 testes falham com `document is not defined`; com
+  `npx vitest run --environment jsdom` os 13 passam. (2) Em
+  `src/ui/coherence.test.tsx`, o regex de `declarations()` usa `([a-z-]+)`,
+  que não casa `--space-1` … `--space-5`; o teste de `scale.css` nunca pode
+  passar. (3) O teste já existente `app.css defines the text, space and rail
+  tokens of Shell` (`src/ui/shell/Shell.test.tsx:535`) exige em `app.css` os
+  tokens que o AC-1 manda tirar de lá; testado com o AC-1 aplicado, ele
+  falha. Correção recomendada, num commit `test(T74)` próprio: adicionar a
+  linha do jsdom nos dois arquivos; trocar o regex por `([a-z0-9-]+)`; no
+  teste do Shell, procurar os tokens na concatenação de `app.css` e
+  `scale.css`, sem mudar nenhum valor esperado (e ajustar a frase do AC-3
+  sobre testes existentes sem mudança). Depois: `git stash pop` do stash
+  acima e seguir com os passos 5 a 7.
