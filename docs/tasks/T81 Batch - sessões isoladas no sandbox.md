@@ -232,3 +232,11 @@ Não se aplica.
     sandbox (a sessão funciona; o arquivo não mudou na sessão de teste);
   - a restauração dos arquivos do runner por hash: o sandbox já impede a
     escrita (AC-2), e não há como uma sessão chegar lá para testar.
+- `.batch/` do lote T75–T80 (fora do git): `settings.json` virou o modelo
+  novo (cópia antiga em `settings.before-T81.json`) e `plan.md` ganhou as
+  políticas novas (cópia em `plan.before-T81.md`); fila, estado, a branch
+  da T75 e o stash ficaram como estavam. A T75 retoma na fase de impl sem
+  `spec_tip` gravado, então a auditoria de testes não roda para ela, e o
+  prompt da impl manda fazer os modelos primeiro quando a spec parou no
+  passo 3. O `batch.sh check` só vale depois do merge: ele copia o runner
+  da `main`.
