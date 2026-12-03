@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import { MODES, type Mode } from "../modes";
 import {
@@ -13,6 +13,7 @@ import {
 import { answerText } from "./format";
 import { matchTrainingKey } from "./keys";
 import { RoundBar } from "./shell/RoundBar";
+import { useTimer } from "./useTimer";
 import { verdicts, type Verdict } from "./verdicts";
 
 /** The judge's verdicts, newest last with a fading outline (docs/architecture/Shell.md). */
@@ -32,8 +33,6 @@ function Queue({ marks }: { readonly marks: readonly Verdict[] }): ReactNode {
   );
 }
 
-/** How often the timer is redrawn and the end of the session checked. */
-const TICK_MS = 100;
 /** The timer turns to the warning colour for the last seconds. */
 const WARNING_S = 10;
 
@@ -56,7 +55,6 @@ export function GameScreen<P>({
   onRestart,
 }: Props<P>): ReactNode {
   const [session, setSession] = useState<RunningSession<P>>(initial);
-  const [now, setNow] = useState(() => clock.now());
   // The latest state, read by the interval and event handlers. It changes only
   // in `apply`, outside render, so a finished session is reported exactly once.
   const latest = useRef<SessionState<P>>(initial);
@@ -71,16 +69,9 @@ export function GameScreen<P>({
     [onFinish],
   );
 
-  useEffect(() => {
-    const id = setInterval(() => {
-      const t = clock.now();
-      setNow(t);
-      apply(tick(latest.current, t));
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [apply, clock]);
+  const [now] = useTimer(clock, true, (t) => {
+    apply(tick(latest.current, t));
+  });
 
   const secondsLeft = Math.ceil(remainingMs(session, now) / 1000);
   const spec = MODES[mode];

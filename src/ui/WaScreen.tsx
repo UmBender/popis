@@ -40,9 +40,8 @@ import { RoundHistory } from "./shell/History";
 import { PanelTitle, Reference, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
+import { useTimer } from "./useTimer";
 import { isControl, isField } from "./shell/Shell";
-
-const TICK_MS = 100;
 
 export type WaScreenProps = {
   readonly clock: Clock;
@@ -80,7 +79,6 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const [selectedClass, setSelectedClass] = useState<WaClass | null>(null);
   const [focusedLine, setFocusedLine] = useState(1);
-  const [now, setNow] = useState(() => clock.now());
 
   const latest = useRef(current);
   const selectionRef = useRef({ selectedLine, selectedClass, focusedLine });
@@ -131,15 +129,7 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
   const running = round.startedAt !== null && !finished;
   useRunning(onRunning, running);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setNow(clock.now());
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [clock, running]);
+  const [now, setNow] = useTimer(clock, running);
 
   const restart = useCallback(
     (nextSettings = latest.current.settings) => {
@@ -147,7 +137,7 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
       setNow(clock.now());
       show(newRun(nextSettings, newSeed(), latest.current.run + 1));
     },
-    [clock, newSeed, resetSelection, show],
+    [clock, newSeed, resetSelection, setNow, show],
   );
 
   const exit = useCallback(() => {
@@ -176,7 +166,7 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
         apply(touchWaRound(cur, t));
       }
     },
-    [apply, clock, resetSelection],
+    [apply, clock, resetSelection, setNow],
   );
 
   const pickClass = useCallback(
@@ -194,7 +184,7 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
         apply(touchWaRound(cur, t));
       }
     },
-    [apply, clock, resetSelection],
+    [apply, clock, resetSelection, setNow],
   );
 
   const continueAfterReview = useCallback(() => {
@@ -203,14 +193,14 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
     setNow(t);
     resetSelection();
     apply(advanceAfterReview(cur, t));
-  }, [apply, clock, resetSelection]);
+  }, [apply, clock, resetSelection, setNow]);
 
   const skipCurrent = useCallback(() => {
     const t = clock.now();
     setNow(t);
     resetSelection();
     apply(skipWaItem(latest.current.round, t));
-  }, [apply, clock, resetSelection]);
+  }, [apply, clock, resetSelection, setNow]);
 
   const handleDrillKey = useCallback(
     (e: {

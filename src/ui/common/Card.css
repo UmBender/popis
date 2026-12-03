@@ -1,0 +1,9 @@
+.card {
+  padding: var(--space-3);
+  background: var(--surface);
+}
+
+.card-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}

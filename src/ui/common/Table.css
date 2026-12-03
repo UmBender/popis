@@ -1,0 +1,14 @@
+.table {
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+.table th {
+  color: var(--muted);
+}

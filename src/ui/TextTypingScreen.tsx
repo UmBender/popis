@@ -67,6 +67,7 @@ import { RoundHistory } from "./shell/History";
 import { PanelTitle, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
+import { useTimer } from "./useTimer";
 
 type Props = {
   readonly clock: Clock;
@@ -79,8 +80,6 @@ type Props = {
   /** Jump to this item's section in Evolução (T23 AC-5). */
   readonly onProgress?: () => void;
 };
-
-const TICK_MS = 100;
 
 /** One text being typed. `run` changes on every restart, to refocus the box. */
 type Run = {
@@ -116,7 +115,6 @@ export function TextTypingScreen({
   );
   const [results, setResults] = useState<readonly TextResult[]>(() => loadTextResults(store));
   const [pace, setPace] = useState<TypingPaceStore>(() => loadTypingPace(store));
-  const [now, setNow] = useState(() => clock.now());
   // The latest run and pace settings, read by event handlers between renders.
   const latest = useRef(current);
   const paceRef = useRef(pace);
@@ -135,12 +133,14 @@ export function TextTypingScreen({
     setPace(nextPace);
   };
 
-  const apply = useCallback(
-    (state: WordsState) => {
+  /**
+   * Takes in the state reached at time `t`, recording the round when it ends.
+   * Returns false when there was nothing new to take in.
+   */
+  const commit = useCallback(
+    (state: WordsState, t: number) => {
       const run = latest.current;
-      if (state === run.state) return;
-      const t = clock.now();
-      setNow(t);
+      if (state === run.state) return false;
       let next = state;
       if (next.timeLimitMs !== null && next.words.length - next.current < TIME_LOOKAHEAD) {
         const more = wordsFrom(run.seed, run.settings, next.words.length, TIME_LOOKAHEAD);
@@ -183,6 +183,7 @@ export function TextTypingScreen({
         setResults(loadTextResults(store));
       }
       show({ ...run, state: next, trace, paceSummary });
+      return true;
     },
     [clock, show, store],
   );
@@ -197,17 +198,18 @@ export function TextTypingScreen({
     box.current?.focus();
   }, [current.run]);
 
-  useEffect(() => {
-    if (!running || (!timed && !pace.enabled)) return;
-    const id = setInterval(() => {
+  // The clock only has to tick while something on screen depends on it.
+  const [now, setNow] = useTimer(clock, running && (timed || pace.enabled), (t) => {
+    commit(tick(latest.current.state, t), t);
+  });
+
+  const apply = useCallback(
+    (state: WordsState) => {
       const t = clock.now();
-      setNow(t);
-      apply(tick(latest.current.state, t));
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [apply, clock, pace.enabled, timed, running]);
+      if (commit(state, t)) setNow(t);
+    },
+    [clock, commit, setNow],
+  );
 
   // Touch keyboards may send deletes without a Backspace keydown.
   useEffect(() => {

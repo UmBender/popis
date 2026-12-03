@@ -55,8 +55,7 @@ import { RoundHistory } from "./shell/History";
 import { PanelTitle, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
-
-const TICK_MS = 100;
+import { useTimer } from "./useTimer";
 
 type Props = {
   readonly clock: Clock;
@@ -133,7 +132,6 @@ export function TypingScreen({
   );
   const [results, setResults] = useState<readonly TypingResult[]>(() => loadTypingResults(store));
   const [pace, setPace] = useState<TypingPaceStore>(() => loadTypingPace(store));
-  const [now, setNow] = useState(() => clock.now());
   // The latest run and pace settings, read by event handlers between renders.
   const latest = useRef(current);
   const paceRef = useRef(pace);
@@ -253,15 +251,7 @@ export function TypingScreen({
   );
   useRunning(onRunning, running);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setNow(clock.now());
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [clock, running]);
+  const [now, setNow] = useTimer(clock, running);
 
   const elapsedS =
     typing.startedAt === null

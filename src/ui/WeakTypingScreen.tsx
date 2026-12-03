@@ -46,6 +46,7 @@ import { matchTrainingKey } from "./keys";
 import { PanelTitle, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
+import { useTimer } from "./useTimer";
 
 export type WeakTypingScreenProps = {
   readonly clock: Clock;
@@ -56,7 +57,6 @@ export type WeakTypingScreenProps = {
   readonly onOpenText: () => void;
 };
 
-const TICK_MS = 100;
 const INITIAL_LINES = 8;
 const LOOKAHEAD_WORDS = WEAK_WORDS_PER_LINE * 4;
 const APPEND_LINES = 4;
@@ -149,7 +149,6 @@ export function WeakTypingScreen({
   const [current, setCurrent] = useState<ActiveRun | null>(() =>
     initRun(store, loadTypingPace(store), clock.wallTime(), newSeed, 0),
   );
-  const [now, setNow] = useState(() => clock.now());
   const latest = useRef(current);
   const paceRef = useRef(pace);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -166,12 +165,14 @@ export function WeakTypingScreen({
     setPace(nextPace);
   };
 
-  const apply = useCallback(
-    (state: WordsState) => {
+  /**
+   * Takes in the state reached at time `t`, closing the block when it ends.
+   * Returns false when there was nothing new to take in.
+   */
+  const commit = useCallback(
+    (state: WordsState, t: number) => {
       const run = latest.current;
-      if (run === null || run.round.finished || state === run.state) return;
-      const t = clock.now();
-      setNow(t);
+      if (run === null || run.round.finished || state === run.state) return false;
       const active = currentWeakTarget(run.round) as WeakTarget;
       let next = state;
       let linesGenerated = run.linesGenerated;
@@ -200,7 +201,7 @@ export function WeakTypingScreen({
 
         if (nextRound.finished) {
           show({ ...run, round: nextRound, state: next, trace, linesGenerated, lastBlock });
-          return;
+          return true;
         }
         const nextTarget = currentWeakTarget(nextRound) as WeakTarget;
         const nextBlockSeed = newSeed();
@@ -214,10 +215,11 @@ export function WeakTypingScreen({
           lastBlock,
           run: run.run + 1,
         });
-        return;
+        return true;
       }
 
       show({ ...run, state: next, trace, linesGenerated });
+      return true;
     },
     [clock, newSeed, show, store],
   );
@@ -225,22 +227,22 @@ export function WeakTypingScreen({
   const running = current !== null && !current.round.finished && current.state.startedAt !== null;
   useRunning(onRunning, running);
 
+  const [now, setNow] = useTimer(clock, running, (t) => {
+    const cur = latest.current as ActiveRun;
+    commit(tick(cur.state, t), t);
+  });
+
+  const apply = useCallback(
+    (state: WordsState) => {
+      const t = clock.now();
+      if (commit(state, t)) setNow(t);
+    },
+    [clock, commit, setNow],
+  );
+
   useEffect(() => {
     box.current?.focus();
   }, [current?.run]);
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      const t = clock.now();
-      setNow(t);
-      const cur = latest.current as ActiveRun;
-      apply(tick(cur.state, t));
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [apply, clock, running]);
 
   useLayoutEffect(() => {
     const word = area.current?.querySelector<HTMLElement>(".word-current");
