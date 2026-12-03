@@ -1,0 +1,17 @@
+.notice {
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid;
+  font-size: var(--text-md);
+}
+
+.notice-info {
+  border-color: var(--accent);
+}
+
+.notice-warning {
+  border-color: var(--warning);
+}
+
+.notice-success {
+  border-color: var(--correct);
+}

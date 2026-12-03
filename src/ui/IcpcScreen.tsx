@@ -31,8 +31,7 @@ import { RoundHistory } from "./shell/History";
 import { PanelTitle, Reference, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
-
-const TICK_MS = 100;
+import { useTimer } from "./useTimer";
 
 const ICPC_RULES: readonly (readonly [string, string])[] = [
   [
@@ -363,7 +362,6 @@ export function IcpcScreen({
   const [current, setCurrent] = useState<Run>(() => newRun(loadIcpcSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly IcpcResult[]>(() => loadIcpcResults(store));
   const [text, setText] = useState("");
-  const [now, setNow] = useState(() => clock.now());
   const latest = useRef(current);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -407,17 +405,9 @@ export function IcpcScreen({
     if (!finished) inputRef.current?.focus();
   }, [current.run, finished]);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      const t = clock.now();
-      setNow(t);
-      apply(tickIcpcRound(latest.current.round, t));
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [apply, clock, running]);
+  const [now, setNow] = useTimer(clock, running, (t) => {
+    apply(tickIcpcRound(latest.current.round, t));
+  });
 
   const restart = useCallback(
     (nextSettings = latest.current.settings) => {
@@ -425,7 +415,7 @@ export function IcpcScreen({
       setNow(clock.now());
       show(newRun(nextSettings, newSeed(), latest.current.run + 1));
     },
-    [clock, newSeed, show],
+    [clock, newSeed, setNow, show],
   );
 
   const exit = useCallback(() => {

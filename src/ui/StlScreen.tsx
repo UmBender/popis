@@ -32,8 +32,7 @@ import { RoundHistory } from "./shell/History";
 import { PanelTitle, Reference, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
-
-const TICK_MS = 100;
+import { useTimer } from "./useTimer";
 
 const STL_CHEATSHEET: readonly (readonly [string, string])[] = [
   ["lower_bound / upper_bound", "primeiro >= x / primeiro estritamente > x"],
@@ -84,7 +83,6 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
   const [current, setCurrent] = useState<Run>(() => newRun(loadStlSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly StlResult[]>(() => loadStlResults(store));
   const [text, setText] = useState("");
-  const [now, setNow] = useState(() => clock.now());
   const latest = useRef(current);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -127,17 +125,9 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
     if (!finished) inputRef.current?.focus();
   }, [current.run, finished]);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      const t = clock.now();
-      setNow(t);
-      apply(tickStlRound(latest.current.round, t));
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [apply, clock, running]);
+  const [now, setNow] = useTimer(clock, running, (t) => {
+    apply(tickStlRound(latest.current.round, t));
+  });
 
   const restart = useCallback(
     (nextSettings = latest.current.settings) => {
@@ -145,7 +135,7 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
       setNow(clock.now());
       show(newRun(nextSettings, newSeed(), latest.current.run + 1));
     },
-    [clock, newSeed, show],
+    [clock, newSeed, setNow, show],
   );
 
   const exit = useCallback(() => {

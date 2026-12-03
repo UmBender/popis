@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./Notice.css";
 
 export type NoticeTone = "info" | "warning" | "success";
 
@@ -8,6 +9,13 @@ export interface NoticeProps {
   children: ReactNode;
 }
 
-export function Notice(_props: NoticeProps): ReactNode {
-  throw new Error("todo");
+export function Notice({ tone = "info", className, children }: NoticeProps): ReactNode {
+  return (
+    <div
+      className={["notice", `notice-${tone}`, className].filter(Boolean).join(" ")}
+      role={tone === "warning" ? "alert" : "status"}
+    >
+      {children}
+    </div>
+  );
 }

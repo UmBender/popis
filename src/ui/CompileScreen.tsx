@@ -47,8 +47,7 @@ import { PanelTitle, Reference, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { isControl, isField } from "./shell/Shell";
-
-const TICK_MS = 100;
+import { useTimer } from "./useTimer";
 
 export type CompileScreenProps = {
   readonly clock: Clock;
@@ -95,7 +94,6 @@ export function CompileScreen({
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const [selectedCause, setSelectedCause] = useState<CauseId | null>(null);
   const [focusedLine, setFocusedLine] = useState(1);
-  const [now, setNow] = useState(() => clock.now());
 
   const latest = useRef(current);
   const selectionRef = useRef({ selectedLine, selectedCause, focusedLine });
@@ -144,17 +142,9 @@ export function CompileScreen({
   const running = round.startedAt !== null && !finished;
   useRunning(onRunning, running);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      const t = clock.now();
-      setNow(t);
-      apply(tickCompileRound(latest.current.round, t));
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [apply, clock, running]);
+  const [now, setNow] = useTimer(clock, running, (t) => {
+    apply(tickCompileRound(latest.current.round, t));
+  });
 
   const restart = useCallback(
     (nextSettings = latest.current.settings) => {
@@ -162,7 +152,7 @@ export function CompileScreen({
       setNow(clock.now());
       show(newRun(nextSettings, newSeed(), latest.current.run + 1));
     },
-    [clock, newSeed, resetSelection, show],
+    [clock, newSeed, resetSelection, setNow, show],
   );
 
   const exit = useCallback(() => {
@@ -191,7 +181,7 @@ export function CompileScreen({
         apply(touchCompileRound(cur, t));
       }
     },
-    [apply, clock, resetSelection],
+    [apply, clock, resetSelection, setNow],
   );
 
   const pickCause = useCallback(
@@ -209,7 +199,7 @@ export function CompileScreen({
         apply(touchCompileRound(cur, t));
       }
     },
-    [apply, clock, resetSelection],
+    [apply, clock, resetSelection, setNow],
   );
 
   const continueAfterReview = useCallback(() => {
@@ -218,14 +208,14 @@ export function CompileScreen({
     setNow(t);
     resetSelection();
     apply(advanceAfterReview(cur, t));
-  }, [apply, clock, resetSelection]);
+  }, [apply, clock, resetSelection, setNow]);
 
   const skipCurrent = useCallback(() => {
     const t = clock.now();
     setNow(t);
     resetSelection();
     apply(skipCompileItem(latest.current.round, t));
-  }, [apply, clock, resetSelection]);
+  }, [apply, clock, resetSelection, setNow]);
 
   const handleDrillKey = useCallback(
     (e: {

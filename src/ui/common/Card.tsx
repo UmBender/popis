@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./Card.css";
 
 export interface CardProps {
   title?: string;
@@ -6,6 +7,11 @@ export interface CardProps {
   children: ReactNode;
 }
 
-export function Card(_props: CardProps): ReactNode {
-  throw new Error("todo");
+export function Card({ title, className, children }: CardProps): ReactNode {
+  return (
+    <section className={["card", className].filter(Boolean).join(" ")} aria-label={title}>
+      {title !== undefined && <h2 className="card-title">{title}</h2>}
+      {children}
+    </section>
+  );
 }
