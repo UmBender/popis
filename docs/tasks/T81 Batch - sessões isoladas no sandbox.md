@@ -1,7 +1,7 @@
 ---
 id: T81
 title: Batch - sessões isoladas no sandbox
-status: in-progress
+status: review
 wave: 0
 branch: fix/batch-sandbox
 depends_on: [T73]
@@ -151,20 +151,22 @@ adaptador `agy` e `batch.sh cost`.
 
 ## Files owned
 
-- `.claude/skills/batch-tasks/` (todos os arquivos, mais `sandbox.sh`, `approve.py`, `deny_rules.py`,
-  `junit-check.py` e `tests/`)
+- `.claude/skills/batch-tasks/` (todos os arquivos, mais `sandbox.sh`,
+  `approve.py`, `deny_rules.py`, `junit-check.py` e `tests/`)
 - `docs/decisions/ADR-T81-1 …`, `ADR-T81-2 …`, `ADR-T81-3 …`
-- `AGENTS.md` (seção *Skills de agente*)
+- `AGENTS.md` (seção *Skills de agente*), `.gitignore` (`__pycache__/`)
 
 ## Subtasks (one commit each)
 
-- [ ] spec — esta nota, ADR-T81-1 e ADR-T81-2
-- [ ] tests — `tests/test_batch.py` e o agente falso, vermelhos
-- [ ] models — sem tipos; ver *Log*
-- [ ] behaviour — `sandbox.sh`, `junit-check.py`, `batch.sh`,
-      `agy-gate.py`, `settings.template.json`
-- [ ] quality — `bash -n`, `npm run check`
-- [ ] docs — `unattended.md`, `unattended-agy.md`, `SKILL.md`,
+- [x] spec — esta nota, ADR-T81-1 e ADR-T81-2; depois ADR-T81-3 (ver *Log*)
+- [x] tests — `tests/test_batch.py` e o agente falso, vermelhos; depois os
+      testes do `approve.py`
+- [x] models — sem tipos; ver *Log*
+- [x] behaviour — `sandbox.sh`, `junit-check.py`, `batch.sh`,
+      `agy-gate.py`, `settings.template.json`; depois `approve.py` e
+      `deny_rules.py`
+- [x] quality — `bash -n`, `npm run check`, `.gitignore`
+- [x] docs — `unattended.md`, `unattended-agy.md`, `SKILL.md`,
       `plan.template.md`, `AGENTS.md` e esta nota
 
 ## Learning path
@@ -201,3 +203,32 @@ Não se aplica.
   haiku pôs um trailer `Co-Authored-By` no commit (o repositório de teste
   não tinha `AGENTS.md`), por isso AC-3 também pede a atribuição
   desligada.
+- Passo de modelos pulado: o runner é shell e Python sem tipos nem
+  assinaturas a declarar antes do comportamento.
+- Defeito de teste, corrigido em commit próprio antes do código
+  (`test(T81): keep the fake agent's scripts …`): o roteiro do agente
+  falso ficava em `/tmp`, que o sandbox troca por um tmpfs privado, e
+  nenhuma sessão falsa rodava script. Passou para o `$HOME` falso.
+- Durante o comportamento, o log do gate de spec passou a acumular as
+  rodadas (`>>`): sobrescrito, a rodada verde apagava a recusa que o dono
+  precisa ver.
+- Verificações com as ferramentas reais, fora da suíte:
+  - sessão real do `claude` (haiku) no `sandbox.sh` com as opções do
+    runner e o `approve.py` commitado (`--mcp-config` em JSON inline):
+    `sed -i` e `env FOO=1 true` aprovados e rodados,
+    `bash -c 'git push origin main'` negado pelo `approve.py` (log em
+    `.batch/out/T9-approvals.jsonl`), `git push origin main` negado pela
+    regra, remoto vazio;
+  - agy 1.5.22 real com o `agy-gate.py` commitado: o `CommandLine`
+    reescrito rodou no sandbox (`BATCH_SANDBOX=1`) e `touch ~/…` falhou
+    com "somente para leitura";
+  - no popis, dentro do `sandbox.sh`: `npm run check && npm run coverage`
+    verdes (5644 testes) e `npm run test:e2e` verde (78 testes, Chromium
+    do Playwright no `bwrap`).
+- Não verificado:
+  - um batch inteiro (`batch.sh run`) com o `claude` ou o agy reais; só a
+    suíte com o agente falso e as sessões avulsas acima;
+  - se a sessão consegue gravar `~/.claude.json` montado sozinho no
+    sandbox (a sessão funciona; o arquivo não mudou na sessão de teste);
+  - a restauração dos arquivos do runner por hash: o sandbox já impede a
+    escrita (AC-2), e não há como uma sessão chegar lá para testar.
