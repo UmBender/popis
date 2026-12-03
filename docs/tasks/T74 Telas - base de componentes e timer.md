@@ -5,7 +5,7 @@ status: in-progress
 wave: 0
 branch: task/T74-ui-base
 depends_on: []
-adrs: []
+adrs: [ADR-T74-1]
 tags: [task, ui]
 ---
 
@@ -53,7 +53,9 @@ nenhuma tela nesta task (a migração visual é M2–M7).
   `TypingScreen`, `TextTypingScreen`, `WeakTypingScreen`, `StlScreen`,
   `CompileScreen`, `IcpcScreen`, `WaScreen`. Os drills em `vim/`, `gdb/`,
   `shell-drill/` e `regex/` ficam para as tasks M3/M4. Os testes de tela já
-  existentes continuam verdes sem mudança. *Testes*:
+  existentes continuam verdes sem mudança; a única exceção é o teste dos
+  tokens em `shell/Shell.test.tsx`, que passa a ler `app.css` e `scale.css`,
+  com os mesmos valores esperados. *Testes*:
   - `src/ui/useTimer.test.tsx`:
     - `useTimer starts at the clock time`
     - `useTimer updates now every tick while running`
@@ -208,3 +210,9 @@ linha de `@import`.
   `scale.css`, sem mudar nenhum valor esperado (e ajustar a frase do AC-3
   sobre testes existentes sem mudança). Depois: `git stash pop` do stash
   acima e seguir com os passos 5 a 7.
+- 2026-12-03 — o dono aprovou as três correções nos testes. Vão num commit
+  `test(T74)` próprio, antes do resto do comportamento: a linha do jsdom nos
+  dois arquivos, o regex `([a-z0-9-]+)` e o teste do Shell lendo também
+  `scale.css`. Nenhum valor esperado muda.
+- 2026-12-03 — a saída da escala de `app.css` contradiz uma frase do
+  ADR-T18-1; o ADR-T74-1 a emenda.
