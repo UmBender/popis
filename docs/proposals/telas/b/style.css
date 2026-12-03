@@ -1,0 +1,207 @@
+/* Direção B: interface limpa. Sem elementos de terminal, mais respiro, um
+   cartão por vez; monoespaçada só em código e comandos. Só cores da paleta
+   de origem (ADR-0001). A fonte de texto é do sistema; a fonte final é uma
+   decisão do dono. */
+:root {
+  --bg: #181616;
+  --surface: #0d0c0c;
+  --text: #c5c9c5;
+  --muted: #a6a69c;
+  --accent: #7fa8bc;
+  --selection: #2d4f67;
+  --selection-text: #c8c093;
+  --correct: #8aa86e;
+  --wrong: #d16961;
+  --warning: #ceb680;
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 32px;
+  --s4: 64px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    17px / 1.6 system-ui,
+    "Inter",
+    sans-serif;
+}
+
+code,
+pre {
+  font-family: ui-monospace, "JetBrains Mono", monospace;
+}
+
+header.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s2) var(--s3);
+}
+
+header.top a {
+  color: var(--text);
+  text-decoration: none;
+  margin-right: var(--s2);
+}
+
+header.top .brand {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 22px;
+}
+
+header.top a.active {
+  color: var(--accent);
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--s3) var(--s2) var(--s4);
+  display: grid;
+  gap: var(--s3);
+}
+
+main.narrow {
+  max-width: 390px;
+  padding: var(--s2);
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: var(--s3);
+  display: grid;
+  gap: var(--s2);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.button {
+  display: inline-block;
+  padding: var(--s1) var(--s3);
+  background: var(--accent);
+  color: var(--bg);
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  text-decoration: none;
+}
+
+.button.ghost {
+  background: none;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.notice {
+  border-radius: 12px;
+  padding: var(--s2);
+  background: var(--selection);
+  color: var(--selection-text);
+}
+
+.list {
+  display: grid;
+  gap: var(--s1);
+}
+
+.list div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.stage {
+  min-height: 70vh;
+  display: grid;
+  gap: var(--s3);
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.stage .metrics {
+  color: var(--accent);
+  display: flex;
+  gap: var(--s3);
+}
+
+.stage .prompt {
+  font-size: 56px;
+  font-family: ui-monospace, "JetBrains Mono", monospace;
+}
+
+.stage input {
+  background: var(--surface);
+  color: var(--text);
+  border: 0;
+  border-bottom: 2px solid var(--accent);
+  font:
+    28px ui-monospace,
+    monospace;
+  padding: var(--s1);
+  width: 8ch;
+  text-align: center;
+}
+
+.dots {
+  display: flex;
+  gap: var(--s1);
+}
+
+.dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.dots span.current {
+  background: var(--accent);
+}
+
+.field {
+  display: grid;
+  gap: var(--s1);
+}
+
+.field select,
+.field input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  font: inherit;
+  padding: var(--s1) var(--s2);
+}
+
+.correct {
+  color: var(--correct);
+}
+
+.wrong {
+  color: var(--wrong);
+}
