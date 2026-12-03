@@ -328,7 +328,7 @@ importa só `ITEMS` e `folderOf` de `src/ui/shell/sections.ts` (leitura).
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T59): specify screens audit and redesign proposal`
-- [ ] tests — `test(T59): check screens map and redesign proposal`
+- [x] tests — `test(T59): check screens map and redesign proposal`
 - [ ] models — pulado: a task não tem tipos nem código de produção.
 - [ ] behaviour — `feat(T59): add screenshot script` e
       `docs(T59): audit screens and propose redesign`
@@ -358,3 +358,16 @@ importa só `ITEMS` e `folderOf` de `src/ui/shell/sections.ts` (leitura).
   continua na revisão do dono). Os links de captura do mapa precisam
   apontar para arquivos existentes, então o passo de comportamento roda
   `npm run screenshots` e commita as capturas.
+- 2026-12-02: testes (batch, fase 1). `tests/ui-proposal.test.ts` com os
+  13 testes nomeados nas ACs; todos falham porque os arquivos ainda não
+  existem (mapa, proposta, script, protótipos). Detalhes que o teste fixa
+  além do contrato: nos protótipos, qualquer `#` seguido de 3 a 8
+  dígitos hexadecimais (fora de `&#`) conta como cor, então âncoras como
+  `href="#bad"` devem ser evitadas, e `#rgba`/`#rrggbbaa` são recusados;
+  o script precisa de `import { chromium } from "@playwright/test"` e
+  `import { preview } from "vite"`; na *Ranking*, *Value* é um número e
+  *Cost* é escrito como inteiro (`3`); cada `R<n>` cita em *Task* só
+  `M<n>` que existem na short list; `D<n>`, `U<n>` e `M<n>` não se
+  repetem. Para o passo de comportamento: crie `scripts/screenshots.mjs`,
+  o script npm, rode `npm run screenshots`, e escreva o mapa, a proposta
+  e os protótipos no formato do *Contrato dos testes*.
