@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · contests com filtros na lateral (T89)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      .top-bar {
+        height: 44px;
+        padding: 10px 24px;
+        border-bottom: 1px solid var(--selection);
+      }
+      .frame {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        min-height: calc(100vh - 44px);
+      }
+      .tree {
+        background: var(--surface);
+        padding: 16px;
+        color: var(--muted);
+        line-height: 2.4;
+      }
+      .toggle {
+        position: fixed;
+        right: 16px;
+        top: 10px;
+        font-size: 13px;
+        color: var(--warning);
+      }
+      main.agenda {
+        max-width: 1100px;
+        width: 100%;
+        padding: 16px 24px 32px;
+        gap: 16px 24px;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        grid-template-rows: auto 1fr;
+        align-content: start;
+      }
+      .head {
+        grid-column: 1 / -1;
+      }
+      .head h1 {
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .head p {
+        margin: 4px 0 0;
+      }
+      .list-col {
+        grid-column: 1;
+        grid-row: 2;
+        display: grid;
+        gap: 10px;
+        align-content: start;
+        min-width: 0;
+      }
+      .side-col {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: start;
+        position: sticky;
+        top: 16px;
+      }
+      .side-col.card {
+        padding: 16px;
+        gap: 10px;
+      }
+      h2 {
+        margin: 8px 0 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .side-col h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      h3 {
+        margin: 4px 0 0;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .notice {
+        display: none;
+        margin: 0;
+        background: none;
+        border: 1px solid var(--warning);
+        color: var(--warning);
+        padding: 8px 12px;
+        font-size: 14px;
+      }
+      body:has(#warn:checked) .notice {
+        display: block;
+      }
+      [data-site="codeforces"] {
+        --site: var(--accent);
+      }
+      [data-site="atcoder"] {
+        --site: var(--correct);
+      }
+      [data-site="codechef"] {
+        --site: var(--warning);
+      }
+      [data-site="leetcode"] {
+        --site: var(--wrong);
+      }
+      .contest {
+        position: relative;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: var(--surface);
+        border-left: 5px solid var(--site);
+      }
+      .contest:hover,
+      .contest:has(.name:focus-visible) {
+        background: var(--selection);
+      }
+      .contest:hover .when,
+      .contest:has(.name:focus-visible) .when {
+        color: var(--selection-text);
+      }
+      .info {
+        display: grid;
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 8px;
+      }
+      .site {
+        color: var(--site);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .left {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .name {
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .name::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 8px;
+      }
+      .name:focus-visible {
+        outline: none;
+      }
+      .name:focus-visible::after {
+        outline: 2px solid var(--accent);
+      }
+      .when {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 8px;
+      }
+      .actions a,
+      .actions button,
+      .download {
+        font: inherit;
+        font-size: 13px;
+        color: var(--text);
+        background: var(--bg);
+        text-decoration: none;
+        border: 1px solid var(--muted);
+        border-radius: 999px;
+        padding: 4px 12px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .actions a:hover,
+      .actions button:hover,
+      .download:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .filters {
+        display: grid;
+        gap: 10px;
+      }
+      .pick {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        cursor: pointer;
+        border: 2px solid var(--muted);
+        border-radius: 10px;
+        background: var(--bg);
+        box-shadow: 0 3px 0 var(--selection);
+        user-select: none;
+      }
+      .pick input {
+        position: absolute;
+        opacity: 0;
+      }
+      .pick::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        flex: none;
+        border: 1px solid var(--muted);
+        border-radius: 3px;
+        font-size: 11px;
+        line-height: 12px;
+        text-align: center;
+      }
+      .pick strong {
+        color: var(--site);
+        font-size: 15px;
+        flex: 1;
+      }
+      .count {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .pick:has(:checked) {
+        border-color: var(--site);
+      }
+      .pick:has(:checked)::before {
+        content: "✓";
+        background: var(--site);
+        border-color: var(--site);
+        color: var(--bg);
+      }
+      .pick:hover {
+        border-color: var(--site);
+        background: var(--selection);
+      }
+      .pick:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .download {
+        font-size: 15px;
+        padding: 8px 12px;
+        margin-top: 4px;
+      }
+      .updated {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+        text-align: center;
+      }
+      @media (max-width: 768px) {
+        .frame {
+          display: block;
+        }
+        .tree {
+          display: none;
+        }
+        .toggle {
+          position: static;
+          display: block;
+          padding: 4px 12px;
+        }
+        main.agenda {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: none;
+          padding: 12px;
+          gap: 12px;
+        }
+        .side-col {
+          grid-column: 1;
+          grid-row: 2;
+          position: static;
+        }
+        .list-col {
+          grid-row: 3;
+        }
+        .filters {
+          grid-template-columns: 1fr 1fr;
+        }
+        .contest {
+          flex-direction: column;
+          align-items: stretch;
+        }
+      }
+      .cols {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 8px 0 12px;
+      }
+      .count {
+        min-width: 28px;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--surface);
+        text-align: center;
+        font-weight: 600;
+      }
+      @media (max-width: 768px) {
+        .cols {
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-bar">≡ &nbsp; popis</div>
+    <label class="toggle"><input type="checkbox" id="warn" /> protótipo: com avisos</label>
+    <div class="frame">
+      <aside class="tree">
+        ▸ Hoje<br />▸ Cálculo<br />▸ Código<br />▸ Maratona<br />▸ Referência<br />▸ Agenda
+      </aside>
+      <main class="agenda">
+        <div class="head">
+          <h1>Contests</h1>
+          <p class="muted">
+            Próximos contests de Codeforces, AtCoder, CodeChef e LeetCode no seu fuso horário.
+          </p>
+        </div>
+        <aside class="side-col card">
+          <div class="cols">
+            <h2>Site</h2>
+            <h2>Nº de contests</h2>
+          </div>
+          <div class="filters" role="group" aria-label="Sites">
+            <label class="pick" data-site="codeforces"
+              ><input type="checkbox" checked /><strong>Codeforces</strong
+              ><span class="count">3</span></label
+            >
+            <label class="pick" data-site="atcoder"
+              ><input type="checkbox" checked /><strong>AtCoder</strong
+              ><span class="count">2</span></label
+            >
+            <label class="pick" data-site="codechef"
+              ><input type="checkbox" checked /><strong>CodeChef</strong
+              ><span class="count">1</span></label
+            >
+            <label class="pick" data-site="leetcode"
+              ><input type="checkbox" checked /><strong>LeetCode</strong
+              ><span class="count">1</span></label
+            >
+          </div>
+          <button type="button" class="download">Baixar .ics</button>
+          <p class="updated">atualizado há 2 h</p>
+        </aside>
+        <div class="list-col">
+          <p class="notice">Os dados têm mais de 24 h e podem estar desatualizados.</p>
+          <p class="notice">CodeChef indisponível na última atualização</p>
+          <h2>Acontecendo agora</h2>
+          <ul>
+            <li class="contest" data-site="codeforces">
+              <div class="info">
+                <span class="row"
+                  ><span class="site">Codeforces</span
+                  ><span class="left">termina em 1 h 20 min</span></span
+                >
+                <a class="name" href="#" target="_blank">Kotlin Heroes: Practice 15</a>
+                <span class="when">11:35 · 2 h 30 min</span>
+              </div>
+              <div class="actions">
+                <a href="#">Google Agenda</a><button type="button">.ics</button>
+              </div>
+            </li>
+          </ul>
+          <h2>Próximos 14 dias</h2>
+          <h3>Sábado, 05/12 (amanhã)</h3>
+          <ul>
+            <li class="contest" data-site="atcoder">
+              <div class="info">
+                <span class="row"
+                  ><span class="site">AtCoder</span
+                  ><span class="left">começa em 14 h 8 min</span></span
+                >
+                <a class="name" href="#" target="_blank">AtCoder Beginner Contest 487</a>
+                <span class="when">09:00 · 1 h 40 min</span>
+              </div>
+              <div class="actions">
+                <a href="#">Google Agenda</a><button type="button">.ics</button>
+              </div>
+            </li>
+          </ul>
+          <h3>Domingo, 06/12</h3>
+          <ul>
+            <li class="contest" data-site="leetcode">
+              <div class="info">
+                <span class="row"
+                  ><span class="site">LeetCode</span
+                  ><span class="left">começa em 1 d 14 h</span></span
+                >
+                <a class="name" href="#" target="_blank">Weekly Contest 479</a>
+                <span class="when">23:30 · 1 h 30 min</span>
+              </div>
+              <div class="actions">
+                <a href="#">Google Agenda</a><button type="button">.ics</button>
+              </div>
+            </li>
+          </ul>
+          <h3>Terça, 08/12</h3>
+          <ul>
+            <li class="contest" data-site="codeforces">
+              <div class="info">
+                <span class="row"
+                  ><span class="site">Codeforces</span
+                  ><span class="left">começa em 3 d 13 h</span></span
+                >
+                <a class="name" href="#" target="_blank"
+                  >ICPC 2026 Online Challenge 2 powered by Huawei (Mirror, Unrated, Teams
+                  Preferred)</a
+                >
+                <span class="when">08:00 · 5 h</span>
+              </div>
+              <div class="actions">
+                <a href="#">Google Agenda</a><button type="button">.ics</button>
+              </div>
+            </li>
+            <li class="contest" data-site="codeforces">
+              <div class="info">
+                <span class="row"
+                  ><span class="site">Codeforces</span
+                  ><span class="left">começa em 3 d 22 h</span></span
+                >
+                <a class="name" href="#" target="_blank">Educational Codeforces Round 185</a>
+                <span class="when">17:35 · 2 h</span>
+              </div>
+              <div class="actions">
+                <a href="#">Google Agenda</a><button type="button">.ics</button>
+              </div>
+            </li>
+          </ul>
+          <h3>Quarta, 09/12</h3>
+          <ul>
+            <li class="contest" data-site="codechef">
+              <div class="info">
+                <span class="row"
+                  ><span class="site">CodeChef</span
+                  ><span class="left">começa em 4 d 20 h</span></span
+                >
+                <a class="name" href="#" target="_blank">Starters 215</a>
+                <span class="when">15:30 · 2 h</span>
+              </div>
+              <div class="actions">
+                <a href="#">Google Agenda</a><button type="button">.ics</button>
+              </div>
+            </li>
+          </ul>
+          <h3>Sábado, 12/12</h3>
+          <ul>
+            <li class="contest" data-site="atcoder">
+              <div class="info">
+                <span class="row"
+                  ><span class="site">AtCoder</span
+                  ><span class="left">começa em 7 d 14 h</span></span
+                >
+                <a class="name" href="#" target="_blank">AtCoder Beginner Contest 488</a>
+                <span class="when">09:00 · 1 h 40 min</span>
+              </div>
+              <div class="actions">
+                <a href="#">Google Agenda</a><button type="button">.ics</button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
