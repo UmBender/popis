@@ -1,7 +1,7 @@
 ---
 id: T77
 title: Telas - aulas em três etapas
-status: review
+status: done
 wave: 0
 branch: task/T77-lesson-flow
 depends_on: [T74]
