@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · configuração de Aritmética (T86)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        max-width: 880px;
+        padding-top: 0;
+        gap: 16px;
+      }
+      header.top {
+        padding-block: 8px;
+      }
+      h1 {
+        font-size: 26px;
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+      }
+      .card {
+        padding: 16px 24px;
+        gap: 12px;
+      }
+      .card h2 {
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 600;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+      }
+      .auto {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .auto p {
+        margin: 0;
+        line-height: 1.4;
+      }
+      .pairs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      fieldset {
+        margin: 0;
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+        display: grid;
+        gap: 8px;
+      }
+      legend {
+        padding: 0 6px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .pick {
+        position: relative;
+        display: block;
+        border: 2px solid var(--selection);
+        border-radius: 10px;
+        padding: 6px 10px;
+        cursor: pointer;
+        line-height: 1.4;
+        background: var(--bg);
+        border-color: var(--muted);
+        box-shadow: 0 3px 0 var(--selection);
+        user-select: none;
+      }
+      .pick strong {
+        display: flex;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .pick strong::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-right: 6px;
+        flex: none;
+        border: 1px solid var(--muted);
+        border-radius: 3px;
+        font-size: 9px;
+        line-height: 10px;
+        text-align: center;
+      }
+      .pick code {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .pick:has(:checked) {
+        border-color: var(--accent);
+        background: var(--bg);
+      }
+      .pick:has(:checked) strong::before {
+        content: "✓";
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+      .pick:hover {
+        border-color: var(--accent);
+      }
+      .pick:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+      .pick:has(:focus-visible),
+      .seg label:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .range {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+      }
+      .range b {
+        font-family: "Hack", ui-monospace, monospace;
+        width: 1.5ch;
+      }
+      .range input {
+        width: 7ch;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--muted);
+        border-radius: 8px;
+        padding: 3px 8px;
+        font: inherit;
+        appearance: textfield;
+        text-align: right;
+      }
+      .range input::-webkit-inner-spin-button {
+        appearance: none;
+      }
+      .range input:disabled {
+        opacity: 0.45;
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+      }
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .seg label {
+        position: relative;
+        padding: 2px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .seg label:has(:checked) {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .switch {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        flex: none;
+        border-radius: 999px;
+        background: var(--muted);
+        cursor: pointer;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--surface);
+      }
+      .switch:has(:checked) {
+        background: var(--accent);
+      }
+      .switch:has(:checked)::after {
+        left: 23px;
+      }
+      .switch:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .start {
+        justify-self: center;
+        padding: 8px 48px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .tiles div {
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .tiles span {
+        display: block;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .tiles strong {
+        font-size: 30px;
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .legend i {
+        display: inline-block;
+        width: 18px;
+        margin-right: 6px;
+        vertical-align: middle;
+        border-top: 2px solid var(--accent);
+      }
+      .legend i.dot {
+        width: 8px;
+        height: 8px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .legend i.trend {
+        border-top: 2px dashed var(--warning);
+      }
+      .chart {
+        position: relative;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 280px;
+      }
+      svg text {
+        fill: var(--muted);
+        font-size: 12px;
+      }
+      .tip {
+        position: absolute;
+        display: none;
+        pointer-events: none;
+        background: var(--selection);
+        color: var(--selection-text);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .link {
+        justify-self: end;
+      }
+      @media (max-width: 700px) {
+        .pairs,
+        .tiles {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="inicio.html">popis</a><a href="menu.html">Treinar</a>
+    </header>
+    <main>
+      <div>
+        <h1>Aritmética</h1>
+        <p class="muted lead">Responda o máximo de contas antes do tempo acabar.</p>
+      </div>
+
+      <section class="card">
+        <h2>Configuração</h2>
+        <div class="auto">
+          <div>
+            <p><strong>Nível automático</strong> <span id="level" class="muted"></span></p>
+            <p class="hint" id="autohint"></p>
+          </div>
+          <label class="switch"
+            ><input type="checkbox" id="auto" aria-label="Nível automático"
+          /></label>
+        </div>
+        <div class="row" id="goal" hidden>
+          <span class="muted">Meta de acerto</span>
+          <span
+            class="seg"
+            role="radiogroup"
+            aria-label="Meta de acerto"
+            data-name="goal"
+            data-options="70%|75%|80%|85%|90%|95%"
+            data-checked="85%"
+          ></span>
+        </div>
+        <div class="pairs">
+          <fieldset>
+            <legend>Adição e subtração</legend>
+            <div class="ops">
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>Adição</strong
+                ><code>A + B = C</code></label
+              >
+              <label class="pick"
+                ><input type="checkbox" /><strong>Subtração</strong><code>C − A = B</code></label
+              >
+            </div>
+            <div class="range">
+              <b>A</b>de <input type="number" value="2" aria-label="A mínimo" /> a
+              <input type="number" value="100" aria-label="A máximo" />
+            </div>
+            <div class="range">
+              <b>B</b>de <input type="number" value="2" aria-label="B mínimo" /> a
+              <input type="number" value="100" aria-label="B máximo" />
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Multiplicação e divisão</legend>
+            <div class="ops">
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>Multiplicação</strong
+                ><code>A × B = C</code></label
+              >
+              <label class="pick"
+                ><input type="checkbox" /><strong>Divisão</strong><code>C ÷ A = B</code></label
+              >
+            </div>
+            <div class="range">
+              <b>A</b>de <input type="number" value="2" aria-label="A mínimo" /> a
+              <input type="number" value="12" aria-label="A máximo" />
+            </div>
+            <div class="range">
+              <b>B</b>de <input type="number" value="2" aria-label="B mínimo" /> a
+              <input type="number" value="100" aria-label="B máximo" />
+            </div>
+          </fieldset>
+        </div>
+        <p class="hint">A e B são sorteados dentro dos intervalos; C é o resultado.</p>
+        <div class="row">
+          <span class="muted">Duração da rodada</span>
+          <span
+            class="seg"
+            role="radiogroup"
+            aria-label="Duração"
+            data-name="duration"
+            data-options="30 s|1 min|2 min|5 min|10 min"
+            data-checked="2 min"
+          ></span>
+        </div>
+        <button class="button start">Começar <kbd>Enter</kbd></button>
+      </section>
+
+      <section class="card" id="perf">
+        <h2>Desempenho</h2>
+        <p class="hint">
+          Rodadas com estas mesmas operações, intervalos e duração. Dados de exemplo.
+        </p>
+        <div class="tiles">
+          <div><span>Melhor</span><strong id="best"></strong><span>acertos</span></div>
+          <div>
+            <span>Média das últimas 10</span><strong id="mean"></strong><span>acertos</span>
+          </div>
+          <div>
+            <span>Tendência (4 semanas)</span><strong id="rate"></strong
+            ><span>acertos por semana</span>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="dot"></i>rodada</span><span><i></i>média móvel de 10</span
+          ><span><i class="trend"></i>tendência de 4 semanas</span><span>★ melhor</span>
+        </div>
+        <div class="chart">
+          <svg id="chart" role="img" aria-label="Acertos nas últimas 30 rodadas"></svg>
+          <div class="tip" id="tip"></div>
+        </div>
+        <div class="notice">
+          Sem melhora nas últimas 10 rodadas. Tente subir o nível ou treinar uma operação só.
+        </div>
+        <a class="link" href="#">Ver Evolução →</a>
+      </section>
+    </main>
+    <script>
+      for (const seg of document.querySelectorAll(".seg"))
+        for (const o of seg.dataset.options.split("|"))
+          seg.insertAdjacentHTML(
+            "beforeend",
+            `<label><input type="radio" name="${seg.dataset.name}" ${o === seg.dataset.checked ? "checked" : ""}/>${o}</label>`,
+          );
+
+      const auto = document.getElementById("auto");
+      function sync() {
+        for (const i of document.querySelectorAll(".range input")) i.disabled = auto.checked;
+        document.getElementById("goal").hidden = !auto.checked;
+        document.getElementById("level").textContent = auto.checked ? "· nível 4 de 5" : "";
+        document.getElementById("autohint").textContent = auto.checked
+          ? "Depois de cada rodada o app troca os intervalos para você acertar perto da meta."
+          : "Desligado: você escolhe os intervalos.";
+      }
+      auto.addEventListener("change", sync);
+      sync();
+
+      const scores = [
+        19, 21, 20, 24, 23, 25, 22, 27, 26, 28, 25, 29, 27, 31, 28, 30, 26, 29, 24, 27, 25, 23, 26,
+        22, 24, 21, 23, 20, 22, 21,
+      ];
+      const days = scores.map((_, i) => i * 2);
+      const date = (d) =>
+        new Date(2026, 9, 6 + d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+      const median = (a) => {
+        const s = [...a].sort((x, y) => x - y);
+        return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2;
+      };
+      const recent = days
+        .map((d, i) => [d / 7, scores[i], d])
+        .filter((p) => p[2] >= days.at(-1) - 28);
+      const slope = median(
+        recent.flatMap((p, i) => recent.slice(i + 1).map((q) => (q[1] - p[1]) / (q[0] - p[0]))),
+      );
+      const icpt = median(recent.map((p) => p[1] - slope * p[0]));
+      const best = Math.max(...scores);
+      const fmt = (v) => v.toFixed(1).replace(".", ",").replace("-", "−");
+      document.getElementById("best").textContent = best;
+      document.getElementById("mean").textContent = Math.round(avg(scores.slice(-10)));
+      document.getElementById("rate").textContent = (slope > 0 ? "+" : "") + fmt(slope);
+
+      const svg = document.getElementById("chart"),
+        tip = document.getElementById("tip");
+      function draw() {
+        const W = svg.clientWidth,
+          H = 280,
+          L = 34,
+          R = 12,
+          T = 18,
+          B = 24;
+        const lo = Math.floor((Math.min(...scores) - 2) / 5) * 5,
+          hi = Math.ceil((best + 2) / 5) * 5;
+        const x = (d) => L + (d / days.at(-1)) * (W - L - R);
+        const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        let s = "";
+        for (let v = lo; v <= hi; v += 5)
+          s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--selection)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+        for (const [i, a] of [
+          [0, "start"],
+          [14, "middle"],
+          [29, "end"],
+        ])
+          s += `<text x="${x(days[i])}" y="${H - 6}" text-anchor="${a}">${date(days[i])}</text>`;
+        const ma = scores
+          .map((_, i) => `${x(days[i])},${y(avg(scores.slice(Math.max(0, i - 9), i + 1)))}`)
+          .join(" ");
+        s += `<polyline points="${ma}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+        const a = recent[0][0],
+          b = recent.at(-1)[0];
+        s += `<line x1="${x(a * 7)}" x2="${x(b * 7)}" y1="${y(icpt + slope * a)}" y2="${y(icpt + slope * b)}" stroke="var(--warning)" stroke-width="2" stroke-dasharray="6 5"/>`;
+        scores.forEach(
+          (v, i) =>
+            (s += `<circle cx="${x(days[i])}" cy="${y(v)}" r="4" fill="var(--muted)" stroke="var(--surface)" stroke-width="2"/>`),
+        );
+        const bi = scores.indexOf(best);
+        s += `<text x="${x(days[bi])}" y="${y(best) - 8}" text-anchor="middle" style="fill:var(--text)">★ ${best}</text>`;
+        svg.innerHTML = s;
+        svg.onpointermove = (e) => {
+          const px = e.clientX - svg.getBoundingClientRect().left;
+          const i = days.reduce(
+            (m, d, j) => (Math.abs(x(d) - px) < Math.abs(x(days[m]) - px) ? j : m),
+            0,
+          );
+          tip.style.display = "block";
+          tip.textContent = `${date(days[i])} · ${scores[i]} acertos`;
+          tip.style.left = Math.max(0, Math.min(x(days[i]) - 60, W - tip.offsetWidth)) + "px";
+          tip.style.top = y(scores[i]) - 40 + "px";
+        };
+        svg.onpointerleave = () => (tip.style.display = "none");
+      }
+      draw();
+      addEventListener("resize", draw);
+    </script>
+  </body>
+</html>
