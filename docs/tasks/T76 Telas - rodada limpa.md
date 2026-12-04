@@ -110,7 +110,7 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T76): specify clean round acceptance criteria`
-- [ ] tests — `test(T76): …`
+- [x] tests — `test(T76): add failing tests for the clean round`
 - [ ] models — `feat(T76): …`
 - [ ] behaviour — `feat(T76): …`
 - [ ] quality — `chore(T76): …`
@@ -124,3 +124,4 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 - 2026-12-03 — UNATTENDED CHOICE: telas de digitação mostram `acertos` = teclas certas; WPM, erros e ritmo-alvo ficam no resultado (ADR-T76-1).
 - 2026-12-03 — UNATTENDED CHOICE: a fila de veredictos vai para o `ResultsScreen` (AC-3), como "a análise fica no resultado".
 - 2026-12-03 — Batch, fase spec: passo 2 feito (spec + ADR-T76-1). Falta: passo 3 (testes acima + adaptar os existentes), passo 4 (modelos do contrato).
+- 2026-12-03 — Batch, fase spec: passo 3 feito. Novos: `src/ui/keys.test.ts`, `src/ui/round/RoundFeedback.test.tsx`, `src/ui/GameScreen.test.tsx`, `src/ui/ResultsScreen.test.tsx`, bloco `clean typing round (T76)` em `src/ui/TypingScreen.test.tsx` e o laço e2e em `tests/e2e/coherence.spec.ts` (inicia cada item com Começar, se houver, ou digitando `x`). Testes existentes adaptados: `src/ui/shell/Shell.test.tsx` (`the submissions queue stays out of the round and shows in the results`). Os testes de `skipped` em `App.test.tsx`, `coherence.test.tsx` e e2e olham logo após pular, dentro de `FLASH_MS`, e ficam como estão. Falta: passo 4 (modelos: `round/flash.ts`, `round/RoundFeedback.tsx`, `round/Queue.tsx`, `RoundLabel`, prop `corrections?` no `ResultsScreen`).

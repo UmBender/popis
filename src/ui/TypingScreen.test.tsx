@@ -481,3 +481,37 @@ describe("typing screen", () => {
     WHOLE_SNIPPET_TIMEOUT_MS,
   );
 });
+
+describe("clean typing round (T76)", () => {
+  const firstChar = () => generateCodeSnippet(SEED, LANGUAGES).text.trimStart().charAt(0);
+  const panels = (name: string) => document.querySelectorAll(`[data-panel="${name}"]`);
+
+  it("typing screen hides languages, pace and history while the round runs", () => {
+    setup();
+    expect(panels("options")).toHaveLength(1);
+    typeChars(firstChar());
+    expect(panels("options")).toHaveLength(0);
+    expect(panels("history")).toHaveLength(0);
+    expect(screen.queryByRole("combobox", { name: "Meta no ritmo" })).toBeNull();
+    expect(screen.queryByTestId("pace-target")).toBeNull();
+    expect(screen.getByTestId("typing-code")).toBeTruthy();
+  });
+
+  it("typing screen shows the options again after Escape", () => {
+    setup();
+    typeChars(firstChar());
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(panels("options")).toHaveLength(1);
+    expect(screen.getByRole("combobox", { name: "Meta no ritmo" })).toBeTruthy();
+  });
+
+  it("typing round bar shows only time and hits", () => {
+    setup();
+    typeChars(firstChar());
+    const bar = screen.getByTestId("round-bar");
+    const labels = [...bar.querySelectorAll(".round-label")].map((l) => l.textContent);
+    expect(labels).toEqual(["tempo", "acertos"]);
+    const values = [...bar.querySelectorAll(".round-metric")].map((m) => m.textContent);
+    expect(values[1]).toBe("acertos 1");
+  });
+});

@@ -114,3 +114,59 @@ test("mobile game stacks prompt above answer box", async ({ page }) => {
     expect(answer.y).toBeGreaterThanOrEqual(prompt.y + prompt.height - 2);
   }
 });
+
+// T76 AC-1: one item of each round screen, started the way its own spec does.
+const ROUND_ITEMS: readonly { readonly radio: string; readonly exit: string }[] = [
+  { radio: "Aritmética", exit: "Esc sair" },
+  { radio: "Código", exit: "Esc sair" },
+  { radio: "Texto", exit: "Esc sair" },
+  { radio: "Pontos fracos", exit: "Esc sair" },
+  { radio: "Movimento", exit: ":q sair" },
+  { radio: "Edição", exit: ":q sair" },
+  { radio: "Comandos", exit: "Esc sair" },
+  { radio: "Saída", exit: "Esc sair" },
+  { radio: "Comandos (Shell)", exit: "Esc sair" },
+  { radio: "Prática", exit: "Esc sair" },
+  { radio: "Ler o erro", exit: "Esc sair" },
+  { radio: "Caça ao WA", exit: "Esc sair" },
+  { radio: "STL", exit: "Esc sair" },
+  { radio: "Placar", exit: "Esc sair" },
+];
+
+test("round screens show only question, field, options, time, hits and the exit hint", async ({
+  page,
+}) => {
+  for (const item of ROUND_ITEMS) {
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu" });
+    if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
+    await page.getByRole("radio", { name: item.radio, exact: true }).click();
+    const start = page.getByRole("button", { name: "Começar" });
+    if (await start.isVisible()) await start.click();
+    const status = page.getByTestId("shell-status");
+    if (!((await status.textContent()) ?? "").includes("JOGANDO")) {
+      await page.keyboard.type("x");
+    }
+    await expect(status, item.radio).toContainText("JOGANDO");
+
+    const hints = await status
+      .locator(".status-hint")
+      .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()));
+    expect(hints, item.radio).toEqual([item.exit]);
+
+    for (const panel of ["options", "history", "reference"]) {
+      await expect(page.locator(`[data-panel="${panel}"]:visible`), item.radio).toHaveCount(0);
+    }
+    await expect(page.locator('ol[aria-label="Submissões"]'), item.radio).toHaveCount(0);
+
+    const labels = await page
+      .getByTestId("round-bar")
+      .locator(".round-label")
+      .evaluateAll((els) => els.map((el) => (el.textContent ?? "").trim()));
+    expect(labels, item.radio).toContain("tempo");
+    expect(
+      labels.every((l) => l === "tempo" || l === "acertos"),
+      item.radio,
+    ).toBe(true);
+  }
+});
