@@ -192,3 +192,4 @@ os quatro `src/ui/*ScreenLearn.test.tsx`, `src/ui/RegexScreen.test.tsx`,
   `todo`). Typecheck verde. Falta (passo 5): implementar os três e ligar
   `LessonSteps`/`useExampleStepper` nos quatro `LearnDrill.tsx` como diz o
   *Contrato*.
+- 2026-12-04 — TEST REPAIR: `src/ui/coherence.test.tsx` (`vim drills exit with :q and keep Esc for vim`) e `src/ui/Highlight.test.tsx` (`VimScreen learn highlights the example and the exercise as C++`) abrem uma aula do Vim e olham o exemplo ou o exercício; só o caminho (`Próxima etapa`, `Pular para Praticar`) mudou, nenhuma asserção. O AC-1 manda a aula abrir em Entender e o spec listava só os `*ScreenLearn` como testes a adaptar; estes dois ficaram de fora.

@@ -178,6 +178,7 @@ describe("T19 AC-1: uniform training keys", () => {
       "button",
     )[0] as HTMLElement;
     fireEvent.click(firstLesson);
+    fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
     const learnBox = screen.getByRole("textbox", { name: "Teclas do Vim" });
     typeInto(learnBox, ":q");
     fireEvent.keyDown(learnBox, { key: "Enter" });
