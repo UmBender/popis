@@ -115,6 +115,8 @@ test("T38: open Contests from the Agenda folder, filter sites and download .ics"
   }
 
   await page.reload();
+  if (mobile) await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("radio", { name: "Contests", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "AtCoder" })).not.toBeChecked();
   await expect(page.getByRole("link", { name: "AtCoder Beginner Contest 486" })).toBeHidden();
   await expectNoHorizontalScroll(page, "contests after reload");
