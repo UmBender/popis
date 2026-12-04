@@ -74,6 +74,9 @@ describe("IcpcScreen (AC-3)", () => {
     expect(screen.getByTestId("icpc-feedback").getAttribute("data-outcome")).toBe("correct");
 
     // Switch to "escolher" (letter answer, case-insensitive).
+    // T76 AC-1: the options panel is gone while the round runs; Escape brings it back.
+    expect(screen.queryByRole("combobox", { name: "Tipo" })).toBeNull();
+    fireEvent.keyDown(input(), { key: "Escape" });
     fireEvent.change(screen.getByRole("combobox", { name: "Tipo" }), {
       target: { value: "escolher" },
     });
