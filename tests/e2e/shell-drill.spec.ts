@@ -110,6 +110,7 @@ test("T54: a script lesson shows the annotated file next to each line", async ({
   }
 
   // The first exercise accepts the shown command.
+  await page.getByRole("button", { name: "Pular para Praticar" }).click();
   const ref = (await page.getByTestId("learn-reference").textContent()) ?? "";
   const box = page.getByRole("textbox", { name: "Comando bash" });
   await box.fill(ref.replace(/^.*?:\s*/, "").trim());
