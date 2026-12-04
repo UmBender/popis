@@ -1,7 +1,7 @@
 ---
 id: T75
 title: Telas - tela inicial
-status: in-progress
+status: review
 wave: 0
 branch: task/T75-home-screen
 depends_on: [T74]
@@ -185,9 +185,9 @@ testes.
 - [x] spec — `docs(T75): …`
 - [x] tests — `test(T75): …` (3a, 3b e 3c: testes de componente adaptados)
 - [x] models — `feat(T75): …`
-- [ ] behaviour — `feat(T75): …`
-- [ ] quality — `chore(T75): …`
-- [ ] docs — `docs(T75): …`
+- [x] behaviour — `feat(T75): …`
+- [x] quality — `chore(T75): …`
+- [x] docs — `docs(T75): …`
 
 ## Log
 
@@ -322,3 +322,21 @@ testes.
   radio `Treino do dia` não existe com a rodada em andamento (a árvore
   some); a asserção olha `shell-path`, e `daily-progress` continua provando
   o bloco 1 (AC-1).
+- 2026-12-03 — TEST REPAIR: `tests/e2e/contests.spec.ts` (`T38: open
+  Contests…`) e `tests/e2e/guide.spec.ts` (`T44: open Guia…`), depois de
+  `page.reload()` o app abre na tela inicial (AC-1) e esperavam o item
+  lembrado; agora escolhem o item de novo na árvore (menu no celular)
+  antes de olhar o estado persistido. Nenhum `expect` removido.
+- 2026-12-03 — comportamento e qualidade: `HomeScreen`, `summary.ts`,
+  `next.ts`, estado `home` no `App`, `Shell` com `onHome` e marca como
+  link, `DailyScreen.autoStart`, como no contrato. O passo 6 só precisou
+  de testes novos para manter `src/ui` em 100% de linhas e instruções:
+  `src/ui/testing/leaveHome.test.tsx` (pasta fechada; chamada fora da
+  tela inicial) e `src/ui/home/HomeKeys.test.tsx` (Shift+Enter na tela
+  inicial não começa). Nenhum `todo` sobrou em `src/`.
+- 2026-12-03 — resultado: `npm run check` verde (288 arquivos, 5696
+  testes), `npm run coverage` verde (`src/ui` 100% / ramos 97,69%, limiar
+  mantido em 97), `npm run test:e2e` verde nos dois projetos depois do
+  reparo acima. Sem ADR novo (as escolhas estão como UNATTENDED CHOICE
+  acima). Manual checks: olhar `inicio.html` contra a tela real em
+  1280×720 e em 390 px (aparência, não só ausência de rolagem).
