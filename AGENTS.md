@@ -46,7 +46,9 @@ Procure com `grep -n` pelo id ou pelo comando e depois use `Read` com
   `docs/tasks/` seguindo este fluxo, um commit por passo.
 - **`batch-tasks`**: roda várias tasks sem ninguém no teclado (ex.: à noite).
   1. `/batch-tasks plan T06 T07 …`, com o dono presente: resolve as
-     decisões, aprova os comandos e grava `.batch/` (ignorado pelo git).
+     decisões, confere as ferramentas e grava `.batch/` (ignorado pelo
+     git). As sessões rodam num sandbox (`bwrap`) com todos os comandos
+     liberados, menos uma lista curta de negação (ADR-T81-1).
   2. No terminal: `.claude/skills/batch-tasks/batch.sh check` e
      `tmux new -d -s popis-batch '.claude/skills/batch-tasks/batch.sh run'`.
   3. De manhã: `batch.sh report` e `/batch-tasks triage`. As tasks param em

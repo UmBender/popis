@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
-# Unattended runner for a planned batch of tasks (skill: batch-tasks).
+# Unattended runner for a planned batch of tasks (skill batch-tasks).
 #
-# Runs one non-interactive agent session per task (Claude Code, or Google's
-# Antigravity CLI `agy`), strictly one at a time, in the order of
-# .batch/queue. Survives what usually kills a night
-# run: usage limits (waits for the reset, then a fresh session continues),
-# network loss (waits for the network), crashes and reboots (run again: the
-# interrupted task continues from git), and commands that were not allowed (the session
-# is told to block the task and the batch moves on).
+# Runs one non-interactive agent session per workflow step (Claude Code, or
+# Google's Antigravity CLI `agy`), strictly one at a time, in the order of
+# .batch/queue. Survives what usually kills a night run: usage limits
+# (waits for the reset, then a fresh session continues), network loss
+# (waits for the network), crashes and reboots (run again: the interrupted
+# task continues from git).
+#
+# Every Claude Code session runs in sandbox.sh (bwrap: the repository
+# writable, the rest read-only, no credentials) with every command allowed
+# except a short deny list (.batch/settings.json), and the runner guards
+# the git refs around it (ADR-T81-1). A task blocks only for the owner
+# (`blocked-owner`) or the machine (`blocked-env`) (ADR-T81-2).
 #
 # Usage: batch.sh check|run|status|report|cost|reset <ID>|unblock <ID>
 #
@@ -22,19 +27,18 @@
 #                        A queue line can override all three for its task:
 #                        `T18 after:T22 agent=agy model=gemini-4-argon-high`.
 #                        `impl=<model>[/<effort>]` splits a task in two
-#                        sessions: steps 1–3 (spec and failing tests) on
-#                        model=/effort=, then steps 4–7 on the impl model,
+#                        phases: steps 1–4 (spec, failing tests, models) on
+#                        model=/effort=, then steps 5–7 on the impl model,
 #                        e.g. `T32 main model=opus effort=high impl=haiku`.
-#                        agy sessions get the allow/deny list of
-#                        .batch/settings.json through the PreToolUse hook in
-#                        .agents/hooks.json (agy-gate.py).
+#                        agy runs outside the sandbox; its PreToolUse hook
+#                        (agy-gate.py, in .agents/hooks.json) applies the
+#                        same deny list and runs each command in sandbox.sh.
 #   BATCH_SESSION_BUDGET USD a single session may spend before it is
 #                        stopped (--max-budget-usd)         (default 1.50)
 #                        A session does ONE workflow step and starts with an
 #                        empty context; a session that reaches the budget is
 #                        replaced by a fresh one that continues from git.
-#                        Sessions are never resumed (--resume): a resumed
-#                        session re-reads its whole old context.
+#                        Sessions are never resumed (--resume).
 #   BATCH_MAX_SESSIONS   sessions per phase of a task before it
 #                        blocks                             (default 30)
 #   BATCH_LIMIT_WAIT     seconds between checks while a usage limit
@@ -46,20 +50,36 @@
 #   BATCH_MEMORY_HIGH    memory where the kernel starts to throttle the
 #                        batch (systemd scope MemoryHigh)    (default 3584M)
 #   BATCH_MEMORY_MAX     hard memory cap of the batch       (default 4608M)
-#                        "off" disables both. Without a cap, a test run that
-#                        eats the RAM (e2e with many Chromium) froze the
-#                        whole machine; with it, only the test dies and the
-#                        session resumes.
+#                        "off" disables both.
 #   CLAUDE_BIN           claude executable                  (default claude)
 #   AGY_BIN              agy executable                     (default agy)
-#   BATCH_VERIFY         gates re-run on a branch in review
-#                        (default: npm run check && npm run coverage)
+#   BWRAP_BIN            bwrap executable                   (default bwrap)
+#   BATCH_VERIFY         gates re-run (in the sandbox) on a branch in
+#                        review (default: npm run check && npm run coverage)
+#   Spec gate of a split task (ADR-T81-2), run in the sandbox on spec-done:
+#   BATCH_SPEC_TYPECHECK must pass                (default npx tsc --noEmit;
+#                        empty: skipped)
+#   BATCH_SPEC_TESTS     writes a JUnit report to {junit} (default: vitest
+#                        --reporter=junit; empty: skipped). Tests in files the
+#                        spec did not change must pass; none may fail by
+#   BATCH_SPEC_BAD_FAILURES (regex: document is not defined, missing module,
+#                        syntax error, is not a function, …)
+#   BATCH_SPEC_RETRIES   new spec sessions after a failed gate (default 2)
+#   Audit of test changes after the spec (impl and repair phases):
+#   BATCH_TEST_FILES     regex of test file paths
+#   BATCH_TEST_COUNT     regex whose count may not fall  (expect( it( test()
+#   BATCH_TEST_SKIP      regex no added line may match   (.skip .only .todo …)
+#   BATCH_TEST_FROZEN    path prefix never changed       (tests/regressions/)
+#   BATCH_TEST_EXPECT    regex of lines listed for review when changed
+#   BATCH_REPAIR_RETRIES `repair` rounds before blocked-owner (default 2)
 set -uo pipefail
 
 ROOT=$(git rev-parse --show-toplevel) || exit 2
 cd "$ROOT" || exit 2
 SKILL_DIR=$(cd "$(dirname "$0")" && pwd)
 B="$ROOT/.batch"
+SANDBOX="$SKILL_DIR/sandbox.sh"
+JUNIT_CHECK="$SKILL_DIR/junit-check.py"
 CLAUDE_BIN=${CLAUDE_BIN:-claude}
 AGY_BIN=${AGY_BIN:-agy}
 AGENT=${BATCH_AGENT:-claude}
@@ -75,6 +95,18 @@ STOP_AT=${BATCH_STOP_AT:-}
 MIN_FREE_GB=${BATCH_MIN_FREE_GB:-5}
 if [[ $AGENT == agy ]]; then NET_URL=${BATCH_NET_URL:-https://www.googleapis.com}; else NET_URL=${BATCH_NET_URL:-https://api.anthropic.com}; fi
 VERIFY=${BATCH_VERIFY:-npm run check && npm run coverage}
+# `-` (not `:-`): an empty value switches that part of the gate off.
+DEFAULT_SPEC_TESTS='npx vitest run --reporter=junit --outputFile={junit}'
+SPEC_TYPECHECK=${BATCH_SPEC_TYPECHECK-npx tsc --noEmit}
+SPEC_TESTS=${BATCH_SPEC_TESTS-$DEFAULT_SPEC_TESTS}
+SPEC_BAD=${BATCH_SPEC_BAD_FAILURES-'(document|window|navigator|localStorage) is not defined|ReferenceError|Cannot find (module|package)|Failed to (resolve|load)|ERR_MODULE_NOT_FOUND|SyntaxError|is not a function|is not a constructor|Transform failed|ModuleNotFoundError|ImportError|NameError|collection failure'}
+SPEC_RETRIES=${BATCH_SPEC_RETRIES:-2}
+TEST_FILES=${BATCH_TEST_FILES-'(^|/)tests?/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)test_[^/]*\.py$|_test\.py$'}
+TEST_COUNT=${BATCH_TEST_COUNT-'\b(expect|it|test)\('}
+TEST_SKIP=${BATCH_TEST_SKIP-'\.(skip|only|todo|skipIf|runIf|fails)\b|\b(xit|xdescribe|xtest|fit|fdescribe)\('}
+TEST_FROZEN=${BATCH_TEST_FROZEN-tests/regressions/}
+TEST_EXPECT=${BATCH_TEST_EXPECT-'expect\(|assert'}
+REPAIR_RETRIES=${BATCH_REPAIR_RETRIES:-2}
 
 log() {
     mkdir -p "$B"
@@ -86,13 +118,21 @@ die() {
     exit 1
 }
 
+# The runner's own writes to git never run a hook or fsmonitor that a
+# session might have left (sessions cannot write .git/config or .git/hooks).
+rgit() { git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
+
+in_sandbox() { # in_sandbox CMD: a gate command, in the same sandbox as the sessions
+    BATCH_ROOT=$ROOT "$SANDBOX" -- bash -c "$1"
+}
+
 # --- per-task state: .batch/state/<ID>, lines key=value ---------------------
 
 get() { # get ID key
     local file="$B/state/$1"
-    [[ -f $file ]] || { [[ $2 == status ]] && echo pending; return; }
+    [[ -f $file ]] || { [[ $2 == status ]] && echo pending; [[ $2 =~ ^(attempts|limit_waits|sessions|spec_fixes|repairs)$ ]] && echo 0; return; }
     local line
-    line=$(grep -m1 "^$2=" "$file") || { [[ $2 == status ]] && echo pending; [[ $2 =~ ^(attempts|limit_waits|sessions)$ ]] && echo 0; return; }
+    line=$(grep -m1 "^$2=" "$file") || { [[ $2 == status ]] && echo pending; [[ $2 =~ ^(attempts|limit_waits|sessions|spec_fixes|repairs)$ ]] && echo 0; return; }
     printf '%s\n' "${line#*=}"
 }
 
@@ -100,8 +140,15 @@ set_state() { # set_state ID key value — atomic rewrite, survives a crash
     local file="$B/state/$1" tmp
     mkdir -p "$B/state"
     tmp=$(mktemp "$B/state/.$1.XXXX")
-    { [[ -f $file ]] && grep -v "^$2=" "$file"; printf '%s=%s\n' "$2" "$3"; } >"$tmp"
+    { [[ -f $file ]] && grep -v "^$2=" "$file"; printf '%s=%s\n' "$2" "$(tr '\n' ' ' <<<"$3" | sed 's/ *$//')"; } >"$tmp"
     mv -f "$tmp" "$file"
+}
+
+finish() { # finish ID STATUS NOTE: the task's final state for this run
+    set_state "$1" status "$2"
+    set_state "$1" note "$3"
+    set_state "$1" finished "$(date -Is)"
+    log "$1: $2 — $3"
 }
 
 # --- task notes ----------------------------------------------------------------
@@ -140,11 +187,12 @@ task_opt() { # task_opt ID KEY → value of KEY=value on ID's queue line, if any
 
 task_agent() { local a; a=$(task_opt "$1" agent); echo "${a:-$AGENT}"; }
 
-# A split task (`impl=<model>[/<effort>]` on its queue line) runs in two
-# phases: `spec` (steps 1–3, on model=/effort=) and then `impl` (steps 4–7,
-# on the impl model), each in its own session.
+# A split task (`impl=<model>[/<effort>]` on its queue line) runs in phases:
+# `spec` (steps 1–4, on model=/effort=), then `impl` (steps 5–7, on the impl
+# model). A `repair` phase (spec model) decides a test the implementation
+# disagrees with, then the impl phase continues.
 task_split() { [[ -n $(task_opt "$1" impl) ]]; }
-task_phase() { # spec or impl for a split task, nothing otherwise
+task_phase() { # spec, impl or repair for a split task, nothing otherwise
     task_split "$1" || return 0
     local p; p=$(get "$1" phase); echo "${p:-spec}"
 }
@@ -183,6 +231,8 @@ base_branch() { # BASE is `main` or `after:<ID>` (that task's branch)
         *) printf '%s\n' "$1" ;;
     esac
 }
+
+is_final() { [[ $1 =~ ^(review|done|blocked|blocked-owner|blocked-env|failed|skipped)$ ]]; }
 
 # --- environment ---------------------------------------------------------------
 
@@ -224,11 +274,24 @@ cmd_check() {
     say() { printf '%-6s %s\n' "$1" "$2"; [[ $1 == FAIL ]] && ok=1; return 0; }
     [[ -f $B/plan.md ]] && say ok "plan: $B/plan.md" || say FAIL "no $B/plan.md (run the plan phase first)"
     [[ -f $B/queue ]] && say ok "queue: $(queue | wc -l) task(s)" || { say FAIL "no $B/queue"; return 1; }
-    if [[ -f $B/settings.json ]] && jq -e '.permissions.allow | length > 0' "$B/settings.json" >/dev/null 2>&1; then
-        say ok "permissions: $(jq '.permissions.allow | length' "$B/settings.json") allowed, $(jq '.permissions.deny // [] | length' "$B/settings.json") denied"
+    if [[ -f $B/settings.json ]] && jq -e '.permissions.deny | length > 0' "$B/settings.json" >/dev/null 2>&1; then
+        say ok "permissions: sandboxed sessions, $(jq '.permissions.deny | length' "$B/settings.json") deny rules"
+        jq -e '[.permissions.allow // [] | .[] | select(startswith("Bash"))] | length > 0' "$B/settings.json" >/dev/null 2>&1 &&
+            say WARN "settings.json still has Bash allow rules: unused in bypassPermissions (old schema?)"
     else
-        say FAIL "$B/settings.json missing or has no permissions.allow"
+        say FAIL "$B/settings.json missing or has no permissions.deny (copy settings.template.json)"
     fi
+    if command -v "${BWRAP_BIN:-bwrap}" >/dev/null 2>&1; then
+        local why
+        if why=$(BATCH_ROOT=$ROOT "$SANDBOX" --self-test 2>&1); then
+            say ok "sandbox: bwrap $("${BWRAP_BIN:-bwrap}" --version 2>/dev/null | awk '{print $2}'), repository writable, home and runner files read-only, no credentials"
+        else
+            say FAIL "sandbox self-test failed: $why"
+        fi
+    else
+        say FAIL "bwrap not found (${BWRAP_BIN:-bwrap}): sessions run only in the sandbox"
+    fi
+    command -v python3 >/dev/null && say ok "python3 (spec gate, agy gate)" || say FAIL "python3 missing (spec gate, agy gate)"
     local agents a
     agents=$(while read -r id base; do task_agent "$id"; done < <(queue) | sort -u)
     for a in $agents; do
@@ -236,8 +299,7 @@ cmd_check() {
             claude) command -v "$CLAUDE_BIN" >/dev/null && say ok "claude: $("$CLAUDE_BIN" --version 2>/dev/null | head -1)" || say FAIL "claude not found ($CLAUDE_BIN)" ;;
             agy)
                 command -v "$AGY_BIN" >/dev/null && say ok "agy: $("$AGY_BIN" --version 2>/dev/null | head -1)" || say FAIL "agy not found ($AGY_BIN)"
-                [[ -f .agents/hooks.json ]] && grep -q agy-gate .agents/hooks.json && say ok "agy: permission gate in .agents/hooks.json" || say FAIL "agy: .agents/hooks.json does not run agy-gate.py (no allow/deny list)"
-                command -v python3 >/dev/null && say ok "python3 (agy gate)" || say FAIL "python3 missing (agy gate)"
+                [[ -f .agents/hooks.json ]] && grep -q agy-gate .agents/hooks.json && say ok "agy: gate in .agents/hooks.json (deny list, commands in the sandbox)" || say FAIL "agy: .agents/hooks.json does not run agy-gate.py"
                 ;;
             *) say FAIL "unknown agent '$a' (claude or agy)" ;;
         esac
@@ -302,6 +364,7 @@ service_ok() { # service_ok [ID]: a one-line probe session (that task's agent an
         out=$(timeout 300 "$AGY_BIN" -p "Reply with the single word OK." --output-format json \
             --model "$(if [[ -n ${1:-} ]]; then task_model "$1"; else echo "${MODEL:-gemini-4-hydrogen-high}"; fi)" </dev/null 2>&1) || return 1
     else
+        # No tools are used: the probe needs no sandbox.
         out=$(timeout 300 "$CLAUDE_BIN" -p --output-format json --no-session-persistence \
             --permission-mode dontAsk --permission-prompts none \
             "Reply with the single word OK." </dev/null 2>&1) || return 1
@@ -330,7 +393,8 @@ wait_until_available() { # wait_until_available ID LOGFILE...: no cap
 step_note() { # one session = one workflow step, so no context grows without bound
     local last
     case $(task_phase "$1") in
-        spec) last='spec-done (after step 3)' ;;
+        spec) last='spec-done (after step 4, the models)' ;;
+        repair) last='step-done (the decision is one step)' ;;
         *) last='review (after step 7, all gates green)' ;;
     esac
     printf '\n\nOne step per session: you start with an empty context on purpose. Work out from git (`git log --oneline`, `git status`) and the task note which workflow step is next, do exactly that one step (branch creation goes with the spec step), commit it, and write .batch/out/%s.status with `step-done` as its first line and one line saying which step you finished. Then stop: a fresh session does the next step. When the step you finished was the last one, write `%s` instead. Your session has a spending cap; if it is reached you are replaced by a fresh session that continues from the repository, so keep unfinished work in the files on disk and never rely on what you remember. See "One step per session" in your rules.\n' "$1" "$last"
@@ -340,10 +404,13 @@ phase_note() { # phase_note ID: what a session may do in its phase
     step_note "$1"
     case $(task_phase "$1") in
         spec)
-            printf '\n\nSplit run, phase 1 of 2 (spec): do only steps 1-3 of the workflow (branch, spec, failing tests), one commit each, and stop. A second session on a cheaper model does steps 4-7 against your tests and the task note, so leave it nothing to decide: every AC names its tests, the tests pin the behaviour, and the note names every file, type and signature the implementation needs. Then write .batch/out/%s.status with the single line `spec-done` (or `blocked`, as usual). See "Split runs" in your rules.\n' "$1"
+            printf '\n\nSplit run, phase 1 of 2 (spec): do only steps 1-4 of the workflow (branch, spec, failing tests, models: types and signatures whose bodies throw `new Error("todo")`), one commit each, and stop. A second session on a cheaper model does steps 5-7 against your tests and the task note, so leave it nothing to decide. When you write `spec-done`, the runner checks the branch in the sandbox: the typecheck must pass, the tests that existed must pass, and the new tests may fail only by an assertion or the `todo` error, never because they cannot run (`document is not defined`, a missing module, a syntax error, `is not a function`). See "Split runs" in your rules.\n'
             ;;
         impl)
-            printf '\n\nSplit run, phase 2 of 2 (impl): an earlier session committed steps 1-3 on %s. Switch to that branch and do steps 4-7. The committed spec and tests are the contract: never change, weaken or skip a test; if one is wrong or the spec leaves a decision open, block the task. See "Split runs" in your rules.\n' "$(task_branch "$1")"
+            printf '\n\nSplit run, phase 2 of 2 (impl): an earlier session committed the spec on %s. Switch to that branch and do steps 5-7 (a spec written before the spec gate existed ends at step 3: then step 4, the models, comes first). The committed spec and tests are the contract. A test that is plainly wrong (a typo, a wrong import, a wrong environment) may be repaired in its own `test(%s): repair …` commit with a `TEST REPAIR:` line in the task Log; the runner audits it. If you disagree with a test about the behaviour itself, write the status `repair` with the reason instead. See "Split runs" in your rules.\n' "$(task_branch "$1")" "$1"
+            ;;
+        repair)
+            printf '\n\nSplit run, repair decision: you are on the spec model. The implementation session (on %s) stopped with status `repair`: %s\nOn %s, decide against the task note and .batch/plan.md who is right. Either repair the test in a `test(%s): repair …` commit with a `TEST REPAIR:` line in the task Log, or keep it and commit a `TEST UPHELD:` Log line saying what the implementation must do. Never add `.skip`/`.only`, remove an assertion or touch tests/regressions/ (the runner audits and reverts). Then write `step-done`; the implementation continues. If only the owner can decide, write `blocked-owner`. See "Split runs" in your rules.\n' "$(phase_model "$1" impl)" "$(get "$1" repair_reason)" "$(task_branch "$1")" "$1"
             ;;
     esac
 }
@@ -359,22 +426,53 @@ prompt_start_agy() { # prompt_start_agy ID BASE (agy: the skill is read from its
 }
 
 prompt_resume() { # prompt_resume ID BASE REASON
-    printf 'You were interrupted (%s). Continue task %s (base branch %s) from where the repository says you are: check git status, the current branch, `git log --oneline %s..HEAD` and the task note before doing anything; never redo a committed step. Then do the next step and write .batch/out/%s.status.\n' "$3" "$1" "$(base_branch "$2")" "$(base_branch "$2")" "$1"
+    printf 'Continue task %s (base branch %s) in a fresh session. Why a new session: %s.\nStart from what the repository says: check git status, the current branch, `git log --oneline %s..HEAD` and the task note before doing anything; never redo a committed step. Then do the next step and write .batch/out/%s.status.\n' "$1" "$(base_branch "$2")" "$3" "$(base_branch "$2")" "$1"
     phase_note "$1"
 }
 
-verify_spec() { # the session says spec-done: the branch must hold the spec and tests
-    local id=$1 base=$2 branch n
+verify_spec() { # verify_spec ID BASE: the spec gate (ADR-T81-2); reasons on stdout
+    local id=$1 base=$2 branch from n fail=0 cmd result
+    local glog="$B/logs/$id-spec-gate.log" junit="$B/out/$id-junit.xml"
+    local -a changed
     branch=$(task_branch "$id")
+    from=$(base_branch "$base")
     git rev-parse --verify -q "$branch" >/dev/null || { echo "branch $branch does not exist"; return 1; }
     tree_clean || { echo "working tree left dirty"; return 1; }
-    n=$(git rev-list --count "$(base_branch "$base")..$branch" 2>/dev/null)
-    ((${n:-0} >= 2)) || { echo "$branch has ${n:-0} commit(s) over its base; spec and tests need at least 2"; return 1; }
+    n=$(git rev-list --count "$from..$branch" 2>/dev/null)
+    ((${n:-0} >= 2)) || { echo "$branch has ${n:-0} commit(s) over its base; spec, tests and models need at least 2"; return 1; }
+    [[ $(current_branch) == "$branch" ]] || rgit switch -q "$branch" || { echo "cannot switch to $branch"; return 1; }
+    mkdir -p "$B/logs"
+    printf "\n# spec gate for %s on %s (%s), %s\n" "$id" "$branch" "$(git rev-parse --short HEAD)" "$(date -Is)" >>"$glog" # appended: the owner sees every round
+    if [[ -n $SPEC_TYPECHECK ]]; then
+        echo "\$ $SPEC_TYPECHECK" >>"$glog"
+        if ! in_sandbox "$SPEC_TYPECHECK" >>"$glog" 2>&1; then
+            echo "typecheck red ($SPEC_TYPECHECK)"
+            fail=1
+        fi
+    fi
+    if [[ -n $SPEC_TESTS ]]; then
+        rm -f "$junit"
+        cmd=${SPEC_TESTS//\{junit\}/$junit}
+        echo "\$ $cmd" >>"$glog"
+        in_sandbox "$cmd" >>"$glog" 2>&1 # red by design: judged from the report
+        mapfile -t changed < <(git diff --name-only "$from...$branch" | grep -E "$TEST_FILES")
+        echo "# test files the spec changed: ${changed[*]:-none}" >>"$glog"
+        if ! result=$(python3 "$JUNIT_CHECK" "$junit" "$SPEC_BAD" "${changed[@]}" 2>&1); then
+            printf '# junit-check:\n%s\n' "$result" >>"$glog"
+            echo "tests: $(head -3 <<<"$result" | tr '\n' ' ' | cut -c1-300)"
+            fail=1
+        fi
+    fi
+    if ! tree_clean; then
+        echo "the gate left the tree dirty (a test writes tracked files?): $(git status --porcelain | head -3 | tr '\n' ' ')"
+        fail=1
+    fi
+    ((fail == 0))
 }
 
-session() { # session ID BASE MODE(start|resume) REASON → exit code; output in logs
+session() { # session ID BASE MODE(start|resume) REASON → "OUT ERR RC"; output in logs
     local id=$1 base=$2 mode=$3 reason=$4 sid n out err
-    n=$(($(ls "$B/logs/$id"-*.json 2>/dev/null | wc -l) + 1))
+    n=$(($(ls "$B/logs/$id"-[0-9]*.json 2>/dev/null | wc -l) + 1))
     out="$B/logs/$id-$n.json"
     err="$B/logs/$id-$n.err"
     mkdir -p "$B/logs" "$B/out"
@@ -382,10 +480,19 @@ session() { # session ID BASE MODE(start|resume) REASON → exit code; output in
         session_agy "$id" "$base" "$mode" "$reason" "$n" "$out" "$err"
         return
     fi
+    # bypassPermissions inside the sandbox: every command but the deny list
+    # of .batch/settings.json (ADR-T81-1). Deny rules hold in this mode. The
+    # few commands Claude Code still asks about (sed -i, node -e, env …,
+    # bash -c …) are answered by approve.py, which re-checks the deny list
+    # (ADR-T81-3). --strict-mcp-config: no MCP server of the user's.
+    local mcp
+    mcp=$(jq -cn --arg py "$SKILL_DIR/approve.py" '{mcpServers: {batch: {type: "stdio", command: "python3", args: [$py]}}}')
     local -a common=(
         -p --output-format json
         --model "$(task_model "$id")" --effort "$(task_effort "$id")"
-        --permission-mode dontAsk --permission-prompts none
+        --permission-mode bypassPermissions
+        --permission-prompts host --permission-prompt-tool mcp__batch__approve
+        --mcp-config "$mcp" --strict-mcp-config
         --settings "$B/settings.json"
         --disallowedTools AskUserQuestion
         --append-system-prompt "$(cat "$SKILL_DIR/unattended.md")"
@@ -402,8 +509,8 @@ session() { # session ID BASE MODE(start|resume) REASON → exit code; output in
     sid=$(uuidgen)
     set_state "$id" session "$sid"
     set_state "$id" session_agent claude
-    log "$id: session run $n (claude $(task_model "$id")/$(task_effort "$id"), budget \$$SESSION_BUDGET), fresh session $sid (${reason:-first step})"
-    timeout --kill-after=60 "$TASK_TIMEOUT" "$CLAUDE_BIN" "${common[@]}" \
+    log "$id: session run $n (claude $(task_model "$id")/$(task_effort "$id")$(task_split "$id" && echo ", $(task_phase "$id") phase"), budget \$$SESSION_BUDGET), fresh session $sid${reason:+ ($reason)}"
+    BATCH_TASK_ID=$id BATCH_ROOT=$ROOT timeout --kill-after=60 "$TASK_TIMEOUT" "$SANDBOX" --claude -- "$CLAUDE_BIN" "${common[@]}" \
         --max-budget-usd "$SESSION_BUDGET" --session-id "$sid" \
         "$prompt" >"$out" 2>"$err" </dev/null
     local rc=$?
@@ -416,10 +523,9 @@ agy_rules() { # the unattended rules, sent in the first prompt (agy has no syste
 
 session_agy() { # session_agy ID BASE MODE REASON N OUT ERR
     local id=$1 base=$2 mode=$3 reason=$4 n=$5 out=$6 err=$7 sid prompt e rc
-    # --dangerously-skip-permissions: agy's own approval prompts (file
-    # writes, commands leaving its sandbox) have nobody to answer them, and
-    # one waited 30 s and was denied. The gate hook (agy-gate.py) is the
-    # authority: its deny still blocks with this flag on.
+    # --dangerously-skip-permissions: agy's own approval prompts have nobody
+    # to answer them. The gate hook (agy-gate.py) is the authority: its deny
+    # still blocks with this flag on, and it runs every command in sandbox.sh.
     local -a cmd=("$AGY_BIN" --dangerously-skip-permissions --output-format json --model "$(task_model "$id")")
     if [[ $(task_phase "$id") == impl ]]; then e=$(task_effort "$id"); else e=$(task_opt "$id" effort); fi
     [[ -n $e ]] && cmd+=(--effort "$e")
@@ -446,19 +552,20 @@ session_agy() { # session_agy ID BASE MODE REASON N OUT ERR
     echo "$out $err $rc"
 }
 
-verify_review() { # the session says review: the branch must exist and be green
+verify_review() { # the session says review: the branch must exist, be clean and green
     local id=$1 branch prev
     branch=$(task_branch "$id")
     git rev-parse --verify -q "$branch" >/dev/null || { echo "branch $branch does not exist"; return 1; }
-    tree_clean || { echo "working tree left dirty"; return 1; }
+    tree_clean || { echo "the working tree was left dirty: commit or stash everything ($(git status --porcelain | head -3 | tr '\n' ' '))"; return 1; }
     prev=$(current_branch)
-    git switch -q "$branch" || { echo "cannot switch to $branch"; return 1; }
-    if ! bash -c "$VERIFY" >"$B/logs/$id-verify.log" 2>&1; then
-        git switch -q "$prev"
-        echo "gates red on $branch: $VERIFY (see .batch/logs/$id-verify.log)"
+    rgit switch -q "$branch" || { echo "cannot switch to $branch"; return 1; }
+    if ! in_sandbox "$VERIFY" >"$B/logs/$id-verify.log" 2>&1; then
+        tree_clean && rgit switch -q "$prev"
+        echo "the runner's gates are red on $branch ($VERIFY): read .batch/logs/$id-verify.log, fix them and write review again"
         return 1
     fi
-    git switch -q "$prev"
+    tree_clean && rgit switch -q "$prev"
+    return 0
 }
 
 fingerprint() { # fingerprint ID: changes whenever a session leaves the repository different
@@ -472,12 +579,164 @@ fingerprint() { # fingerprint ID: changes whenever a session leaves the reposito
     } | sha1sum | cut -d' ' -f1
 }
 
+# --- guard: refs and runner files around every session (ADR-T81-1) -------------
+
+GUARD="$B/guard"
+RUNNER_FILES=(queue settings.json plan.md requires)
+
+runner_files_hash() { # the runner itself records the session id around a session: not counted
+    (
+        cd "$B" || exit
+        for f in "${RUNNER_FILES[@]}" state/*; do
+            [[ -f $f ]] && printf '%s %s\n' "$f" "$(grep -vE '^session(_agent)?=' "$f" | sha1sum)"
+        done
+    ) 2>/dev/null
+}
+
+guard_before() { # guard_before ID: what the session must leave as it is
+    mkdir -p "$GUARD"
+    git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/tags >"$GUARD/refs"
+    git stash list --format=%H >"$GUARD/stash" 2>/dev/null
+    runner_files_hash >"$GUARD/hash"
+    rm -rf "$GUARD/files"
+    mkdir -p "$GUARD/files"
+    local f
+    for f in "${RUNNER_FILES[@]}"; do [[ -f $B/$f ]] && cp -p "$B/$f" "$GUARD/files/"; done
+    [[ -d $B/state ]] && cp -rp "$B/state" "$GUARD/files/state"
+}
+
+guard_after() { # guard_after ID: restore what the session changed; problems on stdout, 1 if any
+    local id=$1 task_ref ref o n rescue moved=0 sha
+    local -A old=() new=()
+    local -a problems=()
+    task_ref="refs/heads/$(task_branch "$id")"
+    rescue="refs/batch/rescue/$id-$(date +%Y%m%d%H%M%S)"
+    while read -r ref sha; do [[ -n $ref ]] && old[$ref]=$sha; done <"$GUARD/refs"
+    while read -r ref sha; do [[ -n $ref ]] && new[$ref]=$sha; done < <(git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/tags)
+    for ref in $(printf '%s\n' "${!old[@]}" "${!new[@]}" | sort -u); do
+        [[ $ref == "$task_ref" ]] && continue
+        o=${old[$ref]:-} n=${new[$ref]:-}
+        [[ $o == "$n" ]] && continue
+        [[ -n $n ]] && rgit update-ref "$rescue/${ref#refs/}" "$n"
+        if [[ $(git symbolic-ref -q HEAD) == "$ref" ]] && tree_clean; then
+            rgit switch -q --detach && moved=1
+        fi
+        if [[ -n $o ]]; then rgit update-ref "$ref" "$o"; else rgit update-ref -d "$ref"; fi
+        if [[ -z $o ]]; then
+            problems+=("$ref created at ${n:0:7} (removed; kept at $rescue/${ref#refs/})")
+        elif [[ -z $n ]]; then
+            problems+=("$ref deleted (restored to ${o:0:7})")
+        else
+            problems+=("$ref moved ${o:0:7} → ${n:0:7} (restored; the session's tip kept at $rescue/${ref#refs/})")
+        fi
+    done
+    if ((moved)); then
+        if git rev-parse -q --verify "$task_ref" >/dev/null; then rgit switch -q "${task_ref#refs/heads/}"; else rgit switch -q main; fi
+    fi
+    # A stash entry that disappeared: popped (allowed) or dropped. Keep it
+    # reachable either way, and list it in the report.
+    while read -r sha; do
+        [[ -z $sha ]] && continue
+        git stash list --format=%H 2>/dev/null | grep -qx "$sha" && continue
+        rgit update-ref "refs/batch/stash/$sha" "$sha"
+        echo "$(date -Is) stash entry $sha left the stash (pop or drop); kept at refs/batch/stash/$sha" >>"$B/logs/$id-guard.log"
+    done <"$GUARD/stash"
+    if [[ $(runner_files_hash) != "$(cat "$GUARD/hash")" ]]; then
+        local f
+        for f in "${RUNNER_FILES[@]}"; do [[ -f $GUARD/files/$f ]] && cp -p "$GUARD/files/$f" "$B/$f"; done
+        [[ -d $GUARD/files/state ]] && { rm -rf "$B/state"; cp -rp "$GUARD/files/state" "$B/state"; }
+        problems+=("runner files under .batch/ changed (restored from the copy taken before the session)")
+    fi
+    ((${#problems[@]})) || return 0
+    local p
+    for p in "${problems[@]}"; do echo "$(date -Is) $p" >>"$B/logs/$id-guard.log"; done
+    printf '%s; ' "${problems[@]}" | sed 's/; $//'
+    return 1
+}
+
+# --- audit of test changes after the spec (ADR-T81-2) ----------------------------
+
+test_count() { # test_count REV FILE…: matches of TEST_COUNT in those files at REV
+    local rev=$1 f total=0 c
+    shift
+    for f in "$@"; do
+        c=$(git show "$rev:$f" 2>/dev/null | grep -cE "$TEST_COUNT")
+        total=$((total + ${c:-0}))
+    done
+    echo "$total"
+}
+
+audit_commit() { # audit_commit COMMIT FILE…: problems on stdout
+    local c=$1 f before after
+    shift
+    for f in "$@"; do
+        [[ -n $TEST_FROZEN && $f == "$TEST_FROZEN"* ]] && echo "changes $f (under $TEST_FROZEN, never changed)"
+    done
+    if [[ -n $TEST_SKIP ]]; then
+        git diff -U0 "$c^" "$c" -- "$@" | grep -E '^\+[^+]' | grep -E "$TEST_SKIP" | head -3 | sed 's/^/adds a skip: /'
+    fi
+    if [[ -n $TEST_COUNT ]]; then
+        before=$(test_count "$c^" "$@")
+        after=$(test_count "$c" "$@")
+        ((after < before)) && echo "the count of tests and assertions falls from $before to $after"
+    fi
+}
+
+audit_tests() { # audit_tests ID: 0 ok (or nothing to do), 1 a commit was reverted, 2 it could not be; reason on stdout
+    local id=$1 spec_tip branch tip from c subject problems
+    local -a files
+    spec_tip=$(get "$id" spec_tip)
+    [[ -n $spec_tip ]] || return 0
+    branch=$(task_branch "$id")
+    tip=$(git rev-parse -q --verify "$branch") || return 0
+    from=$(get "$id" audited)
+    [[ -n $from ]] && git merge-base --is-ancestor "$from" "$tip" 2>/dev/null || from=$spec_tip
+    for c in $(git rev-list --reverse "$from..$tip"); do
+        mapfile -t files < <(git diff --name-only "$c^" "$c" | grep -E "$TEST_FILES")
+        ((${#files[@]})) || continue
+        subject=$(git log -1 --format=%s "$c")
+        problems=$(audit_commit "$c" "${files[@]}")
+        if [[ -n $problems ]]; then
+            problems=$(tr '\n' ';' <<<"$problems" | sed 's/;$//; s/;/; /g')
+            echo "$(date -Is) test audit: ${c:0:7} \"$subject\": $problems" >>"$B/logs/$id-audit.log"
+            # Revert needs the branch checked out and clean; otherwise the
+            # audit waits (review requires a clean tree anyway).
+            if ! tree_clean; then return 0; fi
+            [[ $(current_branch) == "$branch" ]] || rgit switch -q "$branch" || return 0
+            if rgit revert --no-edit --no-commit "$c" >/dev/null 2>&1; then
+                rgit commit -q -m "revert($id): undo ${c:0:7}, which failed the test audit" \
+                    -m "This reverts commit $c ($subject). The batch runner audits test changes after the spec: $problems." \
+                    -m "Refs: $(task_note "$id")"
+                set_state "$id" audited "$(git rev-parse HEAD)"
+                echo "$(date -Is) test audit: reverted ${c:0:7} with $(git rev-parse --short HEAD)" >>"$B/logs/$id-audit.log"
+                echo "the runner reverted ${c:0:7} (\"$subject\") because it $problems; see the test repair rules"
+                return 1
+            fi
+            rgit revert --abort >/dev/null 2>&1
+            echo "commit ${c:0:7} (\"$subject\") failed the test audit ($problems) and cannot be reverted automatically"
+            return 2
+        fi
+        if git diff -U0 "$c^" "$c" -- "${files[@]}" | grep -E '^-[^-]' | grep -qE "$TEST_EXPECT"; then
+            {
+                echo "### $id ${c:0:7} $subject"
+                echo
+                echo '```diff'
+                git diff -U0 "$c^" "$c" -- "${files[@]}" | grep -E '^(\+\+\+|[-+][^-+])' | grep -E "^\+\+\+|$TEST_EXPECT"
+                echo '```'
+                echo
+            } >>"$B/logs/$id-test-changes.md"
+        fi
+    done
+    set_state "$id" audited "$tip"
+    return 0
+}
+
 run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
-    local id=$1 base=$2 mode=start reason="" result out err rc status note attempts sessions before
+    local id=$1 base=$2 mode=start reason="" result out err rc status note attempts sessions before phase n
     # A crash during a task's first agy session leaves the conversation id
     # only in the gate's file: resume it as well.
     [[ $(get "$id" status) == running && ( -n $(get "$id" session) || -s $B/logs/$id.conversation ) ]] &&
-        { mode=resume; reason="runner restarted"; }
+        { mode=resume; reason="the runner restarted"; }
     while :; do
         past_stop && { log "stop time reached; $id stays $(get "$id" status)"; return 1; }
         wait_network || return 1
@@ -488,16 +747,12 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
         fi
         attempts=$(get "$id" attempts)
         if ((attempts >= MAX_ATTEMPTS)); then
-            set_state "$id" status failed
-            set_state "$id" note "gave up after $attempts failed attempts (see .batch/logs/$id-*)"
-            log "$id: failed after $attempts attempts"
+            finish "$id" failed "gave up after $attempts failed attempts (see .batch/logs/$id-*)"
             return 0
         fi
         sessions=$(($(get "$id" sessions) + 1))
         if ((sessions > MAX_SESSIONS)); then
-            set_state "$id" status blocked
-            set_state "$id" note "more than $MAX_SESSIONS sessions in this phase without finishing (see .batch/logs/$id-*); the step is probably too big for one budget: split it in the task note, then unblock"
-            log "$id: blocked — $(get "$id" note)"
+            finish "$id" blocked-owner "more than $MAX_SESSIONS sessions in this phase without finishing (see .batch/logs/$id-*); the step is probably too big for one budget: split it in the task note, then unblock"
             return 0
         fi
         set_state "$id" sessions "$sessions"
@@ -505,61 +760,131 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
         set_state "$id" status running
         set_state "$id" started "$(date -Is)"
         before=$(fingerprint "$id")
+        guard_before "$id"
         read -r out err rc < <(session "$id" "$base" "$mode" "$reason")
+
+        if result=$(guard_after "$id"); then :; else
+            finish "$id" blocked-env "the session changed what the runner protects: $result"
+            return 0
+        fi
+        phase=$(task_phase "$id")
 
         if [[ -f $B/out/$id.status ]]; then
             status=$(head -1 "$B/out/$id.status" | awk '{print $1}')
             note=$(sed -n '2,$p' "$B/out/$id.status" | tr '\n' ' ' | cut -c1-400)
-            if [[ $status == step-done ]]; then
-                # One workflow step finished: the next one gets a fresh,
-                # empty session. A "step" that changed nothing is a failed attempt.
-                if [[ $(fingerprint "$id") == "$before" ]]; then
-                    set_state "$id" attempts $((attempts + 1))
-                    log "$id: session said step-done but changed nothing (attempt $((attempts + 1)))"
-                else
-                    set_state "$id" attempts 0
-                    log "$id: step done${note:+ — $note}"
-                fi
-                mode=resume reason="next step"
-                continue
-            fi
-            if [[ $status == spec-done ]]; then
-                result="the task is not in the spec phase of a split run"
-                if [[ $(task_phase "$id") == spec ]] && result=$(verify_spec "$id" "$base"); then
-                    set_state "$id" phase impl
-                    set_state "$id" attempts 0
-                    set_state "$id" sessions 0
-                    set_state "$id" session ""
-                    set_state "$id" session_agent ""
-                    log "$id: spec phase done${note:+ — $note}; implementation phase on $(task_model "$id")/$(task_effort "$id")"
-                    if tree_clean && [[ $(current_branch) != main ]]; then git switch -q main; fi
-                    mode=start reason=""
-                    continue
-                fi
-                status=blocked
-                note="session said spec-done, but $result"
+            if [[ $phase == impl || $phase == repair ]]; then
+                result=$(audit_tests "$id")
+                case $? in
+                    1)
+                        set_state "$id" attempts $((attempts + 1))
+                        log "$id: $result (attempt $((attempts + 1)))"
+                        mode=resume reason=$result
+                        continue
+                        ;;
+                    2)
+                        finish "$id" blocked-owner "$result"
+                        return 0
+                        ;;
+                esac
             fi
             case $status in
+                step-done)
+                    # One workflow step finished: the next one gets a fresh,
+                    # empty session. A "step" that changed nothing is a failed attempt.
+                    if [[ $(fingerprint "$id") == "$before" ]]; then
+                        set_state "$id" attempts $((attempts + 1))
+                        log "$id: session said step-done but changed nothing (attempt $((attempts + 1)))"
+                        mode=resume reason="the previous session said step-done but changed nothing"
+                    elif [[ $phase == repair ]]; then
+                        set_state "$id" phase impl
+                        set_state "$id" repair_reason ""
+                        set_state "$id" attempts 0
+                        set_state "$id" sessions 0
+                        log "$id: repair decided${note:+ — $note}; implementation continues on $(task_model "$id")/$(task_effort "$id")"
+                        mode=resume reason="a spec-model session decided the test question (TEST REPAIR or TEST UPHELD in the task Log); continue the implementation"
+                    else
+                        set_state "$id" attempts 0
+                        log "$id: step done${note:+ — $note}"
+                        mode=resume reason="next step"
+                    fi
+                    continue
+                    ;;
+                spec-done)
+                    if [[ $phase != spec ]]; then
+                        set_state "$id" attempts $((attempts + 1))
+                        mode=resume reason="the session wrote spec-done, but $id is not in the spec phase of a split run"
+                        log "$id: $reason (attempt $((attempts + 1)))"
+                        continue
+                    fi
+                    if result=$(verify_spec "$id" "$base"); then
+                        set_state "$id" phase impl
+                        set_state "$id" spec_tip "$(git rev-parse "$(task_branch "$id")")"
+                        set_state "$id" audited "$(get "$id" spec_tip)"
+                        set_state "$id" attempts 0
+                        set_state "$id" sessions 0
+                        set_state "$id" session ""
+                        set_state "$id" session_agent ""
+                        log "$id: spec phase done, spec gate green${note:+ — $note}; implementation phase on $(task_model "$id")/$(task_effort "$id")"
+                        if tree_clean && [[ $(current_branch) != main ]]; then rgit switch -q main; fi
+                        mode=start reason=""
+                        continue
+                    fi
+                    n=$(($(get "$id" spec_fixes) + 1))
+                    set_state "$id" spec_fixes "$n"
+                    if ((n > SPEC_RETRIES)); then
+                        finish "$id" blocked-owner "the spec gate failed $n times: $result (see .batch/logs/$id-spec-gate.log)"
+                        return 0
+                    fi
+                    log "$id: spec gate failed ($n of $SPEC_RETRIES fixes): $result"
+                    mode=resume reason="the runner's spec gate rejected spec-done: $result. The full output is in .batch/logs/$id-spec-gate.log: fix the tests or the models in their own commits and write spec-done again"
+                    continue
+                    ;;
+                repair)
+                    if [[ $phase != impl ]]; then
+                        set_state "$id" attempts $((attempts + 1))
+                        mode=resume reason="the session wrote repair, which only the impl phase of a split run may write: repair a wrong test yourself in a test($id) commit, as AGENTS.md allows"
+                        log "$id: $reason (attempt $((attempts + 1)))"
+                        continue
+                    fi
+                    n=$(($(get "$id" repairs) + 1))
+                    set_state "$id" repairs "$n"
+                    if ((n > REPAIR_RETRIES)); then
+                        finish "$id" blocked-owner "the implementation disagreed with the tests $n times; last: $note"
+                        return 0
+                    fi
+                    set_state "$id" phase repair
+                    set_state "$id" repair_reason "$note"
+                    set_state "$id" attempts 0
+                    set_state "$id" sessions 0
+                    log "$id: repair requested ($n of $REPAIR_RETRIES) — $note; a spec-model session decides"
+                    mode=start reason=""
+                    continue
+                    ;;
                 review)
                     if result=$(verify_review "$id"); then
-                        set_state "$id" status review
-                    else
-                        status=blocked
-                        note="session said review, but $result"
-                        set_state "$id" status blocked
+                        finish "$id" review "$note"
+                        return 0
                     fi
+                    set_state "$id" attempts $((attempts + 1))
+                    log "$id: session said review, but $result (attempt $((attempts + 1)))"
+                    mode=resume reason="the session said review, but $result"
+                    continue
                     ;;
-                blocked) set_state "$id" status blocked ;;
+                blocked-owner | blocked-env)
+                    finish "$id" "$status" "$note"
+                    return 0
+                    ;;
+                blocked)
+                    finish "$id" blocked-owner "$note"
+                    return 0
+                    ;;
                 *)
-                    status=blocked
-                    note="unknown status '$status' in .batch/out/$id.status: $note"
-                    set_state "$id" status blocked
+                    set_state "$id" attempts $((attempts + 1))
+                    mode=resume reason="unknown status '$status' in .batch/out/$id.status; the first line must be one of review, step-done, spec-done, repair, blocked-owner, blocked-env"
+                    log "$id: $reason (attempt $((attempts + 1)))"
+                    continue
                     ;;
             esac
-            set_state "$id" note "$note"
-            set_state "$id" finished "$(date -Is)"
-            log "$id: $status — $note"
-            return 0
         fi
 
         # The session hit its spending cap (checked before the usage-limit
@@ -614,7 +939,7 @@ skip_reason() { # skip_reason ID BASE: why ID cannot run now, if a queued
         st=$(get "$dep" status)
         case $st in
             review | done) ;;
-            blocked | failed | skipped) echo "dependency $dep is $st"; return 0 ;;
+            blocked | blocked-owner | blocked-env | failed | skipped) echo "dependency $dep is $st"; return 0 ;;
             *) echo "dependency $dep is still $st (queue order?)"; return 0 ;;
         esac
     done
@@ -637,18 +962,19 @@ cmd_run() {
     exec 9>"$B/lock"
     flock -n 9 || die "another runner holds $B/lock"
     cmd_check >"$B/check.log" 2>&1 || die "pre-flight check failed (see $B/check.log)"
+    # Every ref, outside the sessions' reach (.batch/ is read-only in the
+    # sandbox): the last line of defence if .git itself is damaged.
+    git bundle create "$B/backup.bundle" --all >/dev/null 2>&1 || log "warning: could not write $B/backup.bundle"
     log "batch started (pid $$)"
     local id base why
     while read -r id base; do
-        case $(get "$id" status) in review | blocked | failed | skipped | done) continue ;; esac
+        is_final "$(get "$id" status)" && continue
         if why=$(skip_reason "$id" "$base"); then
-            set_state "$id" status skipped
-            set_state "$id" note "$why"
-            log "$id: skipped — $why"
+            finish "$id" skipped "$why"
             continue
         fi
         run_task "$id" "$base" || { log "batch stopped"; cmd_report >/dev/null; exit 1; }
-        if tree_clean && [[ $(current_branch) != main ]]; then git switch -q main; fi
+        if tree_clean && [[ $(current_branch) != main ]]; then rgit switch -q main; fi
     done < <(queue)
     log "batch finished"
     cmd_report
@@ -658,15 +984,15 @@ cmd_run() {
 
 cmd_status() {
     local id base
-    printf '%-5s %-9s %-8s %s\n' TASK STATUS ATTEMPTS NOTE
+    printf '%-5s %-17s %-8s %s\n' TASK STATUS ATTEMPTS NOTE
     while read -r id base; do
-        printf '%-5s %-9s %-8s %s\n' "$id" "$(get "$id" status)$(task_split "$id" && echo "/$(task_phase "$id")")" "$(get "$id" attempts)" "$(get "$id" note | cut -c1-100)"
+        printf '%-5s %-17s %-8s %s\n' "$id" "$(get "$id" status)$(task_split "$id" && echo "/$(task_phase "$id")")" "$(get "$id" attempts)" "$(get "$id" note | cut -c1-100)"
     done < <(queue)
     [[ -f $B/lock ]] && flock -n "$B/lock" true 2>/dev/null || echo "(a runner is active)"
 }
 
 cmd_report() {
-    local id base branch from report="$B/report.md"
+    local id base branch from report="$B/report.md" changes=0
     {
         echo "# Batch report — $(date -Is)"
         echo
@@ -676,8 +1002,17 @@ cmd_report() {
             echo "## $id — $(get "$id" status)"
             echo
             echo "- branch: \`$branch\` (base \`$from\`), attempts: $(get "$id" attempts), sessions in this phase: $(get "$id" sessions), usage-limit waits: $(get "$id" limit_waits)"
-            echo "- model: $(task_models "$id")$(task_split "$id" && echo ", phase: $(task_phase "$id")")"
+            echo "- model: $(task_models "$id")$(task_split "$id" && echo ", phase: $(task_phase "$id"), spec gate fixes: $(get "$id" spec_fixes), repair rounds: $(get "$id" repairs)")"
             [[ -n $(get "$id" note) ]] && echo "- note: $(get "$id" note)"
+            if [[ -s $B/logs/$id-guard.log ]]; then
+                echo "- runner guard (refs and files restored or kept):"
+                sed 's/^/  - /' "$B/logs/$id-guard.log"
+            fi
+            if [[ -s $B/logs/$id-audit.log ]]; then
+                echo "- test audit:"
+                sed 's/^/  - /' "$B/logs/$id-audit.log"
+            fi
+            [[ -s $B/logs/$id-test-changes.md ]] && changes=1
             echo "- logs: \`.batch/logs/$id-*\`"
             if git rev-parse --verify -q "$branch" >/dev/null; then
                 echo
@@ -687,6 +1022,15 @@ cmd_report() {
             fi
             echo
         done < <(queue)
+        if ((changes)); then
+            echo "## Test changes to review"
+            echo
+            echo "Expectations changed after the spec (TEST REPAIR commits that passed the audit). Check each against the task's ACs."
+            echo
+            while read -r id base; do
+                [[ -s $B/logs/$id-test-changes.md ]] && cat "$B/logs/$id-test-changes.md"
+            done < <(queue)
+        fi
         echo "## Runner log (last 30 lines)"
         echo
         echo '```'
@@ -717,19 +1061,22 @@ cmd_reset() { # forget everything about a task: it runs from scratch
     log "$1: reset to pending"
 }
 
-cmd_unblock() { # run again, resuming its last session
+cmd_unblock() { # run again: a fresh session continues the current phase from git
     [[ -n ${1:-} ]] || die "usage: batch.sh unblock <ID>"
     set_state "$1" status running
     set_state "$1" attempts 0
     set_state "$1" sessions 0
+    set_state "$1" spec_fixes 0
+    set_state "$1" repairs 0
     rm -f "$B/out/$1.status"
-    log "$1: unblocked; it resumes its last session on the next run"
+    log "$1: unblocked; a fresh session continues from git on the next run"
 }
 
 # --- the runner runs from a copy of main's skill --------------------------------
 # Task branches made before a runner change carry an older batch.sh (and
 # no agy gate), and the runner switches branches while it runs. So `run`
-# and `check` re-exec from .batch/runner, extracted from `main`.
+# and `check` re-exec from .batch/runner, extracted from `main`. The
+# sandbox mounts .batch/ read-only, so no session can change that copy.
 
 RUNNER_DIR="$B/runner"
 
@@ -788,5 +1135,5 @@ case ${1:-} in
     reset) cmd_reset "${2:-}" ;;
     unblock) cmd_unblock "${2:-}" ;;
     cost) cmd_cost ;;
-    *) sed -n '2,25p' "$0"; exit 2 ;;
+    *) sed -n '2,75p' "$0"; exit 2 ;;
 esac
