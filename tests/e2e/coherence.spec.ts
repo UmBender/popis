@@ -161,6 +161,7 @@ async function seedWeakSpots(page: Page) {
 test("round screens show only question, field, options, time, hits and the exit hint", async ({
   page,
 }) => {
+  test.setTimeout(120_000); // fourteen screens in one test
   for (const item of ROUND_ITEMS) {
     if (item.radio === "Pontos fracos") await seedWeakSpots(page);
     await page.goto("/");
@@ -168,15 +169,28 @@ test("round screens show only question, field, options, time, hits and the exit 
     if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
     await page.getByRole("radio", { name: item.radio, exact: true }).click();
     const start = page.getByRole("button", { name: "Começar" });
-    if (await start.isVisible()) await start.click();
+    // The screen may mount a moment after the click: give the button a short wait.
+    const hasStart = await start
+      .waitFor({ state: "visible", timeout: 1500 })
+      .then(() => true)
+      .catch(() => false);
+    if (hasStart) await start.click();
     const status = page.getByTestId("shell-status");
     if (item.choices !== undefined) {
       await page.getByRole("button", { name: "Linha 1", exact: true }).click();
       await page.getByTestId(item.choices).getByRole("button").first().click();
-    } else if (!((await status.textContent()) ?? "").includes("JOGANDO")) {
-      await page.keyboard.type("x");
+      await expect(status, item.radio).toContainText("JOGANDO");
+    } else {
+      // Regex Prática may open on a "ler" item (random seed): it starts on a line checkbox, not on typing.
+      await expect(async () => {
+        if (!((await status.textContent()) ?? "").includes("JOGANDO")) {
+          const line = page.getByTestId("regex-line").first().getByRole("checkbox");
+          if ((await line.count()) > 0) await line.check();
+          else await page.keyboard.type("x");
+        }
+        await expect(status).toContainText("JOGANDO", { timeout: 500 });
+      }, item.radio).toPass({ timeout: 8000 });
     }
-    await expect(status, item.radio).toContainText("JOGANDO");
 
     const hints = await status
       .locator(".status-hint")
