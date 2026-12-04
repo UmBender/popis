@@ -1,7 +1,7 @@
 ---
 id: T80
 title: Telas - identidade visual da direção B
-status: in-progress
+status: review
 wave: 0
 branch: task/T80-direction-b-identity
 depends_on: [T74, T75, T76, T77, T78, T79]
@@ -126,9 +126,9 @@ cores de sintaxe da tela aprovada com os nomes `--syn-*` em
 - [x] spec — `docs(T80): …`
 - [x] tests — `test(T80): …`
 - [x] models — `feat(T80): …`
-- [ ] behaviour — `feat(T80): …`
-- [ ] quality — `chore(T80): …`
-- [ ] docs — `docs(T80): …`
+- [x] behaviour — `feat(T80): …`
+- [x] quality — sem mudança de código: `check` já verde após o passo 5 (passo pulado, nada a produzir)
+- [x] docs — `docs(T80): …`
 
 ## Log
 
@@ -159,3 +159,16 @@ cores de sintaxe da tela aprovada com os nomes `--syn-*` em
 - Verificações manuais para o dono: ver o app inteiro; telas de
   digitação e cores de sintaxe (string pendente contra caractere
   acertado).
+- 2026-12-04 — comportamento (batch, fase 2): oito `@font-face`,
+  `--font-ui`/`--font-mono`, ligaduras desligadas no código, `--radius` em
+  `app.css` (o teste da T74 fixa o conjunto de tokens de `scale.css`),
+  cartões da inicial com `--surface` e cantos de 1rem, e os três valores
+  `--syn-*` em `theme.css`, `Theme.md` e `Shell.md`.
+- 2026-12-04 — qualidade: passo pulado (nada a refatorar; sem `todo`
+  restante). `npm run check` e `npm run coverage` verdes (297 arquivos,
+  5805 testes). `npm run test:e2e`: 89 passam; `shell-drill.spec.ts`
+  (projeto `mobile`, T39) falhou uma vez em `shell-path` com a máquina
+  carregada e passou ao rodar sozinho (instável por carga, não ligado à
+  T80).
+- 2026-12-04 — docs: status `review`, ADR-T80-1 e ADR-T80-2 `accepted`.
+  Sem desvios do spec.
