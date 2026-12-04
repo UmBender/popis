@@ -1,7 +1,7 @@
 ---
 id: T79
 title: Telas - menu agrupado que expande
-status: in-progress
+status: review
 wave: 0
 branch: task/T79-grouped-menu
 depends_on: [T75]
@@ -138,9 +138,9 @@ Para o passo 5 (comportamento), além do Shell e do `sections.ts`:
 - [x] spec — `docs(T79): …`
 - [x] tests — `test(T79): …`
 - [x] models — `feat(T79): …`
-- [ ] behaviour — `feat(T79): …`
-- [ ] quality — `chore(T79): …`
-- [ ] docs — `docs(T79): …`
+- [x] behaviour — `feat(T79): …`
+- [x] quality — `chore(T79): …`
+- [x] docs — `docs(T79): …`
 
 ## Log
 
@@ -183,3 +183,16 @@ Para o passo 5 (comportamento), além do Shell e do `sections.ts`:
   `SECTIONS` dele, implementa `groupOf`, o Shell agrupado e `menu.css`.
 - 2026-12-04 — TEST REPAIR: `Shell.test.tsx` (3 testes: "choosing an item closes the drawer…", "the Dados item holds the export and import", "shell ignores unmapped keys…") ainda esperavam o menu antigo: caminho `popis/cp/primos` e `popis/treino/dados`, e `k` a partir de Aritmética indo para Treino do dia. O spec (AC-1) diz que o caminho usa a pasta nova (`cálculo`, `hoje`) e que Hoje é daily, review, data, progress, logo o item anterior a Aritmética é Evolução. Só os valores esperados mudaram, sem tirar asserções.
 - 2026-12-04 — TEST REPAIR: `tests/e2e/regression-T49-independent-scroll.spec.ts`, "tree scrolls on its own when taller than the window": com um grupo aberto por vez a árvore cabe em 1280×720 (AC-4), então a premissa do teste (árvore mais alta que a janela) deixou de valer a 720 px. O teste passa a usar 1280×300 e mantém as mesmas asserções; o bug da T49 (a árvore rola sozinha) continua coberto. Os cliques nos rádios viraram `pickItem`.
+- 2026-12-04 — comportamento e qualidade (passos 5–6): `GROUPS` com os
+  seis grupos, `SECTIONS` derivado dele e `groupOf` em `sections.ts`; Shell
+  com um grupo aberto por vez (estado local), notas, `inert` no corpo
+  fechado e `menu.css` com a animação (tokens de escala, sem cor literal).
+  Os e2e usam `pickItem` (`tests/e2e/tree.ts`); a skill run-popis abre o
+  grupo antes de `click radio …`; `docs/architecture/Telas.md` com as
+  pastas novas (Cálculo, Hoje).
+- 2026-12-04 — docs (passo 7): subtasks marcadas e status `review`.
+  `npm run check`, `npm run coverage` (5798 testes) e `npm run test:e2e`
+  (87) verdes. Nenhum ADR novo: as escolhas estão como `UNATTENDED CHOICE`
+  acima.
+- Manual checks: ver o menu agrupado no navegador (animação de abrir e
+  fechar, leitura das notas) e em tela de toque.
