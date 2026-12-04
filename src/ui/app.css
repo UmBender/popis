@@ -1,5 +1,6 @@
 /* Tokens that are not colours (docs/architecture/Shell.md, ADR-T18-1). */
 @import "./scale.css";
+@import "./fonts.css";
 
 :root {
   --rail: 26ch;

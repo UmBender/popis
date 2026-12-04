@@ -125,7 +125,7 @@ cores de sintaxe da tela aprovada com os nomes `--syn-*` em
 
 - [x] spec — `docs(T80): …`
 - [x] tests — `test(T80): …`
-- [ ] models — `feat(T80): …`
+- [x] models — `feat(T80): …`
 - [ ] behaviour — `feat(T80): …`
 - [ ] quality — `chore(T80): …`
 - [ ] docs — `docs(T80): …`
@@ -155,6 +155,7 @@ cores de sintaxe da tela aprovada com os nomes `--syn-*` em
   `tests/e2e/mobile.spec.ts`. O caso de origem ignora URLs `data:` e
   `blob:` (não são requisições de rede). `no stylesheet or page loads from
   another origin` já passa: é uma guarda.
+- 2026-12-04 — modelos (batch, fase 1): sem tipos TypeScript novos. `src/ui/fonts.css` só com `--font-ui` e `--font-mono`, `@import "./fonts.css";` em `app.css` logo depois do de `scale.css`, e as oito fontes e as duas licenças copiadas de `.batch/fonts/` para `public/fonts/`. Falta para o passo 5: os oito `@font-face`, `font-family` em tokens com ligaduras desligadas, `--radius` e os cartões, e os valores `--syn-*` (ver *Design*).
 - Verificações manuais para o dono: ver o app inteiro; telas de
   digitação e cores de sintaxe (string pendente contra caractere
   acertado).

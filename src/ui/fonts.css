@@ -1,0 +1,6 @@
+/* Bundled fonts: Inter for the interface, Hack for code (ADR-T80-1). */
+
+:root {
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-mono: "Hack", ui-monospace, monospace;
+}
