@@ -33,7 +33,7 @@ estilo ICPC.
   - Item ativo em `--selection` com `--selection-text`.
   - `--accent` para foco, tempo, modo NORMAL e botão principal.
   - `--correct`, `--wrong` e `--warning` só nos vereditos e no placar.
-- **Fonte:** a mono que já existe (JetBrains Mono), sem fonte nova.
+- **Fonte:** Inter na interface e Hack no código, empacotadas em `public/fonts/` (ADR-T80-1).
 - **Escala de texto:** `--text-sm` 0,8125rem; `--text-md` 1rem;
   `--text-lg` 1,25rem; `--text-xl` 2rem; `--text-xxl` 4,5rem (a pergunta
   da partida). Pesos 400 e 700; números com `tabular-nums`.

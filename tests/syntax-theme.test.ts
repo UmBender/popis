@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { read } from "./source-files";
 
-// T70 AC-6 (ADR-T70-2): the --syn-* tokens come from the source palette,
-// reach WCAG AA on --surface and never reuse a verdict colour.
+// T70 AC-6 (ADR-T70-2): the --syn-* tokens come from the source palette and
+// reach WCAG AA on --surface. T80 AC-3 (ADR-T80-2): the owner's direction B
+// values; only the error and warning colours stay reserved.
 
 const THEME = "src/ui/theme.css";
 
 const SYNTAX: Readonly<Record<string, string>> = {
   "--syn-keyword": "#aa88ac",
   "--syn-type": "#82b0ab",
-  "--syn-function": "#7bb57b",
-  "--syn-string": "#75b8d3",
+  "--syn-function": "#7fa8bc",
+  "--syn-string": "#8aa86e",
   "--syn-number": "#c28f6f",
   "--syn-comment": "#a6a69c",
-  "--syn-preprocessor": "#ecc57e",
+  "--syn-preprocessor": "#aa88ac",
 };
 
 /** `--token: #value;` pairs declared in a CSS file. */
@@ -58,9 +59,9 @@ describe("syntax theme", () => {
     }
   });
 
-  it("no syntax token reuses the accent or a verdict colour", () => {
+  it("no syntax token reuses an error or warning colour", () => {
     const theme = cssTokens(read(THEME));
-    const reserved = ["--accent", "--correct", "--wrong", "--warning"].map((n) => theme.get(n));
+    const reserved = ["--wrong", "--warning"].map((n) => theme.get(n));
     expect(reserved.every((v) => v !== undefined)).toBe(true);
     for (const name of Object.keys(SYNTAX)) {
       const value = theme.get(name);

@@ -1,11 +1,13 @@
 /* Tokens that are not colours (docs/architecture/Shell.md, ADR-T18-1). */
 @import "./scale.css";
+@import "./fonts.css";
 
 :root {
   --rail: 26ch;
+  --radius: 1rem;
 
   color-scheme: dark;
-  font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-ui);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -1501,7 +1503,8 @@ th {
 
 .vim-reference {
   margin: 0.5rem 0 0;
-  font-family: var(--mono, monospace);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }
 
 .vim-next-key {
@@ -1570,7 +1573,8 @@ th {
 }
 
 .vim-preview-block {
-  font-family: var(--mono, monospace);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--text-sm);
   padding: 0.2rem 0.5rem;
   border: 1px solid var(--surface);
@@ -2439,6 +2443,7 @@ th {
   overflow-x: auto;
   max-width: 100%;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--text-sm);
   line-height: 1.45;
 }
