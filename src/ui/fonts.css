@@ -1,6 +1,80 @@
 /* Bundled fonts: Inter for the interface, Hack for code (ADR-T80-1). */
 
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Inter-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Inter-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url("/fonts/Inter-Italic.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  src: url("/fonts/Inter-BoldItalic.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Hack";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Hack-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Hack";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Hack-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Hack";
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url("/fonts/Hack-Italic.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Hack";
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  src: url("/fonts/Hack-BoldItalic.ttf") format("truetype");
+}
+
 :root {
   --font-ui: "Inter", system-ui, sans-serif;
   --font-mono: "Hack", ui-monospace, monospace;
+}
+
+/* Code and anything aligned by column: Hack, never with ligatures. */
+pre,
+code,
+kbd,
+samp,
+textarea {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }

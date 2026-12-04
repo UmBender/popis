@@ -27,11 +27,11 @@ falha se aparecer um literal de cor em qualquer outro lugar de `src/`.
 | `--warning` | últimos segundos, questão pulada | `#ceb680` |
 | `--syn-keyword` | palavra-chave no destaque de sintaxe | `#aa88ac` |
 | `--syn-type` | tipo no destaque de sintaxe | `#82b0ab` |
-| `--syn-function` | nome de função chamada ou definida | `#7bb57b` |
-| `--syn-string` | string e caractere | `#75b8d3` |
+| `--syn-function` | nome de função chamada ou definida | `#7fa8bc` |
+| `--syn-string` | string e caractere | `#8aa86e` |
 | `--syn-number` | número | `#c28f6f` |
 | `--syn-comment` | comentário (mesmo valor de `--muted`) | `#a6a69c` |
-| `--syn-preprocessor` | diretiva do pré-processador | `#ecc57e` |
+| `--syn-preprocessor` | diretiva do pré-processador | `#aa88ac` |
 
 ## Ícone da aba
 
