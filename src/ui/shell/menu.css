@@ -10,7 +10,8 @@
 }
 
 .group-body > div {
-  overflow: hidden;
+  /* Not hidden: that box could still be scrolled by focus() mid-animation (T82). */
+  overflow: clip;
   min-height: 0;
 }
 
