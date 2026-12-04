@@ -210,7 +210,9 @@ export function HomeScreen({
           <ul className="list">
             {listed.map(({ c, running }) => (
               <li key={`${c.site}-${c.id}`} data-testid="home-contest">
-                <span>{c.name}</span>{" "}
+                <span className="contest-name" title={c.name}>
+                  {c.name}
+                </span>{" "}
                 <span className="muted">
                   {running ? "em andamento" : `${whenText(c.startMs)} · ${formatCountdown(c, now)}`}
                 </span>

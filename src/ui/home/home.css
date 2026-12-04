@@ -36,8 +36,18 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
+  gap: 0 var(--space-2);
   padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+}
+
+/* Six contests must fit 1280x720: a long name stops at two lines. */
+.home .contest-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 @media screen and (min-width: 48.0625rem) {
