@@ -363,6 +363,9 @@ describe("daily typing block keys (T33 AC-2)", () => {
   it("turning the block off while it runs brings the calculation start back", () => {
     const { onRunning } = setup();
     start();
+    // A running block hides the options (T76): leave it before turning it off.
+    expect(screen.queryByRole("checkbox", { name: "Bloco de digitação" })).toBeNull();
+    fireEvent.keyDown(box(), { key: "Escape" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Bloco de digitação" }));
     expect(screen.queryByTestId("daily-typing-item")).toBeNull();
     expect(onRunning).toHaveBeenLastCalledWith(false);

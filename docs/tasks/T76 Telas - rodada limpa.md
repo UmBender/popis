@@ -151,3 +151,8 @@ bloco de digitação (`DailyTypingBlock`) avisa `onRunning(true)`.
   citava o `DailyScreen`, que usa o `GameScreen` por dentro; na rodada do
   Treino do dia a lista de blocos (com "Abrir treino") ficava acima do
   cronômetro, e no bloco de digitação também. AC-2 e contrato atualizados.
+- 2026-12-04 — TEST REPAIR: `src/ui/DailyTypingBlock.test.tsx` ›
+  `turning the block off while it runs brings the calculation start back`,
+  desligava o bloco de digitação com ele em andamento; a correção tira as
+  opções da rodada. O teste passa a afirmar que a caixa não existe durante
+  o bloco, sai com Esc e desliga (uma asserção a mais, nenhuma removida).
