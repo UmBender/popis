@@ -1,7 +1,7 @@
 ---
 id: T82
 title: Menu - corpo do grupo rola enquanto abre
-status: review
+status: done
 depends_on: [T79]
 branch: fix/menu-open-scroll
 adrs: []
