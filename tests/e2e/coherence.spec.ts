@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // T19 AC-10: uniform keys, panel order, compact Vim Edit and mobile game layout.
 
@@ -116,7 +116,12 @@ test("mobile game stacks prompt above answer box", async ({ page }) => {
 });
 
 // T76 AC-1: one item of each round screen, started the way its own spec does.
-const ROUND_ITEMS: readonly { readonly radio: string; readonly exit: string }[] = [
+const ROUND_ITEMS: readonly {
+  readonly radio: string;
+  readonly exit: string;
+  /** Test id of the cause buttons: the round starts on a line plus a cause pick. */
+  readonly choices?: string;
+}[] = [
   { radio: "Aritmética", exit: "Esc sair" },
   { radio: "Código", exit: "Esc sair" },
   { radio: "Texto", exit: "Esc sair" },
@@ -127,16 +132,37 @@ const ROUND_ITEMS: readonly { readonly radio: string; readonly exit: string }[] 
   { radio: "Saída", exit: "Esc sair" },
   { radio: "Comandos (Shell)", exit: "Esc sair" },
   { radio: "Prática", exit: "Esc sair" },
-  { radio: "Ler o erro", exit: "Esc sair" },
-  { radio: "Caça ao WA", exit: "Esc sair" },
+  { radio: "Ler o erro", exit: "Esc sair", choices: "compile-choices" },
+  { radio: "Caça ao WA", exit: "Esc sair", choices: "wa-choices" },
   { radio: "STL", exit: "Esc sair" },
   { radio: "Placar", exit: "Esc sair" },
 ];
+
+/** Two weak n-grams in the last days, so Pontos fracos has a round to start (as in weak-spots.ts). */
+async function seedWeakSpots(page: Page) {
+  const now = Date.UTC(2026, 10, 22, 12);
+  const events = ["qu", "->"].flatMap((w, n) =>
+    Array.from({ length: 6 }, (_, k) => [
+      now - (n + 1) * 86_400_000 + k * 1000,
+      "typing.text",
+      "en-30s",
+      "word",
+      1,
+      360 - n * 70,
+      { seed: 500 + n * 100 + k, i: 0, w, iv: [360 - n * 70], bad: [] },
+    ]),
+  );
+  await page.clock.install({ time: now });
+  await page.addInitScript((json) => {
+    window.localStorage.setItem("popis.events.v1", json);
+  }, JSON.stringify(events));
+}
 
 test("round screens show only question, field, options, time, hits and the exit hint", async ({
   page,
 }) => {
   for (const item of ROUND_ITEMS) {
+    if (item.radio === "Pontos fracos") await seedWeakSpots(page);
     await page.goto("/");
     const menu = page.getByRole("button", { name: "Menu" });
     if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
@@ -144,7 +170,10 @@ test("round screens show only question, field, options, time, hits and the exit 
     const start = page.getByRole("button", { name: "Começar" });
     if (await start.isVisible()) await start.click();
     const status = page.getByTestId("shell-status");
-    if (!((await status.textContent()) ?? "").includes("JOGANDO")) {
+    if (item.choices !== undefined) {
+      await page.getByRole("button", { name: "Linha 1", exact: true }).click();
+      await page.getByTestId(item.choices).getByRole("button").first().click();
+    } else if (!((await status.textContent()) ?? "").includes("JOGANDO")) {
       await page.keyboard.type("x");
     }
     await expect(status, item.radio).toContainText("JOGANDO");
