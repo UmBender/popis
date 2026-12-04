@@ -24,6 +24,8 @@ import {
 import type { KeyValueStore } from "../../storage/history";
 import { loadRegexSettings, parseRegexSettings, saveRegexSettings } from "../../storage/regex";
 import { completeRegexLesson, loadRegexCompleted } from "../../storage/regex-learn";
+import { LessonSteps } from "../learn/LessonSteps";
+import { useExampleStepper } from "../learn/useExampleStepper";
 import { PanelTitle } from "../shell/panel";
 import { isControl, isField } from "../shell/Shell";
 import { CasarLines, ExtrairLines, HighlightedText, LerLines, TrocarLines } from "./MatchLines";
@@ -173,17 +175,31 @@ function LessonView({
         <h2>{lesson.title}</h2>
         <span className="regex-mode-badge muted">{REGEX_DIALECT_LABELS[lesson.dialect]}</span>
       </div>
-      <p data-testid="learn-explanation">{lesson.explanation}</p>
-      <ul className="vim-lesson-commands" data-testid="learn-tokens">
-        {lesson.tokens.map((t) => (
-          <li key={t.syntax}>
-            <code>{t.syntax}</code>
-            <span className="muted">{` — ${t.desc}`}</span>
-          </li>
-        ))}
-      </ul>
-      <RegexExampleView lesson={lesson} />
-      <RegexExerciseView lesson={lesson} done={done} onFinish={onFinish} onPractice={onPractice} />
+      <LessonSteps
+        done={done}
+        entender={
+          <>
+            <p data-testid="learn-explanation">{lesson.explanation}</p>
+            <ul className="vim-lesson-commands" data-testid="learn-tokens">
+              {lesson.tokens.map((t) => (
+                <li key={t.syntax}>
+                  <code>{t.syntax}</code>
+                  <span className="muted">{` — ${t.desc}`}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        }
+        ver={<RegexExampleView lesson={lesson} />}
+        praticar={
+          <RegexExerciseView
+            lesson={lesson}
+            done={done}
+            onFinish={onFinish}
+            onPractice={onPractice}
+          />
+        }
+      />
       <div className="actions">
         <button type="button" onClick={onList}>
           Lições
@@ -196,20 +212,8 @@ function LessonView({
 /** Animated highlight example stepping through progressive regexes. */
 function RegexExampleView({ lesson }: { readonly lesson: RegexLesson }): ReactNode {
   const { example } = lesson;
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
   const last = example.steps.length - 1;
-  const running = playing && index < last;
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setIndex((i) => Math.min(i + 1, last));
-    }, STEP_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [running, last]);
+  const { index, running, next, prev, toggle, restart } = useExampleStepper(last, STEP_MS);
 
   const step = example.steps[index]!;
   const compiled = useMemo(
@@ -262,23 +266,18 @@ function RegexExampleView({ lesson }: { readonly lesson: RegexLesson }): ReactNo
       <p className="muted gdb-example-note" data-testid="regex-example-note">
         {step.note}
       </p>
+      <p data-testid="learn-example-step">{`Passo ${String(index)} de ${String(last)}`}</p>
       <div className="actions">
-        <button
-          type="button"
-          onClick={() => {
-            if (index >= last) setIndex(0);
-            setPlaying(index >= last || !playing);
-          }}
-        >
+        <button type="button" onClick={prev}>
+          Passo anterior
+        </button>
+        <button type="button" onClick={next}>
+          Próximo passo
+        </button>
+        <button type="button" onClick={toggle}>
           {running ? "Pausar" : "Tocar"}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setIndex(0);
-            setPlaying(true);
-          }}
-        >
+        <button type="button" onClick={restart}>
           Recomeçar
         </button>
       </div>

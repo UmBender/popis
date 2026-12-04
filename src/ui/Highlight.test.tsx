@@ -460,10 +460,12 @@ describe("Highlight vim", () => {
     renderVim("learn");
     const lesson = lessonFor("array-initializer");
     fireEvent.click(screen.getByRole("button", { name: new RegExp(lesson.title) }));
+    fireEvent.click(screen.getByRole("button", { name: "Próxima etapa" }));
     const example = screen.getByTestId("learn-buffer");
     expect(example.textContent).toBe(lesson.example.lines.join("\n"));
     expectMarksWin(example, "cpp");
     expect(hasSyntax(example)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
     expectMarksWin(screen.getByTestId("vim-code"), "cpp");
   });
 

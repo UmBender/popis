@@ -5,7 +5,7 @@ import { manualClock, type ManualClock } from "../core/clock";
 import { REGEX_LESSONS, REGEX_UNITS } from "../regex/curriculum";
 import type { RegexItem } from "../regex/types";
 import { memoryStore } from "../storage/history";
-import { loadRegexCompleted } from "../storage/regex-learn";
+import { loadRegexCompleted, saveRegexCompleted } from "../storage/regex-learn";
 import { App } from "./App";
 
 // T45 AC-6: Regex Aprender curriculum UI — 9 units, animated highlight example,
@@ -42,6 +42,14 @@ function solveExercise(ex: RegexItem) {
   }
 }
 
+function nextStage() {
+  fireEvent.click(screen.getByRole("button", { name: "Próxima etapa" }));
+}
+
+function skipToPractice() {
+  fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
+}
+
 describe("RegexScreen Learn mode (AC-6)", () => {
   it("lists all 9 units, opens next uncompleted with Enter, animates example, and applies adaptive fading", () => {
     const store = memoryStore();
@@ -60,17 +68,21 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     // Enter opens first uncompleted lesson.
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
-    expect(screen.getByTestId("learn-step").textContent).toContain("1");
-    expect(screen.getByTestId("learn-reference").textContent).toContain(
-      lesson.exercises[0].canonical,
-    );
 
-    // Animated example steps forward over time.
+    // Animated example steps forward over time once Tocar is pressed (T77: Ver step).
+    nextStage();
     const step0Pattern = screen.getByTestId("regex-example-pattern").textContent;
+    fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     act(() => {
       vi.advanceTimersByTime(1600);
     });
     expect(screen.getByTestId("regex-example-pattern").textContent).not.toBe(step0Pattern);
+
+    nextStage();
+    expect(screen.getByTestId("learn-step").textContent).toContain("1");
+    expect(screen.getByTestId("learn-reference").textContent).toContain(
+      lesson.exercises[0].canonical,
+    );
 
     // Clean first-try answer on exercise 1 skips exercise 2 and jumps to exercise 3 (no hint).
     solveExercise(lesson.exercises[0]);
@@ -109,6 +121,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Regex)" }));
     const lesson = REGEX_LESSONS[0]!;
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
+    skipToPractice();
 
     const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Expressão regular" });
     fireEvent.change(box, { target: { value: "zzzzzz-wrong" } });
@@ -131,6 +144,8 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     for (const lesson of unit1.lessons) {
       fireEvent.click(screen.getByRole("button", { name: lesson.title }));
       // Pause, resume, advance to end, then click Tocar and Recomeçar.
+      nextStage();
+      fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
       fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
       fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
       act(() => {
@@ -138,6 +153,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
       fireEvent.click(screen.getByRole("button", { name: "Recomeçar" }));
+      nextStage();
 
       // Empty submit is ignored; non-Enter key is ignored; syntax error shows alert without crashing.
       const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Expressão regular" });
@@ -165,12 +181,14 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     // Exercise an extrair lesson (Unit 5 Capture), a trocar lesson (Unit 6 re.sub), and a ler exercise (Unit 4 Word boundary).
     const capLesson = REGEX_LESSONS.find((l) => l.id === "u5-capture")!;
     fireEvent.click(screen.getByRole("button", { name: capLesson.title }));
+    skipToPractice();
     solveExercise(capLesson.exercises[0]);
     solveExercise(capLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
 
     const subLesson = REGEX_LESSONS.find((l) => l.id === "u6-re-sub")!;
     fireEvent.click(screen.getByRole("button", { name: subLesson.title }));
+    skipToPractice();
     act(() => {
       vi.advanceTimersByTime(2000);
     });
@@ -192,6 +210,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
 
     const wbLesson = REGEX_LESSONS.find((l) => l.id === "u4-word-boundary")!;
     fireEvent.click(screen.getByRole("button", { name: wbLesson.title }));
+    skipToPractice();
     solveExercise(wbLesson.exercises[0]);
     // Exercise 3 of u4-word-boundary is a `ler` exercise! Submit wrong first, then right.
     fireEvent.click(screen.getByRole("button", { name: "Conferir" }));
@@ -203,5 +222,58 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     const voltar = screen.getByRole("button", { name: "Voltar" });
     fireEvent.keyDown(voltar, { key: "Enter" });
     fireEvent.click(voltar);
+  });
+});
+
+function openFirstLesson(store = memoryStore(), done = false) {
+  render(<App clock={clock} store={store} newSeed={() => 17} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Aprender (Regex)" }));
+  const title = REGEX_UNITS[0]!.lessons[0]!.title;
+  fireEvent.click(screen.getByRole("button", { name: done ? `${title} — feito` : title }));
+}
+
+describe("lesson steps (T77 AC-1)", () => {
+  it("lesson opens on Entender with only the explanation mounted", () => {
+    openFirstLesson();
+
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+    const steps = screen.getByRole("list", { name: "Etapas" });
+    const current = steps.querySelector('[aria-current="step"]');
+    expect(current?.textContent).toBe("Entender");
+    expect(steps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(screen.getByTestId("learn-explanation")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próximo passo" })).toBeNull();
+    expect(screen.queryByTestId("learn-step")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Etapa anterior" })).toBeNull();
+  });
+
+  it("Próxima etapa moves to Ver and Etapa anterior goes back", () => {
+    openFirstLesson();
+
+    nextStage();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 2 de 3 · Ver");
+    expect(screen.queryByTestId("learn-explanation")).toBeNull();
+    expect(screen.getByTestId("learn-example-step")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Etapa anterior" }));
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+  });
+
+  it("Pular para Praticar jumps to the exercise", () => {
+    openFirstLesson();
+
+    skipToPractice();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
+    expect(screen.getByTestId("learn-step")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próxima etapa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pular para Praticar" })).toBeNull();
+  });
+
+  it("completed lesson opens on Praticar", () => {
+    const store = memoryStore();
+    saveRegexCompleted(store, [REGEX_UNITS[0]!.lessons[0]!.id]);
+
+    openFirstLesson(store, true);
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
   });
 });

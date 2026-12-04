@@ -28,6 +28,8 @@ import {
 } from "../../storage/gdb";
 import { completeGdbLesson, loadGdbCompleted } from "../../storage/gdb-learn";
 import type { KeyValueStore } from "../../storage/history";
+import { LessonSteps } from "../learn/LessonSteps";
+import { useExampleStepper } from "../learn/useExampleStepper";
 import { PanelTitle } from "../shell/panel";
 import { isControl, isField } from "../shell/Shell";
 import { CodeView } from "./CodeView";
@@ -188,20 +190,29 @@ function LessonView({
   return (
     <section className="vim-lesson" data-panel="area">
       <h2>{lesson.title}</h2>
-      <p data-testid="learn-explanation">{lesson.explanation}</p>
-      <ul className="vim-lesson-commands" data-testid="learn-commands">
-        {lesson.commands.map((command) => {
-          const desc = gdbCommandDescription(command);
-          return (
-            <li key={command}>
-              <code>{command}</code>
-              {desc !== undefined && <span className="muted">{` — ${desc}`}</span>}
-            </li>
-          );
-        })}
-      </ul>
-      <GdbExample lesson={lesson} />
-      <GdbExercise lesson={lesson} done={done} onFinish={onFinish} onPractice={onPractice} />
+      <LessonSteps
+        done={done}
+        entender={
+          <>
+            <p data-testid="learn-explanation">{lesson.explanation}</p>
+            <ul className="vim-lesson-commands" data-testid="learn-commands">
+              {lesson.commands.map((command) => {
+                const desc = gdbCommandDescription(command);
+                return (
+                  <li key={command}>
+                    <code>{command}</code>
+                    {desc !== undefined && <span className="muted">{` — ${desc}`}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        }
+        ver={<GdbExample lesson={lesson} />}
+        praticar={
+          <GdbExercise lesson={lesson} done={done} onFinish={onFinish} onPractice={onPractice} />
+        }
+      />
       <div className="actions">
         <button type="button" onClick={onList}>
           Lições
@@ -218,20 +229,8 @@ function GdbExample({ lesson }: { readonly lesson: GdbLesson }): ReactNode {
     LESSON_TRANSCRIPTS[lesson.id] as { readonly frames: readonly TranscriptFrame[] }
   ).frames;
 
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
   const last = frames.length - 1;
-  const running = playing && index < last;
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setIndex((i) => Math.min(i + 1, last));
-    }, STEP_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [running, last]);
+  const { index, running, next, prev, toggle, restart } = useExampleStepper(last, STEP_MS);
 
   const frame = frames[index] as TranscriptFrame;
   const stepNote = index > 0 ? lesson.example.steps[index - 1]?.note : undefined;
@@ -268,23 +267,18 @@ function GdbExample({ lesson }: { readonly lesson: GdbLesson }): ReactNode {
           {stepNote}
         </p>
       )}
+      <p data-testid="learn-example-step">{`Passo ${String(index)} de ${String(last)}`}</p>
       <div className="actions">
-        <button
-          type="button"
-          onClick={() => {
-            if (index >= last) setIndex(0);
-            setPlaying(index >= last || !playing);
-          }}
-        >
+        <button type="button" onClick={prev}>
+          Passo anterior
+        </button>
+        <button type="button" onClick={next}>
+          Próximo passo
+        </button>
+        <button type="button" onClick={toggle}>
           {running ? "Pausar" : "Tocar"}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setIndex(0);
-            setPlaying(true);
-          }}
-        >
+        <button type="button" onClick={restart}>
           Recomeçar
         </button>
       </div>

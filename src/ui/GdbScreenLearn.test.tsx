@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { GDB_LESSONS, GDB_UNITS, gdbLessonById, gdbLessonForCommand } from "../gdb/curriculum";
 import { loadGdbOutSettings, loadGdbSettings } from "../storage/gdb";
-import { loadGdbCompleted } from "../storage/gdb-learn";
+import { loadGdbCompleted, saveGdbCompleted } from "../storage/gdb-learn";
 import { memoryStore } from "../storage/history";
 import { App } from "./App";
 
@@ -28,6 +28,14 @@ function submitCmd(cmd: string) {
   fireEvent.keyDown(box, { key: "Enter" });
 }
 
+function nextStage() {
+  fireEvent.click(screen.getByRole("button", { name: "Próxima etapa" }));
+}
+
+function skipToPractice() {
+  fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
+}
+
 describe("GdbScreen Learn mode (AC-6)", () => {
   it("adaptive fading skips step 2 on a first-try answer", () => {
     const store = memoryStore();
@@ -43,16 +51,20 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     // Enter on the list opens the first uncompleted lesson.
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
-    expect(screen.getByTestId("learn-step").textContent).toContain("1");
-    expect(screen.getByTestId("learn-reference").textContent).toContain(
-      lesson.exercises[0].canonical,
-    );
 
-    // Animated example advances frames over time.
+    // Animated example advances frames over time once Tocar is pressed (T77: Ver step).
+    nextStage();
+    fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     act(() => {
       vi.advanceTimersByTime(1500);
     });
     expect(screen.getByTestId("gdb-example-session").textContent?.length).toBeGreaterThan(0);
+
+    nextStage();
+    expect(screen.getByTestId("learn-step").textContent).toContain("1");
+    expect(screen.getByTestId("learn-reference").textContent).toContain(
+      lesson.exercises[0].canonical,
+    );
 
     // Answer exercise 1 cleanly on first try -> skips exercise 2 -> jumps to exercise 3.
     submitCmd(lesson.exercises[0].canonical);
@@ -78,6 +90,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));
     const lesson = GDB_LESSONS[0]!;
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
+    skipToPractice();
 
     // Miss once on step 1, then succeed -> goes to step 2 (not step 3).
     submitCmd("zzz");
@@ -97,6 +110,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));
     const lesson = gdbLessonForCommand("tbreak")!;
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
+    skipToPractice();
 
     submitCmd(lesson.exercises[0].canonical);
     submitCmd(lesson.exercises[2].canonical);
@@ -138,6 +152,8 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
 
     // Pause, resume, let example reach end, replay from end, and restart example.
+    nextStage();
+    fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
     fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     act(() => {
@@ -145,6 +161,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     fireEvent.click(screen.getByRole("button", { name: "Recomeçar" }));
+    nextStage();
 
     // Empty submit and non-Enter key do nothing; wrong submit then reset clears feedback.
     const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Comando gdb" });
@@ -192,6 +209,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     const lesson = gdbLessonById("u10-formats")!;
     expect(lesson).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
+    skipToPractice();
 
     // Output lesson asks for gdb output (not a command) and follows adaptive fading.
     const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Saída do gdb" });
@@ -220,6 +238,80 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));
     const endianLesson = gdbLessonById("u14-endian")!;
     fireEvent.click(screen.getByRole("button", { name: endianLesson.title }));
+    skipToPractice();
     expect(document.querySelector(".gdb-prompt-prefix")?.textContent).toBe(">");
+  });
+});
+
+function openFirstLesson(store = memoryStore(), done = false) {
+  render(<App clock={clock} store={store} newSeed={() => 11} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));
+  const title = GDB_LESSONS[0]!.title;
+  fireEvent.click(screen.getByRole("button", { name: done ? `${title} — feito` : title }));
+}
+
+describe("lesson steps (T77 AC-1)", () => {
+  it("lesson opens on Entender with only the explanation mounted", () => {
+    openFirstLesson();
+
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+    const steps = screen.getByRole("list", { name: "Etapas" });
+    const current = steps.querySelector('[aria-current="step"]');
+    expect(current?.textContent).toBe("Entender");
+    expect(steps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(screen.getByTestId("learn-explanation")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próximo passo" })).toBeNull();
+    expect(screen.queryByTestId("learn-step")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Etapa anterior" })).toBeNull();
+  });
+
+  it("Próxima etapa moves to Ver and Etapa anterior goes back", () => {
+    openFirstLesson();
+
+    nextStage();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 2 de 3 · Ver");
+    expect(screen.queryByTestId("learn-explanation")).toBeNull();
+    expect(screen.getByTestId("learn-example-step")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Etapa anterior" }));
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+  });
+
+  it("Pular para Praticar jumps to the exercise", () => {
+    openFirstLesson();
+
+    skipToPractice();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
+    expect(screen.getByTestId("learn-step")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próxima etapa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pular para Praticar" })).toBeNull();
+  });
+
+  it("completed lesson opens on Praticar", () => {
+    const store = memoryStore();
+    saveGdbCompleted(store, [GDB_LESSONS[0]!.id]);
+
+    openFirstLesson(store, true);
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
+  });
+});
+
+describe("practice focus (T77 AC-3)", () => {
+  it("opening a lesson does not focus the practice input", () => {
+    openFirstLesson();
+    expect(document.activeElement?.tagName).not.toBe("INPUT");
+
+    nextStage();
+    expect(document.activeElement?.tagName).not.toBe("INPUT");
+  });
+
+  it("arriving at Praticar focuses the practice input", () => {
+    openFirstLesson();
+
+    nextStage();
+    nextStage();
+    expect(document.activeElement).toBe(
+      screen.getByRole<HTMLInputElement>("textbox", { name: "Comando gdb" }),
+    );
   });
 });

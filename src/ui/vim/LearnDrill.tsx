@@ -30,11 +30,14 @@ import { formatKeys, keyFromEvent, parseKeys, type Key } from "../../vim/keys";
 import type { Frame } from "../../vim/lessons";
 import { createState, type Pos, type VimState } from "../../vim/state";
 import { selectionRange } from "../../vim/visual";
+import { LessonSteps } from "../learn/LessonSteps";
+import { useExampleStepper } from "../learn/useExampleStepper";
 import { PanelTitle } from "../shell/panel";
 import { isControl, isField } from "../shell/Shell";
 import { Buffer, modeLabel } from "./EditDrill";
+import { describeFrameChange } from "./exampleChange";
 
-/** One key of the animated example every 600 ms (ADR-T16-1). */
+/** One key of the example every 600 ms when the person asks to play it (ADR-T77-1). */
 const STEP_MS = 600;
 
 const STATUS_LABELS: Readonly<Record<UnitStatus, string>> = {
@@ -220,32 +223,45 @@ function LessonView({
   return (
     <section className="vim-lesson" data-panel="area">
       <h2>{lesson.title}</h2>
-      <p data-testid="learn-explanation">{lesson.explanation}</p>
-      <ul className="vim-lesson-commands" data-testid="learn-commands">
-        {lesson.commands.map((command) => {
-          const desc = commandDescription(command);
-          return (
-            <li key={command}>
-              <code>{command}</code>
-              {desc !== undefined && <span className="muted">{` — ${desc}`}</span>}
-            </li>
-          );
-        })}
-      </ul>
-      <Example lesson={lesson} />
-      {readOnly ? (
-        <p className="muted" data-testid="learn-readonly-notice">
-          No celular o Aprender fica só para leitura: os exercícios precisam de teclado físico.
-        </p>
-      ) : (
-        <Exercise
-          lesson={lesson}
-          done={done}
-          onFinish={onFinish}
-          onPractice={onPractice}
-          onExit={onList}
-        />
-      )}
+      <LessonSteps
+        done={done}
+        entender={
+          <>
+            <p data-testid="learn-explanation">{lesson.explanation}</p>
+            <ul className="vim-lesson-commands" data-testid="learn-commands">
+              {lesson.commands.map((command) => {
+                const desc = commandDescription(command);
+                return (
+                  <li key={command}>
+                    <code>{command}</code>
+                    {desc !== undefined && <span className="muted">{` — ${desc}`}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+            {readOnly && (
+              <p className="muted" data-testid="learn-readonly-notice">
+                No celular o Aprender fica só para leitura: os exercícios precisam de teclado
+                físico.
+              </p>
+            )}
+          </>
+        }
+        ver={<Example lesson={lesson} />}
+        praticar={
+          readOnly ? (
+            <p className="muted">Os exercícios precisam de teclado físico.</p>
+          ) : (
+            <Exercise
+              lesson={lesson}
+              done={done}
+              onFinish={onFinish}
+              onPractice={onPractice}
+              onExit={onList}
+            />
+          )
+        }
+      />
       <div className="actions">
         <button type="button" onClick={onList}>
           Lições
@@ -259,20 +275,8 @@ function LessonView({
 function Example({ lesson }: { readonly lesson: CurriculumLesson }): ReactNode {
   const frames = useMemo(() => curriculumExampleFrames(lesson), [lesson]);
   const keys = useMemo(() => parseKeys(lesson.example.keys), [lesson]);
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
   const last = frames.length - 1;
-  const running = playing && index < last;
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setIndex((i) => Math.min(i + 1, last));
-    }, STEP_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [running, last]);
+  const { index, running, next, prev, toggle, restart } = useExampleStepper(last, STEP_MS);
 
   const frame = frames[index] as Frame;
   const motionMask = useMemo(
@@ -299,23 +303,26 @@ function Example({ lesson }: { readonly lesson: CurriculumLesson }): ReactNode {
       <p className="vim-status" data-testid="learn-keys">
         {formatKeys(keys.slice(0, index))}
       </p>
+      <p data-testid="learn-example-step">{`Passo ${String(index)} de ${String(last)}`}</p>
+      {index > 0 && (
+        <>
+          <p data-testid="learn-typed">{`Você digitou ${formatKeys([frame.key as Key])}.`}</p>
+          <p data-testid="learn-changed">
+            {describeFrameChange(frames[index - 1] as Frame, frame)}
+          </p>
+        </>
+      )}
       <div className="actions">
-        <button
-          type="button"
-          onClick={() => {
-            if (index >= last) setIndex(0);
-            setPlaying(index >= last || !playing);
-          }}
-        >
+        <button type="button" onClick={prev}>
+          Passo anterior
+        </button>
+        <button type="button" onClick={next}>
+          Próximo passo
+        </button>
+        <button type="button" onClick={toggle}>
           {running ? "Pausar" : "Tocar"}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setIndex(0);
-            setPlaying(true);
-          }}
-        >
+        <button type="button" onClick={restart}>
           Recomeçar
         </button>
       </div>

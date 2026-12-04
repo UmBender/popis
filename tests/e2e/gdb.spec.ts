@@ -30,6 +30,7 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
   // Open the first lesson of Unit 2 (break) so exercises are short gdb commands.
   await page.getByRole("button", { name: /Parar com break/ }).click();
   await expect(page.getByTestId("learn-explanation")).toBeVisible();
+  await page.getByRole("button", { name: "Pular para Praticar" }).click();
   await expect(page.getByTestId("learn-step")).toContainText("1");
   await expectNoHorizontalScroll(page, "gdb learn lesson");
 
