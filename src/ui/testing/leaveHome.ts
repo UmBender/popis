@@ -14,6 +14,10 @@ export function rememberedItem(store: KeyValueStore): ItemId {
 
 /** Clicks the tree radio of `id`, opening its folder first when closed. */
 export function pickItem(id: ItemId): void {
+  // Narrow screens keep the tree in a drawer, closed until ☰ is pressed.
+  if (screen.queryByRole("radiogroup", { name: "Treinos", hidden: true }) === null) {
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+  }
   const folder = folderOf(id);
   const closed = screen.queryByRole("button", { name: `▸ ${folder.label}`, hidden: true });
   if (closed !== null) fireEvent.click(closed);

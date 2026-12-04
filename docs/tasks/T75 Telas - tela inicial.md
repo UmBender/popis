@@ -303,3 +303,17 @@ testes.
   referência para o passo 4 (`git stash show --include-untracked -p
   stash@{0}`); ele ainda não tem `ShellProps.onHome`, `TreeState.item`
   anulável nem `DailyScreenProps.autoStart`.
+- 2026-12-03 — TEST REPAIR: `leaveHome` (`src/ui/testing/leaveHome.ts`), em tela
+  estreita a árvore é uma gaveta fechada, então o radio não existia e os
+  testes de gaveta de `Shell.test.tsx` (`setup(store, true)`) falhavam;
+  o helper agora abre a gaveta (botão `Menu`) antes de clicar no radio
+  (AC-1: a pré-condição de abrir no item lembrado vale em qualquer largura).
+- 2026-12-03 — TEST REPAIR: `App.test.tsx` (`enter on the home starts the
+  first block of the daily plan` e `home after a daily session today
+  suggests and starts the last mode`), o teste procurava o `radio` do item
+  depois de começar a rodada, mas a árvore some durante uma rodada (regra
+  do Shell, `tree` nulo fora do menu ou com `running`; o contrato diz que
+  começar segue o mesmo caminho do botão Começar). A asserção do item
+  passou a olhar o caminho da barra (`shell-path` termina em `treino do
+  dia` / `aritmética`); mesma quantidade de `expect`, e o AC-1 (começa o
+  bloco 1 / o último modo) continua provado por `daily-progress` e `prompt()`.

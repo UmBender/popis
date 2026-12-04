@@ -882,9 +882,7 @@ describe("home screen", () => {
     home(trainedStore());
     enter();
     expect(homeHeading()).toBeNull();
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Treino do dia" }).checked).toBe(
-      true,
-    );
+    expect(screen.getByTestId("shell-path").textContent).toMatch(/treino do dia$/);
     expect(screen.getByTestId("daily-progress").textContent).toMatch(/^Bloco 1 de \d+: /);
   });
 
@@ -921,7 +919,7 @@ describe("home screen", () => {
     expect(screen.getByTestId("home-next-duration").textContent).toBe("2 min");
     enter();
     expect(homeHeading()).toBeNull();
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aritmética" }).checked).toBe(true);
+    expect(screen.getByTestId("shell-path").textContent).toMatch(/aritmética$/);
     expect(prompt()).toBe("1 + 1");
   });
 
