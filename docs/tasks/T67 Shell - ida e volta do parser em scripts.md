@@ -1,7 +1,7 @@
 ---
 id: T67
 title: Shell - ida e volta do parser em scripts
-status: review
+status: done
 depends_on: []
 branch: fix/shell-script-round-trip
 adrs: []

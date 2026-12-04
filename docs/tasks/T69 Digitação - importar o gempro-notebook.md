@@ -1,7 +1,7 @@
 ---
 id: T69
 title: Digitação - importar o gempro-notebook
-status: review
+status: done
 depends_on: []
 branch: task/T69-notebook-import
 adrs: ["[[ADR-T69-1 Templates de digitação importados do gempro-notebook]]"]

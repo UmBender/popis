@@ -1,7 +1,7 @@
 ---
 id: T48
 title: Digitação - templates do notebook do time
-status: todo
+status: ready
 depends_on: [T69]
 branch: task/T48-notebook-typing
 adrs: []

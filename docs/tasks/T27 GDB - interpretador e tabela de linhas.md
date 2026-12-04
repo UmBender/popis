@@ -1,7 +1,7 @@
 ---
 id: T27
 title: GDB - interpretador e tabela de linhas
-status: review
+status: done
 depends_on: [T26]
 branch: task/T27-gdb-interpreter
 adrs: [ADR-T27-1]

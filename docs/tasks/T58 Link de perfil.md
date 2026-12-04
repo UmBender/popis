@@ -1,7 +1,7 @@
 ---
 id: T58
 title: Link de perfil
-status: review
+status: done
 depends_on: []
 branch: task/T58-profile-link
 adrs: [ADR-T58-1]

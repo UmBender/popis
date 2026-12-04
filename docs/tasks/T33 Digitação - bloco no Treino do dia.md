@@ -1,7 +1,7 @@
 ---
 id: T33
 title: Digitação - bloco no Treino do dia
-status: review
+status: done
 depends_on: [T30, T31]
 branch: task/T33-typing-daily-block
 adrs: ["ADR-T33-1"]
