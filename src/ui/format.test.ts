@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerText, seconds, skillLabel } from "./format";
+import { answerText, readableConfigLabel, seconds, skillLabel } from "./format";
 
 describe("format", () => {
   it("skillLabel names known skills and passes unknown ones through", () => {
@@ -34,5 +34,47 @@ describe("format", () => {
   it("seconds uses two decimals and a decimal comma", () => {
     expect(seconds(1500)).toBe("1,50 s");
     expect(seconds(0)).toBe("0,00 s");
+  });
+});
+
+describe("T78 AC-3: readableConfigLabel", () => {
+  it("readableConfigLabel turns a words config key into the text label", () => {
+    expect(readableConfigLabel("words:pt:200:time:30:false:false:false")).toBe(
+      "palavras · português · 200 · 30 s",
+    );
+  });
+
+  it("readableConfigLabel shows word count, punctuation, numbers and lenient accents", () => {
+    expect(readableConfigLabel("words:en:1000:words:25:true:true:true")).toBe(
+      "palavras · inglês · 1000 · 25 palavras · pontuação · números · acentos opcionais",
+    );
+  });
+
+  it("readableConfigLabel turns a quote config key into the text label", () => {
+    expect(readableConfigLabel("quote:pt:false")).toBe("frase · português");
+    expect(readableConfigLabel("quote:en:true")).toBe("frase · inglês · acentos opcionais");
+  });
+
+  it("readableConfigLabel passes other labels through unchanged", () => {
+    for (const label of [
+      "Nível 2 · 30 s",
+      "words:xx:1",
+      "",
+      "words:xx:200:time:30:false:false:false",
+      "words:pt:300:time:30:false:false:false",
+      "words:pt:200:hours:30:false:false:false",
+      "words:pt:200:time:0:false:false:false",
+      "words:pt:200:time:-5:false:false:false",
+      "words:pt:200:time:2.5:false:false:false",
+      "words:pt:200:time:abc:false:false:false",
+      "words:pt:200:time:30:yes:false:false",
+      "words:pt:200:time:30:false:false",
+      "quote:pt",
+      "quote:fr:false",
+      "quote:pt:maybe",
+      "quote:pt:false:extra",
+    ]) {
+      expect(readableConfigLabel(label)).toBe(label);
+    }
   });
 });

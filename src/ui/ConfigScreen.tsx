@@ -13,9 +13,11 @@ import { TARGET_ACCURACY_STEPS } from "../stats/elo";
 import type { Plateau } from "../stats/learning";
 import type { Recommendation } from "../stats/recommend";
 import type { StoredSettings } from "../storage/history";
-import type { VimReviewCard } from "../storage/review";
+import type { VimReviewCard as VimReviewCardData } from "../storage/review";
+import { Field, OptionGroup, StartButton } from "./common/Form";
 import { Recommendations } from "./Recommendations";
 import { RoundHistory } from "./shell/History";
+import { VimReviewCard } from "./VimReviewCard";
 import { PanelTitle } from "./shell/panel";
 
 const ERROR_MESSAGES: Readonly<Record<string, string>> = {
@@ -111,7 +113,7 @@ type Props = {
   /** Honest recommendations for this drill (T24 AC-5). */
   readonly recommendations?: readonly Recommendation[];
   /** Due Vim command cards shown in Revisar (T24 AC-3). */
-  readonly vimReviewCards?: readonly VimReviewCard[];
+  readonly vimReviewCards?: readonly VimReviewCardData[];
   readonly onMarkVimCard?: (cardId: string, rating: 1 | 2 | 3 | 4) => void;
 };
 
@@ -162,27 +164,7 @@ export function ConfigScreen({
             <ul>
               {vimReviewCards.map((card) => (
                 <li key={card.id} className="vim-review-card">
-                  <span>{card.label}</span>
-                  {onMarkVimCard !== undefined && (
-                    <span className="vim-review-actions">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onMarkVimCard(card.id, 3);
-                        }}
-                      >
-                        Acertei
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onMarkVimCard(card.id, 1);
-                        }}
-                      >
-                        Errei
-                      </button>
-                    </span>
-                  )}
+                  <VimReviewCard card={card} onMark={onMarkVimCard} />
                 </li>
               ))}
             </ul>
@@ -224,8 +206,7 @@ export function ConfigScreen({
           />
         )}
         {settings.mode === "primes" && (
-          <label className="row">
-            Limite
+          <Field label="Limite">
             <select
               value={settings.primes.limit}
               onChange={(e) => {
@@ -238,7 +219,7 @@ export function ConfigScreen({
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
         )}
         {settings.mode === "division" && (
           <KindFields
@@ -274,8 +255,7 @@ export function ConfigScreen({
                 : "Nível automático"}
             </label>
             {autoLevel && onTargetAccuracyChange !== undefined && (
-              <label className="row">
-                Meta de acerto
+              <Field label="Meta de acerto">
                 <select
                   aria-label="Meta de acerto"
                   value={String(targetAccuracy)}
@@ -289,13 +269,12 @@ export function ConfigScreen({
                     </option>
                   ))}
                 </select>
-              </label>
+              </Field>
             )}
           </div>
         )}
 
-        <label className="row">
-          Duração
+        <Field label="Duração">
           <select
             value={settings.durationS}
             onChange={(e) => {
@@ -308,7 +287,7 @@ export function ConfigScreen({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
 
         {errors.length > 0 && !(reviewing && vimReviewCards.length > 0) && (
           <ul role="alert" className="errors">
@@ -335,16 +314,7 @@ export function ConfigScreen({
         sparkTestId="mode-spark"
       />
 
-      <div className="actions">
-        <button
-          type="submit"
-          className="primary start"
-          aria-label="Começar"
-          disabled={errors.length > 0}
-        >
-          Começar <kbd>Enter</kbd>
-        </button>
-      </div>
+      <StartButton disabled={errors.length > 0} />
     </form>
   );
 }
@@ -437,7 +407,7 @@ function FactoringFields({
   readonly onChange: (factoring: FactoringSettings) => void;
 }): ReactNode {
   return (
-    <div className="levels">
+    <OptionGroup legend="Níveis">
       {LEVELS.map((level) => {
         const enabled = factoring.levels.includes(level);
         const { name, example } = LEVEL_LABELS[level];
@@ -459,7 +429,7 @@ function FactoringFields({
           </label>
         );
       })}
-    </div>
+    </OptionGroup>
   );
 }
 
@@ -473,7 +443,7 @@ function KindFields<K extends string>({
   readonly onChange: (settings: KindSettings<K>) => void;
 }): ReactNode {
   return (
-    <div className="levels">
+    <OptionGroup legend="Tipos">
       {options.map(({ kind, label, example }) => {
         const enabled = settings.kinds.includes(kind);
         return (
@@ -496,6 +466,6 @@ function KindFields<K extends string>({
           </label>
         );
       })}
-    </div>
+    </OptionGroup>
   );
 }

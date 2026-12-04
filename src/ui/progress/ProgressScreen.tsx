@@ -18,7 +18,7 @@ import { loadTextResults } from "../../storage/text-typing";
 import { loadTypingResults } from "../../storage/typing";
 import { loadVimEditResults, loadVimResults } from "../../storage/vim";
 import { lessonForHelpKey } from "../../vim/curriculum";
-import { seconds, skillLabel } from "../format";
+import { readableConfigLabel, seconds, skillLabel } from "../format";
 import { Recommendations } from "../Recommendations";
 import { PanelTitle } from "../shell/panel";
 import { fullDate, ProgressChart } from "./ProgressChart";
@@ -241,7 +241,7 @@ function DrillSection({
                 setDeadline(nextGoal?.deadline ?? "");
               }}
             >
-              {`${cfg.label} (${String(cfg.rounds.length)})`}
+              {`${readableConfigLabel(cfg.label)} (${String(cfg.rounds.length)})`}
             </button>
           ))}
         </div>

@@ -116,7 +116,7 @@ describe("adaptive training UI (T24 AC-2, AC-3, AC-4, AC-5, AC-6)", () => {
     expect(screen.getByTestId("tree-review-count").textContent).toBe("2");
     fireEvent.click(screen.getByRole("radio", { name: "Revisar" }));
     expect(screen.getByTestId("vim-review-cards").textContent).toContain(
-      "chegar ao `(` com 2 teclas",
+      "chegar ao ( com 2 teclas",
     );
   });
 
