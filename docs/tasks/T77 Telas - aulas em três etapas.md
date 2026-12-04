@@ -1,7 +1,7 @@
 ---
 id: T77
 title: Telas - aulas em três etapas
-status: in-progress
+status: review
 wave: 0
 branch: task/T77-lesson-flow
 depends_on: [T74]
@@ -158,9 +158,9 @@ os quatro `src/ui/*ScreenLearn.test.tsx`, `src/ui/RegexScreen.test.tsx`,
 - [x] spec — `docs(T77): …`
 - [x] tests — `test(T77): …`
 - [x] models — `feat(T77): …`
-- [ ] behaviour — `feat(T77): …`
-- [ ] quality — `chore(T77): …`
-- [ ] docs — `docs(T77): …`
+- [x] behaviour — `feat(T77): …`
+- [x] quality — `chore(T77): …`
+- [x] docs — `docs(T77): …`
 
 ## Log
 
@@ -193,3 +193,7 @@ os quatro `src/ui/*ScreenLearn.test.tsx`, `src/ui/RegexScreen.test.tsx`,
   `LessonSteps`/`useExampleStepper` nos quatro `LearnDrill.tsx` como diz o
   *Contrato*.
 - 2026-12-04 — TEST REPAIR: `src/ui/coherence.test.tsx` (`vim drills exit with :q and keep Esc for vim`) e `src/ui/Highlight.test.tsx` (`VimScreen learn highlights the example and the exercise as C++`) abrem uma aula do Vim e olham o exemplo ou o exercício; só o caminho (`Próxima etapa`, `Pular para Praticar`) mudou, nenhuma asserção. O AC-1 manda a aula abrir em Entender e o spec listava só os `*ScreenLearn` como testes a adaptar; estes dois ficaram de fora.
+- 2026-12-04 — TEST REPAIR: `tests/e2e/shell-drill.spec.ts` (`T54: a script lesson shows the annotated file next to each line`) clica em `Pular para Praticar` antes de ler `learn-reference` e preencher o exercício, que só é montado em Praticar (AC-1). Só o caminho mudou; nenhuma asserção.
+- 2026-12-04 — comportamento (batch): `LessonSteps`, `useExampleStepper` e `describeFrameChange` implementados e ligados nos quatro `LearnDrill.tsx`; o Vim mostra `learn-typed` e `learn-changed` em Ver.
+- 2026-12-04 — qualidade (batch): sem commit. Nenhum `todo` restou e `npm run check` já estava verde após o passo de comportamento; não havia o que refatorar.
+- 2026-12-04 — docs (batch): `npm run check`, `npm run coverage` e `npm run test:e2e` (83 casos) verdes. ADR-T77-1 já está `accepted` e descreve o que foi feito. Verificação manual para o dono: ver as quatro aulas no navegador (indicador de etapas, botões, leitura no celular).
