@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import { MODES, type Mode } from "../modes";
 import { startSession, type FinishedSession, type RunningSession } from "../session/engine";
@@ -94,6 +94,7 @@ export function DailyScreen({
   newSeed,
   onChooseItem,
   onRunning,
+  autoStart,
 }: DailyScreenProps): ReactNode {
   const now = clock.wallTime();
   const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
@@ -196,6 +197,15 @@ export function DailyScreen({
       );
     }
   };
+
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStart !== true || autoStarted.current) return;
+    autoStarted.current = true;
+    startBlockAt(0, 0, 0, 0);
+    // Runs once on mount: the block the home screen asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleBlockFinish = (run: ActiveRun, finished: FinishedSession<JsonValue>) => {
     const at = clock.wallTime();

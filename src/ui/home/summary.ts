@@ -9,23 +9,79 @@ export type WeekSummary = {
   readonly trend: number | null;
 };
 
-export function weekSummary(_input: {
+const DAY_MS = 86_400_000;
+const MIN_EVENTS = 5;
+
+function rate(events: readonly TrainingEvent[]): number {
+  return events.filter((e) => e.ok).length / events.length;
+}
+
+function groupBy(
+  events: readonly TrainingEvent[],
+  key: (e: TrainingEvent) => string,
+): Map<string, TrainingEvent[]> {
+  const groups = new Map<string, TrainingEvent[]>();
+  for (const e of events) {
+    const k = key(e);
+    const group = groups.get(k);
+    if (group === undefined) groups.set(k, [e]);
+    else group.push(e);
+  }
+  return groups;
+}
+
+export function weekSummary(input: {
   readonly events: readonly TrainingEvent[];
   readonly now: number;
   readonly dayKey: (ms: number) => string;
   readonly labelOfKc: (kc: string) => string;
 }): WeekSummary {
-  throw new Error("todo");
+  const { events, now, dayKey, labelOfKc } = input;
+  const past = events.filter((e) => e.at <= now);
+
+  const days = new Set(past.map((e) => dayKey(e.at)));
+  let activeDays = 0;
+  for (let i = 0; i < 7; i++) if (days.has(dayKey(now - i * DAY_MS))) activeDays++;
+
+  const current = past.filter((e) => e.at > now - 7 * DAY_MS);
+  const previous = past.filter((e) => e.at > now - 14 * DAY_MS && e.at <= now - 7 * DAY_MS);
+
+  const weakest = [...groupBy(current, (e) => e.kc)]
+    .filter(([, group]) => group.length >= MIN_EVENTS)
+    .map(([kc, group]) => ({ kc, rate: rate(group) }))
+    .sort((a, b) => a.rate - b.rate || (a.kc < b.kc ? -1 : a.kc > b.kc ? 1 : 0))
+    .slice(0, 3)
+    .map((g) => labelOfKc(g.kc));
+
+  const key = (e: TrainingEvent) => `${e.drill}|${e.config}`;
+  const before = groupBy(previous, key);
+  const deltas: number[] = [];
+  for (const [k, group] of groupBy(current, key)) {
+    const old = before.get(k);
+    if (group.length >= MIN_EVENTS && old !== undefined && old.length >= MIN_EVENTS) {
+      deltas.push(rate(group) - rate(old));
+    }
+  }
+  const trend =
+    deltas.length === 0
+      ? null
+      : Math.round((100 * deltas.reduce((a, b) => a + b, 0)) / deltas.length) || 0;
+
+  return { activeDays, weakest, trend };
 }
 
-export function trendText(_trend: number | null): string {
-  throw new Error("todo");
+export function trendText(trend: number | null): string {
+  if (trend === null) return "Sem dados para comparar com a semana anterior";
+  const sign = trend > 0 ? "+" : "";
+  return `${sign}${trend}% contra a semana anterior`;
 }
 
-export function weakestText(_weakest: readonly string[]): string {
-  throw new Error("todo");
+export function weakestText(weakest: readonly string[]): string {
+  return weakest.length === 0
+    ? "Mais fracas: poucos dados ainda"
+    : `Mais fracas: ${weakest.join(", ")}`;
 }
 
-export function daysText(_activeDays: number): string {
-  throw new Error("todo");
+export function daysText(activeDays: number): string {
+  return `${activeDays} de 7 dias com treino`;
 }

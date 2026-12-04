@@ -19,7 +19,7 @@ export type NextTraining =
 
 export const DAILY_DONE_REASON = "Treino do dia concluído hoje. Repita o último treino.";
 
-export function nextTraining(_input: {
+export function nextTraining(input: {
   readonly plan: DailyPlan;
   readonly dailySessions: readonly DailySessionRecord[];
   readonly lastMode: Mode;
@@ -28,9 +28,26 @@ export function nextTraining(_input: {
   readonly now: number;
   readonly dayKey: (ms: number) => string;
 }): NextTraining {
-  throw new Error("todo");
+  const { plan, dailySessions, now, dayKey } = input;
+  const today = dayKey(now);
+  const first = plan.blocks[0];
+  if (first === undefined || dailySessions.some((r) => dayKey(r.finishedAt) === today)) {
+    return {
+      kind: "last",
+      mode: input.lastMode,
+      title: input.lastModeLabel,
+      reason: DAILY_DONE_REASON,
+      minutes: Math.max(1, Math.round(input.durationS / 60)),
+    };
+  }
+  return {
+    kind: "daily",
+    title: first.title,
+    reason: first.reason.split("\n")[0] ?? "",
+    minutes: plan.estimatedMinutes,
+  };
 }
 
-export function durationText(_minutes: number): string {
-  throw new Error("todo");
+export function durationText(minutes: number): string {
+  return `${minutes} min`;
 }

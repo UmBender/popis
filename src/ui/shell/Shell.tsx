@@ -223,7 +223,17 @@ export function Shell(props: Props): ReactNode {
             </button>
           )}
           <span className="path" data-testid="shell-path">
-            {["popis", ...path].join("/")}
+            <a
+              className="brand"
+              href="./"
+              onClick={(e) => {
+                e.preventDefault();
+                props.onHome();
+              }}
+            >
+              popis
+            </a>
+            {path.map((segment) => `/${segment}`).join("")}
           </span>
         </span>
         <span className="shell-right">{right}</span>
