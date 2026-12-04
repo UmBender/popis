@@ -156,3 +156,18 @@ bloco de digitação (`DailyTypingBlock`) avisa `onRunning(true)`.
   desligava o bloco de digitação com ele em andamento; a correção tira as
   opções da rodada. O teste passa a afirmar que a caixa não existe durante
   o bloco, sai com Esc e desliga (uma asserção a mais, nenhuma removida).
+- 2026-12-04 — bug achado na revisão: na rodada do Treino do dia (bloco de
+  cálculo ou de digitação) a lista de blocos, com "Abrir treino", as opções
+  e o histórico continuavam na tela. Causa: o spec não citava o
+  `DailyScreen`, que mostra a rodada dentro do próprio painel. Correção:
+  `options` e `history` só são montados sem bloco em andamento; saiu o
+  caminho que desligava o bloco de digitação durante ele. Regressão:
+  `tests/regressions/T76-daily-round-panels.test.ts`
+  (`regression T76 daily-round-panels`).
+- 2026-12-04 — checagem visual em 1280×720 das 14 telas de rodada e dos
+  dois blocos do Treino do dia. Ficam para o dono decidir (não corrigidos):
+  título e descrição do painel aparecem em quase toda rodada (não na de
+  cálculo); o botão `Voltar` aparece na maioria; `Edição` mostra os
+  registradores; o bloco de digitação do Treino do dia não tem `RoundBar`
+  nem acertos; no bloco de cálculo do Treino do dia o painel rola por
+  causa do espaço vazio abaixo da rodada.
