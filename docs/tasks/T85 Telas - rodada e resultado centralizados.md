@@ -56,7 +56,7 @@ pontas desse bloco. O `.stage` do protótipo centra tudo nos dois eixos.
 
 ## Out of scope
 
-- Telas de configuração e consulta.
+- Telas de configuração (T86 e T87) e de consulta.
 
 ## Files owned
 
