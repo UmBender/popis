@@ -30,7 +30,7 @@ export default tseslint.config(
     ...reactHooks.configs.flat["recommended-latest"],
   },
   {
-    files: ["eslint.config.js", "scripts/**/*.mjs"],
+    files: ["eslint.config.js", "scripts/**/*.mjs", ".claude/skills/**/*.mjs"],
     ...tseslint.configs.disableTypeChecked,
   },
 );
