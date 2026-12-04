@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · configuração de Código (T90)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        max-width: 880px;
+        padding-top: 0;
+        gap: 16px;
+      }
+      header.top {
+        padding-block: 8px;
+      }
+      h1 {
+        font-size: 26px;
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+      }
+      .card {
+        padding: 16px 24px;
+        gap: 12px;
+      }
+      .card h2 {
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 600;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+      }
+      .auto {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .auto p {
+        margin: 0;
+        line-height: 1.4;
+      }
+      .pairs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      fieldset {
+        margin: 0;
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+        display: grid;
+        gap: 8px;
+      }
+      legend {
+        padding: 0 6px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .pick {
+        position: relative;
+        display: block;
+        border: 2px solid var(--selection);
+        border-radius: 10px;
+        padding: 6px 10px;
+        cursor: pointer;
+        line-height: 1.4;
+        background: var(--bg);
+        border-color: var(--muted);
+        box-shadow: 0 3px 0 var(--selection);
+        user-select: none;
+      }
+      .pick strong {
+        display: flex;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .pick strong::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-right: 6px;
+        flex: none;
+        border: 1px solid var(--muted);
+        border-radius: 3px;
+        font-size: 9px;
+        line-height: 10px;
+        text-align: center;
+      }
+      .pick code {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .pick:has(:checked) {
+        border-color: var(--accent);
+        background: var(--bg);
+      }
+      .pick:has(:checked) strong::before {
+        content: "✓";
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+      .pick:hover {
+        border-color: var(--accent);
+      }
+      .pick:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+      .pick:has(:focus-visible),
+      .seg label:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .range {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+      }
+      .range b {
+        font-family: "Hack", ui-monospace, monospace;
+        width: 1.5ch;
+      }
+      .range input {
+        width: 7ch;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--muted);
+        border-radius: 8px;
+        padding: 3px 8px;
+        font: inherit;
+        appearance: textfield;
+        text-align: right;
+      }
+      .range input::-webkit-inner-spin-button {
+        appearance: none;
+      }
+      .range input:disabled {
+        opacity: 0.45;
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+      }
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .seg label {
+        position: relative;
+        padding: 2px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .seg label:has(:checked) {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .switch {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        flex: none;
+        border-radius: 999px;
+        background: var(--muted);
+        cursor: pointer;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--surface);
+      }
+      .switch:has(:checked) {
+        background: var(--accent);
+      }
+      .switch:has(:checked)::after {
+        left: 23px;
+      }
+      .switch:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .start {
+        justify-self: center;
+        padding: 8px 48px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .tiles div {
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .tiles span {
+        display: block;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .tiles strong {
+        font-size: 30px;
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .legend i {
+        display: inline-block;
+        width: 18px;
+        margin-right: 6px;
+        vertical-align: middle;
+        border-top: 2px solid var(--accent);
+      }
+      .legend i.dot {
+        width: 8px;
+        height: 8px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .legend i.trend {
+        border-top: 2px dashed var(--warning);
+      }
+      .chart {
+        position: relative;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 280px;
+      }
+      svg text {
+        fill: var(--muted);
+        font-size: 12px;
+      }
+      .tip {
+        position: absolute;
+        display: none;
+        pointer-events: none;
+        background: var(--selection);
+        color: var(--selection-text);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .link {
+        justify-self: end;
+      }
+      @media (max-width: 700px) {
+        .pairs,
+        .tiles {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          padding: 16px;
+        }
+      }
+
+      .group-row {
+        display: grid;
+        gap: 2px;
+        justify-items: start;
+      }
+      .group-row > .muted {
+        font-size: 13px;
+      }
+      .hint {
+        line-height: 1.35;
+      }
+      .pick {
+        padding-block: 3px;
+      }
+      .view {
+        display: grid;
+        gap: 12px;
+      }
+      .pairs .seg {
+        display: flex;
+      }
+      .pairs .seg label {
+        flex: 1;
+        text-align: center;
+        padding-inline: 8px;
+      }
+      .pairs .group-row {
+        justify-items: stretch;
+      }
+      .off {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+      .picks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .picks > span + .pick,
+      .picks .pick:only-child,
+      .picks .pick:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+      .col {
+        display: grid;
+        gap: 12px;
+        grid-template-rows: auto 1fr;
+      }
+      .col > fieldset[hidden] + fieldset {
+        grid-row: 1 / -1;
+      }
+      fieldset {
+        align-content: start;
+      }
+      .group {
+        display: grid;
+        gap: 8px;
+      }
+      .group h1 {
+        font-size: 30px;
+        margin: 0;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: var(--surface);
+        border: 2px solid var(--muted);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .tabs button {
+        background: none;
+        border: 0;
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        padding: 6px 8px;
+        cursor: pointer;
+      }
+      .tabs button + button {
+        border-left: 2px solid var(--muted);
+      }
+      .tabs button:hover {
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+      .tabs button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .tabs button:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: -4px;
+      }
+      .round {
+        min-height: 75vh;
+        display: grid;
+        align-content: center;
+        gap: 24px;
+      }
+      .round .metrics {
+        display: flex;
+        justify-content: center;
+        gap: 32px;
+        color: var(--accent);
+      }
+      .words {
+        font:
+          26px / 1.9 "Hack",
+          ui-monospace,
+          monospace;
+        color: var(--muted);
+        margin: 0;
+      }
+      pre.words {
+        font-size: 19px;
+        justify-self: center;
+      }
+      .words .ok {
+        color: var(--correct);
+      }
+      .words .bad {
+        color: var(--wrong);
+      }
+      .words .cur {
+        border-left: 2px solid var(--accent);
+      }
+      .center {
+        text-align: center;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chips span {
+        background: var(--bg);
+        border-radius: 999px;
+        padding: 4px 14px;
+      }
+      @media (max-width: 700px) {
+        .words {
+          font-size: 20px;
+        }
+      }
+
+      details.card summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 17px;
+      }
+      details.card summary span {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 14px;
+      }
+      details.card[open] summary {
+        margin-bottom: 12px;
+      }
+      details fieldset {
+        margin-top: 8px;
+      }
+      .kinds {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .cmds {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 0;
+        padding: 0 0 4px;
+        list-style: none;
+      }
+      .cmds li {
+        display: grid;
+      }
+      .cmd {
+        display: grid;
+        grid-template-columns: 52px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        font-size: 15px;
+        line-height: 1.35;
+        color: var(--text);
+        background: var(--bg);
+        border: 2px solid var(--selection);
+        border-radius: 10px;
+        padding: 8px 12px 8px 8px;
+        box-shadow: 0 3px 0 var(--selection);
+      }
+      .cmd kbd {
+        font:
+          600 17px "Hack",
+          ui-monospace,
+          monospace;
+        color: var(--accent);
+        background: var(--surface);
+        border: 1px solid var(--muted);
+        border-radius: 8px;
+        min-height: 40px;
+        display: grid;
+        place-items: center;
+      }
+      .cmd em {
+        font-style: normal;
+        font-size: 13px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .cmd:hover,
+      .cmd:focus-visible {
+        border-color: var(--accent);
+      }
+      .cmd:hover em,
+      .cmd:focus-visible em {
+        color: var(--accent);
+      }
+      .cmd:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+      details.card h3 {
+        margin: 8px 0 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .off {
+        opacity: 0.6;
+      }
+      #mlevel,
+      #elevel {
+        position: relative;
+      }
+      .levels {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 18px;
+        padding: 3px;
+      }
+      .levels > label {
+        flex: 1 0 auto;
+        text-align: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .levels > label:has(:checked) {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .levels > label:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+      }
+      .lvtip {
+        display: none;
+        position: absolute;
+        z-index: 2;
+        left: 12px;
+        right: 12px;
+        top: calc(100% - 4px);
+        text-align: left;
+        font-weight: 400;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--accent);
+        border-radius: 10px;
+        padding: 10px 14px;
+        box-shadow: 0 6px 16px var(--bg);
+        cursor: default;
+      }
+      .lvtip ul {
+        margin: 6px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 2px;
+        font-size: 14px;
+      }
+      .lvtip code {
+        display: inline-block;
+        min-width: 5ch;
+        color: var(--accent);
+      }
+      .levels > label:hover .lvtip,
+      .levels > label:has(:focus-visible) .lvtip {
+        display: block;
+      }
+      .unit h2 {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .unit h2 span {
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 400;
+      }
+      .lessons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .lesson {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        font: inherit;
+        font-size: 15px;
+        color: var(--text);
+        background: var(--bg);
+        border: 2px solid var(--muted);
+        border-radius: 10px;
+        padding: 8px 12px;
+        box-shadow: 0 3px 0 var(--selection);
+        cursor: pointer;
+      }
+      .lesson:hover,
+      .lesson:focus-visible {
+        border-color: var(--accent);
+      }
+      .lesson:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+      .lesson em {
+        font-style: normal;
+        color: var(--accent);
+      }
+      .code {
+        font:
+          19px / 1.8 "Hack",
+          ui-monospace,
+          monospace;
+        justify-self: center;
+        margin: 0;
+      }
+      @media (max-width: 700px) {
+        .kinds,
+        .cmds,
+        .lessons {
+          grid-template-columns: 1fr;
+        }
+        details.card summary span {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="inicio.html">popis</a><a href="menu.html">Treinar</a>
+    </header>
+    <main>
+      <div class="group">
+        <h1>Vim</h1>
+        <nav class="tabs" aria-label="Vim">
+          <button data-tab="aprender">Aprender</button
+          ><button data-tab="movimento" aria-pressed="true">Movimento</button
+          ><button data-tab="edicao">Edição</button>
+        </nav>
+      </div>
+      <div class="view" id="movimento">
+        <p class="muted lead">Leve o cursor até o alvo com o menor número de teclas.</p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <div class="auto">
+            <div>
+              <p><strong>Nível automático</strong> · agora no nível 2</p>
+              <p class="hint">Ajusta o nível depois de cada rodada para chegar à meta de acerto.</p>
+            </div>
+            <label class="switch"
+              ><input type="checkbox" id="mauto" aria-label="Nível automático"
+            /></label>
+          </div>
+          <div id="mgoal">
+            <div class="group-row">
+              <span class="muted">Meta de acerto</span
+              ><span
+                ><span
+                  class="seg"
+                  role="radiogroup"
+                  aria-label="Meta de acerto"
+                  data-name="mgoalv"
+                  data-options="70%|75%|80%|85%|90%|95%"
+                  data-checked="85%"
+                ></span
+              ></span>
+            </div>
+          </div>
+          <fieldset id="mlevel">
+            <legend>Nível (inclui os anteriores)</legend>
+            <div class="levels" role="radiogroup" aria-label="Nível">
+              <label
+                ><input type="radio" name="nivel" aria-describedby="tip1" />1 · Setas<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="tip1"
+                  ><b>O nível 1 tem</b>
+                  <ul>
+                    <li><code>h</code> move o cursor um caractere para a esquerda</li>
+                    <li><code>j</code> desce o cursor uma linha</li>
+                    <li><code>k</code> sobe o cursor uma linha</li>
+                    <li><code>l</code> move o cursor um caractere para a direita</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="nivel" aria-describedby="tip2" checked />2 ·
+                Palavras<span class="lvtip" role="tooltip" id="tip2"
+                  ><b>O nível 2 acrescenta</b>
+                  <ul>
+                    <li><code>w</code> vai ao início da próxima palavra</li>
+                    <li><code>b</code> volta ao início da palavra (ou da anterior)</li>
+                    <li><code>e</code> vai ao fim da palavra (ou da próxima)</li>
+                    <li><code>W</code> como w, mas uma palavra é tudo até o próximo espaço</li>
+                    <li><code>B</code> como b, mas uma palavra é tudo até o espaço anterior</li>
+                    <li><code>E</code> como e, mas uma palavra é tudo até o próximo espaço</li>
+                    <li><code>ge</code> volta ao fim da palavra anterior</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="nivel" aria-describedby="tip3" />3 · Linha<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="tip3"
+                  ><b>O nível 3 acrescenta</b>
+                  <ul>
+                    <li><code>0</code> vai ao início da linha</li>
+                    <li><code>^</code> vai ao primeiro caractere que não é espaço</li>
+                    <li><code>$</code> vai ao fim da linha</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="nivel" aria-describedby="tip4" />4 · Caractere<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="tip4"
+                  ><b>O nível 4 acrescenta</b>
+                  <ul>
+                    <li><code>f{c}</code> vai até o próximo caractere {c} da linha</li>
+                    <li><code>F{c}</code> vai até o caractere {c} anterior da linha</li>
+                    <li>
+                      <code>t{c}</code> vai até antes do próximo caractere {c} (t, para antes da
+                      vírgula)
+                    </li>
+                    <li><code>T{c}</code> vai até depois do caractere {c} anterior</li>
+                    <li><code>;</code> repete o último f, F, t ou T</li>
+                    <li><code>,</code> repete o último f, F, t ou T ao contrário</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="nivel" aria-describedby="tip5" />5 · Contagens<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="tip5"
+                  ><b>O nível 5 acrescenta</b>
+                  <ul>
+                    <li>
+                      <code>{n}</code> um número antes de um movimento o repete: 3w anda três
+                      palavras
+                    </li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="nivel" aria-describedby="tip6" />6 · Saltos<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="tip6"
+                  ><b>O nível 6 acrescenta</b>
+                  <ul>
+                    <li><code>gg</code> vai à primeira linha</li>
+                    <li><code>G</code> vai à última linha</li>
+                    <li><code>{n}G</code> vai à linha de número n</li>
+                    <li><code>{</code> volta até a linha vazia anterior (parágrafo)</li>
+                    <li><code>}</code> avança até a próxima linha vazia (parágrafo)</li>
+                    <li>
+                      <code>%</code> vai ao parêntese, colchete ou chave que fecha ou abre o par
+                    </li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="nivel" aria-describedby="tip7" />7 · Busca<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="tip7"
+                  ><b>O nível 7 acrescenta</b>
+                  <ul>
+                    <li><code>/</code> busca o texto digitado para frente, até o Enter</li>
+                    <li><code>?</code> busca o texto digitado para trás, até o Enter</li>
+                    <li><code>n</code> vai à próxima ocorrência da última busca</li>
+                    <li><code>N</code> vai à ocorrência anterior da última busca</li>
+                    <li><code>*</code> busca para frente a palavra sob o cursor</li>
+                    <li><code>#</code> busca para trás a palavra sob o cursor</li>
+                  </ul></span
+                ></label
+              >
+            </div>
+            <p class="hint">Passe o mouse num nível para ver os comandos dele.</p>
+          </fieldset>
+          <div class="pairs">
+            <div class="group-row">
+              <span class="muted">Duração</span
+              ><span
+                ><span
+                  class="seg"
+                  role="radiogroup"
+                  aria-label="Duração"
+                  data-name="mdur"
+                  data-options="30 s|1 min|2 min"
+                  data-checked="1 min"
+                ></span
+              ></span>
+            </div>
+            <div class="group-row">
+              <span class="muted">Prévia da melhor solução</span
+              ><span
+                ><span
+                  class="seg"
+                  role="radiogroup"
+                  aria-label="Prévia da melhor solução"
+                  data-name="mprev"
+                  data-options="Desligada|Sempre|Ao travar|Automática"
+                  data-checked="Ao travar"
+                ></span
+              ></span>
+            </div>
+          </div>
+          <button class="button start" data-start>Começar <kbd>Enter</kbd></button>
+        </section>
+        <details class="card" id="ref">
+          <summary>
+            Comandos deste nível <span>7 comandos · clique num comando para abrir a lição</span>
+          </summary>
+          <ul class="cmds">
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de w"
+                ><kbd>w</kbd><span>vai ao início da próxima palavra</span><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de b"
+                ><kbd>b</kbd><span>volta ao início da palavra (ou da anterior)</span
+                ><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de e"
+                ><kbd>e</kbd><span>vai ao fim da palavra (ou da próxima)</span><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de W"
+                ><kbd>W</kbd><span>como w, mas uma palavra é tudo até o próximo espaço</span
+                ><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de B"
+                ><kbd>B</kbd><span>como b, mas uma palavra é tudo até o espaço anterior</span
+                ><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de E"
+                ><kbd>E</kbd><span>como e, mas uma palavra é tudo até o próximo espaço</span
+                ><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de ge"
+                ><kbd>ge</kbd><span>volta ao fim da palavra anterior</span><em>lição →</em></a
+              >
+            </li>
+          </ul>
+          <h3>Já valem (nível 1)</h3>
+          <ul class="cmds">
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de h"
+                ><kbd>h</kbd><span>move o cursor um caractere para a esquerda</span
+                ><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de j"
+                ><kbd>j</kbd><span>desce o cursor uma linha</span><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de k"
+                ><kbd>k</kbd><span>sobe o cursor uma linha</span><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de l"
+                ><kbd>l</kbd><span>move o cursor um caractere para a direita</span
+                ><em>lição →</em></a
+              >
+            </li>
+          </ul>
+        </details>
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">Rodadas com esta mesma configuração. Dados de exemplo.</p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>31</strong><span>alvos</span></div>
+            <div><span>Média das últimas 10</span><strong>24</strong><span>alvos</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>+0,8</strong><span>alvos por semana</span>
+            </div>
+          </div>
+          <p class="hint">Gráfico das últimas 30 rodadas, o mesmo da T86.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+      <div class="view" id="edicao" hidden>
+        <p class="muted lead">Transforme o texto no resultado pedido.</p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <div class="auto">
+            <div>
+              <p><strong>Nível automático</strong> · agora no nível 1</p>
+              <p class="hint">Ajusta o nível depois de cada rodada para chegar à meta de acerto.</p>
+            </div>
+            <label class="switch"
+              ><input type="checkbox" id="eauto" aria-label="Nível automático"
+            /></label>
+          </div>
+          <div id="egoal">
+            <div class="group-row">
+              <span class="muted">Meta de acerto</span
+              ><span
+                ><span
+                  class="seg"
+                  role="radiogroup"
+                  aria-label="Meta de acerto"
+                  data-name="egoalv"
+                  data-options="70%|75%|80%|85%|90%|95%"
+                  data-checked="85%"
+                ></span
+              ></span>
+            </div>
+          </div>
+          <fieldset id="elevel">
+            <legend>Nível (inclui os anteriores)</legend>
+            <div class="levels" role="radiogroup" aria-label="Nível">
+              <label
+                ><input type="radio" name="enivel" aria-describedby="etip1" checked />1 ·
+                Operadores<span class="lvtip" role="tooltip" id="etip1"
+                  ><b>O nível 1 tem</b>
+                  <ul>
+                    <li>apagar e trocar uma palavra</li>
+                    <li>apagar até um caractere</li>
+                    <li>apagar, duplicar e trocar linhas</li>
+                    <li>trocar um dígito ou operador</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="enivel" aria-describedby="etip2" />2 · Objetos<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="etip2"
+                  ><b>O nível 2 acrescenta</b>
+                  <ul>
+                    <li>trocar o conteúdo de ( ) [ ] { }</li>
+                    <li>trocar o conteúdo de aspas</li>
+                    <li>trocar int por long long</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="enivel" aria-describedby="etip3" />3 · Inserção<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="etip3"
+                  ><b>O nível 3 acrescenta</b>
+                  <ul>
+                    <li>acrescentar ; no fim</li>
+                    <li>comentar uma linha</li>
+                    <li>abrir uma linha abaixo</li>
+                    <li>apagar até o fim da linha</li>
+                    <li>corrigir um índice</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="enivel" aria-describedby="etip4" />4 · Visual<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="etip4"
+                  ><b>O nível 4 acrescenta</b>
+                  <ul>
+                    <li>comentar e descomentar um bloco</li>
+                    <li>indentar linhas selecionadas</li>
+                    <li>acrescentar ; em várias linhas</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="enivel" aria-describedby="etip5" />5 · Linhas<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="etip5"
+                  ><b>O nível 5 acrescenta</b>
+                  <ul>
+                    <li>indentar e desindentar { }</li>
+                    <li>juntar duas linhas</li>
+                    <li>renomear uma variável</li>
+                    <li>trocar endl</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="enivel" aria-describedby="etip6" />6 · Registradores<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="etip6"
+                  ><b>O nível 6 acrescenta</b>
+                  <ul>
+                    <li>copiar um bloco n vezes</li>
+                    <li>apagar a linha de debug sem perder a cópia</li>
+                    <li>colar um trecho guardado</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="enivel" aria-describedby="etip7" />7 · Macros<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="etip7"
+                  ><b>O nível 7 acrescenta</b>
+                  <ul>
+                    <li>gerar as linhas 1…n</li>
+                    <li>declarações para cin</li>
+                    <li>números para inicializador</li>
+                    <li>trocar duas colunas</li>
+                    <li>incrementar índices</li>
+                  </ul></span
+                ></label
+              ><label
+                ><input type="radio" name="enivel" aria-describedby="etip8" />Todos<span
+                  class="lvtip"
+                  role="tooltip"
+                  id="etip8"
+                  ><b>Todos os tipos</b>
+                  <ul>
+                    <li>Os 36 tipos com a mesma chance, sem foco em nível. Bom para competir.</li>
+                  </ul></span
+                ></label
+              >
+            </div>
+            <p class="hint">
+              Nos níveis 1–7, cerca de metade das edições é do nível escolhido e o resto revisa os
+              anteriores. Em Todos, o sorteio é uniforme.
+            </p>
+          </fieldset>
+          <div class="pairs">
+            <div class="group-row">
+              <span class="muted">Duração</span
+              ><span
+                ><span
+                  class="seg"
+                  role="radiogroup"
+                  aria-label="Duração"
+                  data-name="edur"
+                  data-options="30 s|1 min|2 min"
+                  data-checked="1 min"
+                ></span
+              ></span>
+            </div>
+            <div class="group-row">
+              <span class="muted">Prévia da melhor solução</span
+              ><span
+                ><span
+                  class="seg"
+                  role="radiogroup"
+                  aria-label="Prévia da melhor solução"
+                  data-name="eprev"
+                  data-options="Desligada|Sempre|Ao travar|Automática"
+                  data-checked="Ao travar"
+                ></span
+              ></span>
+            </div>
+          </div>
+          <button class="button start" data-start>Começar <kbd>Enter</kbd></button>
+        </section>
+        <details class="card" id="ref2">
+          <summary>
+            Comandos <span>4 comandos · clique num comando para abrir a lição</span>
+          </summary>
+          <ul class="cmds">
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de dw"
+                ><kbd>dw</kbd><span>apagar palavra</span><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de ci("
+                ><kbd>ci(</kbd><span>trocar dentro de ( )</span><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de dd"
+                ><kbd>dd</kbd><span>apagar linha</span><em>lição →</em></a
+              >
+            </li>
+            <li>
+              <a class="cmd" href="aula.html" title="Abrir a lição de yyp"
+                ><kbd>yyp</kbd><span>duplicar linha</span><em>lição →</em></a
+              >
+            </li>
+          </ul>
+        </details>
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">Rodadas com esta mesma configuração. Dados de exemplo.</p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>31</strong><span>edições</span></div>
+            <div><span>Média das últimas 10</span><strong>24</strong><span>edições</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>+0,8</strong><span>edições por semana</span>
+            </div>
+          </div>
+          <p class="hint">Gráfico das últimas 30 rodadas, o mesmo da T86.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+      <div class="view" id="aprender" hidden>
+        <p class="muted lead">Lições em ordem, com exemplo e exercícios. Dados de exemplo.</p>
+        <section class="card unit">
+          <h2>1. Sobreviver<span>concluída</span></h2>
+          <div class="lessons">
+            <button class="lesson">Modos e saída<em>✓ feito</em></button
+            ><button class="lesson">Mover com h j k l<em>✓ feito</em></button>
+          </div>
+        </section>
+        <section class="card unit">
+          <h2>2. Palavras e linha<span>em andamento</span></h2>
+          <div class="lessons">
+            <button class="lesson">w, b e e<em>✓ feito</em></button
+            ><button class="lesson">0, ^ e $<span>→</span></button
+            ><button class="lesson">Contagens<span>→</span></button
+            ><button class="lesson">f e t<span>→</span></button>
+          </div>
+        </section>
+        <section class="card unit">
+          <h2>3. Operadores<span>não iniciada</span></h2>
+          <div class="lessons">
+            <button class="lesson">d + movimento<span>→</span></button
+            ><button class="lesson">c + movimento<span>→</span></button
+            ><button class="lesson">Objetos de texto<span>→</span></button>
+          </div>
+        </section>
+      </div>
+      <div class="round" id="round" hidden>
+        <div class="metrics"><span>60 s</span><span>0 acertos</span></div>
+        <pre class="code">
+for (int i = 0; i &lt; n; i++) {
+    total += valor[i];
+}</pre>
+        <p class="muted center">O tempo começa na primeira tecla · Esc volta à configuração</p>
+      </div>
+    </main>
+    <script>
+      for (const s of document.querySelectorAll(".seg"))
+        for (const o of s.dataset.options.split("|"))
+          s.insertAdjacentHTML(
+            "beforeend",
+            `<label><input type="radio" name="${s.dataset.name}" ${o === s.dataset.checked ? "checked" : ""}/>${o}</label>`,
+          );
+      const $ = (id) => document.getElementById(id);
+      function sync() {
+        const a = $("mauto").checked;
+        $("mgoal").hidden = !a;
+        $("mlevel").disabled = a;
+        $("mlevel").classList.toggle("off", a);
+        const e = $("eauto").checked;
+        $("egoal").hidden = !e;
+        $("elevel").disabled = e;
+        $("elevel").classList.toggle("off", e);
+      }
+      addEventListener("change", sync);
+      sync();
+      let tab = "movimento";
+      function show(running) {
+        for (const v of document.querySelectorAll(".view")) v.hidden = running || v.id !== tab;
+        document.querySelector(".group").hidden = running;
+        $("round").hidden = !running;
+        scrollTo(0, 0);
+      }
+      for (const b of document.querySelectorAll("[data-tab]"))
+        b.onclick = () => {
+          tab = b.dataset.tab;
+          for (const o of document.querySelectorAll("[data-tab]"))
+            o.setAttribute("aria-pressed", o === b);
+          show(false);
+        };
+      for (const b of document.querySelectorAll("[data-start]")) b.onclick = () => show(true);
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape") show(false);
+        else if (e.key === "Enter" && e.target === document.body && tab !== "aprender") show(true);
+      });
+    </script>
+  </body>
+</html>
