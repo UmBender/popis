@@ -360,7 +360,6 @@ function Tree({
               <div>
                 {group.folders.map((folder) => {
                   const items = folder.items.filter((i) => !tree.touch || i.touch);
-                  if (items.length === 0) return null;
                   return (
                     <Fragment key={folder.id}>
                       {group.id === "codigo" && <p className="group-topic">{folder.label}</p>}

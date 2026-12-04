@@ -473,6 +473,18 @@ describe("grouped menu", () => {
     expect(openGroups()).toEqual(["Cálculo"]);
   });
 
+  it("l on an open group and h on a group that is not open change nothing", () => {
+    const onFolder = vi.fn();
+    renderShell({ item: "primes", onFolder });
+    key("l");
+    expect(onFolder).not.toHaveBeenCalled();
+    fireEvent.click(groupButton("Agenda", false));
+    onFolder.mockClear();
+    key("h");
+    expect(onFolder).not.toHaveBeenCalled();
+    expect(openGroups()).toEqual(["Agenda"]);
+  });
+
   it("each group change calls onFolder with the group id and whether it opens", () => {
     const onFolder = vi.fn();
     renderShell({ item: "primes", onFolder });
