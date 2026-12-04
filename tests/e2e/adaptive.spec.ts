@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 test("Treino do dia, nível automático, recomendações e experimento funcionam e cabem no celular", async ({
   page,
@@ -63,7 +64,7 @@ test("Treino do dia, nível automático, recomendações e experimento funcionam
   });
 
   await page.goto("/");
-  await page.getByRole("radio", { name: "Aritmética", exact: true }).click();
+  await pickItem(page, "Aritmética");
 
   // Recommendation visible in Aritmética panel
   await expect(page.getByTestId("recommendations")).toContainText("deve ajudar");
@@ -74,7 +75,7 @@ test("Treino do dia, nível automático, recomendações e experimento funcionam
   await expect(page.getByRole("combobox", { name: /Meta de acerto/i })).toHaveValue("0.85");
 
   // Treino do dia sits at the top of the tree
-  await page.getByRole("radio", { name: "Treino do dia", exact: true }).click();
+  await pickItem(page, "Treino do dia");
   await expect(page.getByRole("heading", { level: 1, name: "Treino do dia" })).toBeVisible();
   await expect(page.getByTestId("daily-blocks")).toBeVisible();
 
@@ -82,14 +83,14 @@ test("Treino do dia, nível automático, recomendações e experimento funcionam
   await page.getByRole("combobox", { name: /Modo da semana/i }).selectOption("blocked");
 
   // Evolução shows experiment comparison
-  await page.getByRole("radio", { name: "Evolução", exact: true }).click();
+  await pickItem(page, "Evolução");
   await expect(page.getByTestId("daily-experiment")).toContainText("Intercalado");
   await expect(page.getByTestId("daily-experiment")).toContainText("Em bloco");
 
   // Mobile viewport check: no horizontal overflow on Treino do dia
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Treino do dia", exact: true }).click();
+  await pickItem(page, "Treino do dia");
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );

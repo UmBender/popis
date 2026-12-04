@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T44 AC-2/AC-3: contest guide on desktop and mobile, persistence, links and one-page A4 print.
 
@@ -12,7 +13,7 @@ async function expectNoHorizontalScroll(page: Page, where: string) {
 
 async function openGuide(page: Page, mobile: boolean) {
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Guia", exact: true }).click();
+  await pickItem(page, "Guia");
   await expect(page.getByTestId("shell-path")).toHaveText("popis/maratona/guia");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guia");
 }

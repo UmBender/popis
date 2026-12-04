@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 test("the served app has the POPIS title and a Portuguese description", async ({ page }) => {
   await page.goto("/");
@@ -29,7 +30,7 @@ test("reload shows the home and one enter starts the daily plan", async ({ page 
 
   await page.goto("/");
   await expect(home).toBeVisible();
-  await page.getByRole("radio", { name: "Aritmética", exact: true }).click();
+  await pickItem(page, "Aritmética");
   await expect(home).toBeHidden();
   await page.reload();
   await expect(home).toBeVisible();

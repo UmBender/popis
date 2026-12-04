@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { HELP_HINTS, type Hint } from "../keys";
-import { folderOf, ITEMS, itemByShortcut, SECTIONS, type GroupId, type ItemId } from "./sections";
+import "./menu.css";
+import { GROUPS, groupOf, ITEMS, itemByShortcut, type GroupId, type ItemId } from "./sections";
 
 /** The mode block of the status line, as in Neovim. */
 export type StatusMode = "NORMAL" | "JOGANDO" | "RESULTADO";
@@ -11,7 +12,7 @@ export type { Hint };
 export type TreeState = {
   /** The marked item; null on the home screen (no radio marked). */
   readonly item: ItemId | null;
-  /** Ids of the closed folders. */
+  /** Ids of the closed folders (no longer read since T79: one group is open at a time). */
   readonly closed: readonly string[];
   readonly reviewCount: number;
   /** The note under a closed group; without one, its description (T79). */
@@ -84,6 +85,32 @@ export function Shell(props: Props): ReactNode {
 
   const open = tree !== null && (narrow ? drawer : !collapsed);
 
+  // One group open at a time; it follows the marked item (T79).
+  const item = tree?.item ?? null;
+  const [openGroup, setOpenGroup] = useState<GroupId | null>(
+    item === null ? null : groupOf(item).id,
+  );
+  const [seenItem, setSeenItem] = useState<ItemId | null>(item);
+  if (item !== seenItem) {
+    setSeenItem(item);
+    if (item !== null && groupOf(item).id !== openGroup) setOpenGroup(groupOf(item).id);
+  }
+
+  /** Opens or closes a group, closing the other one first. */
+  const setGroup = (id: GroupId, wantOpen: boolean) => {
+    const t = props.tree;
+    if (wantOpen) {
+      if (openGroup === id) return;
+      if (openGroup !== null) t?.onFolder(openGroup, false);
+      t?.onFolder(id, true);
+      setOpenGroup(id);
+    } else {
+      if (openGroup !== id) return;
+      t?.onFolder(id, false);
+      setOpenGroup(null);
+    }
+  };
+
   const closeDrawer = () => {
     setDrawer(false);
     burger.current?.focus();
@@ -104,9 +131,9 @@ export function Shell(props: Props): ReactNode {
   };
 
   // The latest values, read by the window's key listener.
-  const latest = useRef({ props, drawer, help, toggleMenu, closeDrawer });
+  const latest = useRef({ props, drawer, help, toggleMenu, closeDrawer, setGroup });
   useEffect(() => {
-    latest.current = { props, drawer, help, toggleMenu, closeDrawer };
+    latest.current = { props, drawer, help, toggleMenu, closeDrawer, setGroup };
   });
 
   useEffect(() => {
@@ -140,11 +167,7 @@ export function Shell(props: Props): ReactNode {
         t.onChoose(id);
       };
       const move = (delta: number) => {
-        const shown = ITEMS.filter(
-          (i) =>
-            (t.touch ? i.touch : true) &&
-            (i.id === t.item || !t.closed.includes(folderOf(i.id).id)),
-        );
+        const shown = ITEMS.filter((i) => !t.touch || i.touch || i.id === t.item);
         const next = shown[shown.findIndex((i) => i.id === t.item) + delta];
         if (next !== undefined) choose(next.id);
       };
@@ -159,11 +182,11 @@ export function Shell(props: Props): ReactNode {
           break;
         case "h":
         case "ArrowLeft":
-          if (t.item !== null) t.onFolder(folderOf(t.item).id, false);
+          if (t.item !== null) now.setGroup(groupOf(t.item).id, false);
           break;
         case "l":
         case "ArrowRight":
-          if (t.item !== null) t.onFolder(folderOf(t.item).id, true);
+          if (t.item !== null) now.setGroup(groupOf(t.item).id, true);
           break;
         case "m":
           now.toggleMenu();
@@ -192,7 +215,6 @@ export function Shell(props: Props): ReactNode {
     };
   }, []);
 
-  const item = tree?.item;
   useEffect(() => {
     if (!follow.current) return;
     follow.current = false;
@@ -205,7 +227,10 @@ export function Shell(props: Props): ReactNode {
     dialog.current?.querySelector<HTMLInputElement>('input[name="shell-item"]:checked')?.focus();
   }, [drawer]);
 
-  const list = tree === null ? null : <Tree tree={tree} onPick={pick} />;
+  const list =
+    tree === null ? null : (
+      <Tree tree={tree} openGroup={openGroup} onGroup={setGroup} onPick={pick} />
+    );
 
   return (
     <div ref={root} className={`shell${open ? "" : " shell-closed"}`}>
@@ -301,51 +326,71 @@ function trapTab(e: KeyboardEvent, container: HTMLElement): void {
 
 function Tree({
   tree,
+  openGroup,
+  onGroup,
   onPick,
 }: {
   readonly tree: TreeState;
+  readonly openGroup: GroupId | null;
+  readonly onGroup: (id: GroupId, open: boolean) => void;
   readonly onPick: (id: ItemId) => void;
 }): ReactNode {
   return (
     <div role="radiogroup" aria-label="Treinos" className="tree-list">
-      {SECTIONS.map((folder) => {
-        const items = folder.items.filter((i) => !tree.touch || i.touch);
-        const open = !tree.closed.includes(folder.id);
+      {GROUPS.map((group) => {
+        const open = openGroup === group.id;
+        const reviewing = group.id === "hoje" && tree.reviewCount > 0;
+        const note = reviewing
+          ? `${tree.reviewCount} para revisar`
+          : (tree.notes?.[group.id] ?? group.description);
         return (
-          <div key={folder.id} className="tree-folder">
+          <div key={group.id} className="tree-folder">
             <button
               type="button"
               className="folder"
               aria-expanded={open}
               onClick={() => {
-                tree.onFolder(folder.id, !open);
+                onGroup(group.id, !open);
               }}
             >
-              {`${open ? "▾" : "▸"} ${folder.label}`}
+              {`${open ? "▾" : "▸"} ${group.label}`}
             </button>
-            {open &&
-              items.map((item) => (
-                <label key={item.id} className="tree-item">
-                  <input
-                    type="radio"
-                    name="shell-item"
-                    aria-label={item.ariaLabel ?? item.label}
-                    checked={tree.item === item.id}
-                    // A click, not a change: choosing the checked item still closes the drawer.
-                    onClick={() => {
-                      onPick(item.id);
-                    }}
-                    onChange={() => undefined}
-                  />
-                  <span className="tree-name">{item.label}</span>
-                  {item.id === "review" && tree.reviewCount > 0 && (
-                    <span className="count" data-testid="tree-review-count">
-                      {tree.reviewCount}
-                    </span>
-                  )}
-                  {item.shortcut !== null && <kbd aria-hidden="true">{item.shortcut}</kbd>}
-                </label>
-              ))}
+            {!open && <p className="group-note">{note}</p>}
+            <div className="group-body" data-open={open} inert={!open}>
+              <div>
+                {group.folders.map((folder) => {
+                  const items = folder.items.filter((i) => !tree.touch || i.touch);
+                  if (items.length === 0) return null;
+                  return (
+                    <Fragment key={folder.id}>
+                      {group.id === "codigo" && <p className="group-topic">{folder.label}</p>}
+                      {items.map((item) => (
+                        <label key={item.id} className="tree-item">
+                          <input
+                            type="radio"
+                            name="shell-item"
+                            aria-label={item.ariaLabel ?? item.label}
+                            checked={tree.item === item.id}
+                            // A click, not a change: choosing the checked item still closes the drawer.
+                            onClick={() => {
+                              onPick(item.id);
+                            }}
+                            onChange={() => undefined}
+                          />
+                          <span className="tree-name">{item.label}</span>
+                          {item.id === "review" && tree.reviewCount > 0 && (
+                            <span className="count" data-testid="tree-review-count">
+                              {tree.reviewCount}
+                            </span>
+                          )}
+                          {item.shortcut !== null && <kbd aria-hidden="true">{item.shortcut}</kbd>}
+                        </label>
+                      ))}
+                    </Fragment>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         );
       })}

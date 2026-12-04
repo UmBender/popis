@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T38 AC-6/AC-7: Agenda > Contests on desktop and mobile with mocked contests.json.
 
@@ -71,7 +72,7 @@ test("T38: open Contests from the Agenda folder, filter sites and download .ics"
 
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Contests", exact: true }).click();
+  await pickItem(page, "Contests");
 
   await expect(page.getByTestId("shell-path")).toHaveText("popis/agenda/contests");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contests");
@@ -116,7 +117,7 @@ test("T38: open Contests from the Agenda folder, filter sites and download .ics"
 
   await page.reload();
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Contests", exact: true }).click();
+  await pickItem(page, "Contests");
   await expect(page.getByRole("checkbox", { name: "AtCoder" })).not.toBeChecked();
   await expect(page.getByRole("link", { name: "AtCoder Beginner Contest 486" })).toBeHidden();
   await expectNoHorizontalScroll(page, "contests after reload");

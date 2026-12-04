@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { parseKeys } from "../../src/vim/keys";
+import { pickItem } from "./tree";
 
 // T13 AC-10: a level 4 round where the test reads the optimal solution from
 // the target and types it, so every target has efficiency 100%.
@@ -19,7 +20,7 @@ async function typeSolution(page: Page, solution: string) {
 test("a level 4 round typed with the optimal solutions has 100% efficiency", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Movimento", exact: true }).check();
+  await pickItem(page, "Movimento");
   await page.getByRole("combobox", { name: "Nível" }).selectOption("4");
   const box = page.getByRole("textbox", { name: "Teclas do Vim" });
   await expect(box).toBeFocused();
@@ -44,7 +45,7 @@ test("a level 4 round typed with the optimal solutions has 100% efficiency", asy
 test("T14 AC-10: an edit round typed with the references has 100% efficiency", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Edição", exact: true }).check();
+  await pickItem(page, "Edição");
   await expect(page.getByRole("textbox", { name: "Teclas do Vim" })).toBeFocused();
 
   for (let index = 0; index < 3; index++) {
@@ -75,7 +76,7 @@ test("T15 AC-8: comment and rename edits typed with <C-v> and :s are completed",
   });
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Edição", exact: true }).check();
+  await pickItem(page, "Edição");
   await expect(page.getByRole("textbox", { name: "Teclas do Vim" })).toBeFocused();
 
   for (let index = 0; index < 4; index++) {
@@ -101,7 +102,7 @@ test("T16 AC-8: the number-lines edit is done with a macro and the panel shows i
   });
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Edição", exact: true }).check();
+  await pickItem(page, "Edição");
   await expect(page.getByRole("textbox", { name: "Teclas do Vim" })).toBeFocused();
 
   const reference = (await page.getByTestId("vim-after").getAttribute("data-reference")) ?? "";
@@ -122,7 +123,7 @@ test("T16 AC-8: the number-lines edit is done with a macro and the panel shows i
 
 test("a blocked key shows which one and does not move the cursor", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("radio", { name: "Movimento", exact: true }).check();
+  await pickItem(page, "Movimento");
   await page.getByRole("combobox", { name: "Nível" }).selectOption("1");
   const cursor = page.getByTestId("vim-cursor");
   const before = [await cursor.getAttribute("data-line"), await cursor.getAttribute("data-col")];
@@ -137,7 +138,7 @@ test("T20: curriculum lesson with adaptive fading opens Motion at its level via 
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("radio", { name: "Aprender", exact: true }).check();
+  await pickItem(page, "Aprender");
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expect(page.getByTestId("unit-status-u1-modes-hjkl")).toHaveText("nova");
 
@@ -162,7 +163,7 @@ test("T21: optimal preview guides, recalculates off-path, pauses on lesson and s
 }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Movimento", exact: true }).check();
+  await pickItem(page, "Movimento");
   await page.getByRole("combobox", { name: "Nível" }).selectOption("4");
 
   // Fresh user defaults to "auto" and sees the preview blocks above the code.

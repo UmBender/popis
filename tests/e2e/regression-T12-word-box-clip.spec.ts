@@ -1,11 +1,12 @@
 // The word box showed part of a fourth line through its bottom padding;
 // every word should be either wholly visible or wholly hidden.
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 test.describe("regression T12 word-box-clip", () => {
   test("word box shows only whole words", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("radio", { name: "Texto", exact: true }).check();
+    await pickItem(page, "Texto");
     const partial = await page.getByTestId("text-words").evaluate((area) => {
       const box = area.getBoundingClientRect();
       // Overflow clips at the padding edge, inside the borders. The

@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 test("loop code keeps its lines and indentation in the real app", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Somatórios" }).check();
+  await pickItem(page, "Somatórios");
   await page.getByRole("checkbox", { name: /^Somatório Σ/ }).uncheck();
   await page.getByRole("button", { name: "Começar" }).click();
 

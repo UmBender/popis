@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T70 AC-12: the syn-* classes take the colours of the --syn-* tokens in the
 // real app, and Typing paints only the code still to be typed (ADR-T70-2).
@@ -16,7 +17,7 @@ test("T70: the C++ reference paints keywords, types and numbers with the syntax 
 
 test("T70: pending code in Typing takes the colour of its syntax token", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("radio", { name: "Código" }).check();
+  await pickItem(page, "Código");
   await page.getByRole("checkbox", { name: "Python" }).uncheck();
   const code = page.getByTestId("typing-code");
 

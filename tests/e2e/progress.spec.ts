@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 test("Evolução displays charts, allows setting a goal, and fits phone viewport without horizontal scroll", async ({
   page,
@@ -36,7 +37,7 @@ test("Evolução displays charts, allows setting a goal, and fits phone viewport
   });
 
   await page.goto("/");
-  await page.getByRole("radio", { name: "Evolução", exact: true }).click();
+  await pickItem(page, "Evolução");
   await expect(page.getByRole("heading", { name: "Evolução" })).toBeVisible();
   await expect(page.locator("svg").first()).toBeVisible();
 
@@ -80,7 +81,7 @@ test("Evolução names text typing configurations in words, never by the raw key
   });
 
   await page.goto("/");
-  await page.getByRole("radio", { name: "Evolução", exact: true }).click();
+  await pickItem(page, "Evolução");
   const group = page.getByRole("group", { name: "Configurações de Digitação: Texto" });
   await expect(group).toBeVisible();
   await expect(group.getByRole("button", { name: /palavras · português/ })).toBeVisible();

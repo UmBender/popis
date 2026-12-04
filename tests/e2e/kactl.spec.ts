@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T63 AC-10: the KACTL area on desktop and phone: tree, topic, algorithm, search and the
 // GFDL notice; T71 AC-7: a page published with the maintainer's permission.
@@ -15,7 +16,7 @@ test("T63: open KACTL from the tree, then a topic and an algorithm", async ({ pa
   const mobile = test.info().project.name === "mobile";
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "KACTL", exact: true }).click();
+  await pickItem(page, "KACTL");
   await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/kactl");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("KACTL");
   await expect(page.getByTestId("kactl-count")).toHaveText("145 algoritmos");

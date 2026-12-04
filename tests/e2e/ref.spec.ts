@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T46 AC-5/AC-7: the C++ reference on desktop and phone: tree, search, hash and print sheet.
 
@@ -14,7 +15,7 @@ test("T46: open the C++ reference from the tree and search it", async ({ page })
   const mobile = test.info().project.name === "mobile";
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "C++", exact: true }).click();
+  await pickItem(page, "C++");
   await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/c++");
   await expect(page.getByRole("navigation", { name: "Seções" })).toBeVisible();
   await expectNoHorizontalScroll(page, "reference");
@@ -60,7 +61,7 @@ test("T47: open the Python reference from the tree and search it", async ({ page
   const mobile = test.info().project.name === "mobile";
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("radio", { name: "Python", exact: true }).click();
+  await pickItem(page, "Python");
   await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/python");
   await expect(page.getByRole("navigation", { name: "Seções" })).toBeVisible();
   await expectNoHorizontalScroll(page, "python reference");

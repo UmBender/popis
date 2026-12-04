@@ -60,119 +60,171 @@ export type Group = {
 
 type Row = readonly [id: ItemId, label: string, touch?: false, ariaLabel?: string];
 
-const TABLE: readonly (readonly [id: string, label: string, rows: readonly Row[]])[] = [
-  ["hoje", "Hoje", [["daily", "Treino do dia"]]],
+type FolderRow = readonly [id: string, label: string, rows: readonly Row[]];
+
+const GROUP_TABLE: readonly (readonly [
+  id: GroupId,
+  label: string,
+  description: string,
+  folders: readonly FolderRow[],
+])[] = [
+  [
+    "hoje",
+    "Hoje",
+    "Treino do dia, revisão e evolução",
+    [
+      [
+        "hoje",
+        "Hoje",
+        [
+          ["daily", "Treino do dia"],
+          ["review", "Revisar"],
+          ["data", "Dados"],
+          ["progress", "Evolução"],
+        ],
+      ],
+    ],
+  ],
   [
     "calculo",
     "Cálculo",
+    "Contas, álgebra e números",
     [
-      ["arithmetic", "Aritmética"],
-      ["algebra", "Álgebra"],
-      ["factoring", "Fatoração"],
-      ["sums", "Somatórios"],
+      [
+        "calculo",
+        "Cálculo",
+        [
+          ["arithmetic", "Aritmética"],
+          ["algebra", "Álgebra"],
+          ["factoring", "Fatoração"],
+          ["sums", "Somatórios"],
+          ["division", "Divisão inteira"],
+          ["estimation", "Estimativa"],
+          ["primes", "Primos"],
+        ],
+      ],
     ],
   ],
   [
-    "cp",
-    "CP",
+    "codigo",
+    "Código",
+    "Digitação, Vim, GDB, Shell e Regex",
     [
-      ["division", "Divisão inteira"],
-      ["estimation", "Estimativa"],
-      ["primes", "Primos"],
-    ],
-  ],
-  [
-    "treino",
-    "Treino",
-    [
-      ["review", "Revisar"],
-      ["data", "Dados"],
-      ["progress", "Evolução"],
-    ],
-  ],
-  [
-    "digitacao",
-    "Digitação",
-    [
-      ["typing", "Código", false],
-      ["text", "Texto"],
-      ["typing-weak", "Pontos fracos", false],
-    ],
-  ],
-  [
-    "vim",
-    "Vim",
-    [
-      ["vim-learn", "Aprender"],
-      ["vim-motion", "Movimento", false],
-      ["vim-edit", "Edição", false],
-    ],
-  ],
-  [
-    "gdb",
-    "GDB",
-    [
-      ["gdb-learn", "Aprender", undefined, "Aprender (GDB)"],
-      ["gdb-commands", "Comandos"],
-      ["gdb-output", "Saída"],
-    ],
-  ],
-  [
-    "shell",
-    "Shell",
-    [
-      ["shell-learn", "Aprender", undefined, "Aprender (Shell)"],
-      ["shell-commands", "Comandos", undefined, "Comandos (Shell)"],
-    ],
-  ],
-  [
-    "regex",
-    "Regex",
-    [
-      ["regex-learn", "Aprender", undefined, "Aprender (Regex)"],
-      ["regex-practice", "Prática"],
+      [
+        "digitacao",
+        "Digitação",
+        [
+          ["typing", "Código", false],
+          ["text", "Texto"],
+          ["typing-weak", "Pontos fracos", false],
+        ],
+      ],
+      [
+        "vim",
+        "Vim",
+        [
+          ["vim-learn", "Aprender"],
+          ["vim-motion", "Movimento", false],
+          ["vim-edit", "Edição", false],
+        ],
+      ],
+      [
+        "gdb",
+        "GDB",
+        [
+          ["gdb-learn", "Aprender", undefined, "Aprender (GDB)"],
+          ["gdb-commands", "Comandos"],
+          ["gdb-output", "Saída"],
+        ],
+      ],
+      [
+        "shell",
+        "Shell",
+        [
+          ["shell-learn", "Aprender", undefined, "Aprender (Shell)"],
+          ["shell-commands", "Comandos", undefined, "Comandos (Shell)"],
+        ],
+      ],
+      [
+        "regex",
+        "Regex",
+        [
+          ["regex-learn", "Aprender", undefined, "Aprender (Regex)"],
+          ["regex-practice", "Prática"],
+        ],
+      ],
     ],
   ],
   [
     "maratona",
     "Maratona",
+    "Erros, WA, STL e placar",
     [
-      ["compile-read", "Ler o erro"],
-      ["wa-hunt", "Caça ao WA"],
-      ["stl", "STL"],
-      ["icpc", "Placar"],
-      ["guide", "Guia"],
+      [
+        "maratona",
+        "Maratona",
+        [
+          ["compile-read", "Ler o erro"],
+          ["wa-hunt", "Caça ao WA"],
+          ["stl", "STL"],
+          ["icpc", "Placar"],
+          ["guide", "Guia"],
+        ],
+      ],
     ],
   ],
   [
     "referencia",
     "Referência",
+    "C++, Python e KACTL",
     [
-      ["ref-cpp", "C++"],
-      ["ref-py", "Python"],
-      ["ref-kactl", "KACTL"],
+      [
+        "referencia",
+        "Referência",
+        [
+          ["ref-cpp", "C++"],
+          ["ref-py", "Python"],
+          ["ref-kactl", "KACTL"],
+        ],
+      ],
     ],
   ],
-  ["agenda", "Agenda", [["contests", "Contests"]]],
+  ["agenda", "Agenda", "Próximos contests", [["agenda", "Agenda", [["contests", "Contests"]]]]],
 ];
 
-let position = 0;
+/** The digits that jump to an item (1-9); the other items have none. */
+const SHORTCUTS: Readonly<Partial<Record<ItemId, number>>> = {
+  arithmetic: 1,
+  algebra: 2,
+  factoring: 3,
+  sums: 4,
+  division: 5,
+  estimation: 6,
+  primes: 7,
+  review: 8,
+  data: 9,
+};
 
-/** The tree, in its default order. */
-export const SECTIONS: readonly Folder[] = TABLE.map(([id, label, rows]) => ({
+/** The six groups of the menu, in order. */
+export const GROUPS: readonly Group[] = GROUP_TABLE.map(([id, label, description, folders]) => ({
   id,
   label,
-  items: rows.map(([itemId, itemLabel, touch, ariaLabel]) => {
-    const shortcut = itemId === "daily" ? null : position < 9 ? (position += 1) : null;
-    return {
+  description,
+  folders: folders.map(([folderId, folderLabel, rows]) => ({
+    id: folderId,
+    label: folderLabel,
+    items: rows.map(([itemId, itemLabel, touch, ariaLabel]) => ({
       id: itemId,
       label: itemLabel,
       ...(ariaLabel !== undefined ? { ariaLabel } : {}),
-      shortcut,
+      shortcut: SHORTCUTS[itemId] ?? null,
       touch: touch ?? true,
-    };
-  }),
+    })),
+  })),
 }));
+
+/** The folders of every group, in menu order. */
+export const SECTIONS: readonly Folder[] = GROUPS.flatMap((g) => g.folders);
 
 /** Every item, in tree order. */
 export const ITEMS: readonly TreeItem[] = SECTIONS.flatMap((f) => f.items);
@@ -197,12 +249,11 @@ export function folderOf(id: ItemId): Folder {
   return folder;
 }
 
-/** The six groups of the menu, in order. todo: filled in the behaviour step. */
-export const GROUPS: readonly Group[] = [];
-
 /** The group holding an item; throws on an unknown id. */
 export function groupOf(id: ItemId): Group {
-  throw new Error(`todo ${id}`);
+  const group = GROUPS.find((g) => g.folders.some((f) => f.items.some((i) => i.id === id)));
+  if (group === undefined) throw new Error(`unknown item ${id}`);
+  return group;
 }
 
 /** The mode of a mode item, or null for the other screens. */

@@ -1,0 +1,35 @@
+/* The grouped menu: a group body grows from 0 to its height (T79). */
+.group-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 180ms ease-out;
+}
+
+.group-body[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.group-body > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.group-note {
+  margin: 0;
+  padding: 0 0.75rem 0.5rem 1.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.group-topic {
+  margin: 0.5rem 0 0;
+  padding: 0 0.75rem 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group-body {
+    transition: none;
+  }
+}
