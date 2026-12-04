@@ -1,4 +1,10 @@
 import type { Problem } from "../core/problem";
+import {
+  DEFAULT_TEXT_SETTINGS,
+  textConfigLabel,
+  type TimeOption,
+  type WordCountOption,
+} from "../typing/text";
 
 const SKILL_LABELS: Readonly<Record<string, string>> = {
   "arithmetic.add": "Adição",
@@ -44,8 +50,54 @@ export function seconds(ms: number): string {
   return `${(ms / 1000).toFixed(2).replace(".", ",")} s`;
 }
 
+function parseBool(value: string | undefined): boolean | undefined {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return undefined;
+}
+
+function parseSize(value: string | undefined): number | undefined {
+  if (value === undefined || !/^[1-9]\d*$/.test(value)) return undefined;
+  return Number(value);
+}
+
 /** Turns a raw text-typing config key into a readable label; other text is returned unchanged. */
 export function readableConfigLabel(label: string): string {
-  void label;
-  throw new Error("todo");
+  const parts = label.split(":");
+  const language = parts[1];
+  if (language !== "pt" && language !== "en") return label;
+  if (parts[0] === "quote" && parts.length === 3) {
+    const lenientAccents = parseBool(parts[2]);
+    if (lenientAccents === undefined) return label;
+    return textConfigLabel({ ...DEFAULT_TEXT_SETTINGS, source: "quote", language, lenientAccents });
+  }
+  if (parts[0] !== "words" || parts.length !== 8) return label;
+  const listSize = parts[2] === "200" ? 200 : parts[2] === "1000" ? 1000 : undefined;
+  const mode = parts[3];
+  const size = parseSize(parts[4]);
+  const punctuation = parseBool(parts[5]);
+  const numbers = parseBool(parts[6]);
+  const lenientAccents = parseBool(parts[7]);
+  if (
+    listSize === undefined ||
+    (mode !== "time" && mode !== "words") ||
+    size === undefined ||
+    punctuation === undefined ||
+    numbers === undefined ||
+    lenientAccents === undefined
+  ) {
+    return label;
+  }
+  return textConfigLabel({
+    ...DEFAULT_TEXT_SETTINGS,
+    source: "words",
+    language,
+    listSize,
+    mode,
+    seconds: size as TimeOption,
+    wordCount: size as WordCountOption,
+    punctuation,
+    numbers,
+    lenientAccents,
+  });
 }

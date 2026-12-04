@@ -1,0 +1,21 @@
+.vim-review-label,
+.vim-review-answer {
+  margin: 0;
+}
+
+.vim-review-text {
+  margin: 0;
+  overflow-x: auto;
+  font-size: var(--text-sm);
+}
+
+.vim-review-cursor {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.vim-review-target {
+  background: var(--selection);
+  color: var(--selection-text);
+  outline: 1px solid var(--accent);
+}

@@ -34,6 +34,7 @@ import {
 } from "../storage/review";
 import { loadTypingLanguages } from "../storage/typing";
 import type { JsonValue } from "../core/problem";
+import { StartButton } from "./common/Form";
 import { DailyTypingBlock } from "./DailyTypingBlock";
 import { skillLabel } from "./format";
 import { GameScreen } from "./GameScreen";
@@ -373,22 +374,19 @@ export function DailyScreen({
         ) : (
           <>
             {!typingRunning && (
-              <div className="actions">
-                <button
-                  type="button"
-                  className="primary start"
+              <>
+                <StartButton
+                  label="Começar treino do dia"
                   onClick={() => {
                     startBlockAt(0, 0, 0, 0);
                   }}
-                >
-                  Começar treino do dia
-                </button>
+                />
                 {doneMessage !== null && (
                   <p className="muted" data-testid="daily-done">
                     {doneMessage}
                   </p>
                 )}
-              </div>
+              </>
             )}
             {adaptive.dailyTyping.enabled && (
               <DailyTypingBlock
