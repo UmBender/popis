@@ -1,7 +1,7 @@
 ---
 id: ADR-T76-1
 title: Rodada limpa com barra fixa e retorno efêmero
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-03
 task: T76

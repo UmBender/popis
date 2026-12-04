@@ -1,7 +1,7 @@
 ---
 id: T76
 title: Telas - rodada limpa
-status: in-progress
+status: review
 wave: 0
 branch: task/T76-clean-round
 depends_on: [T74]
@@ -113,9 +113,9 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 - [x] spec — `docs(T76): specify clean round acceptance criteria`
 - [x] tests — `test(T76): add failing tests for the clean round`
 - [x] models — `feat(T76): add clean round models`
-- [ ] behaviour — `feat(T76): …`
-- [ ] quality — `chore(T76): …`
-- [ ] docs — `docs(T76): …`
+- [x] behaviour — `feat(T76): implement the clean round`
+- [x] quality — `chore(T76): drop unnecessary type assertions in RoundFeedback test`
+- [x] docs — `docs(T76): record the clean round in the task log`
 
 ## Log
 
@@ -132,3 +132,5 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 - 2026-12-04 — TEST REPAIR: `src/ui/CompileScreen.test.tsx`, `src/ui/IcpcScreen.test.tsx`, `src/ui/RegexScreen.test.tsx`: os testes mexiam em opções (`Duração`, `Tipo`) ou na referência (`aprender`) com a rodada em andamento; a AC-1 tira esses painéis da rodada. Passam a afirmar que o controle não existe durante a rodada e, onde o teste precisa dele, saem com Esc antes (nenhuma asserção removida).
 - 2026-12-04 — TEST REPAIR: `tests/e2e/coherence.spec.ts` › `round screens show only question, field, options, time, hits and the exit hint`: o laço não conseguia iniciar duas telas (Pontos fracos sem dados mostra "sem dados"; Ler o erro e Caça ao WA só começam ao escolher linha e causa). Agora semeia eventos de n-gramas antes de abrir Pontos fracos (como `tests/e2e/weak-spots.ts`) e inicia os dois itens de código como os specs `compile.spec.ts` e `wa.spec.ts`. As asserções não mudam.
 - 2026-12-04 — TEST REPAIR: `tests/e2e/vim.spec.ts` › `T21: optimal preview guides…` (arquivo acrescentado a *Files owned*): o teste escolhia "Prévia do ótimo" com a rodada em andamento, mas a AC-1 tira o painel de opções da rodada. Agora afirma que a caixa não existe durante a rodada, sai com `:q` + Enter, escolhe `off` e segue; as demais asserções ficam.
+- 2026-12-04 — Batch, fase impl: passos 5–7 feitos. `npm run check` e `npm run coverage` verdes (5713 testes). Desvio: `RoundMetric.label` continua `string` (só `RoundLabel` é exportado): as telas ainda usam rótulos extras (`alvo`, `bloco`, `foco`) fora da rodada, e estreitar o tipo quebraria o typecheck; durante a rodada só `tempo` e `acertos` aparecem (AC-1, item 4, provado pelo teste e2e). `todo` dos modelos removidos. Checagem manual para o dono: a aparência da rodada limpa nas telas.
+- 2026-12-04 — TEST REPAIR: `tests/e2e/coherence.spec.ts` › `round screens show only question, field, options, time, hits and the exit hint`, flaky: Regex Prática abre às vezes num item `ler` (seed aleatória), que não tem campo e só começa ao marcar uma linha, e digitar `x` não o iniciava. O laço agora tenta de novo até `JOGANDO` (marca a primeira linha `regex-line` ou digita `x`) e o teste ganha `test.setTimeout(120_000)` (catorze telas num teste). Asserções iguais; `npm run test:e2e` verde (82 testes).
