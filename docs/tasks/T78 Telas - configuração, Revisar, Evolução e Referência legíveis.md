@@ -129,7 +129,7 @@ Nenhuma decisão nova de arquitetura: só componentes de UI e CSS (sem ADR).
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T78): …`
-- [ ] tests — `test(T78): …`
+- [x] tests — `test(T78): …`
 - [ ] models — `feat(T78): …`
 - [ ] behaviour — `feat(T78): …`
 - [ ] quality — `chore(T78): …`
