@@ -181,3 +181,4 @@ Para o passo 5 (comportamento), além do Shell e do `sections.ts`:
   até o passo 5) e `groupOf` (lança `todo`) em `sections.ts`;
   `TreeState.notes` no Shell. O passo 5 preenche `GROUPS`, deriva
   `SECTIONS` dele, implementa `groupOf`, o Shell agrupado e `menu.css`.
+- 2026-12-04 — TEST REPAIR: `Shell.test.tsx` (3 testes: "choosing an item closes the drawer…", "the Dados item holds the export and import", "shell ignores unmapped keys…") ainda esperavam o menu antigo: caminho `popis/cp/primos` e `popis/treino/dados`, e `k` a partir de Aritmética indo para Treino do dia. O spec (AC-1) diz que o caminho usa a pasta nova (`cálculo`, `hoje`) e que Hoje é daily, review, data, progress, logo o item anterior a Aritmética é Evolução. Só os valores esperados mudaram, sem tirar asserções.

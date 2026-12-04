@@ -543,7 +543,7 @@ describe("collapsible menu", () => {
     fireEvent.click(menuButton());
     fireEvent.click(radio("Primos"));
     expect(screen.queryByRole("dialog", { name: "Treinos" })).toBeNull();
-    expect(path()).toBe("popis/cp/primos");
+    expect(path()).toBe("popis/cálculo/primos");
     expect(document.activeElement).toBe(menuButton());
   });
 
@@ -736,7 +736,7 @@ describe("Dados and tokens", () => {
     expect(screen.queryByRole("button", { name: "Exportar dados" })).toBeNull();
     fireEvent.click(radio("Dados"));
     expect(screen.getByRole("button", { name: "Exportar dados" })).toBeTruthy();
-    expect(path()).toBe("popis/treino/dados");
+    expect(path()).toBe("popis/hoje/dados");
   });
 
   it("app.css defines the text, space and rail tokens of Shell", () => {
@@ -857,12 +857,12 @@ describe("shell edge cases", () => {
     });
     setup(store);
     key("k");
-    expect(checkedItem()).toBe("Treino do dia");
+    expect(checkedItem()).toBe("Evolução");
     key("k");
     key("j", document.body, { ctrlKey: true });
-    expect(checkedItem()).toBe("Treino do dia");
+    expect(checkedItem()).toBe("Dados");
     key("j");
-    expect(checkedItem()).toBe("Aritmética");
+    expect(checkedItem()).toBe("Evolução");
     key("Escape");
     key("a");
     menuButton().focus();
