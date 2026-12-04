@@ -55,7 +55,6 @@ function Snippet({
   return (
     <pre className="vim-review-text" data-testid="vim-review-text">
       {lines.map((line, index) => (
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- fixed list of lines
         <span key={String(index)}>
           {index > 0 ? "\n" : ""}
           <SnippetLine line={line} marks={marksOf(index)} />
