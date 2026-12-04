@@ -180,6 +180,12 @@ test("T21: optimal preview guides, recalculates off-path, pauses on lesson and s
   await page.getByRole("button", { name: /Voltar para a rodada/i }).click();
   await expect(page.getByTestId("vim-lesson-modal")).toHaveCount(0);
 
+  // T76 AC-1: the options leave the screen during the round; leave it with :q to change the preview.
+  await expect(page.getByRole("combobox", { name: "Prévia do ótimo" })).toHaveCount(0);
+  await page.keyboard.type(":q");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("combobox", { name: "Prévia do ótimo" })).toBeVisible();
+
   // Switch to off, trigger Ctrl+P once on target 0, finish target 0 assisted and target 1 unassisted.
   await page.getByRole("combobox", { name: "Prévia do ótimo" }).selectOption("off");
   await expect(preview).toHaveCount(0);

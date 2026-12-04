@@ -106,6 +106,7 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 
 - `src/ui/`
 - `tests/e2e/coherence.spec.ts`
+- `tests/e2e/vim.spec.ts` (só o reparo do Log, 2026-12-04)
 
 ## Subtasks (one commit each)
 
@@ -130,3 +131,4 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 - 2026-12-04 — TEST REPAIR: `src/ui/coherence.test.tsx` (`status line and help use the shared keys table without loose hints`: a linha de status da rodada não lista mais `Ctrl+Enter`/`Ctrl+Shift+Enter`, `toContain` → `not.toContain`, AC-1 item 1; `every training screen renders time or progress and score in RoundBar`: os rótulos `alvos` e `edições` viram `acertos`, AC-1 item 4).
 - 2026-12-04 — TEST REPAIR: `src/ui/CompileScreen.test.tsx`, `src/ui/IcpcScreen.test.tsx`, `src/ui/RegexScreen.test.tsx`: os testes mexiam em opções (`Duração`, `Tipo`) ou na referência (`aprender`) com a rodada em andamento; a AC-1 tira esses painéis da rodada. Passam a afirmar que o controle não existe durante a rodada e, onde o teste precisa dele, saem com Esc antes (nenhuma asserção removida).
 - 2026-12-04 — TEST REPAIR: `tests/e2e/coherence.spec.ts` › `round screens show only question, field, options, time, hits and the exit hint`: o laço não conseguia iniciar duas telas (Pontos fracos sem dados mostra "sem dados"; Ler o erro e Caça ao WA só começam ao escolher linha e causa). Agora semeia eventos de n-gramas antes de abrir Pontos fracos (como `tests/e2e/weak-spots.ts`) e inicia os dois itens de código como os specs `compile.spec.ts` e `wa.spec.ts`. As asserções não mudam.
+- 2026-12-04 — TEST REPAIR: `tests/e2e/vim.spec.ts` › `T21: optimal preview guides…` (arquivo acrescentado a *Files owned*): o teste escolhia "Prévia do ótimo" com a rodada em andamento, mas a AC-1 tira o painel de opções da rodada. Agora afirma que a caixa não existe durante a rodada, sai com `:q` + Enter, escolhe `off` e segue; as demais asserções ficam.
