@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { MODE_IDS, MODES } from "../../src/modes";
+import { pickItem } from "./tree";
 
 // T11 (ADR-T11-1): runs in the "mobile" project (Pixel 7) against the
 // Pages build served under /popis/.
@@ -60,9 +61,9 @@ test("the drawer opens and closes on a phone", async ({ page }) => {
   await expect(button).toBeFocused();
 
   await button.click();
-  await page.getByRole("radio", { name: "Primos", exact: true }).click();
+  await pickItem(page, "Primos");
   await expect(drawer).toBeHidden();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/cp/primos");
+  await expect(page.getByTestId("shell-path")).toHaveText("popis/cálculo/primos");
 });
 
 test("home at 390px is one column without horizontal scroll", async ({ page }) => {
@@ -121,7 +122,7 @@ test("text typing fits a phone", async ({ page }) => {
   // T12 AC-10: text typing stays visible on touch screens.
   await page.goto("./");
   await openMenu(page);
-  await page.getByRole("radio", { name: "Texto", exact: true }).click();
+  await pickItem(page, "Texto");
   const box = page.getByRole("textbox", { name: "Texto digitado" });
   await expect(box).toBeFocused();
   await expect(box).toHaveAttribute("autocapitalize", "off");
@@ -151,7 +152,7 @@ test("every mode fits a phone in config, game and results", async ({ page }) => 
     // A click, not check(): the chosen item may already be checked, and
     // choosing it still closes the drawer.
     await openMenu(page);
-    await page.getByRole("radio", { name: spec.label, exact: true }).click();
+    await pickItem(page, spec.label);
     await expectNoHorizontalScroll(page, `${mode} config`);
     await expectTouchTargets(
       page.locator("label.op, input.bound, select, button"),

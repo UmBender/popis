@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playWeakSpotsRound } from "./weak-spots";
+import { pickItem } from "./tree";
 
 /** Types the shown generated snippet or burst line by line, leaving indentation to auto-indent. */
 async function typeShownCode(page: Page) {
@@ -19,7 +20,7 @@ test("typing a Python and a C++ generated snippet with auto-indent in the real a
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("radio", { name: "Código" }).check();
+  await pickItem(page, "Código");
   await expect(page.getByRole("textbox", { name: "Código digitado" })).toBeFocused();
 
   await page.getByRole("checkbox", { name: "C++" }).uncheck();
@@ -45,7 +46,7 @@ test("burst mode repeats one idiom 5 times and shows repetition times and separa
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("radio", { name: "Código" }).check();
+  await pickItem(page, "Código");
   await page.getByRole("checkbox", { name: "Rajada (5×)" }).check();
 
   const burst = await typeShownCode(page);
@@ -63,7 +64,7 @@ test("code ghost caret advances during typing and hides when Ritmo-alvo is off",
 }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Código" }).check();
+  await pickItem(page, "Código");
 
   const code = page.getByTestId("typing-code");
   await expect(code.locator('[data-ghost="true"]')).toHaveCount(0);

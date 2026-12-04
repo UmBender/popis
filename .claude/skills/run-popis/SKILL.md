@@ -28,6 +28,7 @@ npm run contests:fetch   # needs network; see Gotchas
 node .claude/skills/run-popis/driver.mjs <<'EOF'
 wait 1000
 ss home
+click button ▸ Cálculo
 click radio Aritmética
 ss arithmetic-menu
 press Enter
@@ -69,7 +70,9 @@ driver prints each path. Open the PNGs and look at them. The exit code is 1 if a
 ## Gotchas
 
 - The app opens on the home screen. Menu items are `radio`s in the tree
-  (`click radio Aritmética`), not links or buttons.
+  (`click radio Aritmética`), not links or buttons. The tree has six groups,
+  closed at first and one open at a time; a closed group is inert, so open it
+  first (`click button ▸ Cálculo`).
 - The tree disappears during a round. `press Escape` before clicking another item.
 - `public/contests.json` is git-ignored. In a fresh clone or worktree the home
   screen says "Agenda indisponível agora." until `npm run contests:fetch` runs.

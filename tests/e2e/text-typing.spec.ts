@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 async function openText(page: Page) {
   await page.goto("/");
-  await page.getByRole("radio", { name: "Texto", exact: true }).check();
+  await pickItem(page, "Texto");
   await expect(page.getByRole("textbox", { name: "Texto digitado" })).toBeFocused();
 }
 

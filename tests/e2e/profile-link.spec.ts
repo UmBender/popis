@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { deflateRawSync } from "node:zlib";
+import { pickItem } from "./tree";
 
 /** `#perfil=v1.…` built without the app's code, as the CLI prints it. */
 function fragment(data: Record<string, unknown>, takenAt: number): string {
@@ -23,13 +24,13 @@ test("opening a profile link shows the stored typing target pace", async ({ page
     "Perfil de 27/11/2026: usando métricas de outro computador. Nada será salvo aqui.",
   );
   expect(page.url()).not.toContain("perfil=");
-  await page.getByRole("radio", { name: "Código" }).check();
+  await pickItem(page, "Código");
   await expect(page.getByTestId("pace-target")).toHaveText("87 WPM");
   expect(await page.evaluate(() => window.localStorage.getItem("popis.typing-pace"))).toBeNull();
 
   await page.reload();
 
   await expect(page.getByTestId("profile-guest-banner")).toHaveCount(0);
-  await page.getByRole("radio", { name: "Código" }).check();
+  await pickItem(page, "Código");
   await expect(page.getByTestId("pace-target")).not.toHaveText("87 WPM");
 });

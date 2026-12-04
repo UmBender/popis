@@ -2,6 +2,7 @@
 // window since T39-T46) went away with it; the tree, the panel and the
 // reference index should each scroll on their own.
 import { expect, test, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 const tops = (page: Page) =>
   page.evaluate(() => ({
@@ -23,7 +24,7 @@ test.describe("regression T49 independent-scroll", () => {
       page,
     }) => {
       await page.goto("/");
-      await page.getByRole("radio", { name: item, exact: true }).click();
+      await pickItem(page, item);
       const before = await tops(page);
 
       await page.locator(".shell-main").hover();
@@ -38,8 +39,10 @@ test.describe("regression T49 independent-scroll", () => {
   }
 
   test("tree scrolls on its own when taller than the window", async ({ page }) => {
+    // With one group open at a time (T79) the tree fits 720 px; a shorter window brings the premise back.
+    await page.setViewportSize({ width: 1280, height: 300 });
     await page.goto("/");
-    await page.getByRole("radio", { name: "C++", exact: true }).click();
+    await pickItem(page, "C++");
     const tree = page.locator(".tree");
     const mainTop = () =>
       page.evaluate(() => document.querySelector(".shell-main")?.scrollTop ?? NaN);

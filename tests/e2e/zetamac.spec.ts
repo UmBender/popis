@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 function solve(prompt: string): string {
   const match = /^(\d+) ([+−×÷]) (\d+)$/.exec(prompt);
@@ -10,7 +11,7 @@ function solve(prompt: string): string {
 test("a full two-minute game in the real app", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Aritmética", exact: true }).click();
+  await pickItem(page, "Aritmética");
   await page.getByRole("button", { name: "Começar" }).click();
 
   const answer = page.getByRole("textbox", { name: "Resposta" });

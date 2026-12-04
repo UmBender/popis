@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T18 AC-11: the menu works with the keyboard alone.
 
 test("the menu is walked with the keyboard alone", async ({ page }) => {
   await page.goto("/");
   // T75: the app opens on the home; choose Aritmética and leave the radio.
-  await page.getByRole("radio", { name: "Aritmética" }).click();
+  await pickItem(page, "Aritmética");
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
   });

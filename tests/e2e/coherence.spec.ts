@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T19 AC-10: uniform keys, panel order, compact Vim Edit and mobile game layout.
 
@@ -8,7 +9,7 @@ test("training keys work uniformly across calculation, typing, text and vim", as
   await page.goto("/");
 
   // Calculation (Fatoração)
-  await page.getByRole("radio", { name: "Fatoração" }).click();
+  await pickItem(page, "Fatoração");
   await page.getByRole("button", { name: "Começar" }).click();
   const prompt1 = await page.getByTestId("prompt").textContent();
   await page.keyboard.press("Control+Enter");
@@ -20,21 +21,21 @@ test("training keys work uniformly across calculation, typing, text and vim", as
   await expect(page.getByRole("button", { name: "Começar" })).toBeVisible();
 
   // Code typing
-  await page.getByRole("radio", { name: "Código" }).click();
+  await pickItem(page, "Código");
   await page.keyboard.type("a");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeVisible();
 
   // Text typing
-  await page.getByRole("radio", { name: "Texto" }).click();
+  await pickItem(page, "Texto");
   await page.keyboard.type("a");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeVisible();
 
   // Vim Motion: Esc stays in Vim, :q + Enter exits
-  await page.getByRole("radio", { name: "Movimento" }).click();
+  await pickItem(page, "Movimento");
   await page.keyboard.type("l");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
@@ -44,7 +45,7 @@ test("training keys work uniformly across calculation, typing, text and vim", as
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeVisible();
 
   // Vim Edit: Esc stays in Vim, :q + Enter exits
-  await page.getByRole("radio", { name: "Edição" }).click();
+  await pickItem(page, "Edição");
   await page.keyboard.type("l");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
@@ -66,7 +67,7 @@ test("every screen keeps panel order and unique h1", async ({ page }) => {
     const visible = (
       (await r.locator("xpath=..").locator(".tree-name").textContent()) ?? ""
     ).trim();
-    await r.click();
+    await pickItem(page, label);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(visible);
     headings.add(label);
 
@@ -83,7 +84,7 @@ test("every screen keeps panel order and unique h1", async ({ page }) => {
 test("vim edit fits 1280x800 with side-by-side buffers", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  await page.getByRole("radio", { name: "Edição" }).click();
+  await pickItem(page, "Edição");
 
   const before = await page.getByTestId("vim-code").boundingBox();
   const after = await page.getByTestId("vim-after").boundingBox();
@@ -103,7 +104,7 @@ test("mobile game stacks prompt above answer box", async ({ page }) => {
   await page.goto("/");
   const menu = page.getByRole("button", { name: "Menu" });
   if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
-  await page.getByRole("radio", { name: "Aritmética", exact: true }).click();
+  await pickItem(page, "Aritmética");
   await page.getByRole("button", { name: "Começar" }).click();
 
   const prompt = await page.getByTestId("prompt").boundingBox();
@@ -167,7 +168,7 @@ test("round screens show only question, field, options, time, hits and the exit 
     await page.goto("/");
     const menu = page.getByRole("button", { name: "Menu" });
     if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
-    await page.getByRole("radio", { name: item.radio, exact: true }).click();
+    await pickItem(page, item.radio);
     const start = page.getByRole("button", { name: "Começar" });
     // The screen may mount a moment after the click: give the button a short wait.
     const hasStart = await start

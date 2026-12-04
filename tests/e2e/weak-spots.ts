@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 /**
  * Seeds two weak n-grams ("qu" slower than "->"), opens Pontos fracos and
@@ -48,7 +49,7 @@ export async function playWeakSpotsRound(page: Page, { realDelayMs = 0 } = {}) {
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now);
   await page.goto("/");
-  await page.getByRole("radio", { name: "Pontos fracos" }).check();
+  await pickItem(page, "Pontos fracos");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pontos fracos");
   await expect(page.getByTestId("weak-focus")).toHaveText("qu");
   await expect(

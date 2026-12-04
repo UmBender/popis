@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickItem } from "./tree";
 
 /** Factors a level-1 prompt "x² + bx + c" by trying every pair of roots in −9..9. */
 function factor(prompt: string): string {
@@ -22,7 +23,7 @@ function factor(prompt: string): string {
 test("a factoring game with a skip in the real app", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.getByRole("radio", { name: "Fatoração" }).check();
+  await pickItem(page, "Fatoração");
   await page.getByRole("button", { name: "Começar" }).click();
 
   const answer = page.getByRole("textbox", { name: "Resposta" });

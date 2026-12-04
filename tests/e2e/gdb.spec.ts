@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickItem } from "./tree";
 
 // T25 AC-8: GDB Aprender (lesson + 3 exercises) and Comandos round on desktop and mobile.
 
@@ -7,7 +8,7 @@ async function chooseItem(page: Page, radioName: string) {
   if (mobile) {
     await page.getByRole("button", { name: "Menu" }).click();
   }
-  await page.getByRole("radio", { name: radioName, exact: true }).click();
+  await pickItem(page, radioName);
 }
 
 async function expectNoHorizontalScroll(page: Page, where: string) {
