@@ -92,6 +92,8 @@ export type AppProps = {
   readonly newSeed: () => number;
   /** Below 48rem the tree is a drawer; measured with matchMedia when absent. */
   readonly narrow?: boolean;
+  /** Loads the contests data; `fetch` when absent. */
+  readonly fetchData?: typeof fetch;
 };
 
 type Screen =
@@ -865,6 +867,9 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
         hints={status.hints}
         tree={tree}
         narrow={isNarrow}
+        onHome={() => {
+          throw new Error("todo");
+        }}
         collapsed={prefs.collapsed}
         onCollapsed={(collapsed) => {
           updatePrefs({ collapsed });

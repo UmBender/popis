@@ -184,7 +184,7 @@ testes.
 
 - [x] spec — `docs(T75): …`
 - [x] tests — `test(T75): …` (3a, 3b e 3c: testes de componente adaptados)
-- [ ] models — `feat(T75): …`
+- [x] models — `feat(T75): …`
 - [ ] behaviour — `feat(T75): …`
 - [ ] quality — `chore(T75): …`
 - [ ] docs — `docs(T75): …`

@@ -46,6 +46,8 @@ export type DailyScreenProps = {
   readonly newSeed: () => number;
   readonly onChooseItem: (id: ItemId, level?: number) => void;
   readonly onRunning?: (running: boolean) => void;
+  /** Starts block 1 once on mount (Enter on the home screen). */
+  readonly autoStart?: boolean;
 };
 
 const TYPING_MINUTE_OPTIONS = Array.from(
