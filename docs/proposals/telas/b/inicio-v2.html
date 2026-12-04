@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · início, hierarquia e cartões (T88)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      .top-bar {
+        height: 44px;
+        padding: 10px 24px;
+        border-bottom: 1px solid var(--selection);
+      }
+      .frame {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        height: calc(100vh - 64px);
+      }
+      .tree {
+        background: var(--surface);
+        padding: 16px;
+        color: var(--muted);
+        line-height: 2.4;
+      }
+      .bottom-bar {
+        height: 20px;
+        background: var(--surface);
+        font-size: 13px;
+        padding: 0 16px;
+        color: var(--muted);
+      }
+      .toggle {
+        position: fixed;
+        right: 16px;
+        top: 10px;
+        font-size: 13px;
+        color: var(--warning);
+      }
+      main.start {
+        max-width: 1200px;
+        width: 100%;
+        min-height: 0;
+        padding: 16px 24px;
+        gap: 12px;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      .start h1 {
+        grid-column: 1 / -1;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .start .card {
+        padding: 16px 20px;
+        gap: 10px;
+        align-content: start;
+        min-width: 0;
+      }
+      .start .contests {
+        grid-column: 2;
+        grid-row: 2 / span 2;
+        grid-template-rows: auto 1fr auto;
+        padding-inline: 14px;
+      }
+      .next {
+        grid-template-rows: auto auto auto 1fr auto;
+        border: 1px solid var(--selection);
+      }
+      .title {
+        font-size: 30px;
+        font-weight: 600;
+        line-height: 1.2;
+        margin: 0;
+      }
+      .start p {
+        margin: 0;
+      }
+      ol,
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 6px;
+        align-content: start;
+      }
+      .blocks li {
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: var(--bg);
+      }
+      .blocks li.first {
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+      .blocks .num,
+      .blocks .dur {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .blocks .first .num,
+      .blocks .first .dur {
+        color: inherit;
+      }
+      .blocks .done .num {
+        color: var(--correct);
+      }
+      .go {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+      }
+      .go .button {
+        font-size: 19px;
+        font-weight: 600;
+        padding: 12px 56px;
+        cursor: pointer;
+      }
+      .week-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+      }
+      .days {
+        display: flex;
+        gap: 6px;
+      }
+      .days span {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .days i {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        border: 2px solid var(--selection);
+      }
+      .days .on i {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .trend {
+        text-align: right;
+      }
+      .trend b {
+        display: block;
+        font-size: 32px;
+        line-height: 1.1;
+        color: var(--correct);
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .tags em {
+        font-style: normal;
+        border: 1px solid var(--warning);
+        color: var(--warning);
+        border-radius: 999px;
+        padding: 1px 12px;
+        font-size: 14px;
+      }
+      .contest {
+        display: grid;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: var(--bg);
+        border-left: 5px solid var(--site);
+        color: var(--text);
+        text-decoration: none;
+        line-height: 1.35;
+      }
+      .contest:hover,
+      .contest:focus-visible {
+        background: var(--selection);
+      }
+      .contest:hover span {
+        color: var(--selection-text);
+      }
+      .contest[data-site="codeforces"] {
+        --site: var(--accent);
+      }
+      .contest[data-site="atcoder"] {
+        --site: var(--correct);
+      }
+      .contest[data-site="codechef"] {
+        --site: var(--warning);
+      }
+      .contest[data-site="leetcode"] {
+        --site: var(--wrong);
+      }
+      .contest .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .contest .site {
+        color: var(--site);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .contest .left {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .contest .name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 15px;
+      }
+      .contest .when {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .contests .ghost {
+        justify-self: start;
+        padding: 4px 20px;
+      }
+      .when-done {
+        display: none;
+      }
+      body:has(#done:checked) ol.when-done {
+        display: grid;
+      }
+      body:has(#done:checked) .when-done:not(ol) {
+        display: revert;
+      }
+      body:has(#done:checked) .when-pending {
+        display: none;
+      }
+      .ok-line {
+        color: var(--correct);
+        font-weight: 600;
+      }
+      @media (max-width: 768px) {
+        .trend {
+          width: 100%;
+          text-align: left;
+        }
+        .frame {
+          display: block;
+          height: auto;
+        }
+        .tree,
+        .bottom-bar {
+          display: none;
+        }
+        main.start {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: none;
+          padding: 12px;
+        }
+        .start .contests {
+          grid-column: auto;
+          grid-row: auto;
+        }
+        .week-row {
+          flex-wrap: wrap;
+        }
+        .toggle {
+          position: static;
+          display: block;
+          padding: 4px 12px;
+        }
+        .title {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top-bar">≡ &nbsp; popis</div>
+    <label class="toggle"><input type="checkbox" id="done" /> protótipo: dia concluído</label>
+    <div class="frame">
+      <aside class="tree">
+        ▸ Hoje<br />▸ Cálculo<br />▸ Código<br />▸ Maratona<br />▸ Referência<br />▸ Agenda
+      </aside>
+      <main class="start">
+        <h1>Início</h1>
+        <section class="card next">
+          <h2>Próximo treino</h2>
+          <div class="when-pending">
+            <p class="title">Aritmética · multiplicação de dois dígitos</p>
+            <p class="muted">Sua taxa de acertos caiu esta semana.</p>
+          </div>
+          <div class="when-done">
+            <p class="title ok-line">✓ Treino do dia concluído</p>
+            <p class="muted">Repita o último treino: Aritmética.</p>
+          </div>
+          <ol class="blocks when-pending">
+            <li class="first">
+              <span class="num">1</span><span>Aritmética · multiplicação de dois dígitos</span
+              ><span class="dur">2 min</span>
+            </li>
+            <li>
+              <span class="num">2</span><span>Revisão espaçada (FSRS)</span
+              ><span class="dur">2 min</span>
+            </li>
+            <li><span class="num">3</span><span>Estimativa</span><span class="dur">2 min</span></li>
+            <li>
+              <span class="num">4</span><span>Vim: Movimento</span><span class="dur">2 min</span>
+            </li>
+          </ol>
+          <ol class="blocks when-done">
+            <li class="done">
+              <span class="num">✓</span><span>Aritmética · multiplicação de dois dígitos</span
+              ><span class="dur">2 min</span>
+            </li>
+            <li class="done">
+              <span class="num">✓</span><span>Revisão espaçada (FSRS)</span
+              ><span class="dur">2 min</span>
+            </li>
+            <li class="done">
+              <span class="num">✓</span><span>Estimativa</span><span class="dur">2 min</span>
+            </li>
+            <li class="done">
+              <span class="num">✓</span><span>Vim: Movimento</span><span class="dur">2 min</span>
+            </li>
+          </ol>
+          <div></div>
+          <div class="go">
+            <button class="button when-pending">Começar</button>
+            <button class="button ghost when-done">Repetir Aritmética</button>
+            <span class="muted"
+              >ou Enter · <span class="when-pending">8 min</span
+              ><span class="when-done">2 min</span></span
+            >
+          </div>
+        </section>
+        <section class="card week">
+          <h2>Resumo da semana</h2>
+          <div class="week-row">
+            <div class="days" aria-label="5 de 7 dias com treino">
+              <span class="on"><i></i>sáb</span><span class="on"><i></i>dom</span
+              ><span><i></i>seg</span><span class="on"><i></i>ter</span
+              ><span class="on"><i></i>qua</span><span><i></i>qui</span
+              ><span class="on"><i></i>sex</span>
+            </div>
+            <p><b style="font-size: 20px">5/7</b> <span class="muted">dias</span></p>
+            <p class="trend"><b>+8%</b><span class="muted">vs. semana anterior</span></p>
+          </div>
+          <p class="tags">
+            <span class="muted">Mais fracas:</span><em>divisão</em><em>fatoração</em><em>regex</em>
+          </p>
+        </section>
+        <section class="card contests">
+          <h2>Próximos contests</h2>
+          <ul>
+            <li>
+              <a class="contest" data-site="codeforces" href="#">
+                <span class="row"
+                  ><span class="site">Codeforces</span><span class="left">em andamento</span></span
+                >
+                <span class="name">Kotlin Heroes: Practice 15</span>
+                <span class="when">qui 03/12 11:35</span>
+              </a>
+            </li>
+            <li>
+              <a class="contest" data-site="atcoder" href="#">
+                <span class="row"
+                  ><span class="site">AtCoder</span><span class="left">em 14 h 8 min</span></span
+                >
+                <span class="name">AtCoder Beginner Contest 487</span>
+                <span class="when">sáb 05/12 09:00</span>
+              </a>
+            </li>
+            <li>
+              <a class="contest" data-site="leetcode" href="#">
+                <span class="row"
+                  ><span class="site">LeetCode</span><span class="left">em 1 d 14 h</span></span
+                >
+                <span class="name">Weekly Contest 479</span>
+                <span class="when">dom 06/12 23:30</span>
+              </a>
+            </li>
+            <li>
+              <a class="contest" data-site="codeforces" href="#">
+                <span class="row"
+                  ><span class="site">Codeforces</span><span class="left">em 3 d 13 h</span></span
+                >
+                <span class="name">ICPC 2026 Online Challenge 2 powered by Huawei</span>
+                <span class="when">ter 08/12 08:00</span>
+              </a>
+            </li>
+            <li>
+              <a class="contest" data-site="codechef" href="#">
+                <span class="row"
+                  ><span class="site">CodeChef</span><span class="left">em 4 d 20 h</span></span
+                >
+                <span class="name">Starters 215</span>
+                <span class="when">qua 09/12 15:30</span>
+              </a>
+            </li>
+            <li>
+              <a class="contest" data-site="atcoder" href="#">
+                <span class="row"
+                  ><span class="site">AtCoder</span><span class="left">em 7 d 14 h</span></span
+                >
+                <span class="name">AtCoder Beginner Contest 488</span>
+                <span class="when">sáb 12/12 09:00</span>
+              </a>
+            </li>
+          </ul>
+          <a class="button ghost" href="#">Ver agenda</a>
+        </section>
+      </main>
+    </div>
+    <div class="bottom-bar">NORMAL · j/k mover · Enter começar</div>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 ---
 id: T83
 title: Contests - cartões na tela inicial e cores por site
-status: ready
+status: dropped
 wave: 0
 branch: task/T83-contest-cards
 depends_on: [T75, T80]
@@ -60,3 +60,6 @@ passa a ser vermelho nas duas telas, para não se confundir com o CodeChef.
 ## Log
 
 - 2026-12-04: nota criada a pedido do dono, depois de integrar T77–T80.
+- 2026-12-04: `dropped` por decisão do dono no refinamento da tela
+  inicial: os pedidos foram absorvidos pela
+  [[T88 Telas - hierarquia da tela inicial]].
