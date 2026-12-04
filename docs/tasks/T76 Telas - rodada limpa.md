@@ -26,7 +26,9 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 (todos os modos de cálculo), `TypingScreen`, `TextTypingScreen`,
 `WeakTypingScreen`, `VimScreen`, `vim/EditDrill`, `WaScreen`, `StlScreen`,
 `CompileScreen`, `IcpcScreen`, `gdb/CommandDrill`, `gdb/OutputDrill`,
-`shell-drill/CommandDrill`, `regex/PracticeDrill`.
+`shell-drill/CommandDrill`, `regex/PracticeDrill`. O `DailyScreen` também
+é tela de rodada: os blocos de cálculo usam o `GameScreen` por dentro, e o
+bloco de digitação (`DailyTypingBlock`) avisa `onRunning(true)`.
 
 - **AC-1** — Durante a rodada de toda tela de rodada ficam só questão,
   campo, opções de resposta, tempo, acertos e a dica de saída. Concretamente,
@@ -60,6 +62,14 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
     `typing screen hides languages, pace and history while the round runs`,
     `typing screen shows the options again after Escape`,
     `typing round bar shows only time and hits`.
+  - `tests/regressions/T76-daily-round-panels.test.tsx` →
+    `daily calculation block hides the block list, options and history`,
+    `daily typing block hides the block list, options and history`.
+    No `DailyScreen`, com um bloco de cálculo ou de digitação em andamento,
+    a lista de blocos (`daily-blocks`, com "Abrir treino"), as opções e o
+    histórico não aparecem; o título e a linha que diz o bloco ou o item em
+    andamento ficam. O item 4 da AC-1 vale para os blocos de cálculo: o
+    bloco de digitação não tem `RoundBar`.
 - **AC-3** — A análise fica no resultado: `ResultsScreen` mostra a fila de
   veredictos `ol[aria-label="Submissões"]` da rodada (os mesmos
   `verdicts(log, corrections)` que a rodada mostrava). *Teste:*
@@ -90,6 +100,9 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
   `src/ui/round/Queue.tsx`, `export function Queue(props: { readonly marks: readonly Verdict[] }): ReactNode`)
   e a mostra a partir do `log` que já recebe; `corrections` entra como prop
   opcional `corrections?: number` (padrão 0) passada pelo `App`.
+- `DailyScreen`: os painéis `options` e `history` só são montados sem bloco
+  em andamento (nem de cálculo nem de digitação). Com isso não há como
+  desligar o bloco de digitação durante ele; sai-se com Esc.
 - Demais telas de rodada: os painéis `options`/`history`/`reference` e as
   métricas extras ficam condicionados a `!running`; o retorno de erro de
   cada uma passa a usar `RoundFeedback`. Material que a resposta exige
@@ -134,3 +147,7 @@ mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
 - 2026-12-04 — TEST REPAIR: `tests/e2e/vim.spec.ts` › `T21: optimal preview guides…` (arquivo acrescentado a *Files owned*): o teste escolhia "Prévia do ótimo" com a rodada em andamento, mas a AC-1 tira o painel de opções da rodada. Agora afirma que a caixa não existe durante a rodada, sai com `:q` + Enter, escolhe `off` e segue; as demais asserções ficam.
 - 2026-12-04 — Batch, fase impl: passos 5–7 feitos. `npm run check` e `npm run coverage` verdes (5713 testes). Desvio: `RoundMetric.label` continua `string` (só `RoundLabel` é exportado): as telas ainda usam rótulos extras (`alvo`, `bloco`, `foco`) fora da rodada, e estreitar o tipo quebraria o typecheck; durante a rodada só `tempo` e `acertos` aparecem (AC-1, item 4, provado pelo teste e2e). `todo` dos modelos removidos. Checagem manual para o dono: a aparência da rodada limpa nas telas.
 - 2026-12-04 — TEST REPAIR: `tests/e2e/coherence.spec.ts` › `round screens show only question, field, options, time, hits and the exit hint`, flaky: Regex Prática abre às vezes num item `ler` (seed aleatória), que não tem campo e só começa ao marcar uma linha, e digitar `x` não o iniciava. O laço agora tenta de novo até `JOGANDO` (marca a primeira linha `regex-line` ou digita `x`) e o teste ganha `test.setTimeout(120_000)` (catorze telas num teste). Asserções iguais; `npm run test:e2e` verde (82 testes).
+- 2026-12-04 — spec corrigido na revisão: a lista de telas de rodada não
+  citava o `DailyScreen`, que usa o `GameScreen` por dentro; na rodada do
+  Treino do dia a lista de blocos (com "Abrir treino") ficava acima do
+  cronômetro, e no bloco de digitação também. AC-2 e contrato atualizados.
