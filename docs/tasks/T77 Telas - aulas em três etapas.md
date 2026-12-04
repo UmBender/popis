@@ -45,3 +45,9 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 ## Log
 
 - 2026-12-03: nota criada a pedido do dono, a partir do plano da T59.
+- 2026-12-04 — revisão após integrar T75 e T76 na `main`: o app abre na
+  tela inicial (testes que renderizam o `App` saem dela com
+  `src/ui/testing/leaveHome.ts`); durante uma rodada painéis de opções,
+  histórico e referência não são montados, inclusive no `DailyScreen`. As
+  etapas das aulas não são rodada. Teste em `tests/regressions/` precisa ser
+  `.test.ts` (o Vitest não pega `.tsx` ali).

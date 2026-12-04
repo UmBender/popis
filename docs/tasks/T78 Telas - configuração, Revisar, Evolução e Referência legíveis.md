@@ -46,3 +46,8 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 ## Log
 
 - 2026-12-03: nota criada a pedido do dono, a partir do plano da T59.
+- 2026-12-04 — revisão após integrar T75 e T76 na `main`: no `DailyScreen`
+  os painéis `options` e `history` só existem sem bloco em andamento
+  (`inRound`); a AC-1 não pode desfazer isso
+  (`tests/regressions/T76-daily-round-panels.test.ts`). Teste em
+  `tests/regressions/` precisa ser `.test.ts`.

@@ -47,3 +47,10 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 ## Log
 
 - 2026-12-03: nota criada a pedido do dono, a partir do plano da T59.
+- 2026-12-04 — revisão após integrar T75 e T76 na `main`: o app abre na
+  tela inicial, sem item marcado na árvore. `src/ui/testing/leaveHome.ts`
+  abre a pasta e clica no `radio` do item: se o menu mudar de marcação, o
+  helper muda junto (só o caminho até a tela). Vale o mesmo para os
+  comandos `click radio …` da skill `.claude/skills/run-popis/SKILL.md`. A
+  tela inicial tem de continuar cabendo em 1280×720
+  (`tests/e2e/regression-T75-home-contests-fold.spec.ts`).

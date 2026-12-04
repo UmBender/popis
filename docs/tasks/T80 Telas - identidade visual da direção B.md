@@ -51,3 +51,11 @@ contra `#8aa86e`) e pré-processador (`#ecc57e`; sem cor própria na tela).
 ## Log
 
 - 2026-12-03: nota criada a pedido do dono, a partir do plano da T59.
+- 2026-12-04 — revisão após integrar T75 e T76 na `main`: Inter e os
+  cartões mudam as medidas da tela inicial; ela tem de continuar cabendo em
+  1280×720 com nomes longos de contests
+  (`tests/e2e/regression-T75-home-contests-fold.spec.ts`; os nomes são
+  cortados na segunda linha). Os cartões da tela inicial ainda não têm
+  fundo nem cantos como em `inicio.html` (AC-2). A disposição em três
+  colunas fica como está até o dono decidir (o protótipo usa duas), assim
+  como o conteúdo da rodada anotado no Log da T76.
