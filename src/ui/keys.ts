@@ -19,18 +19,9 @@ export const RESULT_HINTS: readonly Hint[] = [
   ["r", "revisar erros"],
 ];
 
-export const ROUND_HINTS: readonly Hint[] = [
-  ["Ctrl+Enter", "pular"],
-  ["Ctrl+Shift+Enter", "recomeçar"],
-  ["Esc", "sair"],
-];
+export const ROUND_HINTS: readonly Hint[] = [["Esc", "sair"]];
 
-export const VIM_ROUND_HINTS: readonly Hint[] = [
-  ["Ctrl+P", "prévia do ótimo"],
-  ["Ctrl+Enter", "pular"],
-  ["Ctrl+Shift+Enter", "recomeçar"],
-  [":q", "sair"],
-];
+export const VIM_ROUND_HINTS: readonly Hint[] = [[":q", "sair"]];
 
 export const HELP_HINTS: readonly Hint[] = [
   ["j/k ↓/↑", "mover na árvore"],

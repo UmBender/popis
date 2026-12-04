@@ -467,84 +467,86 @@ export function EditDrill({
     <div className="screen vim vim-edit">
       <PanelTitle title="Edição">Deixe o texto igual ao depois com o mínimo de teclas.</PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <div className="vim-options" role="group" aria-label="Opções">
-          <label htmlFor="vim-duration">Duração</label>
-          <select
-            id="vim-duration"
-            value={current.settings.durationS}
-            onChange={(e) => {
-              change({ durationS: Number(e.target.value) });
-            }}
-          >
-            {ROUND_DURATIONS_S.map((s) => (
-              <option key={s} value={s}>
-                {`${String(s)} s`}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="vim-preview-mode">Prévia do ótimo</label>
-          <select
-            id="vim-preview-mode"
-            value={previewMode}
-            onChange={(e) => {
-              change({ preview: e.target.value });
-            }}
-          >
-            {PREVIEW_MODES.map((mode) => (
-              <option key={mode} value={mode}>
-                {PREVIEW_MODE_LABELS[mode]}
-              </option>
-            ))}
-          </select>
-        </div>
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <div className="vim-options" role="group" aria-label="Opções">
+            <label htmlFor="vim-duration">Duração</label>
+            <select
+              id="vim-duration"
+              value={current.settings.durationS}
+              onChange={(e) => {
+                change({ durationS: Number(e.target.value) });
+              }}
+            >
+              {ROUND_DURATIONS_S.map((s) => (
+                <option key={s} value={s}>
+                  {`${String(s)} s`}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="vim-preview-mode">Prévia do ótimo</label>
+            <select
+              id="vim-preview-mode"
+              value={previewMode}
+              onChange={(e) => {
+                change({ preview: e.target.value });
+              }}
+            >
+              {PREVIEW_MODES.map((mode) => (
+                <option key={mode} value={mode}>
+                  {PREVIEW_MODE_LABELS[mode]}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <details className="vim-kinds-details" data-testid="vim-kinds-details">
-          <summary>Tipos de edição</summary>
-          {EDIT_FAMILIES.map((family) => (
-            <div key={family.title} className="vim-kind-family">
-              <h3>{family.title}</h3>
-              {family.lockedGroup && hasLocked && (
-                <p className="muted" data-testid="vim-locked-notice">
-                  Alguns tipos são liberados em{" "}
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() => {
-                      onLearn?.();
-                    }}
-                  >
-                    Aprender
-                  </button>
-                  .
-                </p>
-              )}
-              <div className="vim-kinds">
-                {family.kinds.map((kind) => {
-                  const locked = isRegisterKind(kind) && !unlocked.includes(kind);
-                  const on = !locked && current.settings.kinds.includes(kind);
-                  const only = on && playable(current.settings.kinds, unlocked).length === 1;
-                  return (
-                    <span key={kind} className="vim-kind">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          disabled={locked || only}
-                          onChange={(e) => {
-                            toggleKind(kind, e.target.checked);
-                          }}
-                        />
-                        {EDIT_KIND_LABELS[kind]}
-                      </label>
-                    </span>
-                  );
-                })}
+          <details className="vim-kinds-details" data-testid="vim-kinds-details">
+            <summary>Tipos de edição</summary>
+            {EDIT_FAMILIES.map((family) => (
+              <div key={family.title} className="vim-kind-family">
+                <h3>{family.title}</h3>
+                {family.lockedGroup && hasLocked && (
+                  <p className="muted" data-testid="vim-locked-notice">
+                    Alguns tipos são liberados em{" "}
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => {
+                        onLearn?.();
+                      }}
+                    >
+                      Aprender
+                    </button>
+                    .
+                  </p>
+                )}
+                <div className="vim-kinds">
+                  {family.kinds.map((kind) => {
+                    const locked = isRegisterKind(kind) && !unlocked.includes(kind);
+                    const on = !locked && current.settings.kinds.includes(kind);
+                    const only = on && playable(current.settings.kinds, unlocked).length === 1;
+                    return (
+                      <span key={kind} className="vim-kind">
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            disabled={locked || only}
+                            onChange={(e) => {
+                              toggleKind(kind, e.target.checked);
+                            }}
+                          />
+                          {EDIT_KIND_LABELS[kind]}
+                        </label>
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
-        </details>
-      </div>
+            ))}
+          </details>
+        </div>
+      )}
 
       <div className="typing-area" data-panel="area">
         <textarea
@@ -621,7 +623,7 @@ export function EditDrill({
                   testId: "vim-time",
                   tone: "accent",
                 },
-                { label: "edições", value: reached },
+                { label: "acertos", value: reached },
               ]}
             />
             {previewVisible && (
@@ -679,25 +681,29 @@ export function EditDrill({
         )}
       </div>
 
-      <RoundHistory
-        scores={historyScores}
-        excluded={excludedAssisted}
-        weeklyRate={historyRate}
-        plateau={historyPlateau}
-        onProgress={
-          onProgress !== undefined
-            ? () => {
-                onProgress("vim-edit");
-              }
-            : undefined
-        }
-        unit="edições"
-        testId="vim-summary"
-      />
+      {!running && (
+        <RoundHistory
+          scores={historyScores}
+          excluded={excludedAssisted}
+          weeklyRate={historyRate}
+          plateau={historyPlateau}
+          onProgress={
+            onProgress !== undefined
+              ? () => {
+                  onProgress("vim-edit");
+                }
+              : undefined
+          }
+          unit="edições"
+          testId="vim-summary"
+        />
+      )}
 
-      <Reference id="vim-edit-commands" title="Comandos" className="vim-commands">
-        {helpList}
-      </Reference>
+      {!running && (
+        <Reference id="vim-edit-commands" title="Comandos" className="vim-commands">
+          {helpList}
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

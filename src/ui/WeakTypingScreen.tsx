@@ -333,58 +333,65 @@ export function WeakTypingScreen({
         Blocos de 30 s focados nos pares mais lentos e teclas com mais erro.
       </PanelTitle>
 
-      <div className="weak-options" data-panel="options" role="group" aria-label="Opções">
-        <div className="weak-queue" data-testid="weak-queue" aria-label="Fila de pontos fracos">
-          {round.graduated.map((ng) => (
-            <span key={`g-${ng}`} className="weak-chip weak-chip-graduated">
-              <code>{ng}</code>
-            </span>
-          ))}
-          {round.queue.map((t, idx) => (
-            <span
-              key={`q-${t.ngram}`}
-              className={`weak-chip${idx === 0 && !finished ? " weak-chip-active" : ""}`}
-            >
-              <code>{t.ngram}</code>
-              {t.beforeMedianMs !== null && (
-                <span className="muted">{` ${formatMs(t.beforeMedianMs)}`}</span>
-              )}
-            </span>
-          ))}
+      {!running && (
+        <div className="weak-options" data-panel="options" role="group" aria-label="Opções">
+          <div className="weak-queue" data-testid="weak-queue" aria-label="Fila de pontos fracos">
+            {round.graduated.map((ng) => (
+              <span key={`g-${ng}`} className="weak-chip weak-chip-graduated">
+                <code>{ng}</code>
+              </span>
+            ))}
+            {round.queue.map((t, idx) => (
+              <span
+                key={`q-${t.ngram}`}
+                className={`weak-chip${idx === 0 && !finished ? " weak-chip-active" : ""}`}
+              >
+                <code>{t.ngram}</code>
+                {t.beforeMedianMs !== null && (
+                  <span className="muted">{` ${formatMs(t.beforeMedianMs)}`}</span>
+                )}
+              </span>
+            ))}
+          </div>
+          <label className="op">
+            <input
+              type="checkbox"
+              checked={pace.enabled}
+              onChange={(e) => {
+                updatePace({ ...paceRef.current, enabled: e.target.checked });
+              }}
+            />
+            Ritmo-alvo
+          </label>
         </div>
-        <label className="op">
-          <input
-            type="checkbox"
-            checked={pace.enabled}
-            onChange={(e) => {
-              updatePace({ ...paceRef.current, enabled: e.target.checked });
-            }}
-          />
-          Ritmo-alvo
-        </label>
-      </div>
+      )}
 
       <div className="text-area" data-panel="area">
         <RoundBar
           metrics={[
-            {
-              label: "bloco",
-              value: `${String(blockNumber)}/${String(round.maxBlocks)}`,
-              testId: "weak-block",
-            },
-            {
-              label: "foco",
-              value: <code>{focusedNgram}</code>,
-              testId: "weak-focus",
-              tone: "accent",
-            },
+            ...(running
+              ? []
+              : [
+                  {
+                    label: "bloco",
+                    value: `${String(blockNumber)}/${String(round.maxBlocks)}`,
+                    testId: "weak-block",
+                  },
+                  {
+                    label: "foco",
+                    value: <code>{focusedNgram}</code>,
+                    testId: "weak-focus",
+                    tone: "accent" as const,
+                  },
+                ]),
             {
               label: "tempo",
               value: `${String(remainingS)} s`,
               testId: "weak-time",
               tone: "accent",
             },
-            ...(pace.enabled
+            ...(running ? [{ label: "acertos", value: state.current }] : []),
+            ...(pace.enabled && !running
               ? [
                   {
                     label: "alvo",

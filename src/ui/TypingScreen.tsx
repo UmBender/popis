@@ -274,74 +274,76 @@ export function TypingScreen({
         Digite o trecho de código; o tempo começa na primeira tecla.
       </PanelTitle>
 
-      <div className="typing-options" data-panel="options">
-        <div className="options-row" role="group" aria-label="Linguagens">
-          {LANGUAGES.map((language) => (
-            <label key={language} className="op">
+      {!running && (
+        <div className="typing-options" data-panel="options">
+          <div className="options-row" role="group" aria-label="Linguagens">
+            {LANGUAGES.map((language) => (
+              <label key={language} className="op">
+                <input
+                  type="checkbox"
+                  checked={languages.includes(language)}
+                  disabled={languages.length === 1 && languages.includes(language)}
+                  onChange={() => {
+                    toggle(language);
+                  }}
+                />
+                {LANGUAGE_LABELS[language]}
+              </label>
+            ))}
+            <label className="op">
               <input
                 type="checkbox"
-                checked={languages.includes(language)}
-                disabled={languages.length === 1 && languages.includes(language)}
-                onChange={() => {
-                  toggle(language);
+                checked={burst}
+                onChange={(e) => {
+                  toggleBurst(e.target.checked);
                 }}
               />
-              {LANGUAGE_LABELS[language]}
+              Rajada (5×)
             </label>
-          ))}
-          <label className="op">
-            <input
-              type="checkbox"
-              checked={burst}
-              onChange={(e) => {
-                toggleBurst(e.target.checked);
-              }}
-            />
-            Rajada (5×)
-          </label>
-        </div>
-        <div className="options-row" role="group" aria-label="Ritmo-alvo">
-          <label className="op">
-            <input
-              type="checkbox"
-              checked={pace.enabled}
-              onChange={(e) => {
-                updatePace({ ...paceRef.current, enabled: e.target.checked });
-              }}
-            />
-            Ritmo-alvo
-          </label>
-          {pace.enabled && (
-            <label className="pace-goal">
-              Meta no ritmo
-              <select
-                aria-label="Meta no ritmo"
-                aria-describedby={goalHintId}
-                value={String(pace.goal)}
+          </div>
+          <div className="options-row" role="group" aria-label="Ritmo-alvo">
+            <label className="op">
+              <input
+                type="checkbox"
+                checked={pace.enabled}
                 onChange={(e) => {
-                  updatePace({ ...paceRef.current, goal: Number(e.target.value) });
+                  updatePace({ ...paceRef.current, enabled: e.target.checked });
                 }}
-              >
-                {PACE_GOAL_STEPS.map((step) => (
-                  <option key={step} value={String(step)}>
-                    {`${String(Math.round(step * 100))}%`}
-                  </option>
-                ))}
-              </select>
-              <small id={goalHintId} className="pace-goal-hint">
-                % das linhas certas acima do alvo; maior = alvo mais fácil
-              </small>
+              />
+              Ritmo-alvo
             </label>
-          )}
+            {pace.enabled && (
+              <label className="pace-goal">
+                Meta no ritmo
+                <select
+                  aria-label="Meta no ritmo"
+                  aria-describedby={goalHintId}
+                  value={String(pace.goal)}
+                  onChange={(e) => {
+                    updatePace({ ...paceRef.current, goal: Number(e.target.value) });
+                  }}
+                >
+                  {PACE_GOAL_STEPS.map((step) => (
+                    <option key={step} value={String(step)}>
+                      {`${String(Math.round(step * 100))}%`}
+                    </option>
+                  ))}
+                </select>
+                <small id={goalHintId} className="pace-goal-hint">
+                  % das linhas certas acima do alvo; maior = alvo mais fácil
+                </small>
+              </label>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="typing-area" data-panel="area">
         <RoundBar
           metrics={[
             { label: "tempo", value: `${String(elapsedS)} s`, tone: "accent" },
-            { label: "erros", value: typing.keystrokes - typing.correct },
-            ...(pace.enabled
+            { label: "acertos", value: typing.correct },
+            ...(pace.enabled && !running
               ? [{ label: "alvo", value: `${String(activeTarget)} WPM`, testId: "pace-target" }]
               : []),
           ]}
@@ -426,14 +428,16 @@ export function TypingScreen({
         )}
       </div>
 
-      <RoundHistory
-        scores={historyScores}
-        unit="WPM"
-        weeklyRate={historyRate}
-        plateau={historyPlateau}
-        onProgress={onProgress}
-        testId="typing-summary"
-      />
+      {!running && (
+        <RoundHistory
+          scores={historyScores}
+          unit="WPM"
+          weeklyRate={historyRate}
+          plateau={historyPlateau}
+          onProgress={onProgress}
+          testId="typing-summary"
+        />
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

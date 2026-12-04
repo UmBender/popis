@@ -197,39 +197,41 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
         digite o que ele imprime.
       </PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <div className="vim-options" role="group" aria-label="Opções">
-          <label htmlFor="stl-duration">Duração</label>
-          <select
-            id="stl-duration"
-            value={settings.durationS}
-            onChange={(e) => {
-              change({ durationS: Number(e.target.value) });
-            }}
-          >
-            {STL_DURATIONS_S.map((s) => (
-              <option key={s} value={s}>
-                {`${String(s)} s`}
-              </option>
-            ))}
-          </select>
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <div className="vim-options" role="group" aria-label="Opções">
+            <label htmlFor="stl-duration">Duração</label>
+            <select
+              id="stl-duration"
+              value={settings.durationS}
+              onChange={(e) => {
+                change({ durationS: Number(e.target.value) });
+              }}
+            >
+              {STL_DURATIONS_S.map((s) => (
+                <option key={s} value={s}>
+                  {`${String(s)} s`}
+                </option>
+              ))}
+            </select>
 
-          <label htmlFor="stl-level">Nível</label>
-          <select
-            id="stl-level"
-            value={settings.level}
-            onChange={(e) => {
-              change({ level: Number(e.target.value) });
-            }}
-          >
-            {STL_LEVELS.map((lv) => (
-              <option key={lv} value={lv}>
-                {STL_LEVEL_LABELS[lv]}
-              </option>
-            ))}
-          </select>
+            <label htmlFor="stl-level">Nível</label>
+            <select
+              id="stl-level"
+              value={settings.level}
+              onChange={(e) => {
+                change({ level: Number(e.target.value) });
+              }}
+            >
+              {STL_LEVELS.map((lv) => (
+                <option key={lv} value={lv}>
+                  {STL_LEVEL_LABELS[lv]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
@@ -413,17 +415,19 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
         )}
       </div>
 
-      <RoundHistory scores={historyScores} unit="acertos" testId="stl-summary" />
+      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="stl-summary" />}
 
-      <Reference id="stl-cheatsheet" title="Armadilhas comuns" className="vim-commands">
-        <ul>
-          {STL_CHEATSHEET.map(([topic, desc]) => (
-            <li key={topic}>
-              <code>{topic}</code> — {desc}
-            </li>
-          ))}
-        </ul>
-      </Reference>
+      {!running && (
+        <Reference id="stl-cheatsheet" title="Armadilhas comuns" className="vim-commands">
+          <ul>
+            {STL_CHEATSHEET.map(([topic, desc]) => (
+              <li key={topic}>
+                <code>{topic}</code> — {desc}
+              </li>
+            ))}
+          </ul>
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>
