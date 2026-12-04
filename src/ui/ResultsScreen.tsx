@@ -17,6 +17,8 @@ type Props = {
   readonly durationMs: number;
   /** The best score in this configuration, this round included. */
   readonly best: number;
+  /** Wrong submissions still pending on the last problem (default 0, T76 AC-3). */
+  readonly corrections?: number;
   readonly onPlayAgain: () => void;
   readonly onConfigure: () => void;
 };
