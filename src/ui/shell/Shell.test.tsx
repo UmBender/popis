@@ -13,6 +13,7 @@ import {
   type SessionRecord,
 } from "../../storage/history";
 import { App } from "../App";
+import { leaveHome } from "../testing/leaveHome";
 import { Reference } from "./panel";
 import { DEFAULT_PREFS, loadPrefs, SHELL_KEY } from "./prefs";
 import { ITEMS } from "./sections";
@@ -43,6 +44,7 @@ afterEach(() => {
 
 function setup(store: KeyValueStore = memoryStore(), narrow = false) {
   const view = render(<App clock={clock} store={store} newSeed={() => SEED} narrow={narrow} />);
+  leaveHome(store);
   return { store, view };
 }
 
@@ -114,6 +116,16 @@ function reviewStore(): KeyValueStore {
 }
 
 describe("shell window", () => {
+  it("brand link calls onHome", () => {
+    setup();
+    fireEvent.click(radio("Primos"));
+    const link = within(screen.getByTestId("shell-bar")).getByRole("link", { name: "popis" });
+    expect(link.getAttribute("href")).toBe("./");
+    fireEvent.click(link);
+    expect(screen.getByRole("heading", { level: 1, name: "Início" })).toBeTruthy();
+    expect(radio("Primos").checked).toBe(false);
+  });
+
   it("the path bar shows popis, the folder and the item", () => {
     setup();
     expect(path()).toBe("popis/cálculo/aritmética");

@@ -45,7 +45,8 @@ test("the drawer opens and closes on a phone", async ({ page }) => {
   const button = page.getByRole("button", { name: "Menu" });
   await expect(button).toHaveAttribute("aria-expanded", "false");
   expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
-  await expect(page.getByTestId("shell-path")).toContainText("aritmética");
+  // T75: the app opens on the home.
+  await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
 
   await button.click();
   const drawer = page.getByRole("dialog", { name: "Treinos" });
@@ -62,6 +63,31 @@ test("the drawer opens and closes on a phone", async ({ page }) => {
   await page.getByRole("radio", { name: "Primos", exact: true }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByTestId("shell-path")).toHaveText("popis/cp/primos");
+});
+
+test("home at 390px is one column without horizontal scroll", async ({ page }) => {
+  // T75 AC-5.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+
+  const names = ["Próximo treino", "Resumo da semana", "Próximos contests"];
+  const boxes = [];
+  for (const name of names) {
+    const box = await page.getByRole("region", { name }).boundingBox();
+    expect(box, `${name} is visible`).not.toBeNull();
+    if (box) boxes.push(box);
+  }
+  for (let i = 1; i < boxes.length; i++) {
+    const [above, below] = [boxes[i - 1], boxes[i]];
+    if (!above || !below) throw new Error("missing region box");
+    // One column: same left edge, each below the previous one.
+    expect(Math.abs(below.x - above.x), `${names[i]} in the same column`).toBeLessThan(2);
+    expect(below.y, `${names[i]} below ${names[i - 1]}`).toBeGreaterThanOrEqual(
+      above.y + above.height - 1,
+    );
+  }
+  await expectNoHorizontalScroll(page, "home");
 });
 
 test("the app served under /popis/ loads its script and favicon", async ({ page, request }) => {

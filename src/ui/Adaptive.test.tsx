@@ -15,6 +15,7 @@ import {
 } from "../storage/history";
 import { REVIEW_CARDS_KEY, type ReviewCard } from "../storage/review";
 import { App } from "./App";
+import { leaveHome } from "./testing/leaveHome";
 
 const NOW = Date.UTC(2026, 10, 21, 12, 0, 0);
 
@@ -31,6 +32,7 @@ afterEach(() => {
 
 function setup(store: KeyValueStore = memoryStore()) {
   render(<App clock={clock} store={store} newSeed={() => 7} narrow={false} />);
+  leaveHome(store);
   return { store };
 }
 

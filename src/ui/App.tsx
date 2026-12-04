@@ -82,6 +82,8 @@ import { parseKactlHash } from "../ref/kactl/link";
 import { parseRefHash } from "../ref/link";
 import type { Lang } from "../ref/model";
 import { ContestsScreen } from "./ContestsScreen";
+import { HomeScreen } from "./home/HomeScreen";
+import type { NextTraining } from "./home/next";
 import { KactlScreen } from "./KactlScreen";
 import { RefScreen } from "./RefScreen";
 
@@ -92,6 +94,8 @@ export type AppProps = {
   readonly newSeed: () => number;
   /** Below 48rem the tree is a drawer; measured with matchMedia when absent. */
   readonly narrow?: boolean;
+  /** Loads the contests data; `fetch` when absent. */
+  readonly fetchData?: typeof fetch;
 };
 
 type Screen =
@@ -222,7 +226,7 @@ function firstItem(prefs: ShellPrefs, mode: Mode): ItemId {
 
 const lower = (text: string) => text.toLocaleLowerCase("pt-BR");
 
-export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
+export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): ReactNode {
   const [settings, setSettings] = useState<StoredSettings>(() => loadSettings(store));
   const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
   const [deckRev, setDeckRev] = useState(0);
@@ -230,6 +234,10 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
   const [item, setItem] = useState<ItemId>(
     () => hashItem() ?? firstItem(loadPrefs(store), settings.mode),
   );
+  // The home screen shows in the panel, with no item marked, until one is chosen.
+  const [home, setHome] = useState(() => hashItem() === null);
+  // The home screen's Enter starts block 1 of the daily plan.
+  const [autoStart, setAutoStart] = useState(false);
   const [screen, setScreen] = useState<Screen>({ name: "menu" });
   // A typing or Vim round is being played: the tree hides.
   const [running, setRunning] = useState(false);
@@ -342,6 +350,8 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
     if (id !== "regex-learn") setRegexLesson(null);
     if (id !== "progress") setProgressFocus(null);
     setItem(id);
+    setHome(false);
+    setAutoStart(false);
     updatePrefs({ item: id });
     setRunning(false);
     setScreen({ name: "menu" });
@@ -367,6 +377,23 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
     choose(settings.mode);
   };
 
+  const goHome = () => {
+    setHome(true);
+    setAutoStart(false);
+    setRunning(false);
+    setScreen({ name: "menu" });
+  };
+
+  const startHome = (next: NextTraining) => {
+    if (next.kind === "daily") {
+      choose("daily");
+      setAutoStart(true);
+    } else {
+      setHome(false);
+      start();
+    }
+  };
+
   const start = () => {
     saveSettings(store, settings);
     let params: JsonValue = settings[settings.mode];
@@ -387,6 +414,7 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
       clock.now(),
     );
     setItem(settings.mode);
+    setHome(false);
     setScreen((prev) => ({
       name: "game",
       mode: settings.mode,
@@ -475,7 +503,7 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
   const tree: TreeState | null =
     screen.name === "menu" && !running
       ? {
-          item,
+          item: home ? null : item,
           closed: prefs.closed,
           reviewCount,
           touch,
@@ -485,6 +513,7 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
             updatePrefs({ closed: open ? others : [...others, folder] });
           },
           onStart: () => {
+            if (home) return;
             if (modeOf(item) === null) {
               document
                 .querySelector<HTMLElement>(
@@ -496,13 +525,16 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
             }
           },
           onBack: () => {
-            if (modeOf(item) === null) backToMode();
+            if (!home && modeOf(item) === null) backToMode();
           },
         }
       : null;
 
   const shown = screen.name === "menu" ? item : screen.mode;
-  const path = [lower(folderOf(shown).label), lower(itemById(shown).label)];
+  const path =
+    home && screen.name === "menu"
+      ? []
+      : [lower(folderOf(shown).label), lower(itemById(shown).label)];
 
   let panel: ReactNode;
   let status: { mode: "NORMAL" | "JOGANDO" | "RESULTADO"; hints: readonly Hint[] };
@@ -555,6 +587,21 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
   }
 
   function menuPanel(): ReactNode {
+    if (home) {
+      return (
+        <HomeScreen
+          store={store}
+          clock={clock}
+          fetchData={fetchData}
+          lastMode={settings.mode}
+          durationS={settings.durationS}
+          onStart={startHome}
+          onAgenda={() => {
+            choose("contests");
+          }}
+        />
+      );
+    }
     const drill = VIM_DRILLS[item];
     if (drill !== undefined) {
       return (
@@ -719,7 +766,7 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
       case "ref-kactl":
         return <KactlScreen />;
       case "contests":
-        return <ContestsScreen clock={clock} store={store} />;
+        return <ContestsScreen clock={clock} store={store} fetchData={fetchData} />;
       case "data":
         return (
           <div className="screen data">
@@ -736,6 +783,7 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
             clock={clock}
             newSeed={newSeed}
             onRunning={setRunning}
+            autoStart={autoStart}
             onChooseItem={(targetId, level) => {
               if (level !== undefined) {
                 if (targetId === "vim-motion") {
@@ -865,6 +913,7 @@ export function App({ clock, store, newSeed, narrow }: AppProps): ReactNode {
         hints={status.hints}
         tree={tree}
         narrow={isNarrow}
+        onHome={goHome}
         collapsed={prefs.collapsed}
         onCollapsed={(collapsed) => {
           updatePrefs({ collapsed });

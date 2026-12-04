@@ -1,0 +1,79 @@
+/* Home screen (T75): three cards in columns from 48rem, one column below. */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.home > h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.home .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home .card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.home .card p {
+  margin: 0 0 var(--space-2);
+}
+
+.home .list {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.home .list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+}
+
+/* Six contests must fit 1280x720: a long name stops at two lines. */
+.home .contest-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+@media screen and (min-width: 48.0625rem) {
+  .home {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: min-content minmax(0, 1fr);
+    height: 100%;
+    align-content: stretch;
+  }
+
+  .home > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .home .card {
+    overflow-y: auto;
+  }
+}
+
+/* The brand in the top bar goes to the home screen. */
+.path .brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+.path .brand:hover,
+.path .brand:focus-visible {
+  text-decoration: underline;
+}

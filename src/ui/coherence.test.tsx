@@ -13,6 +13,7 @@ import {
 } from "../storage/history";
 import { VIM_SETTINGS_KEY } from "../storage/vim";
 import { App } from "./App";
+import { leaveHome } from "./testing/leaveHome";
 import { folderOf, ITEMS } from "./shell/sections";
 
 // T19: UI coherence across every training screen.
@@ -42,6 +43,7 @@ function setup(store: KeyValueStore = memoryStore(), narrow = false) {
     return seed;
   });
   const view = render(<App clock={clock} store={store} newSeed={newSeed} narrow={narrow} />);
+  leaveHome(store);
   return { store, view, newSeed };
 }
 

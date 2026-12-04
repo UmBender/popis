@@ -9,7 +9,8 @@ export type { Hint };
 
 /** The tree and what its keys do; null while a round is played. */
 export type TreeState = {
-  readonly item: ItemId;
+  /** The marked item; null on the home screen (no radio marked). */
+  readonly item: ItemId | null;
   /** Ids of the closed folders. */
   readonly closed: readonly string[];
   readonly reviewCount: number;
@@ -32,6 +33,8 @@ type Props = {
   readonly tree: TreeState | null;
   /** Below 48rem the tree is a drawer. */
   readonly narrow: boolean;
+  /** The brand in the top bar goes to the home screen. */
+  readonly onHome: () => void;
   readonly collapsed: boolean;
   readonly onCollapsed: (collapsed: boolean) => void;
   /** The keys of a screen without the tree (the results). */
@@ -154,11 +157,11 @@ export function Shell(props: Props): ReactNode {
           break;
         case "h":
         case "ArrowLeft":
-          t.onFolder(folderOf(t.item).id, false);
+          if (t.item !== null) t.onFolder(folderOf(t.item).id, false);
           break;
         case "l":
         case "ArrowRight":
-          t.onFolder(folderOf(t.item).id, true);
+          if (t.item !== null) t.onFolder(folderOf(t.item).id, true);
           break;
         case "m":
           now.toggleMenu();
@@ -220,7 +223,17 @@ export function Shell(props: Props): ReactNode {
             </button>
           )}
           <span className="path" data-testid="shell-path">
-            {["popis", ...path].join("/")}
+            <a
+              className="brand"
+              href="./"
+              onClick={(e) => {
+                e.preventDefault();
+                props.onHome();
+              }}
+            >
+              popis
+            </a>
+            {path.map((segment) => `/${segment}`).join("")}
           </span>
         </span>
         <span className="shell-right">{right}</span>

@@ -63,6 +63,7 @@ test("Treino do dia, nível automático, recomendações e experimento funcionam
   });
 
   await page.goto("/");
+  await page.getByRole("radio", { name: "Aritmética", exact: true }).click();
 
   // Recommendation visible in Aritmética panel
   await expect(page.getByTestId("recommendations")).toContainText("deve ajudar");
