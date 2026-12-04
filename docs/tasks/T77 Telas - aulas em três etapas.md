@@ -157,7 +157,7 @@ os quatro `src/ui/*ScreenLearn.test.tsx`, `src/ui/RegexScreen.test.tsx`,
 
 - [x] spec — `docs(T77): …`
 - [x] tests — `test(T77): …`
-- [ ] models — `feat(T77): …`
+- [x] models — `feat(T77): …`
 - [ ] behaviour — `feat(T77): …`
 - [ ] quality — `chore(T77): …`
 - [ ] docs — `docs(T77): …`
@@ -185,3 +185,10 @@ os quatro `src/ui/*ScreenLearn.test.tsx`, `src/ui/RegexScreen.test.tsx`,
   mudança. No Vim somente leitura, `learn-readonly-notice` é conferido
   antes de ir a Ver (o aviso fica em Entender). Vermelhos pelo motivo
   certo: botões de etapa, `lesson-stage` e os módulos novos ausentes.
+- 2026-12-04 — modelos (batch): `src/ui/learn/LessonSteps.tsx` (tipos,
+  `LESSON_STEPS`, `STEP_LABELS`; `initialLessonStep` e `LessonSteps` com
+  `todo`), `src/ui/learn/useExampleStepper.ts` (`ExampleStepper`, hook com
+  `todo`) e `src/ui/vim/exampleChange.ts` (`describeFrameChange` com
+  `todo`). Typecheck verde. Falta (passo 5): implementar os três e ligar
+  `LessonSteps`/`useExampleStepper` nos quatro `LearnDrill.tsx` como diz o
+  *Contrato*.
