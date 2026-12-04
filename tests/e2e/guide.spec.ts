@@ -53,7 +53,7 @@ test("T44: open Guia from Maratona, persist checks, reset with Nova prova and fo
   await expect(page.getByRole("checkbox").first()).not.toBeChecked();
 
   await page.getByRole("button", { name: "Estimativa" }).first().click();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/cp/estimativa");
+  await expect(page.getByTestId("shell-path")).toHaveText("popis/cálculo/estimativa");
 
   await openGuide(page, mobile);
   await page.getByRole("button", { name: "Shell: .bashrc" }).click();

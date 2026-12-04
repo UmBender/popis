@@ -62,7 +62,7 @@ test("the drawer opens and closes on a phone", async ({ page }) => {
   await button.click();
   await page.getByRole("radio", { name: "Primos", exact: true }).click();
   await expect(drawer).toBeHidden();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/cp/primos");
+  await expect(page.getByTestId("shell-path")).toHaveText("popis/cálculo/primos");
 });
 
 test("home at 390px is one column without horizontal scroll", async ({ page }) => {

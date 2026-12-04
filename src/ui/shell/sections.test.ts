@@ -1,8 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { MODE_IDS } from "../../modes";
-import { folderOf, ITEMS, itemById, itemByShortcut, SECTIONS, type ItemId } from "./sections";
+import {
+  folderOf,
+  GROUPS,
+  groupOf,
+  ITEMS,
+  itemById,
+  itemByShortcut,
+  SECTIONS,
+  type ItemId,
+} from "./sections";
 
 // T18 AC-2: one table holds the tree: folders, items, order and shortcuts.
+// T79 AC-1: the folders sit in six groups; the shortcuts 1-9 do not change.
+
+/** The shortcuts of before T79, digit by digit. */
+const SHORTCUTS: readonly ItemId[] = [
+  "arithmetic",
+  "algebra",
+  "factoring",
+  "sums",
+  "division",
+  "estimation",
+  "primes",
+  "review",
+  "data",
+];
+
+function expectShortcuts(): void {
+  expect(ITEMS.filter((i) => i.shortcut !== null).map((i) => [i.shortcut, i.id])).toEqual(
+    expect.arrayContaining(SHORTCUTS.map((id, n) => [n + 1, id])),
+  );
+  expect(ITEMS.filter((i) => i.shortcut !== null)).toHaveLength(9);
+  SHORTCUTS.forEach((id, n) => {
+    expect(itemByShortcut(n + 1)?.id).toBe(id);
+  });
+}
 
 /** Every screen that is not a mode of MODES. */
 const SCREENS: readonly ItemId[] = [
@@ -36,10 +69,19 @@ const SCREENS: readonly ItemId[] = [
 describe("sections", () => {
   it("sections list the folders and items in the default order", () => {
     expect(SECTIONS.map((f) => [f.label, f.items.map((i) => i.label)])).toEqual([
-      ["Hoje", ["Treino do dia"]],
-      ["Cálculo", ["Aritmética", "Álgebra", "Fatoração", "Somatórios"]],
-      ["CP", ["Divisão inteira", "Estimativa", "Primos"]],
-      ["Treino", ["Revisar", "Dados", "Evolução"]],
+      ["Hoje", ["Treino do dia", "Revisar", "Dados", "Evolução"]],
+      [
+        "Cálculo",
+        [
+          "Aritmética",
+          "Álgebra",
+          "Fatoração",
+          "Somatórios",
+          "Divisão inteira",
+          "Estimativa",
+          "Primos",
+        ],
+      ],
       ["Digitação", ["Código", "Texto", "Pontos fracos"]],
       ["Vim", ["Aprender", "Movimento", "Edição"]],
       ["GDB", ["Aprender", "Comandos", "Saída"]],
@@ -63,17 +105,7 @@ describe("sections", () => {
       ["ref-py", "Python", true, null],
       ["ref-kactl", "KACTL", true, null],
     ]);
-    expect(ITEMS.slice(1, 10).map((i) => i.id)).toEqual([
-      "arithmetic",
-      "algebra",
-      "factoring",
-      "sums",
-      "division",
-      "estimation",
-      "primes",
-      "review",
-      "data",
-    ]);
+    expectShortcuts();
   });
 
   it("Agenda folder closes the tree with Contests on touch screens and keeps shortcuts 1-9", () => {
@@ -83,7 +115,7 @@ describe("sections", () => {
     expect(last?.items.map((i) => [i.id, i.label, i.touch, i.shortcut])).toEqual([
       ["contests", "Contests", true, null],
     ]);
-    expect(ITEMS.slice(1, 10).map((i) => i.shortcut)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expectShortcuts();
   });
 
   it("Maratona folder places Caça ao WA right after Ler o erro, then STL, Placar and Guia, and keeps shortcuts 1-9", () => {
@@ -99,7 +131,7 @@ describe("sections", () => {
       ["icpc", "Placar", true, null],
       ["guide", "Guia", true, null],
     ]);
-    expect(ITEMS.slice(1, 10).map((i) => i.shortcut)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expectShortcuts();
   });
 
   it("GDB folder follows Vim and keeps shortcuts 1-9", () => {
@@ -113,7 +145,7 @@ describe("sections", () => {
       ["gdb-commands", "Comandos", true, null],
       ["gdb-output", "Saída", true, null],
     ]);
-    expect(ITEMS.slice(1, 10).map((i) => i.shortcut)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expectShortcuts();
   });
 
   it("Shell folder follows GDB, stays visible on touch and keeps shortcuts 1-9", () => {
@@ -126,7 +158,7 @@ describe("sections", () => {
       ["shell-learn", "Aprender", "Aprender (Shell)", true, null],
       ["shell-commands", "Comandos", "Comandos (Shell)", true, null],
     ]);
-    expect(ITEMS.slice(1, 10).map((i) => i.shortcut)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expectShortcuts();
   });
 
   it("Regex folder follows Shell, stays visible on touch screens and keeps shortcuts 1-9", () => {
@@ -139,7 +171,7 @@ describe("sections", () => {
       ["regex-learn", "Aprender", "Aprender (Regex)", true, null],
       ["regex-practice", "Prática", undefined, true, null],
     ]);
-    expect(ITEMS.slice(1, 10).map((i) => i.shortcut)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expectShortcuts();
   });
 
   it("sections hold every mode and every screen exactly once", () => {
@@ -156,10 +188,9 @@ describe("sections", () => {
   it("sections place Treino do dia at the top and keep shortcuts 1 to 9 for the modes and tools", () => {
     expect(ITEMS[0]?.id).toBe("daily");
     expect(ITEMS[0]?.shortcut).toBeNull();
-    const numbered = ITEMS.slice(1, 10);
-    expect(numbered.map((i) => i.shortcut)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(ITEMS.slice(10).every((i) => i.shortcut === null)).toBe(true);
+    expectShortcuts();
     expect(itemByShortcut(3)?.id).toBe("factoring");
+    expect(itemByShortcut(8)?.id).toBe("review");
     expect(itemByShortcut(10)).toBeUndefined();
   });
 
@@ -169,12 +200,110 @@ describe("sections", () => {
   });
 
   it("folderOf finds the folder of an item", () => {
-    expect(folderOf("primes").label).toBe("CP");
-    expect(folderOf("data").label).toBe("Treino");
+    expect(folderOf("primes").label).toBe("Cálculo");
+    expect(folderOf("data").label).toBe("Hoje");
+    expect(folderOf("vim-edit").label).toBe("Vim");
   });
 
   it("itemById and folderOf throw on an unknown item", () => {
     expect(() => itemById("missing" as ItemId)).toThrow();
     expect(() => folderOf("missing" as ItemId)).toThrow();
+  });
+});
+
+describe("groups", () => {
+  it("groups list the six groups in order with their labels and descriptions", () => {
+    expect(GROUPS.map((g) => [g.id, g.label, g.description])).toEqual([
+      ["hoje", "Hoje", "Treino do dia, revisão e evolução"],
+      ["calculo", "Cálculo", "Contas, álgebra e números"],
+      ["codigo", "Código", "Digitação, Vim, GDB, Shell e Regex"],
+      ["maratona", "Maratona", "Erros, WA, STL e placar"],
+      ["referencia", "Referência", "C++, Python e KACTL"],
+      ["agenda", "Agenda", "Próximos contests"],
+    ]);
+  });
+
+  it("groups hold the folders, and SECTIONS is the folders of the groups in order", () => {
+    expect(GROUPS.map((g) => [g.id, g.folders.map((f) => f.id)])).toEqual([
+      ["hoje", ["hoje"]],
+      ["calculo", ["calculo"]],
+      ["codigo", ["digitacao", "vim", "gdb", "shell", "regex"]],
+      ["maratona", ["maratona"]],
+      ["referencia", ["referencia"]],
+      ["agenda", ["agenda"]],
+    ]);
+    expect(SECTIONS).toEqual(GROUPS.flatMap((g) => g.folders));
+    expect(new Set(SECTIONS.map((f) => f.id)).size).toBe(SECTIONS.length);
+    expect(ITEMS).toEqual(SECTIONS.flatMap((f) => f.items));
+  });
+
+  it("Hoje group holds Treino do dia, Revisar, Dados and Evolução", () => {
+    expect(GROUPS[0]?.folders[0]?.items.map((i) => i.id)).toEqual([
+      "daily",
+      "review",
+      "data",
+      "progress",
+    ]);
+  });
+
+  it("Código group keeps the items, labels, aria labels and touch flags of its folders", () => {
+    const codigo = GROUPS.find((g) => g.id === "codigo");
+    expect(
+      codigo?.folders.map((f) => [
+        f.label,
+        f.items.map((i) => [i.id, i.label, i.ariaLabel, i.touch]),
+      ]),
+    ).toEqual([
+      [
+        "Digitação",
+        [
+          ["typing", "Código", undefined, false],
+          ["text", "Texto", undefined, true],
+          ["typing-weak", "Pontos fracos", undefined, false],
+        ],
+      ],
+      [
+        "Vim",
+        [
+          ["vim-learn", "Aprender", undefined, true],
+          ["vim-motion", "Movimento", undefined, false],
+          ["vim-edit", "Edição", undefined, false],
+        ],
+      ],
+      [
+        "GDB",
+        [
+          ["gdb-learn", "Aprender", "Aprender (GDB)", true],
+          ["gdb-commands", "Comandos", undefined, true],
+          ["gdb-output", "Saída", undefined, true],
+        ],
+      ],
+      [
+        "Shell",
+        [
+          ["shell-learn", "Aprender", "Aprender (Shell)", true],
+          ["shell-commands", "Comandos", "Comandos (Shell)", true],
+        ],
+      ],
+      [
+        "Regex",
+        [
+          ["regex-learn", "Aprender", "Aprender (Regex)", true],
+          ["regex-practice", "Prática", undefined, true],
+        ],
+      ],
+    ]);
+  });
+
+  it("groupOf finds the group of an item and throws on an unknown item", () => {
+    expect(groupOf("daily").id).toBe("hoje");
+    expect(groupOf("review").id).toBe("hoje");
+    expect(groupOf("primes").id).toBe("calculo");
+    expect(groupOf("vim-edit").id).toBe("codigo");
+    expect(groupOf("regex-practice").id).toBe("codigo");
+    expect(groupOf("guide").id).toBe("maratona");
+    expect(groupOf("ref-kactl").id).toBe("referencia");
+    expect(groupOf("contests").id).toBe("agenda");
+    expect(() => groupOf("missing" as ItemId)).toThrow();
   });
 });

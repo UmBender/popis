@@ -89,7 +89,7 @@ describe("GuideScreen (AC-2)", () => {
 
     const estimativaLinks = screen.getAllByRole("button", { name: "Estimativa" });
     fireEvent.click(estimativaLinks[0] as HTMLElement);
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/cp/estimativa");
+    expect(screen.getByTestId("shell-path").textContent).toBe("popis/cálculo/estimativa");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Estimativa");
 
     fireEvent.click(screen.getByRole("radio", { name: "Guia" }));

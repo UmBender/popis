@@ -88,6 +88,41 @@ Critérios:
   `prefers-reduced-motion: reduce`; com cada grupo aberto, a página não rola
   em 1280×720. *Teste:* `tests/e2e/menu.spec.ts`.
 
+Marcação exata (os testes dependem dela): cada grupo é um
+`div.tree-folder` com, em ordem, `button.folder`, `p.group-note` (só
+fechado) e `div.group-body[data-open]`, cujo único filho é um `div` com os
+`p.group-topic` (só Código) e os `label.tree-item` de hoje. Quando abrir um
+grupo fecha outro, `onFolder(fechado, false)` vem antes de
+`onFolder(aberto, true)`. O caminho (`popis/<pasta>/<item>`) usa a pasta:
+Divisão, Estimativa e Primos passam de `cp` a `cálculo`.
+
+Testes por critério (passo 3):
+
+- AC-1: `sections.test.ts` — "sections list the folders…", "folderOf
+  finds…", "sections place Treino do dia…" e o bloco `groups`.
+- AC-2: `Shell.test.tsx`, bloco `grouped menu` — "the home screen shows the
+  six groups closed…", "the Hoje note counts…", "an open group hides its
+  note…", "a group note comes from tree notes…", "a group note sits right
+  below…", "a closed group body is inert…", "only the Código group shows a
+  topic line…".
+- AC-3: `Shell.test.tsx` — "h closes the group…", "j moves past a closed
+  group…", "clicking a closed group opens it…", "a digit opens the group…",
+  "clicking an item of another group…", "l opens the group…", "each group
+  change calls onFolder…", "the Shell ignores tree closed…", "j and k on
+  touch screens…".
+- AC-4: `tests/e2e/menu.spec.ts`.
+
+Para o passo 5 (comportamento), além do Shell e do `sections.ts`:
+
+- Os e2e que clicam num `radio` da árvore passam a usar
+  `pickItem(page, nome)` de `tests/e2e/tree.ts` (abre o grupo antes), pois
+  um grupo fechado é `inert` e tem altura 0. Troca mecânica: um
+  `page.getByRole("radio", { name: X, … }).click()` vira
+  `await pickItem(page, X)`; as asserções sobre o rádio ficam.
+- Os comandos `click radio …` da skill `.claude/skills/run-popis/SKILL.md`
+  abrem o grupo antes (`click button ▸ <Grupo>`).
+- `npm run test:e2e` verde antes do `review`.
+
 ## Out of scope
 
 - Busca global, paleta de comandos, atalhos novos, favoritos e recentes.
@@ -101,7 +136,7 @@ Critérios:
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T79): …`
-- [ ] tests — `test(T79): …`
+- [x] tests — `test(T79): …`
 - [ ] models — `feat(T79): …`
 - [ ] behaviour — `feat(T79): …`
 - [ ] quality — `chore(T79): …`
@@ -131,3 +166,14 @@ Critérios:
   outras notas exige o `App.tsx`: fica para uma task futura.
 - 2026-12-04 — UNATTENDED CHOICE: o CSS da animação fica em
   `src/ui/shell/menu.css`, dentro dos *Files owned*, em vez de `app.css`.
+- 2026-12-04 — UNATTENDED CHOICE: com CP fundido em Cálculo, o caminho de
+  Divisão, Estimativa e Primos vira `popis/cálculo/…`; os testes que
+  fixavam `popis/cp/…` (`src/ui/GuideScreen.test.tsx`,
+  `tests/e2e/guide.spec.ts`, `tests/e2e/mobile.spec.ts`) mudam no commit de
+  testes (*Files owned* ampliados pelo plano para `tests/`; o
+  `GuideScreen.test.tsx` só troca o valor esperado do caminho).
+- 2026-12-04 — testes (passo 3): os testes antigos de pastas fechadas
+  ("h closes the folder…", "j skips…", "closed folders are saved") foram
+  reescritos para grupos (AC-3); as checagens `ITEMS.slice(1, 10)` dos
+  atalhos viraram `expectShortcuts()` (mesmos atalhos, sem depender da
+  posição). Novo helper e2e `tests/e2e/tree.ts`.

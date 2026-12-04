@@ -17,7 +17,7 @@ import { leaveHome } from "../testing/leaveHome";
 import { Reference } from "./panel";
 import { DEFAULT_PREFS, loadPrefs, SHELL_KEY } from "./prefs";
 import { ITEMS } from "./sections";
-import { isField } from "./Shell";
+import { isField, Shell, type TreeState } from "./Shell";
 
 // T18: the editor window around every screen.
 
@@ -71,6 +71,53 @@ const checkedItem = () =>
     .find((r) => r.checked)
     ?.getAttribute("aria-label");
 const path = () => screen.getByTestId("shell-path").textContent;
+/** The group button, closed (▸) or open (▾). */
+const groupButton = (label: string, open: boolean) =>
+  screen.getByRole("button", { name: `${open ? "▾" : "▸"} ${label}` });
+const groupButtons = () =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>(".tree button.folder"));
+const groupNames = () => groupButtons().map((b) => b.textContent);
+/** Labels of the open groups. */
+const openGroups = () =>
+  groupButtons()
+    .filter((b) => b.getAttribute("aria-expanded") === "true")
+    .map((b) => (b.textContent ?? "").slice(2));
+const notes = () =>
+  Array.from(document.querySelectorAll(".tree .group-note")).map((n) => n.textContent);
+const bodyOf = (label: string, open: boolean): HTMLElement => {
+  const body = groupButton(label, open).closest(".tree-folder")?.querySelector(".group-body");
+  if (!(body instanceof HTMLElement)) throw new Error(`no body for ${label}`);
+  return body;
+};
+/** The Shell alone, with a tree built from `over`. */
+function renderShell(over: Partial<TreeState>) {
+  const tree: TreeState = {
+    item: null,
+    closed: [],
+    reviewCount: 0,
+    touch: false,
+    onChoose: () => undefined,
+    onFolder: () => undefined,
+    onStart: () => undefined,
+    onBack: () => undefined,
+    ...over,
+  };
+  return render(
+    <Shell
+      path={[]}
+      right={null}
+      mode="NORMAL"
+      hints={[]}
+      tree={tree}
+      narrow={false}
+      onHome={() => undefined}
+      collapsed={false}
+      onCollapsed={() => undefined}
+    >
+      <p>main</p>
+    </Shell>,
+  );
+}
 const status = () => screen.getByTestId("shell-status").textContent ?? "";
 const menuButton = () => screen.getByRole("button", { name: "Menu" });
 const start = () => {
@@ -130,7 +177,7 @@ describe("shell window", () => {
     setup();
     expect(path()).toBe("popis/cálculo/aritmética");
     fireEvent.click(radio("Primos"));
-    expect(path()).toBe("popis/cp/primos");
+    expect(path()).toBe("popis/cálculo/primos");
   });
 
   it("the path bar holds the brand on the menu", () => {
@@ -220,29 +267,35 @@ describe("shell keyboard", () => {
     expect(checkedItem()).toBe("Primos");
   });
 
-  it("h closes the folder of the item and l opens it", () => {
+  it("h closes the group of the item and l opens it", () => {
     setup();
+    expect(groupButton("Cálculo", true).getAttribute("aria-expanded")).toBe("true");
     key("h");
-    expect(screen.queryByRole("radio", { name: "Álgebra" })).toBeNull();
-    key("l");
+    expect(groupButton("Cálculo", false).getAttribute("aria-expanded")).toBe("false");
     expect(radio("Álgebra")).toBeTruthy();
+    key("l");
+    expect(groupButton("Cálculo", true).getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("j skips the items of a closed folder", () => {
+  it("j moves past a closed group to the next item and opens its group", () => {
     setup();
-    key("4");
+    key("7");
     key("h");
     key("j");
-    expect(checkedItem()).toBe("Divisão inteira");
+    expect(checkedItem()).toBe("Código");
+    expect(groupButton("Código", true)).toBeTruthy();
+    expect(groupButton("Cálculo", false)).toBeTruthy();
   });
 
-  it("closed folders are saved", () => {
-    const { store, view } = setup();
-    fireEvent.click(screen.getByRole("button", { name: /CP/ }));
-    expect(screen.queryByRole("radio", { name: "Primos" })).toBeNull();
-    view.unmount();
-    setup(store);
-    expect(screen.queryByRole("radio", { name: "Primos" })).toBeNull();
+  it("clicking a closed group opens it and closes the open one, and clicking the open group closes it", () => {
+    setup();
+    fireEvent.click(groupButton("Maratona", false));
+    expect(groupButton("Maratona", true)).toBeTruthy();
+    expect(groupButton("Cálculo", false)).toBeTruthy();
+    expect(openGroups()).toEqual(["Maratona"]);
+    fireEvent.click(groupButton("Maratona", true));
+    expect(openGroups()).toEqual([]);
+    expect(checkedItem()).toBe("Aritmética");
   });
 
   it("j, j and Enter start the third item", () => {
@@ -309,6 +362,146 @@ describe("shell keyboard", () => {
     advance(31_000);
     key("Enter");
     expect(screen.getByTestId("prompt")).toBeTruthy();
+  });
+});
+
+describe("grouped menu", () => {
+  // T79 AC-2: a closed group shows its name and a first-read note.
+  it("the home screen shows the six groups closed, each with its note", () => {
+    render(<App clock={clock} store={memoryStore()} newSeed={() => SEED} narrow={false} />);
+    expect(groupNames()).toEqual([
+      "▸ Hoje",
+      "▸ Cálculo",
+      "▸ Código",
+      "▸ Maratona",
+      "▸ Referência",
+      "▸ Agenda",
+    ]);
+    expect(openGroups()).toEqual([]);
+    expect(notes()).toEqual([
+      "Treino do dia, revisão e evolução",
+      "Contas, álgebra e números",
+      "Digitação, Vim, GDB, Shell e Regex",
+      "Erros, WA, STL e placar",
+      "C++, Python e KACTL",
+      "Próximos contests",
+    ]);
+  });
+
+  it("the Hoje note counts the questions to review", () => {
+    render(<App clock={clock} store={reviewStore()} newSeed={() => SEED} narrow={false} />);
+    expect(notes()[0]).toBe("3 para revisar");
+  });
+
+  it("an open group hides its note and the closed ones keep theirs", () => {
+    setup();
+    expect(notes()).toEqual([
+      "Treino do dia, revisão e evolução",
+      "Digitação, Vim, GDB, Shell e Regex",
+      "Erros, WA, STL e placar",
+      "C++, Python e KACTL",
+      "Próximos contests",
+    ]);
+    const folder = groupButton("Cálculo", true).closest(".tree-folder");
+    expect(folder?.querySelector(".group-note")).toBeNull();
+  });
+
+  it("a group note comes from tree notes and falls back to the description", () => {
+    renderShell({ notes: { maratona: "12 rodadas", hoje: "ignorada" }, reviewCount: 2 });
+    expect(notes()).toEqual([
+      "2 para revisar",
+      "Contas, álgebra e números",
+      "Digitação, Vim, GDB, Shell e Regex",
+      "12 rodadas",
+      "C++, Python e KACTL",
+      "Próximos contests",
+    ]);
+  });
+
+  it("a group note sits right below its button, outside it", () => {
+    renderShell({});
+    const button = groupButton("Agenda", false);
+    const note = button.nextElementSibling;
+    expect(note?.tagName).toBe("P");
+    expect(note?.className).toBe("group-note");
+    expect(button.textContent).toBe("▸ Agenda");
+  });
+
+  it("a closed group body is inert but stays in the DOM and in the accessibility tree", () => {
+    setup();
+    const closed = bodyOf("Maratona", false);
+    expect(closed.getAttribute("data-open")).toBe("false");
+    expect(closed.hasAttribute("inert")).toBe(true);
+    expect(closed.hasAttribute("hidden")).toBe(false);
+    expect(closed.getAttribute("aria-hidden")).toBeNull();
+    expect(within(closed).getByRole("radio", { name: "Placar" })).toBeTruthy();
+    const open = bodyOf("Cálculo", true);
+    expect(open.getAttribute("data-open")).toBe("true");
+    expect(open.hasAttribute("inert")).toBe(false);
+  });
+
+  it("only the Código group shows a topic line per folder", () => {
+    setup();
+    const topics = Array.from(document.querySelectorAll(".group-topic")).map((t) => t.textContent);
+    expect(topics).toEqual(["Digitação", "Vim", "GDB", "Shell", "Regex"]);
+    expect(bodyOf("Código", false).querySelectorAll(".group-topic")).toHaveLength(5);
+  });
+
+  // T79 AC-3: one group open at a time, by click or keyboard.
+  it("a digit opens the group of its item and closes the other", () => {
+    setup();
+    key("9");
+    expect(checkedItem()).toBe("Dados");
+    expect(openGroups()).toEqual(["Hoje"]);
+    key("1");
+    expect(checkedItem()).toBe("Aritmética");
+    expect(openGroups()).toEqual(["Cálculo"]);
+  });
+
+  it("clicking an item of another group opens that group", () => {
+    setup();
+    fireEvent.click(radio("Placar"));
+    expect(checkedItem()).toBe("Placar");
+    expect(openGroups()).toEqual(["Maratona"]);
+  });
+
+  it("l opens the group of the item and closes the other group", () => {
+    setup();
+    fireEvent.click(groupButton("Agenda", false));
+    expect(openGroups()).toEqual(["Agenda"]);
+    key("l");
+    expect(openGroups()).toEqual(["Cálculo"]);
+  });
+
+  it("each group change calls onFolder with the group id and whether it opens", () => {
+    const onFolder = vi.fn();
+    renderShell({ item: "primes", onFolder });
+    expect(openGroups()).toEqual(["Cálculo"]);
+    fireEvent.click(groupButton("Agenda", false));
+    expect(onFolder).toHaveBeenLastCalledWith("agenda", true);
+    fireEvent.click(groupButton("Agenda", true));
+    expect(onFolder).toHaveBeenLastCalledWith("agenda", false);
+    key("l");
+    expect(onFolder).toHaveBeenLastCalledWith("calculo", true);
+    key("h");
+    expect(onFolder).toHaveBeenLastCalledWith("calculo", false);
+  });
+
+  it("the Shell ignores tree closed and opens the group of the item", () => {
+    renderShell({ item: "vim-learn", closed: ["vim", "codigo"] });
+    expect(openGroups()).toEqual(["Código"]);
+  });
+
+  it("j and k on touch screens skip the items hidden on touch across groups", () => {
+    const fromRegex = vi.fn();
+    const view = renderShell({ item: "regex-practice", touch: true, onChoose: fromRegex });
+    key("j");
+    expect(fromRegex).toHaveBeenLastCalledWith("compile-read");
+    view.unmount();
+    const fromPrimes = vi.fn();
+    renderShell({ item: "primes", touch: true, onChoose: fromPrimes });
+    key("j");
+    expect(fromPrimes).toHaveBeenLastCalledWith("text");
   });
 });
 
