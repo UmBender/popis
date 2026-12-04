@@ -29,7 +29,7 @@ describe("round feedback", () => {
   it("flash shows the message until FLASH_MS passes", () => {
     expect(FLASH_MS).toBe(1000);
     const { result } = renderHook(({ value }) => useFlash(value, clock), {
-      initialProps: { value: "errou" as string | undefined },
+      initialProps: { value: "errou" },
     });
     expect(result.current).toBe("errou");
     advance(FLASH_MS - 1);
@@ -42,7 +42,7 @@ describe("round feedback", () => {
     const first = { text: "a" };
     const second = { text: "a" };
     const { result, rerender } = renderHook(({ value }) => useFlash(value, clock), {
-      initialProps: { value: first as { text: string } | undefined },
+      initialProps: { value: first },
     });
     advance(800);
     rerender({ value: second });
@@ -55,7 +55,7 @@ describe("round feedback", () => {
 
   it("flash honours a custom duration", () => {
     const { result } = renderHook(({ value }) => useFlash(value, clock, 300), {
-      initialProps: { value: "x" as string | undefined },
+      initialProps: { value: "x" },
     });
     advance(299);
     expect(result.current).toBe("x");
