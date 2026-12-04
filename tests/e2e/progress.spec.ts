@@ -52,3 +52,38 @@ test("Evolução displays charts, allows setting a goal, and fits phone viewport
   );
   expect(overflow).toBe(false);
 });
+
+test("Evolução names text typing configurations in words, never by the raw key", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const base = Date.UTC(2026, 0, 1);
+    const day = 86_400_000;
+    const result = (config: string, i: number) => ({
+      version: 1,
+      config,
+      seed: i + 1,
+      wpm: 40 + i,
+      raw: 42 + i,
+      accuracy: 0.97,
+      chars: { correct: 100, incorrect: 2, extra: 0, missed: 0 },
+      timeMs: 30_000,
+      finishedAt: base + i * day,
+    });
+    localStorage.setItem(
+      "popis.text-typing",
+      JSON.stringify([
+        result("words:pt:200:time:30:false:false:false", 0),
+        result("words:en:1000:words:25:true:true:true", 1),
+      ]),
+    );
+  });
+
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Evolução", exact: true }).click();
+  const group = page.getByRole("group", { name: "Configurações de Digitação: Texto" });
+  await expect(group).toBeVisible();
+  await expect(group.getByRole("button", { name: /palavras · português/ })).toBeVisible();
+  await expect(group.getByRole("button", { name: /:false/ })).toHaveCount(0);
+  await expect(group.getByRole("button", { name: /:true/ })).toHaveCount(0);
+});

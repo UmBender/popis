@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
@@ -309,5 +310,33 @@ describe("RefScreen T62", () => {
     expect(within(card).getByTestId("ref-explain").textContent).toContain(dc.explain ?? "?");
     expect(within(card).getAllByTestId("ref-full-example")).toHaveLength(dc.examples?.length ?? -1);
     expect(within(card).getByRole("link", { name: "docs.python.org" })).toBeTruthy();
+  });
+});
+
+describe("T78 AC-4: readable layout", () => {
+  /** Declarations of the first top-level block of a selector in app.css. */
+  function block(selector: string): string {
+    const css = readFileSync("src/ui/app.css", "utf8");
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`^${escaped} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
+  }
+
+  it("app.css gives the reference list and entries room to breathe", () => {
+    expect(block(".ref-body")).toContain("gap: var(--space-5);");
+    expect(block(".ref-sections")).toContain("padding-right: var(--space-4);");
+    expect(block(".ref-sections")).toContain("border-right: 1px solid var(--selection);");
+    expect(block(".ref-entries")).toContain("gap: var(--space-5);");
+    expect(block(".ref-entry")).toContain("gap: var(--space-2);");
+    expect(block(".ref-entry")).toContain("padding: var(--space-3) var(--space-4);");
+  });
+
+  it("search still filters with the sections nav beside the entries", () => {
+    const { container } = render(<RefScreen lang="cpp" />);
+    fireEvent.change(search(), { target: { value: "priority" } });
+    expect(screen.getAllByRole("article").length).toBeLessThan(CPP.length);
+    const nav = screen.getByRole("navigation", { name: "Seções" });
+    const entries = container.querySelector(".ref-entries");
+    expect(entries).not.toBeNull();
+    expect(nav.parentElement).toBe(entries?.parentElement);
   });
 });

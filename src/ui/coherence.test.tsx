@@ -13,6 +13,7 @@ import {
 } from "../storage/history";
 import { VIM_SETTINGS_KEY } from "../storage/vim";
 import { App } from "./App";
+import { Field, OptionGroup, StartButton } from "./common/Form";
 import { leaveHome } from "./testing/leaveHome";
 import { folderOf, ITEMS } from "./shell/sections";
 
@@ -557,5 +558,73 @@ describe("T74 AC-3: shared timer", () => {
       if (!/from "\.\/useTimer"/.test(source)) bad.push(`${name} does not import useTimer`);
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe("T78 AC-1: shared form components", () => {
+  it("Field renders a label.field with its text and labels its child", () => {
+    const { container } = render(
+      <Field label="Tempo (s)">
+        <input type="number" defaultValue={60} />
+      </Field>,
+    );
+    const label = container.querySelector("label.field");
+    expect(label).not.toBeNull();
+    expect(label?.querySelector(".field-label")?.textContent).toBe("Tempo (s)");
+    expect(screen.getByLabelText("Tempo (s)").tagName).toBe("INPUT");
+  });
+
+  it("OptionGroup renders a named group with its legend and children", () => {
+    render(
+      <OptionGroup legend="Operações">
+        <input type="checkbox" aria-label="soma" />
+      </OptionGroup>,
+    );
+    const group = screen.getByRole("group", { name: "Operações" });
+    expect(group.className).toContain("option-group");
+    expect(group.querySelector(".option-group-legend")?.textContent).toBe("Operações");
+    expect(within(group).getByRole("checkbox", { name: "soma" })).toBeTruthy();
+  });
+
+  it("StartButton without onClick is a submit button named Começar with an Enter hint", () => {
+    const { container } = render(<StartButton />);
+    const button = screen.getByRole("button", { name: "Começar" });
+    expect(button.getAttribute("type")).toBe("submit");
+    expect(button.querySelector("kbd")?.textContent).toBe("Enter");
+    expect(button.className).toContain("start");
+    expect(container.querySelector(".actions.start-row")).not.toBeNull();
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("StartButton respects disabled", () => {
+    render(<StartButton disabled />);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Começar" }).disabled).toBe(true);
+  });
+
+  it("StartButton with onClick is a plain button without kbd that calls onClick once", () => {
+    const onClick = vi.fn();
+    render(<StartButton label="Começar treino do dia" onClick={onClick} />);
+    const button = screen.getByRole("button", { name: "Começar treino do dia" });
+    expect(button.getAttribute("type")).toBe("button");
+    expect(button.querySelector("kbd")).toBeNull();
+    expect(button.textContent).toBe("Começar treino do dia");
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("config and daily screens use the shared form components", () => {
+    const config = readFileSync("src/ui/ConfigScreen.tsx", "utf8");
+    const daily = readFileSync("src/ui/DailyScreen.tsx", "utf8");
+    const formImport = /import \{([^}]*)\} from "\.\/common\/Form"/;
+    const configNames = formImport.exec(config)?.[1] ?? "";
+    const dailyNames = formImport.exec(daily)?.[1] ?? "";
+    for (const name of ["Field", "OptionGroup", "StartButton"]) {
+      expect(configNames).toContain(name);
+      expect(config).toContain(`<${name}`);
+    }
+    expect(dailyNames).toContain("StartButton");
+    expect(daily).toContain("<StartButton");
+    expect(config).not.toContain('className="primary start"');
+    expect(daily).not.toContain('className="primary start"');
   });
 });
