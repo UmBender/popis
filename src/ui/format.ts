@@ -43,3 +43,9 @@ export function skillLabel(skill: string): string {
 export function seconds(ms: number): string {
   return `${(ms / 1000).toFixed(2).replace(".", ",")} s`;
 }
+
+/** Turns a raw text-typing config key into a readable label; other text is returned unchanged. */
+export function readableConfigLabel(label: string): string {
+  void label;
+  throw new Error("todo");
+}

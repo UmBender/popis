@@ -133,7 +133,7 @@ Nenhuma decisão nova de arquitetura: só componentes de UI e CSS (sem ADR).
 
 - [x] spec — `docs(T78): …`
 - [x] tests — `test(T78): …`
-- [ ] models — `feat(T78): …`
+- [x] models — `feat(T78): …`
 - [ ] behaviour — `feat(T78): …`
 - [ ] quality — `chore(T78): …`
 - [ ] docs — `docs(T78): …`
@@ -153,3 +153,6 @@ Nenhuma decisão nova de arquitetura: só componentes de UI e CSS (sem ADR).
 - 2026-12-04 — TEST REPAIR: `COMMON_COMPONENTS` em `coherence.test.tsx`
   ganha `"Form"`; a AC-1 pede `src/ui/common/Form.css` e o teste da T74
   exigia exatamente quatro CSS. Nenhuma asserção removida.
+- 2026-12-04 — models (batch, fase 1): `Field`, `OptionGroup`, `StartButton`
+  (`common/Form.tsx` + `Form.css`), `VimReviewCard` e `readableConfigLabel`
+  com corpos `todo`. Próximo: comportamento (passo 5).
