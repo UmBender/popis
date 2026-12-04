@@ -62,7 +62,7 @@ bloco de digitação (`DailyTypingBlock`) avisa `onRunning(true)`.
     `typing screen hides languages, pace and history while the round runs`,
     `typing screen shows the options again after Escape`,
     `typing round bar shows only time and hits`.
-  - `tests/regressions/T76-daily-round-panels.test.tsx` →
+  - `tests/regressions/T76-daily-round-panels.test.ts` →
     `daily calculation block hides the block list, options and history`,
     `daily typing block hides the block list, options and history`.
     No `DailyScreen`, com um bloco de cálculo ou de digitação em andamento,
