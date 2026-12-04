@@ -340,3 +340,17 @@ testes.
   reparo acima. Sem ADR novo (as escolhas estão como UNATTENDED CHOICE
   acima). Manual checks: olhar `inicio.html` contra a tela real em
   1280×720 e em 390 px (aparência, não só ausência de rolagem).
+- 2026-12-04 — bug achado na revisão: em 1280×720, com 1 contest em
+  andamento e 5 próximos de nomes longos, a coluna de contests passava da
+  janela e o botão "Ver agenda" ficava atrás da barra de status (AC-5).
+  Causa: nome e data em texto normal, sem limite de linhas, em seis
+  itens. Correção: texto menor e nome cortado na segunda linha (o nome
+  inteiro fica no `title`). Regressão:
+  `tests/e2e/regression-T75-home-contests-fold.spec.ts`
+  (`regression T75 home-contests-fold`).
+- 2026-12-04 — checagem visual contra `telas/b/inicio.html` (1280×720) e
+  390 px: sem rolagem horizontal; no computador não há rolagem. Diferenças
+  que ficam: o protótipo usa duas colunas (contests à direita, ocupando
+  duas linhas) e o app três; os cartões do app não têm fundo nem cantos
+  arredondados; a tendência não tem cor; título `Início` no lugar de
+  `Bom dia` (escolha registrada acima). Fontes e menu são da T80 e T79.
