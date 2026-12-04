@@ -10,7 +10,7 @@ import {
 } from "../shell/curriculum";
 import { memoryStore } from "../storage/history";
 import { loadShellSettings } from "../storage/shell";
-import { loadShellCompleted } from "../storage/shell-learn";
+import { loadShellCompleted, saveShellCompleted } from "../storage/shell-learn";
 import { App } from "./App";
 
 // T39 AC-6: Shell Aprender curriculum UI — adaptive fading, animated oracle terminal,
@@ -33,6 +33,14 @@ function submitCmd(cmd: string) {
   fireEvent.keyDown(box, { key: "Enter" });
 }
 
+function nextStage() {
+  fireEvent.click(screen.getByRole("button", { name: "Próxima etapa" }));
+}
+
+function skipToPractice() {
+  fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
+}
+
 describe("ShellScreen Learn mode (AC-6)", () => {
   it("adaptive fading skips step 2 on a first-try answer and persists progress", () => {
     const store = memoryStore();
@@ -48,16 +56,20 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     // Enter on list opens next uncompleted lesson.
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
-    expect(screen.getByTestId("learn-step").textContent).toContain("1");
-    expect(screen.getByTestId("learn-reference").textContent).toContain(
-      lesson.exercises[0].canonical,
-    );
 
-    // Animated terminal example advances over time.
+    // Animated terminal example advances over time once Tocar is pressed (T77: Ver step).
+    nextStage();
+    fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     act(() => {
       vi.advanceTimersByTime(1500);
     });
     expect(screen.getByTestId("shell-example-terminal").textContent?.length).toBeGreaterThan(0);
+
+    nextStage();
+    expect(screen.getByTestId("learn-step").textContent).toContain("1");
+    expect(screen.getByTestId("learn-reference").textContent).toContain(
+      lesson.exercises[0].canonical,
+    );
 
     // Clean first-try on exercise 1 skips exercise 2 -> exercise 3.
     submitCmd(lesson.exercises[0].canonical);
@@ -83,6 +95,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Shell)" }));
     const lesson = SHELL_LESSONS[0]!;
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
+    skipToPractice();
 
     submitCmd("echo errado");
     submitCmd(lesson.exercises[0].canonical);
@@ -100,6 +113,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Shell)" }));
     const lesson = shellLessonForCommand("diff")!;
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
+    skipToPractice();
 
     submitCmd(lesson.exercises[0].canonical);
     submitCmd(lesson.exercises[2].canonical);
@@ -128,6 +142,8 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(screen.getByRole("heading", { level: 2, name: targetLesson.title })).toBeTruthy();
 
     // Pause, resume, let finish, replay, restart example.
+    nextStage();
+    fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
     fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     act(() => {
@@ -135,6 +151,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
     fireEvent.click(screen.getByRole("button", { name: "Recomeçar" }));
+    nextStage();
 
     // Empty submit and non-Enter ignored; reset clears feedback.
     const box = screen.getByRole<HTMLInputElement>("textbox", { name: "Comando bash" });
@@ -165,6 +182,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     const u9Lesson = SHELL_UNITS[8]!.lessons[0]!;
     fireEvent.click(screen.getByRole("button", { name: u9Lesson.title }));
+    skipToPractice();
     submitCmd(u9Lesson.exercises[0].canonical);
     submitCmd(u9Lesson.exercises[2].canonical);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
@@ -180,6 +198,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     const lesson = shellLessonById("u10-first")!;
     const script = lesson.example.scripts![0]!;
     fireEvent.click(screen.getByRole("button", { name: lesson.title }));
+    nextStage();
 
     const figure = screen.getByTestId("shell-script");
     expect(figure.textContent).toContain(script.file);
@@ -193,7 +212,61 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     const prova = shellLessonById("u11-prova")!;
     fireEvent.click(screen.getByRole("button", { name: prova.title }));
+    nextStage();
     const files = screen.getAllByTestId("shell-script").map((el) => el.dataset["file"]);
     expect(files).toEqual(["run.sh", "stress.sh"]);
+  });
+});
+
+function openFirstLesson(store = memoryStore(), done = false) {
+  render(<App clock={clock} store={store} newSeed={() => 17} />);
+  fireEvent.click(screen.getByRole("radio", { name: "Aprender (Shell)" }));
+  const title = SHELL_UNITS[0]!.lessons[0]!.title;
+  fireEvent.click(screen.getByRole("button", { name: done ? `${title} — feito` : title }));
+}
+
+describe("lesson steps (T77 AC-1)", () => {
+  it("lesson opens on Entender with only the explanation mounted", () => {
+    openFirstLesson();
+
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+    const steps = screen.getByRole("list", { name: "Etapas" });
+    const current = steps.querySelector('[aria-current="step"]');
+    expect(current?.textContent).toBe("Entender");
+    expect(steps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(screen.getByTestId("learn-explanation")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próximo passo" })).toBeNull();
+    expect(screen.queryByTestId("learn-step")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Etapa anterior" })).toBeNull();
+  });
+
+  it("Próxima etapa moves to Ver and Etapa anterior goes back", () => {
+    openFirstLesson();
+
+    nextStage();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 2 de 3 · Ver");
+    expect(screen.queryByTestId("learn-explanation")).toBeNull();
+    expect(screen.getByTestId("learn-example-step")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Etapa anterior" }));
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+  });
+
+  it("Pular para Praticar jumps to the exercise", () => {
+    openFirstLesson();
+
+    skipToPractice();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
+    expect(screen.getByTestId("learn-step")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próxima etapa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pular para Praticar" })).toBeNull();
+  });
+
+  it("completed lesson opens on Praticar", () => {
+    const store = memoryStore();
+    saveShellCompleted(store, [SHELL_UNITS[0]!.lessons[0]!.id]);
+
+    openFirstLesson(store, true);
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
   });
 });

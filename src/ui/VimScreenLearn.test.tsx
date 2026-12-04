@@ -69,6 +69,18 @@ function press(keys: string) {
   }
 }
 
+function nextStage() {
+  fireEvent.click(screen.getByRole("button", { name: "Próxima etapa" }));
+}
+
+function skipToPractice() {
+  fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
+}
+
+function play() {
+  fireEvent.click(screen.getByRole("button", { name: "Tocar" }));
+}
+
 const open = (kind: (typeof REGISTER_KINDS)[number]) => {
   fireEvent.click(screen.getByRole("button", { name: new RegExp(lessonFor(kind).title) }));
 };
@@ -103,11 +115,13 @@ describe("VimScreen Learn mode", () => {
   it("the example plays one key every 600 ms and the buffer changes", () => {
     setup();
     open("number-lines");
+    nextStage();
     const lesson = lessonFor("number-lines");
     const frames = exampleFrames(lesson);
     const keys = parseKeys(lesson.example.keys);
     expect(screen.getByTestId("learn-buffer").textContent).toBe(lesson.example.lines.join("\n"));
     expect(screen.getByTestId("learn-keys").textContent).toBe("");
+    play();
     advance(STEP_MS);
     expect(screen.getByTestId("learn-keys").textContent).toBe(keys[0]);
     expect(screen.getByTestId("learn-buffer").textContent).toBe(
@@ -120,6 +134,8 @@ describe("VimScreen Learn mode", () => {
   it("Pausar stops the animation and Tocar goes on", () => {
     setup();
     open("number-lines");
+    nextStage();
+    play();
     advance(STEP_MS * 2);
     fireEvent.click(screen.getByRole("button", { name: "Pausar" }));
     const shown = screen.getByTestId("learn-keys").textContent;
@@ -135,6 +151,8 @@ describe("VimScreen Learn mode", () => {
   it("Recomeçar goes back to the first frame and plays again", () => {
     setup();
     open("number-lines");
+    nextStage();
+    play();
     advance(STEP_MS * 3);
     fireEvent.click(screen.getByRole("button", { name: "Recomeçar" }));
     expect(screen.getByTestId("learn-keys").textContent).toBe("");
@@ -145,6 +163,7 @@ describe("VimScreen Learn mode", () => {
   it("the exercise shows the reference and highlights the next key", () => {
     setup();
     open("swap-columns");
+    skipToPractice();
     const edit = exerciseFor(lessonFor("swap-columns"));
     const keys = parseKeys(edit.reference);
     expect(screen.getByTestId("learn-reference").textContent).toBe(keys.join(" "));
@@ -157,6 +176,7 @@ describe("VimScreen Learn mode", () => {
   it("a wrong key leaves the highlight on the key still to be typed", () => {
     setup();
     open("number-lines");
+    skipToPractice();
     const keys = parseKeys(exerciseFor(lessonFor("number-lines")).reference);
     press("z");
     expect(screen.getByTestId("learn-next-key").textContent).toBe(keys[0]);
@@ -165,6 +185,7 @@ describe("VimScreen Learn mode", () => {
   it("typing the reference finishes the exercise, unlocks the kind and enables its practice", () => {
     const store = setup();
     open("number-lines");
+    skipToPractice();
     const lesson = curriculumLessonById("number-lines") as CurriculumLesson;
     // Step 1 with minimum keys skips step 2 -> step 3.
     press(lesson.exercises[0].reference);
@@ -182,6 +203,7 @@ describe("VimScreen Learn mode", () => {
   it("the exercise can be done again with another approach and still ends the same", () => {
     const store = setup();
     open("array-initializer");
+    skipToPractice();
     const lesson = curriculumLessonById("array-initializer") as CurriculumLesson;
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
@@ -216,6 +238,7 @@ describe("VimScreen Learn mode", () => {
   it("the unlocked kinds are still there after the screen is opened again", () => {
     const store = setup();
     open("number-lines");
+    skipToPractice();
     const lesson = curriculumLessonById("number-lines") as CurriculumLesson;
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
@@ -255,6 +278,7 @@ describe("VimScreen Learn mode controls", () => {
   it("keys typed as text, like composed or pasted ones, reach the exercise", () => {
     setup();
     open("number-lines");
+    skipToPractice();
     const keys = parseKeys(exerciseFor(lessonFor("number-lines")).reference);
     fireEvent.change(box(), { target: { value: "qa\n" } });
     expect(screen.getByTestId("learn-next-key").textContent).toBe(keys[2]);
@@ -266,6 +290,7 @@ describe("VimScreen Learn mode controls", () => {
   it("keys that are still being composed wait for the composition to end", () => {
     setup();
     open("number-lines");
+    skipToPractice();
     const keys = parseKeys(exerciseFor(lessonFor("number-lines")).reference);
     fireEvent.input(box(), { target: { value: "q" }, isComposing: true });
     fireEvent.keyDown(box(), { key: "q", isComposing: true });
@@ -280,6 +305,7 @@ describe("VimScreen Learn mode controls", () => {
     );
     render(<VimScreen clock={clock} store={store} newSeed={() => 21} onBack={vi.fn()} />);
     open("number-lines");
+    skipToPractice();
     const lesson = curriculumLessonById("number-lines") as CurriculumLesson;
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
@@ -289,6 +315,7 @@ describe("VimScreen Learn mode controls", () => {
   it("a click on the buffer focuses the key box again", () => {
     setup();
     open("number-lines");
+    skipToPractice();
     box().blur();
     fireEvent.click(screen.getByTestId("vim-code"));
     expect(document.activeElement).toBe(box());
@@ -297,6 +324,7 @@ describe("VimScreen Learn mode controls", () => {
   it("a dead key is left to the composition and moves nothing", () => {
     setup();
     open("number-lines");
+    skipToPractice();
     const keys = parseKeys(exerciseFor(lessonFor("number-lines")).reference);
     fireEvent.keyDown(box(), { key: "Dead" });
     expect(screen.getByTestId("learn-next-key").textContent).toBe(keys[0]);
@@ -305,6 +333,7 @@ describe("VimScreen Learn mode controls", () => {
   it("Recomeçar exercício puts the buffer and the highlight back", () => {
     setup();
     open("number-lines");
+    skipToPractice();
     const edit = exerciseFor(lessonFor("number-lines"));
     const keys = parseKeys(edit.reference);
     press("qa");
@@ -318,6 +347,7 @@ describe("VimScreen Learn mode controls", () => {
   it("keys after the exercise is done change nothing", () => {
     setup();
     open("number-lines");
+    skipToPractice();
     const lesson = curriculumLessonById("number-lines") as CurriculumLesson;
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
@@ -339,6 +369,8 @@ describe("VimScreen Learn mode controls", () => {
   it("Tocar after the end plays the example again", () => {
     setup();
     open("number-lines");
+    nextStage();
+    play();
     const keys = parseKeys(lessonFor("number-lines").example.keys);
     advance(STEP_MS * (keys.length + 2));
     expect(screen.getByTestId("learn-keys").textContent).toBe(formatKeys(keys));
@@ -403,6 +435,7 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     const store = setup();
     const lesson = curriculumLessonById("motion-hjkl") as CurriculumLesson;
     fireEvent.click(screen.getByRole("button", { name: new RegExp(lesson.title) }));
+    skipToPractice();
 
     // Step 1: reference visible. Type an extra no-op key before the reference.
     expect(screen.getByTestId("learn-reference")).toBeTruthy();
@@ -429,6 +462,7 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     const store = openFromTree(memoryStore(), "Aprender");
     const lesson = curriculumLessonById("motion-wbe") as CurriculumLesson;
     fireEvent.click(screen.getByRole("button", { name: new RegExp(lesson.title) }));
+    skipToPractice();
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
@@ -440,6 +474,7 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     const store = openFromTree(memoryStore(), "Aprender");
     const lesson = curriculumLessonById("edit-line-ops") as CurriculumLesson;
     fireEvent.click(screen.getByRole("button", { name: new RegExp(lesson.title) }));
+    skipToPractice();
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
@@ -479,15 +514,17 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     const lesson = UNITS[0]!.lessons[0]!;
     fireEvent.click(screen.getByRole("button", { name: new RegExp(lesson.title) }));
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
+    expect(screen.getByTestId("learn-readonly-notice")).toBeTruthy();
+    nextStage();
     expect(screen.getByTestId("learn-buffer")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Teclas do Vim" })).toBeNull();
-    expect(screen.getByTestId("learn-readonly-notice")).toBeTruthy();
   });
 
   it("cmdline handles Escape, Backspace, unknown commands and :q in motion and edit exercises", () => {
     setup();
     // Motion exercise cmdline branches
     fireEvent.click(screen.getByRole("button", { name: /Mover com h j k l/ }));
+    skipToPractice();
     press(":a<BS><BS>");
     expect(screen.getByTestId("vim-status").textContent).toContain("NORMAL");
     press(":w<Esc>");
@@ -499,9 +536,119 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
 
     // Edit exercise :q exit
     open("number-lines");
+    skipToPractice();
     press(":q");
     expect(screen.getByTestId("vim-status").textContent).toBe(":q");
     press("<CR>");
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
+  });
+});
+
+describe("lesson steps (T77 AC-1)", () => {
+  it("lesson opens on Entender with only the explanation mounted", () => {
+    setup();
+    open("number-lines");
+
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+    const steps = screen.getByRole("list", { name: "Etapas" });
+    expect(steps.querySelector('[aria-current="step"]')?.textContent).toBe("Entender");
+    expect(steps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(screen.getByTestId("learn-explanation")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próximo passo" })).toBeNull();
+    expect(screen.queryByTestId("learn-step")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Etapa anterior" })).toBeNull();
+  });
+
+  it("Próxima etapa moves to Ver and Etapa anterior goes back", () => {
+    setup();
+    open("number-lines");
+
+    nextStage();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 2 de 3 · Ver");
+    expect(screen.queryByTestId("learn-explanation")).toBeNull();
+    expect(screen.getByTestId("learn-example-step")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Etapa anterior" }));
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
+  });
+
+  it("Pular para Praticar jumps to the exercise", () => {
+    setup();
+    open("number-lines");
+
+    skipToPractice();
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
+    expect(screen.getByTestId("learn-step")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Próxima etapa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pular para Praticar" })).toBeNull();
+  });
+
+  it("completed lesson opens on Praticar", () => {
+    const store = memoryStore();
+    completeLesson(store, "number-lines");
+    setup(store);
+
+    open("number-lines");
+    expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
+  });
+});
+
+describe("Ver step (T77 AC-2)", () => {
+  const last = () => exampleFrames(lessonFor("number-lines")).length - 1;
+
+  function openVer() {
+    setup();
+    open("number-lines");
+    nextStage();
+  }
+
+  it("Ver starts paused on the first frame", () => {
+    openVer();
+
+    advance(10_000);
+    expect(screen.getByTestId("learn-example-step").textContent).toBe(`Passo 0 de ${last()}`);
+    expect(screen.getByTestId("learn-keys").textContent).toBe("");
+    expect(screen.queryByTestId("learn-typed")).toBeNull();
+  });
+
+  it("Próximo passo advances one key and shows what changed", () => {
+    openVer();
+    const keys = parseKeys(lessonFor("number-lines").example.keys);
+
+    fireEvent.click(screen.getByRole("button", { name: "Próximo passo" }));
+    expect(screen.getByTestId("learn-example-step").textContent).toBe(`Passo 1 de ${last()}`);
+    expect(screen.getByTestId("learn-keys").textContent).toBe(keys[0]);
+    expect(screen.getByTestId("learn-typed").textContent).toBe(
+      `Você digitou ${formatKeys([keys[0] as string])}.`,
+    );
+    expect(screen.getByTestId("learn-changed").textContent).toMatch(/^(Mudou: .+\.|Nada mudou\.)$/);
+  });
+
+  it("Passo anterior goes back one key", () => {
+    openVer();
+
+    fireEvent.click(screen.getByRole("button", { name: "Próximo passo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Próximo passo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Passo anterior" }));
+    expect(screen.getByTestId("learn-example-step").textContent).toBe(`Passo 1 de ${last()}`);
+    fireEvent.click(screen.getByRole("button", { name: "Passo anterior" }));
+    fireEvent.click(screen.getByRole("button", { name: "Passo anterior" }));
+    expect(screen.getByTestId("learn-example-step").textContent).toBe(`Passo 0 de ${last()}`);
+    expect(screen.queryByTestId("learn-changed")).toBeNull();
+  });
+
+  it("Tocar plays the example to the end", () => {
+    openVer();
+    const lesson = lessonFor("number-lines");
+
+    play();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeTruthy();
+    advance(STEP_MS * (last() + 2));
+    expect(screen.getByTestId("learn-example-step").textContent).toBe(
+      `Passo ${last()} de ${last()}`,
+    );
+    expect(screen.getByTestId("learn-buffer").textContent).toBe(lesson.example.after.join("\n"));
+    expect(screen.queryByRole("button", { name: "Pausar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Tocar" })).toBeTruthy();
   });
 });

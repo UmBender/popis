@@ -30,6 +30,7 @@ test("T45: complete one Regex lesson and solve/skip one Prática item", async ({
   // Open the first lesson of Unit 1.
   await page.getByRole("button", { name: /Caracteres literais/ }).click();
   await expect(page.getByTestId("learn-explanation")).toBeVisible();
+  await page.getByRole("button", { name: "Pular para Praticar" }).click();
   await expect(page.getByTestId("learn-step")).toContainText("1");
   await expectNoHorizontalScroll(page, "regex learn lesson");
 

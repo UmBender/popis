@@ -156,7 +156,7 @@ os quatro `src/ui/*ScreenLearn.test.tsx`, `src/ui/RegexScreen.test.tsx`,
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T77): …`
-- [ ] tests — `test(T77): …`
+- [x] tests — `test(T77): …`
 - [ ] models — `feat(T77): …`
 - [ ] behaviour — `feat(T77): …`
 - [ ] quality — `chore(T77): …`
@@ -176,3 +176,12 @@ os quatro `src/ui/*ScreenLearn.test.tsx`, `src/ui/RegexScreen.test.tsx`,
   passo`, não `Próxima tecla` do protótipo), sem atalho de teclado novo;
   `Recomeçar` continua voltando ao início e tocando (é pedido da pessoa);
   "o que mudou" calculado dos quadros, sem texto novo por aula.
+- 2026-12-04 — testes (batch): AC-1 nos quatro `*ScreenLearn.test.tsx`
+  e em `learn/LessonSteps.test.tsx`; AC-2 em `VimScreenLearn.test.tsx` e
+  `vim/exampleChange.test.ts`; AC-3 em `GdbScreenLearn.test.tsx`. Caminho
+  adaptado (só cliques de etapa e `Tocar`) nos testes existentes e nos e2e
+  de Vim, GDB, Shell e Regex. `RegexScreen.test.tsx` e
+  `GuideScreen.test.tsx` só olham `learn-explanation` (Entender): sem
+  mudança. No Vim somente leitura, `learn-readonly-notice` é conferido
+  antes de ir a Ver (o aviso fica em Entender). Vermelhos pelo motivo
+  certo: botões de etapa, `lesson-stage` e os módulos novos ausentes.

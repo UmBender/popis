@@ -30,6 +30,7 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
   // Open the first lesson of Unit 1 (Arquivos).
   await page.getByRole("button", { name: /Navegar pastas/ }).click();
   await expect(page.getByTestId("learn-explanation")).toBeVisible();
+  await page.getByRole("button", { name: "Pular para Praticar" }).click();
   await expect(page.getByTestId("learn-step")).toContainText("1");
   await expectNoHorizontalScroll(page, "shell learn lesson");
 
@@ -82,6 +83,7 @@ test("T54: a script lesson shows the annotated file next to each line", async ({
   await page.goto("./");
   await chooseItem(page, "Aprender (Shell)");
   await page.getByRole("button", { name: /Primeiro script/ }).click();
+  await page.getByRole("button", { name: "Próxima etapa" }).click();
 
   const script = page.getByTestId("shell-script");
   await expect(script).toBeVisible();
