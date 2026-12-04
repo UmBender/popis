@@ -363,49 +363,51 @@ export function CompileScreen({
         Leia a saída real do g++, sanitizer ou juiz e aponte a linha e a causa em dois cliques.
       </PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <div className="vim-options" role="group" aria-label="Opções">
-          <label htmlFor="compile-duration">Duração</label>
-          <select
-            id="compile-duration"
-            value={settings.durationS}
-            onChange={(e) => {
-              change({ durationS: Number(e.target.value) });
-            }}
-          >
-            {COMPILE_DURATIONS_S.map((s) => (
-              <option key={s} value={s}>
-                {`${String(s)} s`}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <details className="vim-kinds-details" data-testid="compile-groups-details">
-          <summary>Grupos de erro</summary>
-          <div className="vim-kinds compile-group-list">
-            {COMPILE_GROUPS.map((group) => {
-              const on = settings.groups.includes(group);
-              const only = on && settings.groups.length === 1;
-              return (
-                <span key={group} className="vim-kind">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={only}
-                      onChange={(e) => {
-                        toggleGroup(group, e.target.checked);
-                      }}
-                    />
-                    {COMPILE_GROUP_LABELS[group]}
-                  </label>
-                </span>
-              );
-            })}
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <div className="vim-options" role="group" aria-label="Opções">
+            <label htmlFor="compile-duration">Duração</label>
+            <select
+              id="compile-duration"
+              value={settings.durationS}
+              onChange={(e) => {
+                change({ durationS: Number(e.target.value) });
+              }}
+            >
+              {COMPILE_DURATIONS_S.map((s) => (
+                <option key={s} value={s}>
+                  {`${String(s)} s`}
+                </option>
+              ))}
+            </select>
           </div>
-        </details>
-      </div>
+
+          <details className="vim-kinds-details" data-testid="compile-groups-details">
+            <summary>Grupos de erro</summary>
+            <div className="vim-kinds compile-group-list">
+              {COMPILE_GROUPS.map((group) => {
+                const on = settings.groups.includes(group);
+                const only = on && settings.groups.length === 1;
+                return (
+                  <span key={group} className="vim-kind">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={only}
+                        onChange={(e) => {
+                          toggleGroup(group, e.target.checked);
+                        }}
+                      />
+                      {COMPILE_GROUP_LABELS[group]}
+                    </label>
+                  </span>
+                );
+              })}
+            </div>
+          </details>
+        </div>
+      )}
 
       <div className="compile-area" data-panel="area" onKeyDown={onAreaKeyDown}>
         {finished && stats !== null ? (
@@ -577,30 +579,32 @@ export function CompileScreen({
         )}
       </div>
 
-      <RoundHistory scores={historyScores} unit="acertos" testId="compile-summary" />
+      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="compile-summary" />}
 
-      <Reference id="compile-flags" title="Como ler as saídas" className="vim-commands">
-        <ul>
-          <li>
-            <code>-Wall -Wextra -Wshadow</code> — ativa avisos de sombra, formato no{" "}
-            <code>printf</code>, variável não inicializada e comparação com sinal.
-          </li>
-          <li>
-            <code>-g -fsanitize=address,undefined</code> — ASan mostra o tipo de erro, o frame em{" "}
-            <code>sol.cpp:linha</code> e <code>SUMMARY</code>; UBSan aponta overflow, divisão por
-            zero, shift inválido e ponteiro nulo.
-          </li>
-          <li>
-            <code>-g -D_GLIBCXX_DEBUG</code> — checa índices e iteradores da STL em tempo de
-            execução.
-          </li>
-          <li>
-            <code>TLE / MLE / RTE</code> — <code>SIGSEGV</code> (memória inválida),{" "}
-            <code>SIGFPE</code> (divisão/resto por zero) e <code>SIGABRT</code> (<code>assert</code>{" "}
-            ou <code>bad_alloc</code>).
-          </li>
-        </ul>
-      </Reference>
+      {!running && (
+        <Reference id="compile-flags" title="Como ler as saídas" className="vim-commands">
+          <ul>
+            <li>
+              <code>-Wall -Wextra -Wshadow</code> — ativa avisos de sombra, formato no{" "}
+              <code>printf</code>, variável não inicializada e comparação com sinal.
+            </li>
+            <li>
+              <code>-g -fsanitize=address,undefined</code> — ASan mostra o tipo de erro, o frame em{" "}
+              <code>sol.cpp:linha</code> e <code>SUMMARY</code>; UBSan aponta overflow, divisão por
+              zero, shift inválido e ponteiro nulo.
+            </li>
+            <li>
+              <code>-g -D_GLIBCXX_DEBUG</code> — checa índices e iteradores da STL em tempo de
+              execução.
+            </li>
+            <li>
+              <code>TLE / MLE / RTE</code> — <code>SIGSEGV</code> (memória inválida),{" "}
+              <code>SIGFPE</code> (divisão/resto por zero) e <code>SIGABRT</code> (
+              <code>assert</code> ou <code>bad_alloc</code>).
+            </li>
+          </ul>
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

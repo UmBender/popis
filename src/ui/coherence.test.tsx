@@ -193,16 +193,16 @@ describe("T19 AC-1: uniform training keys", () => {
 
     fireEvent.click(radio("Aritmética"));
     fireEvent.click(screen.getByRole("button", { name: "Começar" }));
-    expect(status()).toContain("Ctrl+Enter");
-    expect(status()).toContain("Ctrl+Shift+Enter");
+    expect(status()).not.toContain("Ctrl+Enter");
+    expect(status()).not.toContain("Ctrl+Shift+Enter");
     expect(status()).toContain("Esc");
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Resposta" }), { key: "Escape" });
 
     fireEvent.click(radio("Movimento"));
     typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), "l");
     expect(status()).toContain(":q");
-    expect(status()).toContain("Ctrl+Enter");
-    expect(status()).toContain("Ctrl+Shift+Enter");
+    expect(status()).not.toContain("Ctrl+Enter");
+    expect(status()).not.toContain("Ctrl+Shift+Enter");
     typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), ":q");
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Teclas do Vim" }), { key: "Enter" });
 
@@ -245,11 +245,11 @@ describe("T19 AC-3: shared RoundBar", () => {
 
     fireEvent.click(radio("Movimento"));
     expect(screen.getByTestId("round-bar").textContent).toContain("tempo");
-    expect(screen.getByTestId("round-bar").textContent).toContain("alvos");
+    expect(screen.getByTestId("round-bar").textContent).toContain("acertos");
 
     fireEvent.click(radio("Edição"));
     expect(screen.getByTestId("round-bar").textContent).toContain("tempo");
-    expect(screen.getByTestId("round-bar").textContent).toContain("edições");
+    expect(screen.getByTestId("round-bar").textContent).toContain("acertos");
   });
 });
 

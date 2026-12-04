@@ -112,8 +112,11 @@ describe("WeakTypingScreen", () => {
     advance(500);
     expect(wordsEl.querySelector('[data-ghost="true"]')).not.toBeNull();
 
+    // T76 AC-1: the options leave the screen while the round runs; Escape brings them back.
+    expect(screen.queryByRole("checkbox", { name: "Ritmo-alvo" })).toBeNull();
+    fireEvent.keyDown(box, { key: "Escape" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Ritmo-alvo" }));
-    expect(wordsEl.querySelector('[data-ghost="true"]')).toBeNull();
+    expect(screen.getByTestId("weak-words").querySelector('[data-ghost="true"]')).toBeNull();
   });
 
   it("result shows before and after per n-gram", () => {

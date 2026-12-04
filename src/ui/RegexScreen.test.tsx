@@ -306,6 +306,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     flushFrame();
     expect(screen.getByTestId("regex-error").textContent).toMatch(/sed -E/);
 
+    // T76 AC-1: the reference leaves the round; Escape brings it back.
+    expect(screen.queryAllByRole("button", { name: "aprender" })).toHaveLength(0);
+    fireEvent.keyDown(regexInput(), { key: "Escape" });
     // Click an "aprender" link in Referência rápida -> opens Aprender directly on that lesson.
     const refBtn = screen.getAllByRole("button", { name: "aprender" })[0]!;
     fireEvent.click(refBtn);

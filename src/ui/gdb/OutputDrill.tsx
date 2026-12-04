@@ -273,69 +273,71 @@ export function OutputDrill({
         onde aparecer endereço).
       </PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <div className="vim-options" role="group" aria-label="Opções">
-          <label htmlFor="gdb-out-duration">Duração</label>
-          <select
-            id="gdb-out-duration"
-            value={settings.durationS}
-            onChange={(e) => {
-              change({ durationS: Number(e.target.value) });
-            }}
-          >
-            {GDB_DURATIONS_S.map((s) => (
-              <option key={s} value={s}>
-                {`${String(s)} s`}
-              </option>
-            ))}
-          </select>
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <div className="vim-options" role="group" aria-label="Opções">
+            <label htmlFor="gdb-out-duration">Duração</label>
+            <select
+              id="gdb-out-duration"
+              value={settings.durationS}
+              onChange={(e) => {
+                change({ durationS: Number(e.target.value) });
+              }}
+            >
+              {GDB_DURATIONS_S.map((s) => (
+                <option key={s} value={s}>
+                  {`${String(s)} s`}
+                </option>
+              ))}
+            </select>
 
-          <label htmlFor="gdb-out-level">Nível</label>
-          <select
-            id="gdb-out-level"
-            value={settings.level}
-            onChange={(e) => {
-              change({ level: Number(e.target.value) });
-            }}
-          >
-            {GDB_OUT_LEVELS.map((lv) => (
-              <option key={lv} value={lv}>
-                {`Nível ${String(lv)}`}
-              </option>
-            ))}
-          </select>
-        </div>
+            <label htmlFor="gdb-out-level">Nível</label>
+            <select
+              id="gdb-out-level"
+              value={settings.level}
+              onChange={(e) => {
+                change({ level: Number(e.target.value) });
+              }}
+            >
+              {GDB_OUT_LEVELS.map((lv) => (
+                <option key={lv} value={lv}>
+                  {`Nível ${String(lv)}`}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <details className="vim-kinds-details" data-testid="gdb-out-kinds-details">
-          <summary>Tipos de saída</summary>
-          {KIND_FAMILIES.map((family) => (
-            <div key={family.title} className="vim-kind-family">
-              <h3>{family.title}</h3>
-              <div className="vim-kinds">
-                {family.kinds.map((kind) => {
-                  const on = settings.kinds.includes(kind);
-                  const only = on && settings.kinds.length === 1;
-                  return (
-                    <span key={kind} className="vim-kind">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          disabled={only}
-                          onChange={(e) => {
-                            toggleKind(kind, e.target.checked);
-                          }}
-                        />
-                        {GDB_OUT_KIND_LABELS[kind]}
-                      </label>
-                    </span>
-                  );
-                })}
+          <details className="vim-kinds-details" data-testid="gdb-out-kinds-details">
+            <summary>Tipos de saída</summary>
+            {KIND_FAMILIES.map((family) => (
+              <div key={family.title} className="vim-kind-family">
+                <h3>{family.title}</h3>
+                <div className="vim-kinds">
+                  {family.kinds.map((kind) => {
+                    const on = settings.kinds.includes(kind);
+                    const only = on && settings.kinds.length === 1;
+                    return (
+                      <span key={kind} className="vim-kind">
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            disabled={only}
+                            onChange={(e) => {
+                              toggleKind(kind, e.target.checked);
+                            }}
+                          />
+                          {GDB_OUT_KIND_LABELS[kind]}
+                        </label>
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
-        </details>
-      </div>
+            ))}
+          </details>
+        </div>
+      )}
 
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
@@ -516,11 +518,13 @@ export function OutputDrill({
         )}
       </div>
 
-      <RoundHistory scores={historyScores} unit="acertos" testId="gdb-out-summary" />
+      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="gdb-out-summary" />}
 
-      <Reference id="gdb-out-formats" title="Formatos" className="vim-commands">
-        {formatRefList}
-      </Reference>
+      {!running && (
+        <Reference id="gdb-out-formats" title="Formatos" className="vim-commands">
+          {formatRefList}
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // T19 AC-10: uniform keys, panel order, compact Vim Edit and mobile game layout.
 
@@ -112,5 +112,104 @@ test("mobile game stacks prompt above answer box", async ({ page }) => {
   expect(answer).not.toBeNull();
   if (prompt && answer) {
     expect(answer.y).toBeGreaterThanOrEqual(prompt.y + prompt.height - 2);
+  }
+});
+
+// T76 AC-1: one item of each round screen, started the way its own spec does.
+const ROUND_ITEMS: readonly {
+  readonly radio: string;
+  readonly exit: string;
+  /** Test id of the cause buttons: the round starts on a line plus a cause pick. */
+  readonly choices?: string;
+}[] = [
+  { radio: "Aritmética", exit: "Esc sair" },
+  { radio: "Código", exit: "Esc sair" },
+  { radio: "Texto", exit: "Esc sair" },
+  { radio: "Pontos fracos", exit: "Esc sair" },
+  { radio: "Movimento", exit: ":q sair" },
+  { radio: "Edição", exit: ":q sair" },
+  { radio: "Comandos", exit: "Esc sair" },
+  { radio: "Saída", exit: "Esc sair" },
+  { radio: "Comandos (Shell)", exit: "Esc sair" },
+  { radio: "Prática", exit: "Esc sair" },
+  { radio: "Ler o erro", exit: "Esc sair", choices: "compile-choices" },
+  { radio: "Caça ao WA", exit: "Esc sair", choices: "wa-choices" },
+  { radio: "STL", exit: "Esc sair" },
+  { radio: "Placar", exit: "Esc sair" },
+];
+
+/** Two weak n-grams in the last days, so Pontos fracos has a round to start (as in weak-spots.ts). */
+async function seedWeakSpots(page: Page) {
+  const now = Date.UTC(2026, 10, 22, 12);
+  const events = ["qu", "->"].flatMap((w, n) =>
+    Array.from({ length: 6 }, (_, k) => [
+      now - (n + 1) * 86_400_000 + k * 1000,
+      "typing.text",
+      "en-30s",
+      "word",
+      1,
+      360 - n * 70,
+      { seed: 500 + n * 100 + k, i: 0, w, iv: [360 - n * 70], bad: [] },
+    ]),
+  );
+  await page.clock.install({ time: now });
+  await page.addInitScript((json) => {
+    window.localStorage.setItem("popis.events.v1", json);
+  }, JSON.stringify(events));
+}
+
+test("round screens show only question, field, options, time, hits and the exit hint", async ({
+  page,
+}) => {
+  test.setTimeout(120_000); // fourteen screens in one test
+  for (const item of ROUND_ITEMS) {
+    if (item.radio === "Pontos fracos") await seedWeakSpots(page);
+    await page.goto("/");
+    const menu = page.getByRole("button", { name: "Menu" });
+    if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
+    await page.getByRole("radio", { name: item.radio, exact: true }).click();
+    const start = page.getByRole("button", { name: "Começar" });
+    // The screen may mount a moment after the click: give the button a short wait.
+    const hasStart = await start
+      .waitFor({ state: "visible", timeout: 1500 })
+      .then(() => true)
+      .catch(() => false);
+    if (hasStart) await start.click();
+    const status = page.getByTestId("shell-status");
+    if (item.choices !== undefined) {
+      await page.getByRole("button", { name: "Linha 1", exact: true }).click();
+      await page.getByTestId(item.choices).getByRole("button").first().click();
+      await expect(status, item.radio).toContainText("JOGANDO");
+    } else {
+      // Regex Prática may open on a "ler" item (random seed): it starts on a line checkbox, not on typing.
+      await expect(async () => {
+        if (!((await status.textContent()) ?? "").includes("JOGANDO")) {
+          const line = page.getByTestId("regex-line").first().getByRole("checkbox");
+          if ((await line.count()) > 0) await line.check();
+          else await page.keyboard.type("x");
+        }
+        await expect(status).toContainText("JOGANDO", { timeout: 500 });
+      }, item.radio).toPass({ timeout: 8000 });
+    }
+
+    const hints = await status
+      .locator(".status-hint")
+      .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()));
+    expect(hints, item.radio).toEqual([item.exit]);
+
+    for (const panel of ["options", "history", "reference"]) {
+      await expect(page.locator(`[data-panel="${panel}"]:visible`), item.radio).toHaveCount(0);
+    }
+    await expect(page.locator('ol[aria-label="Submissões"]'), item.radio).toHaveCount(0);
+
+    const labels = await page
+      .getByTestId("round-bar")
+      .locator(".round-label")
+      .evaluateAll((els) => els.map((el) => (el.textContent ?? "").trim()));
+    expect(labels, item.radio).toContain("tempo");
+    expect(
+      labels.every((l) => l === "tempo" || l === "acertos"),
+      item.radio,
+    ).toBe(true);
   }
 });

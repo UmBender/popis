@@ -224,8 +224,9 @@ describe("CompileScreen (AC-4)", () => {
     fireEvent.keyDown(codeArea, { key: "ArrowUp" });
     fireEvent.keyDown(codeArea, { key: "a", ctrlKey: true });
     // Ignored key inside select field while running.
-    const durationSelect = screen.getByRole("combobox", { name: "Duração" });
-    fireEvent.keyDown(durationSelect, { key: "1" });
+    // T76 AC-1: the options panel is gone while the round runs.
+    expect(screen.queryByRole("combobox", { name: "Duração" })).toBeNull();
+    fireEvent.keyDown(codeArea, { key: "1" });
 
     // Trigger wrong review and advance via keyboard Enter (ignoring unrelated keys).
     const item1 = generateCompileItem(SEED, 1, ["veredito"]);

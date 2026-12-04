@@ -474,20 +474,22 @@ describe("panel order", () => {
 });
 
 describe("verdicts in the game", () => {
-  it("the game shows a submissions queue that does not take the focus", () => {
-    setup(onePlusOne());
+  it("the submissions queue stays out of the round and shows in the results", () => {
+    setup(onePlusOne(30));
     start();
     const box = screen.getByRole("textbox", { name: "Resposta" });
     answer("2");
     answer("3");
     answer("");
     answer("2");
+    expect(screen.queryByRole("list", { name: "Submissões" })).toBeNull();
+    expect(document.activeElement).toBe(box);
+    advance(31_000);
     const queue = screen.getByRole("list", { name: "Submissões" });
     const marks = within(queue).getAllByRole("listitem");
     expect(marks.map((m) => m.textContent)).toEqual(["AC", "WA", "AC"]);
     expect(marks.at(-1)?.className).toContain("now");
     expect(marks[0]?.className).not.toContain("now");
-    expect(document.activeElement).toBe(box);
   });
 
   it("the prompt is the largest text of the game", () => {

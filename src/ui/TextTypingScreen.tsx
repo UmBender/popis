@@ -199,7 +199,7 @@ export function TextTypingScreen({
   }, [current.run]);
 
   // The clock only has to tick while something on screen depends on it.
-  const [now, setNow] = useTimer(clock, running && (timed || pace.enabled), (t) => {
+  const [now, setNow] = useTimer(clock, running, (t) => {
     commit(tick(latest.current.state, t), t);
   });
 
@@ -281,6 +281,8 @@ export function TextTypingScreen({
       ? settings.seconds
       : Math.max(0, state.startedAt + state.timeLimitMs - Math.max(now, state.startedAt)) / 1000,
   );
+  const elapsedS =
+    state.startedAt === null ? 0 : Math.floor(Math.max(0, now - state.startedAt) / 1000);
   const progress = timed
     ? `${String(remainingS)} s`
     : `${String(finished ? state.words.length : state.current)}/${String(state.words.length)}`;
@@ -289,171 +291,170 @@ export function TextTypingScreen({
     <div className="screen text-typing">
       <PanelTitle title="Texto">Digite as palavras; o tempo começa na primeira tecla.</PanelTitle>
 
-      <div className="text-options" data-panel="options" role="group" aria-label="Opções">
-        <label htmlFor="text-source">Tipo</label>
-        <select
-          id="text-source"
-          value={settings.source}
-          onChange={(e) => {
-            change({ source: e.target.value });
-          }}
-        >
-          <option value="words">Palavras</option>
-          <option value="quote">Frase</option>
-        </select>
-        <label htmlFor="text-language">Idioma</label>
-        <select
-          id="text-language"
-          value={settings.language}
-          onChange={(e) => {
-            change({ language: e.target.value });
-          }}
-        >
-          {TEXT_LANGUAGES.map((l) => (
-            <option key={l} value={l}>
-              {TEXT_LANGUAGE_LABELS[l]}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="text-list">Lista</label>
-        <select
-          id="text-list"
-          value={settings.listSize}
-          disabled={quote}
-          onChange={(e) => {
-            change({ listSize: Number(e.target.value) });
-          }}
-        >
-          {LIST_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="text-mode">Modo</label>
-        <select
-          id="text-mode"
-          value={settings.mode}
-          disabled={quote}
-          onChange={(e) => {
-            change({ mode: e.target.value });
-          }}
-        >
-          <option value="time">Tempo</option>
-          <option value="words">Palavras</option>
-        </select>
-        <label htmlFor="text-size">Tamanho</label>
-        {settings.mode === "time" ? (
+      {!running && (
+        <div className="text-options" data-panel="options" role="group" aria-label="Opções">
+          <label htmlFor="text-source">Tipo</label>
           <select
-            id="text-size"
-            value={settings.seconds}
-            disabled={quote}
+            id="text-source"
+            value={settings.source}
             onChange={(e) => {
-              change({ seconds: Number(e.target.value) });
+              change({ source: e.target.value });
             }}
           >
-            {TIME_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {`${String(s)} s`}
+            <option value="words">Palavras</option>
+            <option value="quote">Frase</option>
+          </select>
+          <label htmlFor="text-language">Idioma</label>
+          <select
+            id="text-language"
+            value={settings.language}
+            onChange={(e) => {
+              change({ language: e.target.value });
+            }}
+          >
+            {TEXT_LANGUAGES.map((l) => (
+              <option key={l} value={l}>
+                {TEXT_LANGUAGE_LABELS[l]}
               </option>
             ))}
           </select>
-        ) : (
+          <label htmlFor="text-list">Lista</label>
           <select
-            id="text-size"
-            value={settings.wordCount}
+            id="text-list"
+            value={settings.listSize}
             disabled={quote}
             onChange={(e) => {
-              change({ wordCount: Number(e.target.value) });
+              change({ listSize: Number(e.target.value) });
             }}
           >
-            {WORD_COUNT_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {n}
+            {LIST_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size}
               </option>
             ))}
           </select>
-        )}
-        <div className="text-flags">
-          <Flag
-            label="Pontuação"
-            checked={settings.punctuation}
+          <label htmlFor="text-mode">Modo</label>
+          <select
+            id="text-mode"
+            value={settings.mode}
             disabled={quote}
-            onChange={(punctuation) => {
-              change({ punctuation });
+            onChange={(e) => {
+              change({ mode: e.target.value });
             }}
-          />
-          <Flag
-            label="Números"
-            checked={settings.numbers}
-            disabled={quote}
-            onChange={(numbers) => {
-              change({ numbers });
-            }}
-          />
-          <Flag
-            label="Acentos opcionais"
-            checked={settings.lenientAccents}
-            disabled={false}
-            onChange={(lenientAccents) => {
-              change({ lenientAccents });
-            }}
-          />
-          <Flag
-            label="Ritmo-alvo"
-            checked={pace.enabled}
-            disabled={false}
-            onChange={(enabled) => {
-              updatePace({ ...paceRef.current, enabled });
-            }}
-          />
-          {pace.enabled && (
-            <label className="pace-goal">
-              Meta no ritmo
-              <select
-                aria-label="Meta no ritmo"
-                aria-describedby={goalHintId}
-                value={String(pace.goal)}
-                onChange={(e) => {
-                  updatePace({ ...paceRef.current, goal: Number(e.target.value) });
-                }}
-              >
-                {PACE_GOAL_STEPS.map((step) => (
-                  <option key={step} value={String(step)}>
-                    {`${String(Math.round(step * 100))}%`}
-                  </option>
-                ))}
-              </select>
-              <small id={goalHintId} className="pace-goal-hint">
-                % das palavras certas acima do alvo; maior = alvo mais fácil
-              </small>
-            </label>
+          >
+            <option value="time">Tempo</option>
+            <option value="words">Palavras</option>
+          </select>
+          <label htmlFor="text-size">Tamanho</label>
+          {settings.mode === "time" ? (
+            <select
+              id="text-size"
+              value={settings.seconds}
+              disabled={quote}
+              onChange={(e) => {
+                change({ seconds: Number(e.target.value) });
+              }}
+            >
+              {TIME_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {`${String(s)} s`}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select
+              id="text-size"
+              value={settings.wordCount}
+              disabled={quote}
+              onChange={(e) => {
+                change({ wordCount: Number(e.target.value) });
+              }}
+            >
+              {WORD_COUNT_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
           )}
+          <div className="text-flags">
+            <Flag
+              label="Pontuação"
+              checked={settings.punctuation}
+              disabled={quote}
+              onChange={(punctuation) => {
+                change({ punctuation });
+              }}
+            />
+            <Flag
+              label="Números"
+              checked={settings.numbers}
+              disabled={quote}
+              onChange={(numbers) => {
+                change({ numbers });
+              }}
+            />
+            <Flag
+              label="Acentos opcionais"
+              checked={settings.lenientAccents}
+              disabled={false}
+              onChange={(lenientAccents) => {
+                change({ lenientAccents });
+              }}
+            />
+            <Flag
+              label="Ritmo-alvo"
+              checked={pace.enabled}
+              disabled={false}
+              onChange={(enabled) => {
+                updatePace({ ...paceRef.current, enabled });
+              }}
+            />
+            {pace.enabled && (
+              <label className="pace-goal">
+                Meta no ritmo
+                <select
+                  aria-label="Meta no ritmo"
+                  aria-describedby={goalHintId}
+                  value={String(pace.goal)}
+                  onChange={(e) => {
+                    updatePace({ ...paceRef.current, goal: Number(e.target.value) });
+                  }}
+                >
+                  {PACE_GOAL_STEPS.map((step) => (
+                    <option key={step} value={String(step)}>
+                      {`${String(Math.round(step * 100))}%`}
+                    </option>
+                  ))}
+                </select>
+                <small id={goalHintId} className="pace-goal-hint">
+                  % das palavras certas acima do alvo; maior = alvo mais fácil
+                </small>
+              </label>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="text-area" data-panel="area">
         <RoundBar
           metrics={[
-            ...(timed
-              ? [
-                  {
-                    label: "tempo",
-                    value: progress,
-                    testId: "text-progress",
-                    tone: "accent" as const,
-                  },
-                  { label: "palavras", value: state.current },
-                ]
-              : [
-                  {
-                    label: "palavras",
-                    value: progress,
-                    testId: "text-progress",
-                    tone: "accent" as const,
-                  },
-                ]),
-            ...(pace.enabled
+            timed
+              ? {
+                  label: "tempo",
+                  value: progress,
+                  testId: "text-progress",
+                  tone: "accent" as const,
+                }
+              : {
+                  label: "tempo",
+                  value: `${String(elapsedS)} s`,
+                  tone: "accent" as const,
+                },
+            timed
+              ? { label: "acertos", value: state.current }
+              : { label: "acertos", value: progress, testId: "text-progress" },
+            ...(pace.enabled && !running
               ? [{ label: "alvo", value: `${String(activeTarget)} WPM`, testId: "pace-target" }]
               : []),
           ]}
@@ -546,14 +547,16 @@ export function TextTypingScreen({
         )}
       </div>
 
-      <RoundHistory
-        scores={historyScores}
-        unit="WPM"
-        weeklyRate={historyRate}
-        plateau={historyPlateau}
-        onProgress={onProgress}
-        testId="text-summary"
-      />
+      {!running && (
+        <RoundHistory
+          scores={historyScores}
+          unit="WPM"
+          weeklyRate={historyRate}
+          plateau={historyPlateau}
+          onProgress={onProgress}
+          testId="text-summary"
+        />
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

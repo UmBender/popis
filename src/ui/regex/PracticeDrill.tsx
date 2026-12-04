@@ -355,49 +355,51 @@ export function PracticeDrill({
         de tempo por item.
       </PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <div className="vim-options" role="group" aria-label="Opções">
-          <label htmlFor="regex-dialect">Dialeto</label>
-          <select
-            id="regex-dialect"
-            value={settings.dialect}
-            onChange={(e) => {
-              change({ dialect: e.target.value });
-            }}
-          >
-            {REGEX_DIALECTS.map((d) => (
-              <option key={d} value={d}>
-                {REGEX_DIALECT_LABELS[d]}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <details className="vim-kinds-details" data-testid="regex-kinds-details">
-          <summary>Tipos de item</summary>
-          <div className="vim-kinds">
-            {REGEX_ITEM_KINDS.map((kind) => {
-              const on = settings.kinds.includes(kind);
-              const only = on && settings.kinds.length === 1;
-              return (
-                <span key={kind} className="vim-kind">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={only}
-                      onChange={(e) => {
-                        toggleKind(kind, e.target.checked);
-                      }}
-                    />
-                    {REGEX_KIND_LABELS[kind]}
-                  </label>
-                </span>
-              );
-            })}
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <div className="vim-options" role="group" aria-label="Opções">
+            <label htmlFor="regex-dialect">Dialeto</label>
+            <select
+              id="regex-dialect"
+              value={settings.dialect}
+              onChange={(e) => {
+                change({ dialect: e.target.value });
+              }}
+            >
+              {REGEX_DIALECTS.map((d) => (
+                <option key={d} value={d}>
+                  {REGEX_DIALECT_LABELS[d]}
+                </option>
+              ))}
+            </select>
           </div>
-        </details>
-      </div>
+
+          <details className="vim-kinds-details" data-testid="regex-kinds-details">
+            <summary>Tipos de item</summary>
+            <div className="vim-kinds">
+              {REGEX_ITEM_KINDS.map((kind) => {
+                const on = settings.kinds.includes(kind);
+                const only = on && settings.kinds.length === 1;
+                return (
+                  <span key={kind} className="vim-kind">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={only}
+                        onChange={(e) => {
+                          toggleKind(kind, e.target.checked);
+                        }}
+                      />
+                      {REGEX_KIND_LABELS[kind]}
+                    </label>
+                  </span>
+                );
+              })}
+            </div>
+          </details>
+        </div>
+      )}
 
       <div className="regex-area" data-panel="area">
         {finished && stats !== null ? (
@@ -452,23 +454,19 @@ export function PracticeDrill({
             <RoundBar
               metrics={[
                 {
-                  label: "item",
-                  value: `${String(round.index + 1)} / ${String(REGEX_ROUND_LENGTH)}`,
-                  testId: "regex-progress",
-                },
-                {
                   label: "tempo",
                   value: `${String(elapsedS)} s`,
                   testId: "regex-time",
                   tone: "accent",
                 },
-                {
-                  label: "dialeto",
-                  value: REGEX_DIALECT_LABELS[item.dialect],
-                  testId: "regex-dialect-badge",
-                },
+                { label: "acertos", value: regexRoundStats(round).correct },
               ]}
             />
+
+            <p className="regex-progress muted">
+              <span data-testid="regex-progress">{`${String(round.index + 1)} / ${String(REGEX_ROUND_LENGTH)}`}</span>{" "}
+              <span data-testid="regex-dialect-badge">{REGEX_DIALECT_LABELS[item.dialect]}</span>
+            </p>
 
             <div className="regex-item-head">
               <p className="gdb-prompt" data-testid="regex-prompt">
@@ -613,11 +611,13 @@ export function PracticeDrill({
         )}
       </div>
 
-      <RoundHistory scores={historyScores} unit="acertos" testId="regex-summary" />
+      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="regex-summary" />}
 
-      <Reference id="regex-ref" title="Referência rápida" className="vim-commands">
-        {quickReference}
-      </Reference>
+      {!running && (
+        <Reference id="regex-ref" title="Referência rápida" className="vim-commands">
+          {quickReference}
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

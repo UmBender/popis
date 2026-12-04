@@ -488,51 +488,53 @@ export function IcpcScreen({
         regras do ICPC e da Maratona SBC.
       </PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <div className="vim-options" role="group" aria-label="Opções">
-          <label htmlFor="icpc-duration">Duração</label>
-          <select
-            id="icpc-duration"
-            value={settings.durationS}
-            onChange={(e) => {
-              change({ durationS: Number(e.target.value) });
-            }}
-          >
-            {ICPC_DURATIONS_S.map((s) => (
-              <option key={s} value={s}>
-                {`${String(s)} s`}
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="icpc-kind">Tipo</label>
-          <select
-            id="icpc-kind"
-            value={settings.kind}
-            onChange={(e) => {
-              change({ kind: e.target.value });
-            }}
-          >
-            <option value="all">Todos</option>
-            {ICPC_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {ICPC_KIND_LABELS[k]}
-              </option>
-            ))}
-          </select>
-
-          <label className="icpc-ce-toggle">
-            <input
-              type="checkbox"
-              checked={settings.compileErrorCounts}
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <div className="vim-options" role="group" aria-label="Opções">
+            <label htmlFor="icpc-duration">Duração</label>
+            <select
+              id="icpc-duration"
+              value={settings.durationS}
               onChange={(e) => {
-                change({ compileErrorCounts: e.target.checked });
+                change({ durationS: Number(e.target.value) });
               }}
-            />
-            <span>CE conta penalidade</span>
-          </label>
+            >
+              {ICPC_DURATIONS_S.map((s) => (
+                <option key={s} value={s}>
+                  {`${String(s)} s`}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="icpc-kind">Tipo</label>
+            <select
+              id="icpc-kind"
+              value={settings.kind}
+              onChange={(e) => {
+                change({ kind: e.target.value });
+              }}
+            >
+              <option value="all">Todos</option>
+              {ICPC_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {ICPC_KIND_LABELS[k]}
+                </option>
+              ))}
+            </select>
+
+            <label className="icpc-ce-toggle">
+              <input
+                type="checkbox"
+                checked={settings.compileErrorCounts}
+                onChange={(e) => {
+                  change({ compileErrorCounts: e.target.checked });
+                }}
+              />
+              <span>CE conta penalidade</span>
+            </label>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
@@ -707,17 +709,19 @@ export function IcpcScreen({
         )}
       </div>
 
-      <RoundHistory scores={historyScores} unit="acertos" testId="icpc-summary" />
+      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="icpc-summary" />}
 
-      <Reference id="icpc-rules" title="Regras do placar ICPC / SBC" className="vim-commands">
-        <ul>
-          {ICPC_RULES.map(([topic, desc]) => (
-            <li key={topic}>
-              <strong>{topic}</strong> — {desc}
-            </li>
-          ))}
-        </ul>
-      </Reference>
+      {!running && (
+        <Reference id="icpc-rules" title="Regras do placar ICPC / SBC" className="vim-commands">
+          <ul>
+            {ICPC_RULES.map(([topic, desc]) => (
+              <li key={topic}>
+                <strong>{topic}</strong> — {desc}
+              </li>
+            ))}
+          </ul>
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

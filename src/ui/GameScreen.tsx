@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import { MODES, type Mode } from "../modes";
 import {
@@ -12,26 +12,9 @@ import {
 } from "../session/engine";
 import { answerText } from "./format";
 import { matchTrainingKey } from "./keys";
+import { RoundFeedback } from "./round/RoundFeedback";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
-import { verdicts, type Verdict } from "./verdicts";
-
-/** The judge's verdicts, newest last with a fading outline (docs/architecture/Shell.md). */
-function Queue({ marks }: { readonly marks: readonly Verdict[] }): ReactNode {
-  return (
-    <ol className="verdicts" aria-label="Submissões">
-      {marks.map((mark, i) => (
-        <li
-          // The newest mark is remounted each time, so its outline animates again.
-          key={i === marks.length - 1 ? `now-${String(i)}` : i}
-          className={`verdict ${mark.toLowerCase()}${i === marks.length - 1 ? " now" : ""}`}
-        >
-          {mark}
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 /** The timer turns to the warning colour for the last seconds. */
 const WARNING_S = 10;
@@ -77,6 +60,14 @@ export function GameScreen<P>({
   const spec = MODES[mode];
   const last = session.log.at(-1);
   const { choices } = session.problem;
+  // Stable per attempt: `useFlash` restarts when the message identity changes.
+  const skippedMessage = useMemo(
+    () =>
+      last?.outcome === "skipped"
+        ? `Pulada: ${last.problem.prompt} = ${answerText(last.problem)}`
+        : undefined,
+    [last],
+  );
 
   return (
     <div className="screen game">
@@ -154,12 +145,7 @@ export function GameScreen<P>({
           ))}
         </ol>
       )}
-      <Queue marks={verdicts(session.log, session.corrections)} />
-      {last?.outcome === "skipped" && (
-        <p data-testid="skipped" className="skipped">
-          Pulada: {last.problem.prompt} = {answerText(last.problem)}
-        </p>
-      )}
+      <RoundFeedback testId="skipped" clock={clock} message={skippedMessage} />
     </div>
   );
 }

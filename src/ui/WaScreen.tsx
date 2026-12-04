@@ -345,32 +345,34 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
         Leia o enunciado e o código C++ que passa no exemplo, e aponte a linha e a classe do bug.
       </PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <details className="vim-kinds-details" data-testid="wa-classes-details">
-          <summary>Classes de bug</summary>
-          <div className="vim-kinds compile-group-list">
-            {WA_CLASSES.map((bugClass) => {
-              const on = settings.classes.includes(bugClass);
-              const only = on && settings.classes.length === 1;
-              return (
-                <span key={bugClass} className="vim-kind">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={only}
-                      onChange={(e) => {
-                        toggleClass(bugClass, e.target.checked);
-                      }}
-                    />
-                    {WA_CLASS_LABELS[bugClass]}
-                  </label>
-                </span>
-              );
-            })}
-          </div>
-        </details>
-      </div>
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <details className="vim-kinds-details" data-testid="wa-classes-details">
+            <summary>Classes de bug</summary>
+            <div className="vim-kinds compile-group-list">
+              {WA_CLASSES.map((bugClass) => {
+                const on = settings.classes.includes(bugClass);
+                const only = on && settings.classes.length === 1;
+                return (
+                  <span key={bugClass} className="vim-kind">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        disabled={only}
+                        onChange={(e) => {
+                          toggleClass(bugClass, e.target.checked);
+                        }}
+                      />
+                      {WA_CLASS_LABELS[bugClass]}
+                    </label>
+                  </span>
+                );
+              })}
+            </div>
+          </details>
+        </div>
+      )}
 
       <div className="compile-area" data-panel="area" onKeyDown={onAreaKeyDown}>
         {finished && stats !== null ? (
@@ -433,11 +435,6 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
             <RoundBar
               metrics={[
                 {
-                  label: "caso",
-                  value: `${String(round.current.index + 1)}/${String(round.config.count)}`,
-                  testId: "wa-progress",
-                },
-                {
                   label: "tempo",
                   value: `${String(elapsedS)} s`,
                   testId: "wa-time",
@@ -446,6 +443,11 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
                 { label: "acertos", value: correctCount, testId: "wa-score" },
               ]}
             />
+
+            <p
+              className="muted"
+              data-testid="wa-progress"
+            >{`${String(round.current.index + 1)}/${String(round.config.count)}`}</p>
 
             <div className="wa-statement-box" data-testid="wa-statement">
               <div className="wa-statement-head">
@@ -575,33 +577,36 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
         )}
       </div>
 
-      <RoundHistory scores={historyScores} unit="acertos" testId="wa-summary" />
+      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="wa-summary" />}
 
-      <Reference id="wa-checklist" title="Checklist antes de submeter" className="vim-commands">
-        <ul>
-          <li>
-            <strong>Overflow:</strong> somas em <code>long long</code>, <code>1LL * a * b</code>{" "}
-            antes de <code>% MOD</code>, <code>1LL &lt;&lt; k</code> e <code>accumulate</code> com{" "}
-            <code>0LL</code>.
-          </li>
-          <li>
-            <strong>Limite e borda:</strong> revise <code>&lt; n</code> contra <code>&lt;= n</code>,
-            tamanho de <code>MAXN</code>, <code>n == 1</code>, todos iguais, resposta vazia e{" "}
-            <code>%</code> de negativos.
-          </li>
-          <li>
-            <strong>Multitest e leitura:</strong> zere estado global entre casos, nunca dê{" "}
-            <code>break</code> antes de ler toda a entrada, cuidado com <code>getline</code>,
-            espaços finais e <code>Case #i:</code>.
-          </li>
-          <li>
-            <strong>Precisão, STL e TLE:</strong> evite <code>==</code> em <code>double</code>,
-            ajuste <code>sqrt</code> inteiro, passe vetores por referência (<code>&amp;</code>),
-            troque <code>lower_bound</code>/<code>upper_bound</code> e <code>multiset::erase</code>{" "}
-            com cuidado e nunca faça <code>s.size() - 1</code> sem cast.
-          </li>
-        </ul>
-      </Reference>
+      {!running && (
+        <Reference id="wa-checklist" title="Checklist antes de submeter" className="vim-commands">
+          <ul>
+            <li>
+              <strong>Overflow:</strong> somas em <code>long long</code>, <code>1LL * a * b</code>{" "}
+              antes de <code>% MOD</code>, <code>1LL &lt;&lt; k</code> e <code>accumulate</code> com{" "}
+              <code>0LL</code>.
+            </li>
+            <li>
+              <strong>Limite e borda:</strong> revise <code>&lt; n</code> contra{" "}
+              <code>&lt;= n</code>, tamanho de <code>MAXN</code>, <code>n == 1</code>, todos iguais,
+              resposta vazia e <code>%</code> de negativos.
+            </li>
+            <li>
+              <strong>Multitest e leitura:</strong> zere estado global entre casos, nunca dê{" "}
+              <code>break</code> antes de ler toda a entrada, cuidado com <code>getline</code>,
+              espaços finais e <code>Case #i:</code>.
+            </li>
+            <li>
+              <strong>Precisão, STL e TLE:</strong> evite <code>==</code> em <code>double</code>,
+              ajuste <code>sqrt</code> inteiro, passe vetores por referência (<code>&amp;</code>),
+              troque <code>lower_bound</code>/<code>upper_bound</code> e{" "}
+              <code>multiset::erase</code> com cuidado e nunca faça <code>s.size() - 1</code> sem
+              cast.
+            </li>
+          </ul>
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

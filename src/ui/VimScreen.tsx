@@ -515,82 +515,84 @@ function MotionDrill({
     <div className="screen vim">
       <PanelTitle title="Movimento">Leve o cursor até o alvo com o mínimo de teclas.</PanelTitle>
 
-      <div className="vim-options" data-panel="options" role="group" aria-label="Opções">
-        <label htmlFor="vim-level">Nível</label>
-        <select
-          id="vim-level"
-          value={settings.level}
-          onChange={(e) => {
-            change({ level: Number(e.target.value) });
-          }}
-        >
-          {LEVELS.map((level) => (
-            <option key={level} value={level}>
-              {`${String(level)}: ${LEVEL_LABELS[level]}`}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="vim-duration">Duração</label>
-        <select
-          id="vim-duration"
-          value={settings.durationS}
-          onChange={(e) => {
-            change({ durationS: Number(e.target.value) });
-          }}
-        >
-          {ROUND_DURATIONS_S.map((s) => (
-            <option key={s} value={s}>
-              {`${String(s)} s`}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="vim-preview-mode">Prévia do ótimo</label>
-        <select
-          id="vim-preview-mode"
-          value={previewMode}
-          onChange={(e) => {
-            change({ preview: e.target.value });
-          }}
-        >
-          {PREVIEW_MODES.map((mode) => (
-            <option key={mode} value={mode}>
-              {PREVIEW_MODE_LABELS[mode]}
-            </option>
-          ))}
-        </select>
-        <label className="op">
-          <input
-            type="checkbox"
-            checked={adaptive.autoLevel["vim-motion"]}
+      {!running && (
+        <div className="vim-options" data-panel="options" role="group" aria-label="Opções">
+          <label htmlFor="vim-level">Nível</label>
+          <select
+            id="vim-level"
+            value={settings.level}
             onChange={(e) => {
-              updateAdaptive({
-                autoLevel: { ...adaptive.autoLevel, "vim-motion": e.target.checked },
-              });
+              change({ level: Number(e.target.value) });
             }}
-          />
-          Nível automático
-        </label>
-        {adaptive.autoLevel["vim-motion"] && (
-          <>
-            <label htmlFor="vim-auto-target">Meta de acerto</label>
-            <select
-              id="vim-auto-target"
-              aria-label="Meta de acerto"
-              value={String(adaptive.targetAccuracy)}
+          >
+            {LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {`${String(level)}: ${LEVEL_LABELS[level]}`}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="vim-duration">Duração</label>
+          <select
+            id="vim-duration"
+            value={settings.durationS}
+            onChange={(e) => {
+              change({ durationS: Number(e.target.value) });
+            }}
+          >
+            {ROUND_DURATIONS_S.map((s) => (
+              <option key={s} value={s}>
+                {`${String(s)} s`}
+              </option>
+            ))}
+          </select>
+          <label htmlFor="vim-preview-mode">Prévia do ótimo</label>
+          <select
+            id="vim-preview-mode"
+            value={previewMode}
+            onChange={(e) => {
+              change({ preview: e.target.value });
+            }}
+          >
+            {PREVIEW_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {PREVIEW_MODE_LABELS[mode]}
+              </option>
+            ))}
+          </select>
+          <label className="op">
+            <input
+              type="checkbox"
+              checked={adaptive.autoLevel["vim-motion"]}
               onChange={(e) => {
-                updateAdaptive({ targetAccuracy: Number(e.target.value) });
+                updateAdaptive({
+                  autoLevel: { ...adaptive.autoLevel, "vim-motion": e.target.checked },
+                });
               }}
-            >
-              {TARGET_ACCURACY_STEPS.map((step) => (
-                <option key={step} value={String(step)}>
-                  {`${String(Math.round(step * 100))}%`}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-        <Recommendations items={motionRecs} onLearn={onLearn} />
-      </div>
+            />
+            Nível automático
+          </label>
+          {adaptive.autoLevel["vim-motion"] && (
+            <>
+              <label htmlFor="vim-auto-target">Meta de acerto</label>
+              <select
+                id="vim-auto-target"
+                aria-label="Meta de acerto"
+                value={String(adaptive.targetAccuracy)}
+                onChange={(e) => {
+                  updateAdaptive({ targetAccuracy: Number(e.target.value) });
+                }}
+              >
+                {TARGET_ACCURACY_STEPS.map((step) => (
+                  <option key={step} value={String(step)}>
+                    {`${String(Math.round(step * 100))}%`}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          <Recommendations items={motionRecs} onLearn={onLearn} />
+        </div>
+      )}
 
       <div className="typing-area" data-panel="area">
         <textarea
@@ -667,7 +669,7 @@ function MotionDrill({
                   testId: "vim-time",
                   tone: "accent",
                 },
-                { label: "alvos", value: reached },
+                { label: "acertos", value: reached },
               ]}
             />
             {previewVisible && (
@@ -720,39 +722,43 @@ function MotionDrill({
         )}
       </div>
 
-      <RoundHistory
-        scores={historyScores}
-        excluded={excludedAssisted}
-        weeklyRate={historyRate}
-        plateau={historyPlateau}
-        onProgress={
-          onProgress !== undefined
-            ? () => {
-                onProgress("vim-motion");
-              }
-            : undefined
-        }
-        unit="alvos"
-        testId="vim-summary"
-      />
+      {!running && (
+        <RoundHistory
+          scores={historyScores}
+          excluded={excludedAssisted}
+          weeklyRate={historyRate}
+          plateau={historyPlateau}
+          onProgress={
+            onProgress !== undefined
+              ? () => {
+                  onProgress("vim-motion");
+                }
+              : undefined
+          }
+          unit="alvos"
+          testId="vim-summary"
+        />
+      )}
 
-      <Reference id="vim-motion-commands" title="Comandos deste nível" className="vim-commands">
-        <ul>
-          {currentHelp.map((help) => (
-            <MotionHelpItem key={help.keys} help={help} onLearn={onLearn} />
-          ))}
-        </ul>
-        {earlierHelp.length > 0 && (
-          <details className="vim-earlier" data-testid="vim-earlier-commands">
-            <summary>{`já valem (níveis 1–${String(settings.level - 1)})`}</summary>
-            <ul>
-              {earlierHelp.map((help) => (
-                <MotionHelpItem key={help.keys} help={help} onLearn={onLearn} />
-              ))}
-            </ul>
-          </details>
-        )}
-      </Reference>
+      {!running && (
+        <Reference id="vim-motion-commands" title="Comandos deste nível" className="vim-commands">
+          <ul>
+            {currentHelp.map((help) => (
+              <MotionHelpItem key={help.keys} help={help} onLearn={onLearn} />
+            ))}
+          </ul>
+          {earlierHelp.length > 0 && (
+            <details className="vim-earlier" data-testid="vim-earlier-commands">
+              <summary>{`já valem (níveis 1–${String(settings.level - 1)})`}</summary>
+              <ul>
+                {earlierHelp.map((help) => (
+                  <MotionHelpItem key={help.keys} help={help} onLearn={onLearn} />
+                ))}
+              </ul>
+            </details>
+          )}
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

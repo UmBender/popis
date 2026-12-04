@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+/** The only labels a round bar shows during the round (T76 AC-1). */
+export type RoundLabel = "tempo" | "acertos";
+
 /** One label/value metric shown in the round bar (T19 AC-3). */
 export type RoundMetric = {
   readonly label: string;

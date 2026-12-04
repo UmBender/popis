@@ -3,8 +3,9 @@ import type { Attempt } from "../session/engine";
 import { summarize } from "../session/stats";
 import { MODES, type Mode } from "../modes";
 import { answerText, seconds, skillLabel } from "./format";
+import { Queue } from "./round/Queue";
 import { Result } from "./shell/Result";
-import { scoreboard } from "./verdicts";
+import { scoreboard, verdicts } from "./verdicts";
 
 /** How many of the slowest answers the results list. */
 const SLOWEST = 10;
@@ -17,6 +18,8 @@ type Props = {
   readonly durationMs: number;
   /** The best score in this configuration, this round included. */
   readonly best: number;
+  /** Wrong submissions still pending on the last problem (default 0, T76 AC-3). */
+  readonly corrections?: number;
   readonly onPlayAgain: () => void;
   readonly onConfigure: () => void;
 };
@@ -27,6 +30,7 @@ export function ResultsScreen({
   seed,
   durationMs,
   best,
+  corrections = 0,
   onPlayAgain,
   onConfigure,
 }: Props): ReactNode {
@@ -98,6 +102,8 @@ export function ResultsScreen({
           </button>
         }
       />
+
+      <Queue marks={verdicts(log, corrections)} />
 
       {summary.meanMs !== null && (
         <p className="muted">Tempo médio por acerto: {seconds(summary.meanMs)}</p>

@@ -246,54 +246,56 @@ export function CommandDrill({
         Digite a linha de bash que cumpre o objetivo de prova no terminal.
       </PanelTitle>
 
-      <div className="vim-options-block" data-panel="options">
-        <div className="vim-options" role="group" aria-label="Opções">
-          <label htmlFor="shell-duration">Duração</label>
-          <select
-            id="shell-duration"
-            value={settings.durationS}
-            onChange={(e) => {
-              change({ durationS: Number(e.target.value) });
-            }}
-          >
-            {SHELL_DURATIONS_S.map((s) => (
-              <option key={s} value={s}>
-                {`${String(s)} s`}
-              </option>
-            ))}
-          </select>
-        </div>
+      {!running && (
+        <div className="vim-options-block" data-panel="options">
+          <div className="vim-options" role="group" aria-label="Opções">
+            <label htmlFor="shell-duration">Duração</label>
+            <select
+              id="shell-duration"
+              value={settings.durationS}
+              onChange={(e) => {
+                change({ durationS: Number(e.target.value) });
+              }}
+            >
+              {SHELL_DURATIONS_S.map((s) => (
+                <option key={s} value={s}>
+                  {`${String(s)} s`}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <details className="vim-kinds-details" data-testid="shell-kinds-details">
-          <summary>Tipos de comando</summary>
-          {KIND_FAMILIES.map((family) => (
-            <div key={family.title} className="vim-kind-family">
-              <h3>{family.title}</h3>
-              <div className="vim-kinds">
-                {family.kinds.map((kind) => {
-                  const on = settings.kinds.includes(kind);
-                  const only = on && settings.kinds.length === 1;
-                  return (
-                    <span key={kind} className="vim-kind">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          disabled={only}
-                          onChange={(e) => {
-                            toggleKind(kind, e.target.checked);
-                          }}
-                        />
-                        {SHELL_DRILL_KIND_LABELS[kind]}
-                      </label>
-                    </span>
-                  );
-                })}
+          <details className="vim-kinds-details" data-testid="shell-kinds-details">
+            <summary>Tipos de comando</summary>
+            {KIND_FAMILIES.map((family) => (
+              <div key={family.title} className="vim-kind-family">
+                <h3>{family.title}</h3>
+                <div className="vim-kinds">
+                  {family.kinds.map((kind) => {
+                    const on = settings.kinds.includes(kind);
+                    const only = on && settings.kinds.length === 1;
+                    return (
+                      <span key={kind} className="vim-kind">
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            disabled={only}
+                            onChange={(e) => {
+                              toggleKind(kind, e.target.checked);
+                            }}
+                          />
+                          {SHELL_DRILL_KIND_LABELS[kind]}
+                        </label>
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
-        </details>
-      </div>
+            ))}
+          </details>
+        </div>
+      )}
 
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
@@ -472,11 +474,13 @@ export function CommandDrill({
         )}
       </div>
 
-      <RoundHistory scores={historyScores} unit="acertos" testId="shell-summary" />
+      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="shell-summary" />}
 
-      <Reference id="shell-commands" title="Comandos" className="vim-commands">
-        {commandList}
-      </Reference>
+      {!running && (
+        <Reference id="shell-commands" title="Comandos" className="vim-commands">
+          {commandList}
+        </Reference>
+      )}
 
       <div className="actions">
         <button type="button" onClick={onBack}>

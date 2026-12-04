@@ -142,6 +142,9 @@ export function DailyScreen({
     setAdaptive(next);
   };
 
+  // A block of either kind is a round: only what answers it stays (T76).
+  const inRound = active !== null || typingRunning;
+
   const handleTypingRunning = (running: boolean) => {
     setTypingRunning(running);
     onRunning?.(running);
@@ -244,102 +247,103 @@ export function DailyScreen({
         {`Sessão estimada de ${String(plan.estimatedMinutes)} min combinando cartões vencidos do Revisar e suas habilidades mais fracas.`}
       </PanelTitle>
 
-      <div className="fields" data-panel="options">
-        <label className="row">
-          Modo da semana
-          <select
-            aria-label="Modo da semana"
-            value={adaptive.dailyMode}
-            onChange={(e) => {
-              updateAdaptive({
-                dailyMode: e.target.value as DailyMode,
-                dailyModeWeek: isoWeekOf(clock.wallTime()),
-              });
-            }}
-          >
-            <option value="interleaved">Intercalado</option>
-            <option value="blocked">Em bloco</option>
-          </select>
-        </label>
-
-        <label className="row">
-          Meta de acerto
-          <select
-            aria-label="Meta de acerto"
-            value={String(adaptive.targetAccuracy)}
-            onChange={(e) => {
-              updateAdaptive({ targetAccuracy: Number(e.target.value) });
-            }}
-          >
-            {TARGET_ACCURACY_STEPS.map((step) => (
-              <option key={step} value={String(step)}>
-                {`${String(Math.round(step * 100))}%`}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="options-row" role="group" aria-label="Bloco de digitação">
-          <label className="op">
-            <input
-              type="checkbox"
-              checked={adaptive.dailyTyping.enabled}
+      {!inRound && (
+        <div className="fields" data-panel="options">
+          <label className="row">
+            Modo da semana
+            <select
+              aria-label="Modo da semana"
+              value={adaptive.dailyMode}
               onChange={(e) => {
-                const enabled = e.target.checked;
-                updateAdaptive({ dailyTyping: { ...adaptive.dailyTyping, enabled } });
-                // Turning it off mid-block removes the block, which cannot report it.
-                if (!enabled && typingRunning) handleTypingRunning(false);
+                updateAdaptive({
+                  dailyMode: e.target.value as DailyMode,
+                  dailyModeWeek: isoWeekOf(clock.wallTime()),
+                });
               }}
-            />
-            Bloco de digitação
+            >
+              <option value="interleaved">Intercalado</option>
+              <option value="blocked">Em bloco</option>
+            </select>
           </label>
-          <select
-            aria-label="Duração da digitação"
-            value={String(adaptive.dailyTyping.minutes)}
-            onChange={(e) => {
-              updateAdaptive({
-                dailyTyping: { ...adaptive.dailyTyping, minutes: Number(e.target.value) },
-              });
-            }}
-          >
-            {TYPING_MINUTE_OPTIONS.map((n) => (
-              <option key={n} value={String(n)}>
-                {`${String(n)} min`}
-              </option>
-            ))}
-          </select>
-          <p className="muted" data-testid="daily-typing-note">
-            {DAILY_TYPING_NOTE}
-          </p>
-        </div>
 
-        <ol className="daily-blocks" data-testid="daily-blocks">
-          {plan.blocks.map((block) => (
-            <li key={block.id} className="daily-block">
-              <div className="daily-block-head">
-                <strong>{block.title}</strong>
-                <span className="muted">
-                  {block.level !== null
-                    ? `Nível ${String(block.level)} · ${String(Math.round(block.durationS / 60))} min`
-                    : `${String(Math.round(block.durationS / 60))} min`}
-                </span>
-              </div>
-              <p className="daily-block-reason muted" data-testid="daily-block-reason">
-                {block.reason}
-              </p>
-              <button
-                type="button"
-                className="history-link"
-                onClick={() => {
-                  onChooseItem(block.drill, block.level ?? undefined);
+          <label className="row">
+            Meta de acerto
+            <select
+              aria-label="Meta de acerto"
+              value={String(adaptive.targetAccuracy)}
+              onChange={(e) => {
+                updateAdaptive({ targetAccuracy: Number(e.target.value) });
+              }}
+            >
+              {TARGET_ACCURACY_STEPS.map((step) => (
+                <option key={step} value={String(step)}>
+                  {`${String(Math.round(step * 100))}%`}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="options-row" role="group" aria-label="Bloco de digitação">
+            <label className="op">
+              <input
+                type="checkbox"
+                checked={adaptive.dailyTyping.enabled}
+                onChange={(e) => {
+                  updateAdaptive({
+                    dailyTyping: { ...adaptive.dailyTyping, enabled: e.target.checked },
+                  });
                 }}
-              >
-                Abrir treino
-              </button>
-            </li>
-          ))}
-        </ol>
-      </div>
+              />
+              Bloco de digitação
+            </label>
+            <select
+              aria-label="Duração da digitação"
+              value={String(adaptive.dailyTyping.minutes)}
+              onChange={(e) => {
+                updateAdaptive({
+                  dailyTyping: { ...adaptive.dailyTyping, minutes: Number(e.target.value) },
+                });
+              }}
+            >
+              {TYPING_MINUTE_OPTIONS.map((n) => (
+                <option key={n} value={String(n)}>
+                  {`${String(n)} min`}
+                </option>
+              ))}
+            </select>
+            <p className="muted" data-testid="daily-typing-note">
+              {DAILY_TYPING_NOTE}
+            </p>
+          </div>
+
+          <ol className="daily-blocks" data-testid="daily-blocks">
+            {plan.blocks.map((block) => (
+              <li key={block.id} className="daily-block">
+                <div className="daily-block-head">
+                  <strong>{block.title}</strong>
+                  <span className="muted">
+                    {block.level !== null
+                      ? `Nível ${String(block.level)} · ${String(Math.round(block.durationS / 60))} min`
+                      : `${String(Math.round(block.durationS / 60))} min`}
+                  </span>
+                </div>
+                <p className="daily-block-reason muted" data-testid="daily-block-reason">
+                  {block.reason}
+                </p>
+                <button
+                  type="button"
+                  className="history-link"
+                  onClick={() => {
+                    onChooseItem(block.drill, block.level ?? undefined);
+                  }}
+                >
+                  Abrir treino
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       <div data-panel="area">
         {active !== null ? (
@@ -400,24 +404,26 @@ export function DailyScreen({
         )}
       </div>
 
-      <div className="history muted" data-panel="history">
-        {adaptive.dailySessions.length === 0 ? (
-          <span>
-            Nenhuma sessão do Treino do dia registrada ainda. Alterne entre Intercalado e Em bloco
-            por semana para medir qual funciona melhor para você.
-          </span>
-        ) : (
-          <span>
-            {`${String(adaptive.dailySessions.length)} ${adaptive.dailySessions.length === 1 ? "sessão concluída" : "sessões concluídas"}`}
-            {experiment.interleaved !== null
-              ? ` · Intercalado: ${experiment.interleaved.meanHitsPerMin.toFixed(1).replace(".", ",")} acertos/min`
-              : ""}
-            {experiment.blocked !== null
-              ? ` · Em bloco: ${experiment.blocked.meanHitsPerMin.toFixed(1).replace(".", ",")} acertos/min`
-              : ""}
-          </span>
-        )}
-      </div>
+      {!inRound && (
+        <div className="history muted" data-panel="history">
+          {adaptive.dailySessions.length === 0 ? (
+            <span>
+              Nenhuma sessão do Treino do dia registrada ainda. Alterne entre Intercalado e Em bloco
+              por semana para medir qual funciona melhor para você.
+            </span>
+          ) : (
+            <span>
+              {`${String(adaptive.dailySessions.length)} ${adaptive.dailySessions.length === 1 ? "sessão concluída" : "sessões concluídas"}`}
+              {experiment.interleaved !== null
+                ? ` · Intercalado: ${experiment.interleaved.meanHitsPerMin.toFixed(1).replace(".", ",")} acertos/min`
+                : ""}
+              {experiment.blocked !== null
+                ? ` · Em bloco: ${experiment.blocked.meanHitsPerMin.toFixed(1).replace(".", ",")} acertos/min`
+                : ""}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
