@@ -1,7 +1,7 @@
 ---
 id: T82
 title: Menu - corpo do grupo rola enquanto abre
-status: in-progress
+status: review
 depends_on: [T79]
 branch: fix/menu-open-scroll
 adrs: []
@@ -49,10 +49,27 @@ perde.
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests (regressão vermelha)
-- [ ] fix
-- [ ] docs
+- [x] spec
+- [x] tests (regressão vermelha)
+- [x] fix
+- [x] docs
 
 ## Log
 
+- 2026-12-04 — **Bug:** e2e que escolhem um item no menu falhavam às vezes.
+  **Causa:** `overflow: hidden` em `.group-body > div` deixava `focus()` e
+  `scrollIntoView` rolarem o grupo durante a animação. **Correção:**
+  `overflow: clip`, que recorta sem criar caixa rolável. **Teste:**
+  `tests/e2e/regression-T82-menu-open-scroll.spec.ts` (vermelho com
+  `scrollTop` 112).
+- 2026-12-04 — a falha foi reproduzida antes da correção em 1 de 450
+  execuções (`npx playwright test --repeat-each=5`); no rastro, o clique em
+  *Evolução* foi dado em y=147, no meio da animação, e a tela continuou no
+  Início. Depois da correção, a mesma rodada passou 455 de 455. A taxa é
+  baixa, então a prova é o teste de regressão, que não depende de tempo. A
+  falha do `shell-drill.spec.ts` vista no batch não foi reproduzida; é
+  atribuída à mesma causa só pelo padrão.
+- 2026-12-04 — modelos: pulado (mudança só de CSS). Qualidade: sem commit.
+  `npm run check` e `npm run coverage` (5805 testes) verdes.
+- A branch parte de `task/T80-direction-b-identity`, porque o bug nasce na
+  T79, ainda fora da `main`. Integrar depois da T77–T80.
