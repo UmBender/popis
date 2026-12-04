@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 // T77 (ADR-T77-1): every lesson runs in three steps, Entender → Ver → Praticar.
 
@@ -20,11 +20,60 @@ export type LessonStepsProps = {
 };
 
 export function initialLessonStep(done: boolean): LessonStep {
-  void done;
-  throw new Error("todo");
+  return done ? "praticar" : "entender";
 }
 
-export function LessonSteps(props: LessonStepsProps): ReactNode {
-  void props;
-  throw new Error("todo");
+export function LessonSteps({ done, entender, ver, praticar }: LessonStepsProps): ReactNode {
+  const [step, setStep] = useState<LessonStep>(() => initialLessonStep(done));
+  const at = LESSON_STEPS.indexOf(step);
+  const go = (to: number) => {
+    setStep(LESSON_STEPS[Math.min(Math.max(to, 0), LESSON_STEPS.length - 1)] as LessonStep);
+  };
+  const body = { entender, ver, praticar }[step];
+
+  return (
+    <>
+      <p data-testid="lesson-stage">{`Etapa ${String(at + 1)} de ${String(LESSON_STEPS.length)} · ${STEP_LABELS[step]}`}</p>
+      <ol aria-label="Etapas" className="lesson-steps">
+        {LESSON_STEPS.map((s) => (
+          <li key={s} aria-current={s === step ? "step" : undefined}>
+            {STEP_LABELS[s]}
+          </li>
+        ))}
+      </ol>
+      {body}
+      <div className="actions">
+        {step !== "entender" && (
+          <button
+            type="button"
+            onClick={() => {
+              go(at - 1);
+            }}
+          >
+            Etapa anterior
+          </button>
+        )}
+        {step !== "praticar" && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                go(at + 1);
+              }}
+            >
+              Próxima etapa
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                go(LESSON_STEPS.length - 1);
+              }}
+            >
+              Pular para Praticar
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
 }
