@@ -190,3 +190,29 @@ test("every mode fits a phone in config, game and results", async ({ page }) => 
     await page.getByRole("button", { name: "Configurar" }).click();
   }
 });
+
+test("fonts load from the app under /popis/ on a phone", async ({ page }) => {
+  // T80 AC-1 (ADR-T80-1): the font URLs resolve under the Pages base.
+  const fontResponses: { path: string; status: number }[] = [];
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.includes("/fonts/")) fontResponses.push({ path, status: response.status() });
+  });
+
+  await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1, name: "Início" })).toBeVisible();
+  const inter = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const statuses: string[] = [];
+    document.fonts.forEach((face) => {
+      if (face.family.replace(/["']/g, "") === "Inter") statuses.push(face.status);
+    });
+    return statuses;
+  });
+
+  expect(inter).toContain("loaded");
+  expect(
+    fontResponses.some((r) => r.path.startsWith("/popis/fonts/") && r.status === 200),
+    JSON.stringify(fontResponses),
+  ).toBe(true);
+});

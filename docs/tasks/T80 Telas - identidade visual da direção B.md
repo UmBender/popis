@@ -124,7 +124,7 @@ cores de sintaxe da tela aprovada com os nomes `--syn-*` em
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T80): …`
-- [ ] tests — `test(T80): …`
+- [x] tests — `test(T80): …`
 - [ ] models — `feat(T80): …`
 - [ ] behaviour — `feat(T80): …`
 - [ ] quality — `chore(T80): …`
@@ -148,6 +148,13 @@ cores de sintaxe da tela aprovada com os nomes `--syn-*` em
   antiga). O caso de cores reservadas de `tests/syntax-theme.test.ts`
   deixa de proibir `--accent` e `--correct` por decisão do dono
   (ADR-T80-2).
+- 2026-12-04 — testes (batch, fase 1): `tests/fonts.test.ts` (7 casos do
+  AC-1, vermelhos por asserção: faltam `public/fonts/`, `fonts.css`, o
+  `@import` e os tokens), valores novos em `tests/syntax-theme.test.ts`
+  (AC-3), dois casos em `tests/e2e/identity.spec.ts` e um em
+  `tests/e2e/mobile.spec.ts`. O caso de origem ignora URLs `data:` e
+  `blob:` (não são requisições de rede). `no stylesheet or page loads from
+  another origin` já passa: é uma guarda.
 - Verificações manuais para o dono: ver o app inteiro; telas de
   digitação e cores de sintaxe (string pendente contra caractere
   acertado).
