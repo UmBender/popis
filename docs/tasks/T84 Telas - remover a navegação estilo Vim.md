@@ -40,8 +40,8 @@ navegação nem aparência de editor. O popis é pequeno e não precisa disso.
   `m` e `?` não fazem nada fora dos treinos. O menu abre, recolhe e escolhe
   por clique, toque e Tab com Enter/Espaço.
 - **AC-2**: Enter, Esc, Ctrl+Enter e Ctrl+Shift+Enter continuam como hoje.
-  No resultado sai o atalho `r`; "revisar erros" continua acessível por
-  clique.
+  No resultado sai o atalho `r`, que hoje é o único caminho para "revisar
+  erros" nessa tela: ela ganha um botão **Revisar erros** no lugar dele.
 - **AC-3**: não há barra inferior nem caminho no topo; durante a rodada
   aparece a dica de saída (nos treinos de Vim, a de `:q`).
 - **AC-4**: nenhum texto da interface cita um atalho removido.
@@ -79,3 +79,5 @@ navegação nem aparência de editor. O popis é pequeno e não precisa disso.
 ## Log
 
 - 2026-12-04: nota criada a pedido do dono, depois de integrar T77–T80.
+- 2026-12-04: corrigido o AC-2. A `ResultsScreen` não tem botão de
+  revisar erros, só o atalho.
