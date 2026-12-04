@@ -114,6 +114,9 @@ Nenhuma decisão nova de arquitetura: só componentes de UI e CSS (sem ADR).
   `vim-review-cards`; a AC-2 tira as crases, então passa a esperar
   `"chegar ao ( com 2 teclas"` (mesma asserção, texto da AC). Ajustado no
   commit de testes.
+- `src/ui/coherence.test.tsx` (T74) fixa a lista `COMMON_COMPONENTS` dos
+  CSS de `src/ui/common/`; a AC-1 cria `Form.css`, então `"Form"` entra na
+  lista (o CSS do `Form` segue a mesma regra de tokens de escala).
 - Testes que procuram o botão por nome "Começar" / "Começar treino do dia"
   continuam valendo (`aria-label` igual).
 
@@ -147,3 +150,6 @@ Nenhuma decisão nova de arquitetura: só componentes de UI e CSS (sem ADR).
   assinaturas e testes. UNATTENDED CHOICE: cartão do Revisar com texto, cursor
   e alvo marcados e a resposta em `kbd` (padrão do plano); rótulos legíveis em
   `src/ui/format.ts`.
+- 2026-12-04 — TEST REPAIR: `COMMON_COMPONENTS` em `coherence.test.tsx`
+  ganha `"Form"`; a AC-1 pede `src/ui/common/Form.css` e o teste da T74
+  exigia exatamente quatro CSS. Nenhuma asserção removida.

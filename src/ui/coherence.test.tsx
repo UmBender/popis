@@ -444,7 +444,7 @@ describe("T19 edge cases", () => {
 });
 
 const COMMON_DIR = "src/ui/common";
-const COMMON_COMPONENTS = ["Button", "Card", "Notice", "Table"];
+const COMMON_COMPONENTS = ["Button", "Card", "Form", "Notice", "Table"];
 
 function commonCssFiles(): string[] {
   if (!existsSync(COMMON_DIR)) return [];
