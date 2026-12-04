@@ -137,7 +137,7 @@ Para o passo 5 (comportamento), além do Shell e do `sections.ts`:
 
 - [x] spec — `docs(T79): …`
 - [x] tests — `test(T79): …`
-- [ ] models — `feat(T79): …`
+- [x] models — `feat(T79): …`
 - [ ] behaviour — `feat(T79): …`
 - [ ] quality — `chore(T79): …`
 - [ ] docs — `docs(T79): …`
@@ -177,3 +177,7 @@ Para o passo 5 (comportamento), além do Shell e do `sections.ts`:
   reescritos para grupos (AC-3); as checagens `ITEMS.slice(1, 10)` dos
   atalhos viraram `expectShortcuts()` (mesmos atalhos, sem depender da
   posição). Novo helper e2e `tests/e2e/tree.ts`.
+- 2026-12-04 — modelos (passo 4): `GroupId`, `Group`, `GROUPS` (vazio
+  até o passo 5) e `groupOf` (lança `todo`) em `sections.ts`;
+  `TreeState.notes` no Shell. O passo 5 preenche `GROUPS`, deriva
+  `SECTIONS` dele, implementa `groupOf`, o Shell agrupado e `menu.css`.

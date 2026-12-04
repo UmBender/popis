@@ -47,6 +47,17 @@ export type Folder = {
   readonly items: readonly TreeItem[];
 };
 
+/** A top-level group of the menu: it opens and closes as a whole (T79). */
+export type GroupId = "hoje" | "calculo" | "codigo" | "maratona" | "referencia" | "agenda";
+
+export type Group = {
+  readonly id: GroupId;
+  readonly label: string;
+  /** Shown under the closed group when there is no other note. */
+  readonly description: string;
+  readonly folders: readonly Folder[];
+};
+
 type Row = readonly [id: ItemId, label: string, touch?: false, ariaLabel?: string];
 
 const TABLE: readonly (readonly [id: string, label: string, rows: readonly Row[]])[] = [
@@ -184,6 +195,14 @@ export function folderOf(id: ItemId): Folder {
   const folder = SECTIONS.find((f) => f.items.some((i) => i.id === id));
   if (folder === undefined) throw new Error(`unknown item ${id}`);
   return folder;
+}
+
+/** The six groups of the menu, in order. todo: filled in the behaviour step. */
+export const GROUPS: readonly Group[] = [];
+
+/** The group holding an item; throws on an unknown id. */
+export function groupOf(id: ItemId): Group {
+  throw new Error(`todo ${id}`);
 }
 
 /** The mode of a mode item, or null for the other screens. */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HELP_HINTS, type Hint } from "../keys";
-import { folderOf, ITEMS, itemByShortcut, SECTIONS, type ItemId } from "./sections";
+import { folderOf, ITEMS, itemByShortcut, SECTIONS, type GroupId, type ItemId } from "./sections";
 
 /** The mode block of the status line, as in Neovim. */
 export type StatusMode = "NORMAL" | "JOGANDO" | "RESULTADO";
@@ -14,6 +14,8 @@ export type TreeState = {
   /** Ids of the closed folders. */
   readonly closed: readonly string[];
   readonly reviewCount: number;
+  /** The note under a closed group; without one, its description (T79). */
+  readonly notes?: Readonly<Partial<Record<GroupId, string>>>;
   /** Code typing and Vim are left out on touch screens. */
   readonly touch: boolean;
   readonly onChoose: (id: ItemId) => void;
