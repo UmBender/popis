@@ -1,7 +1,7 @@
 ---
 id: T79
 title: Telas - menu agrupado que expande
-status: todo
+status: ready
 wave: 0
 branch: task/T79-grouped-menu
 depends_on: [T75]
