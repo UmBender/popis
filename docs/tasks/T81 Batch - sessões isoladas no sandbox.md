@@ -1,7 +1,7 @@
 ---
 id: T81
 title: Batch - sessões isoladas no sandbox
-status: review
+status: done
 wave: 0
 branch: fix/batch-sandbox
 depends_on: [T73]
