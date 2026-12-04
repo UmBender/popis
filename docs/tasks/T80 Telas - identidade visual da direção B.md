@@ -1,7 +1,7 @@
 ---
 id: T80
 title: Telas - identidade visual da direção B
-status: review
+status: done
 wave: 0
 branch: task/T80-direction-b-identity
 depends_on: [T74, T75, T76, T77, T78, T79]
