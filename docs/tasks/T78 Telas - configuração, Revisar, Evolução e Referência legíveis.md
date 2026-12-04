@@ -1,7 +1,7 @@
 ---
 id: T78
 title: Telas - configuração, Revisar, Evolução e Referência legíveis
-status: in-progress
+status: review
 wave: 0
 branch: task/T78-readable-screens
 depends_on: [T74]
@@ -134,9 +134,9 @@ Nenhuma decisão nova de arquitetura: só componentes de UI e CSS (sem ADR).
 - [x] spec — `docs(T78): …`
 - [x] tests — `test(T78): …`
 - [x] models — `feat(T78): …`
-- [ ] behaviour — `feat(T78): …`
-- [ ] quality — `chore(T78): …`
-- [ ] docs — `docs(T78): …`
+- [x] behaviour — `feat(T78): …`
+- [x] quality — `chore(T78): …`
+- [x] docs — `docs(T78): …`
 
 ## Log
 
@@ -156,3 +156,10 @@ Nenhuma decisão nova de arquitetura: só componentes de UI e CSS (sem ADR).
 - 2026-12-04 — models (batch, fase 1): `Field`, `OptionGroup`, `StartButton`
   (`common/Form.tsx` + `Form.css`), `VimReviewCard` e `readableConfigLabel`
   com corpos `todo`. Próximo: comportamento (passo 5).
+- 2026-12-04 — comportamento e qualidade (batch, fase 2): `Field`,
+  `OptionGroup`, `StartButton`, `VimReviewCard`, `readableConfigLabel` e o CSS
+  da Referência implementados; `ConfigScreen`, `DailyScreen` e
+  `ProgressScreen` passam a usá-los. Nenhum `todo` restante. `npm run check`,
+  `npm run coverage` e o e2e `progress.spec.ts` verdes. Nenhum desvio do spec.
+- Manual checks: ver as telas de configuração, Revisar, Evolução e Referência
+  no navegador (aparência, respiro entre lista e verbete).
