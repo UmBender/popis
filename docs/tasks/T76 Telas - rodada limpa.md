@@ -1,11 +1,11 @@
 ---
 id: T76
 title: Telas - rodada limpa
-status: ready
+status: in-progress
 wave: 0
 branch: task/T76-clean-round
 depends_on: [T74]
-adrs: []
+adrs: [ADR-T19-1, ADR-T74-1, ADR-T76-1]
 tags: [task, ui]
 ---
 
@@ -20,8 +20,83 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 
 ## Spec
 
-- **AC-1** — Durante a rodada ficam só questão, campo, opções, tempo, acertos e a dica Esc para sair. *Teste:* `tests/e2e/coherence.spec.ts`.
-- **AC-2** — O retorno de erro ou pulada aparece por pouco tempo; painéis, configurações, histórico e fila de veredictos somem, e a análise fica no resultado. *Teste:* `src/ui/TypingScreen.test.tsx`.
+Decisão: [[ADR-T76-1 Rodada limpa com barra fixa e retorno efêmero]].
+"Durante a rodada" = a tela chamou `onRunning(true)` e a barra de status
+mostra `JOGANDO`. Telas de rodada (as que usam `RoundBar`): `GameScreen`
+(todos os modos de cálculo), `TypingScreen`, `TextTypingScreen`,
+`WeakTypingScreen`, `VimScreen`, `vim/EditDrill`, `WaScreen`, `StlScreen`,
+`CompileScreen`, `IcpcScreen`, `gdb/CommandDrill`, `gdb/OutputDrill`,
+`shell-drill/CommandDrill`, `regex/PracticeDrill`.
+
+- **AC-1** — Durante a rodada de toda tela de rodada ficam só questão,
+  campo, opções de resposta, tempo, acertos e a dica de saída. Concretamente,
+  com a rodada em `JOGANDO`:
+  1. `[data-testid=shell-status] .status-hint` tem exatamente um item, com
+     texto `Esc sair` (`:q sair` em `VimScreen` e `vim/EditDrill`);
+  2. nenhum elemento visível com `data-panel="options"`, `"history"` ou
+     `"reference"`;
+  3. nenhum `ol[aria-label="Submissões"]`;
+  4. os textos de `[data-testid=round-bar] .round-label` estão contidos em
+     {`tempo`, `acertos`} e incluem `tempo`.
+  *Testes:* `tests/e2e/coherence.spec.ts` →
+  `round screens show only question, field, options, time, hits and the exit hint`
+  (um laço sobre um item de cada tela de rodada, iniciado como no spec e2e
+  do próprio módulo); `src/ui/keys.test.ts` →
+  `round hints list only the exit key` e
+  `vim round hints list only the exit command`.
+- **AC-2** — O retorno de erro ou pulada aparece por `FLASH_MS` (1000 ms) e
+  some; painéis, configurações, histórico e fila de veredictos não aparecem
+  durante a rodada. *Testes:*
+  - `src/ui/round/RoundFeedback.test.tsx` →
+    `flash shows the message until FLASH_MS passes`,
+    `flash restarts when a new message arrives`,
+    `round feedback renders nothing without a message`
+    (`useFlash` e `RoundFeedback`, relógio falso + `vi.advanceTimersByTime`);
+  - `src/ui/GameScreen.test.tsx` →
+    `game screen shows the skipped answer for FLASH_MS then hides it`,
+    `game screen never shows the verdict queue during the round`,
+    `game round bar shows only time and hits`;
+  - `src/ui/TypingScreen.test.tsx` →
+    `typing screen hides languages, pace and history while the round runs`,
+    `typing screen shows the options again after Escape`,
+    `typing round bar shows only time and hits`.
+- **AC-3** — A análise fica no resultado: `ResultsScreen` mostra a fila de
+  veredictos `ol[aria-label="Submissões"]` da rodada (os mesmos
+  `verdicts(log, corrections)` que a rodada mostrava). *Teste:*
+  `src/ui/ResultsScreen.test.tsx` →
+  `results screen shows the verdict queue of the round`.
+
+### Contrato para a fase de implementação
+
+- `src/ui/round/flash.ts`: `export const FLASH_MS = 1000;` e
+  `export function useFlash<T>(value: T | undefined, clock: Clock, ms?: number): T | undefined`
+  — devolve `value` desde que ele mudou (identidade) até `ms` depois, medido
+  com `clock.now()`; agenda um `setTimeout(ms)` para re-renderizar e
+  esconder. `undefined` entra e sai imediatamente.
+- `src/ui/round/RoundFeedback.tsx`:
+  `export function RoundFeedback(props: { readonly message: ReactNode | undefined; readonly clock: Clock; readonly testId?: string }): ReactNode`
+  — renderiza `<p role="status" className="round-feedback" data-testid={testId ?? "round-feedback"}>`
+  enquanto `useFlash` devolver a mensagem; senão `null`.
+- `src/ui/shell/RoundBar.tsx`: `export type RoundLabel = "tempo" | "acertos";`
+  e `RoundMetric.label: RoundLabel` (no passo de comportamento, quando os
+  chamadores já usam só esses rótulos; nos modelos o tipo é só exportado).
+  Telas de digitação usam `acertos` = teclas certas (`typing.correct`).
+- `src/ui/keys.ts`: `ROUND_HINTS = [["Esc", "sair"]]`,
+  `VIM_ROUND_HINTS = [[":q", "sair"]]`; `HELP_HINTS` (ajuda `?`) continua
+  listando Ctrl+Enter e Ctrl+Shift+Enter.
+- `GameScreen`: tira `Queue` e o `<p data-testid="skipped">` fixo; a pulada
+  vira `<RoundFeedback testId="skipped" message={…"Pulada: <prompt> = <resposta>"} />`.
+- `ResultsScreen`: recebe a fila (move `Queue` de `GameScreen` para
+  `src/ui/round/Queue.tsx`, `export function Queue(props: { readonly marks: readonly Verdict[] }): ReactNode`)
+  e a mostra a partir do `log` que já recebe; `corrections` entra como prop
+  opcional `corrections?: number` (padrão 0) passada pelo `App`.
+- Demais telas de rodada: os painéis `options`/`history`/`reference` e as
+  métricas extras ficam condicionados a `!running`; o retorno de erro de
+  cada uma passa a usar `RoundFeedback`. Material que a resposta exige
+  (código, saída, arquivo, buffer, caret fantasma) fica.
+- Testes existentes que esperavam a fila, a linha "Pulada" fixa, painéis
+  durante a rodada ou as três dicas são adaptados no passo de testes, não na
+  implementação.
 
 ## Out of scope
 
@@ -34,7 +109,7 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T76): …`
+- [x] spec — `docs(T76): specify clean round acceptance criteria`
 - [ ] tests — `test(T76): …`
 - [ ] models — `feat(T76): …`
 - [ ] behaviour — `feat(T76): …`
@@ -44,3 +119,8 @@ Protótipos da direção B em `docs/proposals/telas/b/`.
 ## Log
 
 - 2026-12-03: nota criada a pedido do dono, a partir do plano da T59.
+- 2026-12-03 — UNATTENDED CHOICE: retorno efêmero de 1 s (`FLASH_MS`) com o relógio injetado, como recomenda o plano (ADR-T76-1).
+- 2026-12-03 — UNATTENDED CHOICE: no Vim a dica única é `:q sair`, porque Esc é tecla do editor e não sai (ADR-T76-1).
+- 2026-12-03 — UNATTENDED CHOICE: telas de digitação mostram `acertos` = teclas certas; WPM, erros e ritmo-alvo ficam no resultado (ADR-T76-1).
+- 2026-12-03 — UNATTENDED CHOICE: a fila de veredictos vai para o `ResultsScreen` (AC-3), como "a análise fica no resultado".
+- 2026-12-03 — Batch, fase spec: passo 2 feito (spec + ADR-T76-1). Falta: passo 3 (testes acima + adaptar os existentes), passo 4 (modelos do contrato).
