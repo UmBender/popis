@@ -317,3 +317,8 @@ testes.
   passou a olhar o caminho da barra (`shell-path` termina em `treino do
   dia` / `aritmética`); mesma quantidade de `expect`, e o AC-1 (começa o
   bloco 1 / o último modo) continua provado por `daily-progress` e `prompt()`.
+- 2026-12-03 — TEST REPAIR: `tests/e2e/identity.spec.ts` (`reload shows the
+  home and one enter starts the daily plan`), mesmo erro do componente: o
+  radio `Treino do dia` não existe com a rodada em andamento (a árvore
+  some); a asserção olha `shell-path`, e `daily-progress` continua provando
+  o bloco 1 (AC-1).
