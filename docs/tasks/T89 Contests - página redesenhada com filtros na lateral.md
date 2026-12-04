@@ -23,7 +23,7 @@ lateral, com os mesmos controles do resto do app.
   projetadas para a tela inicial
   ([[T88 Telas - hierarquia da tela inicial]]).
 - O bloco de filtros por site segue o padrão do resto do app, que muda na
-  [[T87 Telas - configuração de Código redesenhada]]: sai o bloco com cara
+  [[T87 Telas - configuração de Digitação redesenhada]]: sai o bloco com cara
   de caixa de texto markdown (`[x]`).
 - Os filtros passam para a lateral.
 

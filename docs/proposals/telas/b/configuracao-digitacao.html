@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · configuração de Digitação (T87)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        max-width: 880px;
+        padding-top: 0;
+        gap: 16px;
+      }
+      header.top {
+        padding-block: 8px;
+      }
+      h1 {
+        font-size: 26px;
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+      }
+      .card {
+        padding: 16px 24px;
+        gap: 12px;
+      }
+      .card h2 {
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 600;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+      }
+      .auto {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .auto p {
+        margin: 0;
+        line-height: 1.4;
+      }
+      .pairs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      fieldset {
+        margin: 0;
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+        display: grid;
+        gap: 8px;
+      }
+      legend {
+        padding: 0 6px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .ops {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .pick {
+        position: relative;
+        display: block;
+        border: 2px solid var(--selection);
+        border-radius: 10px;
+        padding: 6px 10px;
+        cursor: pointer;
+        line-height: 1.4;
+        background: var(--bg);
+        border-color: var(--muted);
+        box-shadow: 0 3px 0 var(--selection);
+        user-select: none;
+      }
+      .pick strong {
+        display: flex;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .pick strong::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-right: 6px;
+        flex: none;
+        border: 1px solid var(--muted);
+        border-radius: 3px;
+        font-size: 9px;
+        line-height: 10px;
+        text-align: center;
+      }
+      .pick code {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .pick:has(:checked) {
+        border-color: var(--accent);
+        background: var(--bg);
+      }
+      .pick:has(:checked) strong::before {
+        content: "✓";
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+      .pick:hover {
+        border-color: var(--accent);
+      }
+      .pick:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+      .pick:has(:focus-visible),
+      .seg label:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .range {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+      }
+      .range b {
+        font-family: "Hack", ui-monospace, monospace;
+        width: 1.5ch;
+      }
+      .range input {
+        width: 7ch;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--muted);
+        border-radius: 8px;
+        padding: 3px 8px;
+        font: inherit;
+        appearance: textfield;
+        text-align: right;
+      }
+      .range input::-webkit-inner-spin-button {
+        appearance: none;
+      }
+      .range input:disabled {
+        opacity: 0.45;
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+      }
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .seg label {
+        position: relative;
+        padding: 2px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .seg label:has(:checked) {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .switch {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        flex: none;
+        border-radius: 999px;
+        background: var(--muted);
+        cursor: pointer;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--surface);
+      }
+      .switch:has(:checked) {
+        background: var(--accent);
+      }
+      .switch:has(:checked)::after {
+        left: 23px;
+      }
+      .switch:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .start {
+        justify-self: center;
+        padding: 8px 48px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .tiles div {
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .tiles span {
+        display: block;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .tiles strong {
+        font-size: 30px;
+        font-weight: 600;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .legend i {
+        display: inline-block;
+        width: 18px;
+        margin-right: 6px;
+        vertical-align: middle;
+        border-top: 2px solid var(--accent);
+      }
+      .legend i.dot {
+        width: 8px;
+        height: 8px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .legend i.trend {
+        border-top: 2px dashed var(--warning);
+      }
+      .chart {
+        position: relative;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        height: 280px;
+      }
+      svg text {
+        fill: var(--muted);
+        font-size: 12px;
+      }
+      .tip {
+        position: absolute;
+        display: none;
+        pointer-events: none;
+        background: var(--selection);
+        color: var(--selection-text);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .link {
+        justify-self: end;
+      }
+      @media (max-width: 700px) {
+        .pairs,
+        .tiles {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          padding: 16px;
+        }
+      }
+
+      .group-row {
+        display: grid;
+        gap: 2px;
+        justify-items: start;
+      }
+      .group-row > .muted {
+        font-size: 13px;
+      }
+      .hint {
+        line-height: 1.35;
+      }
+      .pick {
+        padding-block: 3px;
+      }
+      .view {
+        display: grid;
+        gap: 12px;
+      }
+      .pairs .seg {
+        display: flex;
+      }
+      .pairs .seg label {
+        flex: 1;
+        text-align: center;
+        padding-inline: 8px;
+      }
+      .pairs .group-row {
+        justify-items: stretch;
+      }
+      .off {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+      .picks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .picks > span + .pick,
+      .picks .pick:only-child,
+      .picks .pick:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+      .col {
+        display: grid;
+        gap: 12px;
+        grid-template-rows: auto 1fr;
+      }
+      .col > fieldset[hidden] + fieldset {
+        grid-row: 1 / -1;
+      }
+      fieldset {
+        align-content: start;
+      }
+      .group {
+        display: grid;
+        gap: 8px;
+      }
+      .group h1 {
+        font-size: 30px;
+        margin: 0;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: var(--surface);
+        border: 2px solid var(--muted);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .tabs button {
+        background: none;
+        border: 0;
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        padding: 6px 8px;
+        cursor: pointer;
+      }
+      .tabs button + button {
+        border-left: 2px solid var(--muted);
+      }
+      .tabs button:hover {
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+      .tabs button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .tabs button:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: -4px;
+      }
+      .round {
+        min-height: 75vh;
+        display: grid;
+        align-content: center;
+        gap: 24px;
+      }
+      .round .metrics {
+        display: flex;
+        justify-content: center;
+        gap: 32px;
+        color: var(--accent);
+      }
+      .words {
+        font:
+          26px / 1.9 "Hack",
+          ui-monospace,
+          monospace;
+        color: var(--muted);
+        margin: 0;
+      }
+      pre.words {
+        font-size: 19px;
+        justify-self: center;
+      }
+      .words .ok {
+        color: var(--correct);
+      }
+      .words .bad {
+        color: var(--wrong);
+      }
+      .words .cur {
+        border-left: 2px solid var(--accent);
+      }
+      .center {
+        text-align: center;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chips span {
+        background: var(--bg);
+        border-radius: 999px;
+        padding: 4px 14px;
+      }
+      @media (max-width: 700px) {
+        .words {
+          font-size: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="inicio.html">popis</a><a href="menu.html">Treinar</a>
+    </header>
+    <main>
+      <div class="group">
+        <h1>Digitação</h1>
+        <nav class="tabs" aria-label="Digitação">
+          <button data-tab="texto" aria-pressed="true">Texto</button
+          ><button data-tab="codigo">Código</button><button data-tab="fracos">Pontos fracos</button>
+        </nav>
+      </div>
+
+      <div class="view" id="texto">
+        <p class="muted lead">Digite palavras ou frases o mais rápido e certo que puder.</p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <div class="pairs">
+            <fieldset>
+              <legend>Conteúdo</legend>
+              <div class="group-row">
+                <span class="muted">Tipo</span
+                ><span
+                  ><span
+                    class="seg"
+                    role="radiogroup"
+                    aria-label="Tipo"
+                    data-name="tipo"
+                    data-options="Palavras|Frase"
+                    data-checked="Palavras"
+                  ></span
+                ></span>
+              </div>
+              <div class="group-row">
+                <span class="muted">Idioma</span
+                ><span
+                  ><span
+                    class="seg"
+                    role="radiogroup"
+                    aria-label="Idioma"
+                    data-name="idioma"
+                    data-options="Português|Inglês"
+                    data-checked="Português"
+                  ></span
+                ></span>
+              </div>
+              <div class="words-only" style="display: grid; gap: 8px">
+                <div class="group-row">
+                  <span class="muted">Vocabulário</span
+                  ><span
+                    ><span
+                      class="seg"
+                      role="radiogroup"
+                      aria-label="Vocabulário"
+                      data-name="lista"
+                      data-options="200 mais comuns|1000 mais comuns"
+                      data-checked="200 mais comuns"
+                    ></span
+                  ></span>
+                </div>
+              </div>
+              <div class="picks">
+                <span class="words-only" style="display: contents"
+                  ><label class="pick"
+                    ><input type="checkbox" /><strong>Pontuação</strong
+                    ><code>casa, sim.</code></label
+                  ><label class="pick"
+                    ><input type="checkbox" /><strong>Números</strong><code>dia 42</code></label
+                  ></span
+                ><label class="pick"
+                  ><input type="checkbox" checked /><strong>Acentos opcionais</strong
+                  ><code>voce = você</code></label
+                >
+              </div>
+            </fieldset>
+            <div class="col">
+              <fieldset class="words-only">
+                <legend>Duração</legend>
+                <div class="group-row">
+                  <span class="muted">Terminar por</span
+                  ><span
+                    ><span
+                      class="seg"
+                      role="radiogroup"
+                      aria-label="Terminar por"
+                      data-name="modo"
+                      data-options="Tempo|Quantidade"
+                      data-checked="Tempo"
+                    ></span
+                  ></span>
+                </div>
+                <div id="bytime">
+                  <div class="group-row">
+                    <span class="muted">Tempo</span
+                    ><span
+                      ><span
+                        class="seg"
+                        role="radiogroup"
+                        aria-label="Tempo"
+                        data-name="tempo"
+                        data-options="15 s|30 s|1 min|2 min"
+                        data-checked="30 s"
+                      ></span
+                    ></span>
+                  </div>
+                </div>
+                <div id="bycount" hidden>
+                  <div class="group-row">
+                    <span class="muted">Palavras</span
+                    ><span
+                      ><span
+                        class="seg"
+                        role="radiogroup"
+                        aria-label="Palavras"
+                        data-name="qtd"
+                        data-options="10|25|50|100"
+                        data-checked="25"
+                      ></span
+                    ></span>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Ritmo</legend>
+                <div class="auto">
+                  <div>
+                    <p><strong>Ritmo-alvo</strong></p>
+                    <p class="hint">
+                      Um cursor fantasma anda na velocidade alvo para você acompanhar. O alvo se
+                      ajusta depois de cada rodada.
+                    </p>
+                  </div>
+                  <label class="switch"
+                    ><input type="checkbox" id="tpace" aria-label="Ritmo-alvo" checked
+                  /></label>
+                </div>
+                <div id="tgoal">
+                  <div class="group-row">
+                    <span class="muted">Meta</span
+                    ><span
+                      ><span
+                        class="seg"
+                        role="radiogroup"
+                        aria-label="Meta"
+                        data-name="tgoal"
+                        data-options="70%|75%|80%|85%|90%|95%"
+                        data-checked="85%"
+                      ></span
+                    ></span>
+                  </div>
+                  <p class="hint">
+                    Quanto das palavras certas você quer terminar antes do cursor fantasma. Meta
+                    maior deixa o alvo mais lento.
+                  </p>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+          <button class="button start" data-start>Começar <kbd>Enter</kbd></button>
+        </section>
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">Rodadas com esta mesma configuração. Dados de exemplo.</p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>62</strong><span>WPM</span></div>
+            <div><span>Média das últimas 10</span><strong>54</strong><span>WPM</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>+1,4</strong><span>WPM por semana</span>
+            </div>
+          </div>
+          <p class="hint">Gráfico das últimas 30 rodadas, o mesmo da T86.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+
+      <div class="view" id="codigo" hidden>
+        <p class="muted lead">Digite trechos de código de verdade.</p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <fieldset>
+            <legend>Linguagens (pelo menos uma)</legend>
+            <div class="picks">
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>C++</strong
+                ><code>for (int i…</code></label
+              ><label class="pick"
+                ><input type="checkbox" checked /><strong>Python</strong
+                ><code>for x in…</code></label
+              >
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Repetição</legend>
+            <div class="picks">
+              <label class="pick"
+                ><input type="checkbox" /><strong>Rajada</strong><code>mesmo trecho 5×</code></label
+              >
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Ritmo</legend>
+            <div class="auto">
+              <div>
+                <p><strong>Ritmo-alvo</strong></p>
+                <p class="hint">
+                  Um cursor fantasma anda na velocidade alvo para você acompanhar. O alvo se ajusta
+                  depois de cada rodada.
+                </p>
+              </div>
+              <label class="switch"
+                ><input type="checkbox" id="cpace" aria-label="Ritmo-alvo" checked
+              /></label>
+            </div>
+            <div id="cgoal">
+              <div class="group-row">
+                <span class="muted">Meta</span
+                ><span
+                  ><span
+                    class="seg"
+                    role="radiogroup"
+                    aria-label="Meta"
+                    data-name="cgoal"
+                    data-options="70%|75%|80%|85%|90%|95%"
+                    data-checked="85%"
+                  ></span
+                ></span>
+              </div>
+              <p class="hint">
+                Quanto das linhas certas você quer terminar antes do cursor fantasma. Meta maior
+                deixa o alvo mais lento.
+              </p>
+            </div>
+          </fieldset>
+          <button class="button start" data-start>Começar <kbd>Enter</kbd></button>
+        </section>
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">Rodadas com esta mesma configuração. Dados de exemplo.</p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>62</strong><span>WPM</span></div>
+            <div><span>Média das últimas 10</span><strong>54</strong><span>WPM</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>+1,4</strong><span>WPM por semana</span>
+            </div>
+          </div>
+          <p class="hint">Gráfico das últimas 30 rodadas, o mesmo da T86.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+
+      <div class="view" id="fracos" hidden>
+        <p class="muted lead">
+          Blocos de 30 s focados nos pares de letras mais lentos e nas teclas com mais erro.
+        </p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <fieldset>
+            <legend>Ritmo</legend>
+            <div class="auto">
+              <div>
+                <p><strong>Ritmo-alvo</strong></p>
+                <p class="hint">
+                  Um cursor fantasma anda na velocidade alvo para você acompanhar. O alvo se ajusta
+                  depois de cada rodada.
+                </p>
+              </div>
+              <label class="switch"
+                ><input type="checkbox" id="wpace" aria-label="Ritmo-alvo" checked
+              /></label>
+            </div>
+            <div id="wgoal">
+              <div class="group-row">
+                <span class="muted">Meta</span
+                ><span
+                  ><span
+                    class="seg"
+                    role="radiogroup"
+                    aria-label="Meta"
+                    data-name="wgoal"
+                    data-options="70%|75%|80%|85%|90%|95%"
+                    data-checked="85%"
+                  ></span
+                ></span>
+              </div>
+              <p class="hint">
+                Quanto das palavras certas você quer terminar antes do cursor fantasma. Meta maior
+                deixa o alvo mais lento.
+              </p>
+            </div>
+          </fieldset>
+          <button class="button start" data-start>Começar <kbd>Enter</kbd></button>
+        </section>
+        <section class="card">
+          <h2>Seus pontos fracos</h2>
+          <p class="hint">
+            Escolhidos dos últimos 14 dias. O tempo é o intervalo típico entre as duas teclas. Dados
+            de exemplo.
+          </p>
+          <div class="chips">
+            <span><code>qu</code> 312 ms</span><span><code>ão</code> 287 ms</span
+            ><span><code>pr</code> 264 ms</span><span><code>;</code> 251 ms</span>
+          </div>
+          <p class="hint">Já formados: <code>th</code></p>
+        </section>
+      </div>
+
+      <div class="round" id="round" hidden>
+        <div class="metrics"><span>30 s</span><span>0 acertos</span><span>alvo 48 WPM</span></div>
+        <p class="words" id="sample"></p>
+        <p class="muted center">O tempo começa na primeira tecla · Esc volta à configuração</p>
+      </div>
+    </main>
+    <script>
+      for (const seg of document.querySelectorAll(".seg"))
+        for (const o of seg.dataset.options.split("|"))
+          seg.insertAdjacentHTML(
+            "beforeend",
+            `<label><input type="radio" name="${seg.dataset.name}" value="${o}" ${o === seg.dataset.checked ? "checked" : ""}/>${o}</label>`,
+          );
+      const $ = (id) => document.getElementById(id);
+      const value = (n) => document.querySelector(`input[name="${n}"]:checked`).value;
+      function sync() {
+        for (const p of "tcw") $(p + "goal").hidden = !$(p + "pace").checked;
+        const quote = value("tipo") === "Frase";
+        for (const el of document.querySelectorAll(".words-only")) el.hidden = quote;
+        $("bytime").hidden = value("modo") !== "Tempo";
+        $("bycount").hidden = value("modo") === "Tempo";
+      }
+      addEventListener("change", sync);
+      sync();
+      let tab = "texto";
+      function show(running) {
+        for (const v of document.querySelectorAll(".view")) v.hidden = running || v.id !== tab;
+        document.querySelector(".group").hidden = running;
+        $("round").hidden = !running;
+        $("sample").innerHTML =
+          tab === "codigo"
+            ? '<span class="cur">f</span>or (int i = 0; i &lt; n; i++) {<br>&nbsp;&nbsp;&nbsp;&nbsp;cin &gt;&gt; a[i];<br>}'
+            : '<span class="cur">q</span>uando a casa fica longe do centro o caminho parece maior do que é de verdade';
+        $("sample").style.textAlign = tab === "codigo" ? "left" : "";
+        scrollTo(0, 0);
+      }
+      for (const b of document.querySelectorAll("[data-tab]"))
+        b.onclick = () => {
+          tab = b.dataset.tab;
+          for (const o of document.querySelectorAll("[data-tab]"))
+            o.setAttribute("aria-pressed", o === b);
+          show(false);
+        };
+      for (const b of document.querySelectorAll("[data-start]")) b.onclick = () => show(true);
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape") show(false);
+        if (e.key === "Enter" && $("round").hidden && e.target === document.body) show(true);
+      });
+    </script>
+  </body>
+</html>
