@@ -171,6 +171,15 @@ export const CPP_OUTPUTS: Readonly<Record<string, string>> = {
 
 /** The output of each complete example, in order, for the entries that have examples. */
 export const CPP_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
+  bits_stdcpp: ["abacate 1\nbanana 2\n6\n"],
+  sync_with_stdio: ["3000000005\n"],
+  cin_tie: ["4\n25\n81\n"],
+  endl: ["10\n20\n30\n40\npronto\nfim\n"],
+  read_until_eof: ["4 8.00\n"],
+  getline_after_extract: ["[Ada Lovelace] 12\n[Alan Turing] 11\n"],
+  setprecision: ["314.159\n314.16\n314.159265359\n       314.2|\n"],
+  printf_lld: ["0| 10000000000|14285.714\n1|           9|0000.429\n"],
+  print: ["[   ana] [ana   ]\n9.500\n00101010\n"],
   struct_constructor: ["1:5 2:7 0 5 0\n", "3 3 3 0\n"],
   operator_compare: ["2,3 2,9 5,1 5,1 \n11\n3\n", "1,2\n111\n101\n"],
   operator_arith: ["3 4\n5 6 8\n16\n", "55\n"],
