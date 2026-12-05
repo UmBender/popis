@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Clock } from "../../core/clock";
 import {
   evaluateRegexItem,
@@ -23,12 +31,7 @@ import {
   touchRegexRound,
   type RegexRound,
 } from "../../regex/round";
-import {
-  REGEX_ITEM_KINDS,
-  REGEX_KIND_LABELS,
-  type RegexItem,
-  type RegexItemKind,
-} from "../../regex/types";
+import { REGEX_ITEM_KINDS, REGEX_KIND_LABELS, type RegexItem } from "../../regex/types";
 import { recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
 import {
@@ -40,9 +43,15 @@ import {
   type RegexRoundResult,
   type RegexSettings,
 } from "../../storage/regex";
+import { Card } from "../common/Card";
+import { Segmented, StartButton } from "../common/Form";
+import { GroupTabs } from "../common/GroupTabs";
+import { PerformanceBlock } from "../common/PerformanceBlock";
 import { matchTrainingKey } from "../keys";
-import { RoundHistory } from "../shell/History";
-import { PanelTitle, Reference, useRunning } from "../shell/panel";
+import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
+import { CommandList } from "../shell/CommandList";
+import { KindsDetails } from "../shell/KindsDetails";
+import { Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
 import { CasarLines, ExtrairLines, LerLines, TrocarLines } from "./MatchLines";
@@ -57,6 +66,8 @@ type Props = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
+  readonly onSelectTab?: (tab: RegexDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 type Run = {
@@ -90,7 +101,7 @@ function emptySelection(item: RegexItem): boolean[] {
   return item.kind === "ler" ? item.lines.map(() => false) : [];
 }
 
-/** Regex Prática screen: live-highlighted 5-item round with stopwatch (T45 AC-5). */
+/** Regex Prática screen: live-highlighted 5-item round with stopwatch (T45 AC-5, ADR-T90-1). */
 export function PracticeDrill({
   clock,
   store,
@@ -98,7 +109,11 @@ export function PracticeDrill({
   onBack,
   onRunning,
   onLearn,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadRegexSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly RegexRoundResult[]>(() =>
     loadRegexResults(store),
@@ -155,13 +170,13 @@ export function PracticeDrill({
 
   const { settings, round } = current;
   const finished = isRegexRoundFinished(round);
-  const running = round.startedAt !== null && !finished;
+  const running = phase === "round" && round.startedAt !== null && !finished;
   const item = round.items[round.index]!;
-  useRunning(onRunning, running);
+  useRunning(onRunning, phase === "round");
 
   useEffect(() => {
-    if (!finished && item.kind !== "ler") inputRef.current?.focus();
-  }, [current.run, round.index, finished, item.kind]);
+    if (phase === "round" && !finished && item.kind !== "ler") inputRef.current?.focus();
+  }, [phase, current.run, round.index, finished, item.kind]);
 
   useEffect(() => {
     if (!running) return;
@@ -183,43 +198,42 @@ export function PracticeDrill({
     [clock, newSeed, resetInputs, show],
   );
 
-  const exit = useCallback(() => {
+  const exitToConfig = useCallback(() => {
     const run = latest.current;
-    const reset = newRun(run.settings, run.round.config.seed, run.run);
+    const nextSeedVal = isRegexRoundFinished(run.round) ? newSeed() : run.round.config.seed;
+    const reset = newRun(run.settings, nextSeedVal, run.run + 1);
+    setNow(clock.now());
     resetInputs(reset.round.items[0]!);
     show(reset);
     inputRef.current?.blur();
-  }, [resetInputs, show]);
+    setPhase("config");
+  }, [clock, newSeed, resetInputs, show]);
 
-  useEffect(() => {
-    if (!finished) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        restart();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        exit();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [exit, finished, restart]);
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exitToConfig,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   const change = (patch: Readonly<Record<string, unknown>>) => {
     const updated = parseRegexSettings({ ...latest.current.settings, ...patch });
     saveRegexSettings(store, updated);
     restart(updated);
-  };
-
-  const toggleKind = (kind: RegexItemKind, on: boolean) => {
-    change({
-      kinds: REGEX_ITEM_KINDS.filter((k) =>
-        k === kind ? on : latest.current.settings.kinds.includes(k),
-      ),
-    });
   };
 
   const touch = () => {
@@ -298,7 +312,7 @@ export function PracticeDrill({
     }
     if (action === "exit") {
       e.preventDefault();
-      exit();
+      exitToConfig();
       return;
     }
     if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -307,100 +321,113 @@ export function PracticeDrill({
     }
   };
 
-  const historyScores = useMemo(
-    () => results.filter((r) => r.dialect === settings.dialect).map((r) => r.correct),
+  const dialectResults = useMemo(
+    () => results.filter((r) => r.dialect === settings.dialect),
     [results, settings.dialect],
   );
+  const completePoints = useMemo(
+    () =>
+      dialectResults
+        .filter((r) => r.correct === REGEX_ROUND_LENGTH)
+        .map((r) => ({ at: r.finishedAt, score: r.timeMs / 1000 })),
+    [dialectResults],
+  );
+  const incompleteCount = useMemo(
+    () => dialectResults.filter((r) => r.correct < REGEX_ROUND_LENGTH).length,
+    [dialectResults],
+  );
+  const historyScores = useMemo(() => dialectResults.map((r) => r.correct), [dialectResults]);
   const elapsedS = Math.floor(regexElapsedMs(round, now) / 1000);
   const stats = useMemo(() => (finished ? regexRoundStats(round) : null), [finished, round]);
   const best = historyScores.length > 0 ? Math.max(...historyScores) : (stats?.correct ?? 0);
 
-  const quickReference = useMemo(
-    () => (
-      <ul>
-        {REGEX_LESSONS.flatMap((lesson) => lesson.tokens)
-          .filter((t, i, arr) => arr.findIndex((x) => x.syntax === t.syntax) === i)
-          .slice(0, 14)
-          .map((token) => {
-            const lesson = regexLessonForToken(token.syntax)!;
-            return (
-              <li key={token.syntax}>
-                <code>{token.syntax}</code> — {token.desc}
-                {onLearn !== undefined && (
-                  <>
-                    {" "}
-                    <button
-                      type="button"
-                      className="link vim-cmd-learn"
-                      onClick={() => {
-                        onLearn(lesson.id);
-                      }}
-                    >
-                      aprender
-                    </button>
-                  </>
-                )}
-              </li>
-            );
-          })}
-      </ul>
-    ),
-    [onLearn],
+  const quickRefEntries = useMemo(
+    () =>
+      REGEX_LESSONS.flatMap((lesson) => lesson.tokens)
+        .filter((t, i, arr) => arr.findIndex((x) => x.syntax === t.syntax) === i)
+        .slice(0, 14)
+        .map((token) => ({
+          keys: token.syntax,
+          text: token.desc,
+          lessonId: regexLessonForToken(token.syntax)?.id,
+        })),
+    [],
   );
+
+  if (phase === "config") {
+    return (
+      <form className="screen config regex" onSubmit={submit}>
+        <GroupTabs
+          title="Regex"
+          tabs={REGEX_TABS}
+          active="practice"
+          onSelect={onSelectTab}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">
+          Escreva a expressão regular e veja ao vivo quais linhas casam. Rodada de 5 itens, sem
+          limite de tempo por item.
+        </p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <Segmented
+              legend="Dialeto"
+              name="regex-dialect"
+              options={REGEX_DIALECTS.map((d) => ({
+                value: d,
+                label: REGEX_DIALECT_LABELS[d],
+              }))}
+              value={settings.dialect}
+              onChange={(v) => {
+                change({ dialect: v });
+              }}
+            />
+
+            <KindsDetails
+              title="Tipos de item"
+              testId="regex-kinds-details"
+              allKinds={REGEX_ITEM_KINDS}
+              selected={settings.kinds}
+              families={[{ title: "Tipos", kinds: REGEX_ITEM_KINDS }]}
+              labels={REGEX_KIND_LABELS}
+              onChange={(kinds) => {
+                change({ kinds });
+              }}
+            />
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <Reference
+          id="regex-ref"
+          title="Referência rápida"
+          subtitle={`${String(quickRefEntries.length)} tokens · clique num token para abrir a lição`}
+          className="card reference-card"
+        >
+          <CommandList entries={quickRefEntries} onLearn={onLearn} />
+        </Reference>
+
+        <PerformanceBlock
+          rounds={completePoints}
+          now={clock.wallTime()}
+          unit="s"
+          lowerIsBetter
+          subtitle="Apenas rodadas completas (5/5)."
+          note={
+            incompleteCount > 0
+              ? `${String(incompleteCount)} ${incompleteCount === 1 ? "rodada incompleta ficou" : "rodadas incompletas ficaram"} fora das métricas.`
+              : undefined
+          }
+          testId="regex-summary"
+        />
+      </form>
+    );
+  }
 
   return (
     <div className="screen regex">
-      <PanelTitle title="Prática">
-        Escreva a expressão regular e veja ao vivo quais linhas casam. Rodada de 5 itens, sem limite
-        de tempo por item.
-      </PanelTitle>
-
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          <div className="vim-options" role="group" aria-label="Opções">
-            <label htmlFor="regex-dialect">Dialeto</label>
-            <select
-              id="regex-dialect"
-              value={settings.dialect}
-              onChange={(e) => {
-                change({ dialect: e.target.value });
-              }}
-            >
-              {REGEX_DIALECTS.map((d) => (
-                <option key={d} value={d}>
-                  {REGEX_DIALECT_LABELS[d]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <details className="vim-kinds-details" data-testid="regex-kinds-details">
-            <summary>Tipos de item</summary>
-            <div className="vim-kinds">
-              {REGEX_ITEM_KINDS.map((kind) => {
-                const on = settings.kinds.includes(kind);
-                const only = on && settings.kinds.length === 1;
-                return (
-                  <span key={kind} className="vim-kind">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={only}
-                        onChange={(e) => {
-                          toggleKind(kind, e.target.checked);
-                        }}
-                      />
-                      {REGEX_KIND_LABELS[kind]}
-                    </label>
-                  </span>
-                );
-              })}
-            </div>
-          </details>
-        </div>
-      )}
-
       <div className="regex-area" data-panel="area">
         {finished && stats !== null ? (
           <Result
@@ -448,6 +475,11 @@ export function PracticeDrill({
             onPlayAgain={() => {
               restart();
             }}
+            actions={
+              <button type="button" onClick={exitToConfig}>
+                Configurar
+              </button>
+            }
           />
         ) : (
           <>
@@ -607,22 +639,11 @@ export function PracticeDrill({
                 )}
               </div>
             </form>
+            {!running && (
+              <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>
+            )}
           </>
         )}
-      </div>
-
-      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="regex-summary" />}
-
-      {!running && (
-        <Reference id="regex-ref" title="Referência rápida" className="vim-commands">
-          {quickReference}
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );

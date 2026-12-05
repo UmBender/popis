@@ -24,7 +24,7 @@ test("T45: complete one Regex lesson and solve/skip one Prática item", async ({
 
   // Open Regex -> Aprender and verify the 9 units render with no horizontal overflow.
   await chooseItem(page, "Aprender (Regex)");
-  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Regex" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "regex learn list");
 
@@ -48,9 +48,11 @@ test("T45: complete one Regex lesson and solve/skip one Prática item", async ({
   await learnBox.press("Enter");
   await expect(page.getByTestId("learn-done")).toBeVisible();
 
-  // Jump to Prática via Treinar.
+  // Jump to Prática via Treinar -> opens Configuração page; Começar opens round.
   await page.getByRole("button", { name: "Treinar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Prática" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Regex" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("regex-progress")).toHaveText("1 / 5");
   await expectNoHorizontalScroll(page, "regex practice");
 
@@ -65,4 +67,40 @@ test("T45: complete one Regex lesson and solve/skip one Prática item", async ({
   await page.getByRole("button", { name: "Próximo" }).click();
   await expect(page.getByTestId("regex-progress")).toHaveText("2 / 5");
   await expectNoHorizontalScroll(page, "regex practice item 2");
+
+  // Finish remaining items to verify results and Configurar return to config page.
+  for (let i = 1; i < 5; i++) {
+    await page.getByRole("button", { name: "Pular" }).click();
+    await page.getByRole("button", { name: "Próximo" }).click();
+  }
+  await expect(page.getByTestId("result")).toBeVisible();
+  await page.getByRole("button", { name: "Configurar" }).click();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+});
+
+test("T90 AC-2 & AC-10: Regex config fits 1280x720 collapsed, scrolls when kinds open, and Tab+Enter opens Aprender", async ({
+  page,
+}) => {
+  if (test.info().project.name === "mobile") return;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await pickItem(page, "Prática");
+
+  const startBox = await page.getByRole("button", { name: "Começar" }).boundingBox();
+  expect(startBox).not.toBeNull();
+  expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
+
+  const kindsDetails = page.getByTestId("regex-kinds-details");
+  await kindsDetails.locator("summary").click();
+  const lastCard = kindsDetails.locator(".choice-card").last();
+  await lastCard.scrollIntoViewIfNeeded();
+  await expect(lastCard).toBeVisible();
+
+  const ref = page.getByRole("group", { name: "Referência rápida" });
+  await ref.locator("summary").click();
+  await ref.locator("summary").focus();
+  await page.keyboard.press("Tab");
+  await expect(ref.locator("button.cmd").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("learn-explanation")).toBeVisible();
 });

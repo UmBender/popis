@@ -1,11 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  nextFadingStep,
-  nextUncompleted,
-  unitStatus,
-  type ExerciseStep,
-  type UnitStatus,
-} from "../../learn/curriculum";
+import { nextFadingStep, nextUncompleted, type ExerciseStep } from "../../learn/curriculum";
 import { SHELL_TRANSCRIPTS, type ShellTranscriptFrame } from "../../shell/cases/transcripts";
 import { checkShellCommand } from "../../shell/check";
 import {
@@ -18,51 +12,46 @@ import {
 import type { KeyValueStore } from "../../storage/history";
 import { loadShellSettings, parseShellSettings, saveShellSettings } from "../../storage/shell";
 import { completeShellLesson, loadShellCompleted } from "../../storage/shell-learn";
+import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { PanelTitle } from "../shell/panel";
-import { isControl, isField } from "../shell/Shell";
+import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
+import { SHELL_TABS, type ShellDrill } from "../ShellScreen";
 import { TerminalView } from "./TerminalView";
 
 /** One bash step every 1200 ms in the animated example terminal. */
 const STEP_MS = 1200;
-
-const STATUS_LABELS: Readonly<Record<UnitStatus, string>> = {
-  new: "nova",
-  "in-progress": "em andamento",
-  done: "concluída",
-};
 
 type Props = {
   readonly store: KeyValueStore;
   readonly onBack: () => void;
   readonly onPractice?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: ShellDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
-/** Shell Aprender curriculum screen (T39 AC-6, ADR-T39-1): 9 ordered units with oracle transcripts and adaptive fading. */
-export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: Props): ReactNode {
+/** Shell Aprender curriculum screen (T39 AC-6, ADR-T39-1, T90 AC-4, AC-5): 9 ordered units with oracle transcripts and adaptive fading. */
+export function LearnDrill({
+  store,
+  onBack,
+  onPractice,
+  initialLesson = null,
+  onSelectTab,
+  autoFocusTab,
+}: Props): ReactNode {
+  void onBack;
   const [open, setOpen] = useState<string | null>(() =>
     initialLesson !== null && shellLessonById(initialLesson) !== undefined ? initialLesson : null,
   );
   const [completed, setCompleted] = useState(() => loadShellCompleted(store));
   const completedSet = useMemo(() => new Set(completed), [completed]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (open !== null || e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isField(e.target) || isControl(e.target)) return;
-      const next = nextUncompleted(SHELL_LESSONS, completedSet);
-      if (next !== null) {
-        e.preventDefault();
-        setOpen(next.id);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [open, completedSet]);
+  useOpenNextLessonOnEnter(
+    open !== null,
+    () => nextUncompleted(SHELL_LESSONS, completedSet)?.id ?? null,
+    setOpen,
+  );
 
   const finish = (lesson: ShellLesson) => {
     setCompleted(completeShellLesson(store, lesson.id));
@@ -79,49 +68,9 @@ export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: 
 
   const activeLesson = open !== null ? shellLessonById(open) : undefined;
 
-  return (
-    <div className="screen shell-drill">
-      <PanelTitle title="Aprender">
-        Currículo de bash para a prova em ordem. Cada lição traz explicação, terminal gravado no
-        bash real e exercícios com retirada gradual da ajuda.
-      </PanelTitle>
-
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {SHELL_UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <button
-                      type="button"
-                      aria-current={open === lesson.id}
-                      onClick={() => {
-                        setOpen(lesson.id);
-                      }}
-                    >
-                      {completedSet.has(lesson.id) ? `${lesson.title} — feito` : lesson.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-
-      {activeLesson !== undefined && (
+  if (activeLesson !== undefined) {
+    return (
+      <div className="screen shell-drill">
         <LessonView
           key={activeLesson.id}
           lesson={activeLesson}
@@ -136,13 +85,30 @@ export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: 
             setOpen(null);
           }}
         />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
+    );
+  }
+
+  return (
+    <div className="screen config shell-drill">
+      <GroupTabs
+        title="Shell"
+        tabs={SHELL_TABS}
+        active="learn"
+        onSelect={onSelectTab}
+        autoFocusActive={autoFocusTab}
+      />
+      <p className="muted lead">
+        Currículo de bash para a prova em ordem. Cada lição traz explicação, terminal gravado no
+        bash real e exercícios com retirada gradual da ajuda.
+      </p>
+
+      <UnitList
+        units={SHELL_UNITS}
+        completedSet={completedSet}
+        openLessonId={open}
+        onSelectLesson={setOpen}
+      />
     </div>
   );
 }

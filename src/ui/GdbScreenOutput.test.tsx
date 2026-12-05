@@ -31,7 +31,7 @@ function advance(ms: number) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore()) {
+function setup(store: KeyValueStore = memoryStore(), start = true) {
   const onLearn = vi.fn();
   const onRunning = vi.fn();
   render(
@@ -45,7 +45,12 @@ function setup(store: KeyValueStore = memoryStore()) {
       onLearn={onLearn}
     />,
   );
+  if (start) startRound();
   return { store, onLearn, onRunning };
+}
+
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
 }
 
 const input = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Saída do gdb" });
@@ -122,17 +127,61 @@ describe("GdbScreen Output mode (AC-7)", () => {
     expect(events[1]?.ok).toBe(false);
   });
 
+  it("renders page 1 config with GroupTabs, collapsed kinds with count and disabled last kind, collapsed Formatos, and opens page 2", () => {
+    const { store, onRunning } = setup(memoryStore(), false);
+    expect(document.querySelector("form.screen.config.gdb")).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "GDB" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "GDB" }))
+        .getByRole("button", { name: "Saída" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(document.querySelectorAll("select")).toHaveLength(0);
+    for (const cb of document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+      expect(cb.closest(".choice-card, .switch")).not.toBeNull();
+    }
+
+    const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]")).map(
+      (el) => el.dataset["panel"],
+    );
+    expect(panels).toEqual(["title", "options", "reference", "history"]);
+    expect(screen.queryByTestId("gdb-out-code")).toBeNull();
+
+    const kindsDetails = screen.getByTestId<HTMLDetailsElement>("gdb-out-kinds-details");
+    expect(kindsDetails.open).toBe(false);
+    expect(kindsDetails.querySelector("summary")?.textContent).toContain("9 de 9 marcados");
+    fireEvent.click(kindsDetails.querySelector("summary")!);
+
+    const cards = Array.from(
+      kindsDetails.querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
+    );
+    expect(cards).toHaveLength(9);
+    for (let i = 0; i < 8; i++) fireEvent.click(cards[i]!);
+    expect(kindsDetails.querySelector("summary")?.textContent).toContain("1 de 9 marcados");
+    expect(cards[8]?.disabled).toBe(true);
+    expect(loadGdbOutSettings(store).kinds).toHaveLength(1);
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("navigation", { name: "GDB" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
+    expect(document.activeElement).toBe(input());
+    expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
+  });
+
   it("supports level and kind toggles, skip, restart, Esc exit, locals and opens from the app tree", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Saída" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Saída" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "GDB" })).toBeTruthy();
 
-    // Change level to 2 and persist in popis.gdb-output.
-    fireEvent.change(screen.getByRole("combobox", { name: "Nível" }), {
-      target: { value: "2" },
-    });
+    // Change level to 2 via Segmented and persist in popis.gdb-output.
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Nível" })).getByRole("radio", {
+        name: "Nível 2",
+      }),
+    );
     expect(loadGdbOutSettings(store).level).toBe(2);
 
     // Open kind selector and uncheck formato.
@@ -141,7 +190,8 @@ describe("GdbScreen Output mode (AC-7)", () => {
     fireEvent.click(fmtCheckbox);
     expect(loadGdbOutSettings(store).kinds).not.toContain("formato");
 
-    // Start round by typing, skip with Ctrl+Enter, exit with Esc.
+    // Start round via Começar, skip with Ctrl+Enter, exit with Esc.
+    startRound();
     const box = input();
     fireEvent.change(box, { target: { value: "0" } });
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
@@ -151,12 +201,16 @@ describe("GdbScreen Output mode (AC-7)", () => {
 
     fireEvent.keyDown(box, { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
   });
 
-  it("aprender link in the Formatos reference panel jumps to the output lesson", () => {
-    const { onLearn } = setup();
-    const ref = screen.getByRole("group", { name: "Formatos" });
-    const links = within(ref).getAllByRole("button", { name: "aprender" });
+  it("command button in the Formatos reference panel jumps to the output lesson", () => {
+    const { onLearn } = setup(memoryStore(), false);
+    const ref = screen.getByRole<HTMLDetailsElement>("group", { name: "Formatos" });
+    expect(ref.open).toBe(false);
+    fireEvent.click(ref.querySelector("summary")!);
+    expect(within(ref).queryByRole("button", { name: "aprender" })).toBeNull();
+    const links = ref.querySelectorAll<HTMLButtonElement>("button.cmd");
     expect(links.length).toBeGreaterThanOrEqual(5);
     fireEvent.click(links[0]!);
     expect(onLearn).toHaveBeenCalledTimes(1);
@@ -167,12 +221,15 @@ describe("GdbScreen Output mode (AC-7)", () => {
     const store = memoryStore({
       [GDB_OUT_KEY]: JSON.stringify({ durationS: 60, level: 1, kinds: ["ponteiro"] }),
     });
-    setup(store);
+    setup(store, false);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "30" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "30 s",
+      }),
+    );
     expect(loadGdbOutSettings(store).durationS).toBe(30);
+    startRound();
 
     // Empty Enter and non-Enter keys do nothing.
     fireEvent.keyDown(input(), { key: "a" });
@@ -208,6 +265,13 @@ describe("GdbScreen Output mode (AC-7)", () => {
     fireEvent.keyDown(window, { key: "a" });
     expect(screen.getByTestId("result")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByTestId("result")).toBeNull();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    startRound();
+    fireEvent.change(input(), { target: { value: "0" } });
+    advance(31_000);
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.getByTestId("gdb-out-summary").textContent).toContain("Melhor");
   });
 });

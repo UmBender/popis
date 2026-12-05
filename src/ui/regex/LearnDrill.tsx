@@ -1,11 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  nextFadingStep,
-  nextUncompleted,
-  unitStatus,
-  type ExerciseStep,
-  type UnitStatus,
-} from "../../learn/curriculum";
+import { nextFadingStep, nextUncompleted, type ExerciseStep } from "../../learn/curriculum";
 import {
   evaluateRegexItem,
   judgeRegexSubmission,
@@ -24,10 +18,11 @@ import {
 import type { KeyValueStore } from "../../storage/history";
 import { loadRegexSettings, parseRegexSettings, saveRegexSettings } from "../../storage/regex";
 import { completeRegexLesson, loadRegexCompleted } from "../../storage/regex-learn";
+import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { PanelTitle } from "../shell/panel";
-import { isControl, isField } from "../shell/Shell";
+import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
+import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
 import { CasarLines, ExtrairLines, HighlightedText, LerLines, TrocarLines } from "./MatchLines";
 import { canonicalDisplay } from "./PracticeDrill";
 import { useFrameValue } from "./useFrameValue";
@@ -35,42 +30,36 @@ import { useFrameValue } from "./useFrameValue";
 /** One regex example step every 1400 ms in the animated example. */
 const STEP_MS = 1400;
 
-const STATUS_LABELS: Readonly<Record<UnitStatus, string>> = {
-  new: "nova",
-  "in-progress": "em andamento",
-  done: "concluída",
-};
-
 type Props = {
   readonly store: KeyValueStore;
   readonly onBack: () => void;
   readonly onPractice?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: RegexDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
-/** Regex Aprender curriculum screen (T45 AC-6): 9 ordered units with animated highlight and adaptive fading. */
-export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: Props): ReactNode {
+/** Regex Aprender curriculum screen (T45 AC-6, T90 AC-4, AC-5): 9 ordered units with animated highlight and adaptive fading. */
+export function LearnDrill({
+  store,
+  onBack,
+  onPractice,
+  initialLesson = null,
+  onSelectTab,
+  autoFocusTab,
+}: Props): ReactNode {
+  void onBack;
   const [open, setOpen] = useState<string | null>(() =>
     initialLesson !== null && regexLessonById(initialLesson) !== undefined ? initialLesson : null,
   );
   const [completed, setCompleted] = useState(() => loadRegexCompleted(store));
   const completedSet = useMemo(() => new Set(completed), [completed]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (open !== null || e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isField(e.target) || isControl(e.target)) return;
-      const next = nextUncompleted(REGEX_LESSONS, completedSet);
-      if (next !== null) {
-        e.preventDefault();
-        setOpen(next.id);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [open, completedSet]);
+  useOpenNextLessonOnEnter(
+    open !== null,
+    () => nextUncompleted(REGEX_LESSONS, completedSet)?.id ?? null,
+    setOpen,
+  );
 
   const finish = (lesson: RegexLesson) => {
     setCompleted(completeRegexLesson(store, lesson.id));
@@ -88,49 +77,9 @@ export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: 
 
   const activeLesson = open !== null ? regexLessonById(open) : undefined;
 
-  return (
-    <div className="screen regex">
-      <PanelTitle title="Aprender">
-        Currículo de expressões regulares em ordem. Cada lição traz explicação, destaque animado e
-        exercícios com retirada gradual da ajuda.
-      </PanelTitle>
-
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {REGEX_UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <button
-                      type="button"
-                      aria-current={open === lesson.id}
-                      onClick={() => {
-                        setOpen(lesson.id);
-                      }}
-                    >
-                      {completedSet.has(lesson.id) ? `${lesson.title} — feito` : lesson.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-
-      {activeLesson !== undefined && (
+  if (activeLesson !== undefined) {
+    return (
+      <div className="screen regex">
         <LessonView
           key={activeLesson.id}
           lesson={activeLesson}
@@ -145,13 +94,30 @@ export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: 
             setOpen(null);
           }}
         />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
+    );
+  }
+
+  return (
+    <div className="screen config regex">
+      <GroupTabs
+        title="Regex"
+        tabs={REGEX_TABS}
+        active="learn"
+        onSelect={onSelectTab}
+        autoFocusActive={autoFocusTab}
+      />
+      <p className="muted lead">
+        Currículo de expressões regulares em ordem. Cada lição traz explicação, destaque animado e
+        exercícios com retirada gradual da ajuda.
+      </p>
+
+      <UnitList
+        units={REGEX_UNITS}
+        completedSet={completedSet}
+        openLessonId={open}
+        onSelectLesson={setOpen}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { GDB_LESSONS, GDB_UNITS, gdbLessonById, gdbLessonForCommand } from "../gdb/curriculum";
@@ -42,14 +42,24 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     render(<App clock={clock} store={store} newSeed={() => 11} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Aprender" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "GDB" })).toBeTruthy();
+    expect(document.querySelector(".screen.config.gdb")).not.toBeNull();
+    expect(document.querySelectorAll(".unit-card").length).toBe(GDB_UNITS.length);
+    expect(document.querySelectorAll("button.lesson-card").length).toBe(GDB_LESSONS.length);
+    expect(
+      within(screen.getByRole("navigation", { name: "GDB" }))
+        .getByRole("button", { name: "Aprender" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
 
     const unit1 = GDB_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
     expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("nova");
 
-    // Enter on the list opens the first uncompleted lesson.
+    // Enter on the list opens the first uncompleted lesson and hides GroupTabs and units list.
     fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.queryByRole("navigation", { name: "GDB" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
 
     // Animated example advances frames over time once Tocar is pressed (T77: Ver step).
@@ -80,6 +90,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     submitCmd(lesson.exercises[2].canonical);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadGdbCompleted(store)).toContain(lesson.id);
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("em andamento");
   });
 
@@ -121,21 +132,19 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     expect(loadGdbSettings(store).kinds).toEqual(lesson.practiceKinds);
   });
 
-  it("aprender link opens the command lesson", () => {
+  it("command button opens the command lesson", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => 11} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Comandos" }));
     const ref = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos" });
-    ref.open = true;
+    fireEvent.click(ref.querySelector("summary")!);
     const targetLesson = gdbLessonForCommand("watch")!;
-    const watchItem = Array.from(ref.querySelectorAll("li")).find(
-      (li) => li.querySelector("code")?.textContent?.trim() === "watch",
+    const watchBtn = Array.from(ref.querySelectorAll<HTMLButtonElement>("button.cmd")).find(
+      (btn) => btn.querySelector("kbd")?.textContent?.trim() === "watch",
     );
-    expect(watchItem).toBeTruthy();
-    const learnBtn = watchItem!.querySelector("button");
-    expect(learnBtn?.textContent).toBe("aprender");
-    fireEvent.click(learnBtn!);
+    expect(watchBtn).toBeTruthy();
+    fireEvent.click(watchBtn!);
 
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (GDB)" }).checked).toBe(
       true,
@@ -190,9 +199,10 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     // Return to list via Lições button, then reopen completed lesson to see learn-was-done.
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
+    expect(screen.getByRole("navigation", { name: "GDB" })).toBeTruthy();
     // Enter on a button control is ignored by the list-level Enter shortcut.
-    const volver = screen.getByRole("button", { name: "Voltar" });
-    fireEvent.keyDown(volver, { key: "Enter" });
+    const firstListBtn = screen.getByRole("button", { name: GDB_LESSONS[0]!.title });
+    fireEvent.keyDown(firstListBtn, { key: "Enter" });
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
     // Open u1-run (which has exact command keys matching COMMAND_TABLE descriptions).
     const runLesson = gdbLessonForCommand("run")!;

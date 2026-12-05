@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandLevel, LEVEL_LABELS, LEVELS, levelHelp } from "./levels";
+import { commandLevel, LEVEL_LABELS, LEVEL_NAMES, LEVELS, levelHelp } from "./levels";
 
 // AC-4: levels add up, and each command has a sentence in Portuguese.
 
@@ -9,6 +9,18 @@ describe("levels", () => {
   it("there are seven levels, numbered from 1", () => {
     expect(LEVELS).toEqual([1, 2, 3, 4, 5, 6, 7]);
     for (const level of LEVELS) expect(LEVEL_LABELS[level].length).toBeGreaterThan(0);
+  });
+
+  it("LEVEL_NAMES gives each level 1..7 its short name", () => {
+    expect(LEVEL_NAMES).toEqual({
+      1: "Setas",
+      2: "Palavras",
+      3: "Linha",
+      4: "Caractere",
+      5: "Contagens",
+      6: "Saltos",
+      7: "Busca",
+    });
   });
 
   it("level 1 has only h j k l", () => {

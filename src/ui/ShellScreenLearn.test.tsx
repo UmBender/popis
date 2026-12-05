@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import {
@@ -47,14 +47,24 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     render(<App clock={clock} store={store} newSeed={() => 17} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Shell)" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Aprender" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Shell" })).toBeTruthy();
+    expect(document.querySelector(".screen.config.shell-drill")).not.toBeNull();
+    expect(document.querySelectorAll(".unit-card").length).toBe(SHELL_UNITS.length);
+    expect(document.querySelectorAll("button.lesson-card").length).toBe(SHELL_LESSONS.length);
+    expect(
+      within(screen.getByRole("navigation", { name: "Shell" }))
+        .getByRole("button", { name: "Aprender" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
 
     const unit1 = SHELL_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
     expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("nova");
 
-    // Enter on list opens next uncompleted lesson.
+    // Enter on list opens next uncompleted lesson and hides GroupTabs and units list.
     fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.queryByRole("navigation", { name: "Shell" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
 
     // Animated terminal example advances over time once Tocar is pressed (T77: Ver step).
@@ -85,6 +95,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     submitCmd(lesson.exercises[2].canonical);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadShellCompleted(store)).toContain(lesson.id);
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("em andamento");
   });
 
@@ -126,19 +137,19 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(loadShellSettings(store).kinds).toEqual(lesson.practiceKinds);
   });
 
-  it("aprender link in Comandos opens the command lesson and supports pause/replay/reset/already-done", () => {
+  it("command button in Comandos opens the command lesson and supports pause/replay/reset/already-done", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => 17} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Comandos (Shell)" }));
     const ref = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos" });
-    ref.open = true;
+    fireEvent.click(ref.querySelector("summary")!);
     const targetLesson = shellLessonForCommand("ulimit")!;
-    const item = Array.from(ref.querySelectorAll("li")).find(
-      (li) => li.querySelector("code")?.textContent?.trim() === "ulimit",
+    const btn = Array.from(ref.querySelectorAll<HTMLButtonElement>("button.cmd")).find(
+      (b) => b.querySelector("kbd")?.textContent?.trim() === "ulimit",
     );
-    expect(item).toBeTruthy();
-    fireEvent.click(item!.querySelector("button")!);
+    expect(btn).toBeTruthy();
+    fireEvent.click(btn!);
 
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (Shell)" }).checked).toBe(
       true,
@@ -176,7 +187,10 @@ describe("ShellScreen Learn mode (AC-6)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
-    fireEvent.keyDown(screen.getByRole("button", { name: "Voltar" }), { key: "Enter" });
+    expect(screen.getByRole("navigation", { name: "Shell" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: SHELL_LESSONS[0]!.title }), {
+      key: "Enter",
+    });
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: `${targetLesson.title} — feito` }));

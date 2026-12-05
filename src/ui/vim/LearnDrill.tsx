@@ -7,6 +7,7 @@ import {
   parseVimSettings,
   saveVimEditSettings,
   saveVimSettings,
+  type VimDrill,
   type VimEditSettings,
 } from "../../storage/vim";
 import { completeLesson, loadCompleted } from "../../storage/vim-learn";
@@ -17,11 +18,9 @@ import {
   curriculumLessonById,
   nextExerciseStep,
   nextUncompletedLesson,
-  unitStatus,
   type CurriculumLesson,
   type ExerciseStep,
   type LessonExercise,
-  type UnitStatus,
 } from "../../vim/curriculum";
 import { diffText } from "../../vim/diff";
 import { pressEditKey } from "../../vim/edit";
@@ -30,21 +29,16 @@ import { formatKeys, keyFromEvent, parseKeys, type Key } from "../../vim/keys";
 import type { Frame } from "../../vim/lessons";
 import { createState, type Pos, type VimState } from "../../vim/state";
 import { selectionRange } from "../../vim/visual";
+import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { PanelTitle } from "../shell/panel";
-import { isControl, isField } from "../shell/Shell";
+import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
+import { VIM_TABS } from "../VimScreen";
 import { Buffer, modeLabel, type EditPracticeFocus } from "./EditDrill";
 import { describeFrameChange } from "./exampleChange";
 
 /** One key of the example every 600 ms when the person asks to play it (ADR-T77-1). */
 const STEP_MS = 600;
-
-const STATUS_LABELS: Readonly<Record<UnitStatus, string>> = {
-  new: "nova",
-  "in-progress": "em andamento",
-  done: "concluída",
-};
 
 type Props = {
   readonly clock: Clock;
@@ -56,6 +50,8 @@ type Props = {
   readonly onPractice?: (drill: "motion" | "edit", focus?: EditPracticeFocus) => void;
   readonly initialLesson?: string | null;
   readonly readOnly?: boolean;
+  readonly onSelectTab?: (tab: VimDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 /** Mask highlighting a single target cell inside `lines` for `Buffer`. */
@@ -76,7 +72,10 @@ export function LearnDrill({
   onPractice,
   initialLesson = null,
   readOnly = false,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
   const [open, setOpen] = useState<string | null>(() =>
     initialLesson !== null && curriculumLessonById(initialLesson) !== undefined
       ? initialLesson
@@ -86,21 +85,11 @@ export function LearnDrill({
   const completedSet = useMemo(() => new Set(completed), [completed]);
 
   // AC-4: Enter opens the next uncompleted lesson when on the list.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (open !== null || e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isField(e.target) || isControl(e.target)) return;
-      const next = nextUncompletedLesson(completedSet);
-      if (next !== null) {
-        e.preventDefault();
-        setOpen(next.id);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [open, completedSet]);
+  useOpenNextLessonOnEnter(
+    open !== null,
+    () => nextUncompletedLesson(completedSet)?.id ?? null,
+    setOpen,
+  );
 
   const finish = (lesson: CurriculumLesson) => {
     setCompleted(completeLesson(store, lesson.id));
@@ -127,49 +116,9 @@ export function LearnDrill({
 
   const activeLesson = open !== null ? curriculumLessonById(open) : undefined;
 
-  return (
-    <div className="screen vim">
-      <PanelTitle title="Aprender">
-        Currículo em ordem, do básico ao avançado. Cada lição tem explicação, exemplo animado e
-        exercícios com retirada gradual da ajuda.
-      </PanelTitle>
-
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <button
-                      type="button"
-                      aria-current={open === lesson.id}
-                      onClick={() => {
-                        setOpen(lesson.id);
-                      }}
-                    >
-                      {completedSet.has(lesson.id) ? `${lesson.title} — feito` : lesson.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-
-      {activeLesson !== undefined && (
+  if (activeLesson !== undefined) {
+    return (
+      <div className="screen vim">
         <LessonView
           key={activeLesson.id}
           lesson={activeLesson}
@@ -185,13 +134,30 @@ export function LearnDrill({
             setOpen(null);
           }}
         />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
+    );
+  }
+
+  return (
+    <div className="screen config vim">
+      <GroupTabs
+        title="Vim"
+        tabs={VIM_TABS}
+        active="learn"
+        onSelect={onSelectTab}
+        autoFocusActive={autoFocusTab}
+      />
+      <p className="muted lead">
+        Currículo em ordem, do básico ao avançado. Cada lição tem explicação, exemplo animado e
+        exercícios com retirada gradual da ajuda.
+      </p>
+
+      <UnitList
+        units={UNITS}
+        completedSet={completedSet}
+        openLessonId={open}
+        onSelectLesson={setOpen}
+      />
     </div>
   );
 }

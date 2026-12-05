@@ -22,7 +22,12 @@ test("a level 4 round typed with the optimal solutions has 100% efficiency", asy
   await page.clock.install();
   await page.goto("/");
   await pickItem(page, "Movimento");
-  await page.getByRole("combobox", { name: "Nível" }).selectOption("4");
+  await expect(page.getByRole("heading", { level: 1, name: "Vim" })).toBeVisible();
+  await page
+    .getByRole("radiogroup", { name: "Nível" })
+    .getByRole("radio", { name: "4 · Caractere" })
+    .check();
+  await page.getByRole("button", { name: "Começar" }).click();
   const box = page.getByRole("textbox", { name: "Teclas do Vim" });
   await expect(box).toBeFocused();
 
@@ -39,14 +44,15 @@ test("a level 4 round typed with the optimal solutions has 100% efficiency", asy
   await expect(page.getByTestId("vim-skipped")).toHaveText("0");
   await expect(page.getByTestId("vim-efficiency")).toHaveText("100%");
 
-  await page.getByRole("button", { name: "Voltar" }).click();
-  await expect(page.getByRole("button", { name: "Começar" })).toBeVisible();
+  await page.getByRole("button", { name: "Configurar" }).click();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
 });
 
 test("T14 AC-10: an edit round typed with the references has 100% efficiency", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
   await pickItem(page, "Edição");
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByRole("textbox", { name: "Teclas do Vim" })).toBeFocused();
 
   for (let index = 0; index < 3; index++) {
@@ -78,6 +84,7 @@ test("T15 AC-8: comment and rename edits typed with <C-v> and :s are completed",
   await page.clock.install();
   await page.goto("/");
   await pickItem(page, "Edição");
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByRole("textbox", { name: "Teclas do Vim" })).toBeFocused();
 
   for (let index = 0; index < 4; index++) {
@@ -103,6 +110,7 @@ test("T16 AC-8: the number-lines edit is done with a macro and the panel shows i
   await typeSolution(page, lesson.exercises[0].reference);
   await typeSolution(page, lesson.exercises[2].reference);
   await page.getByRole("button", { name: "Treinar" }).click();
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByRole("textbox", { name: "Teclas do Vim" })).toBeFocused();
 
   const reference = (await page.getByTestId("vim-after").getAttribute("data-reference")) ?? "";
@@ -152,6 +160,7 @@ test("T92 AC-4: level 7 works directly without unlocking in Aprender", async ({ 
   await expect(level7).toBeEnabled();
   await level7.check();
   await expect(level7).toBeChecked();
+  await page.getByRole("button", { name: "Começar" }).click();
 
   const reference = (await page.getByTestId("vim-after").getAttribute("data-reference")) ?? "";
   await typeSolution(page, reference);
@@ -187,7 +196,11 @@ test("T92 AC-5: Treinar from an edit lesson opens focused practice and Voltar ao
 test("a blocked key shows which one and does not move the cursor", async ({ page }) => {
   await page.goto("/");
   await pickItem(page, "Movimento");
-  await page.getByRole("combobox", { name: "Nível" }).selectOption("1");
+  await page
+    .getByRole("radiogroup", { name: "Nível" })
+    .getByRole("radio", { name: "1 · Setas" })
+    .check();
+  await page.getByRole("button", { name: "Começar" }).click();
   const cursor = page.getByTestId("vim-cursor");
   const before = [await cursor.getAttribute("data-line"), await cursor.getAttribute("data-col")];
   await page.keyboard.type("w");
@@ -214,11 +227,15 @@ test("T20: curriculum lesson with adaptive fading opens Motion at its level via 
   await expect(page.getByTestId("learn-step")).toContainText("3");
   await typeSolution(page, "jhh");
   await expect(page.getByTestId("learn-done")).toBeVisible();
+  await page.getByRole("button", { name: "Lições" }).click();
   await expect(page.getByTestId("unit-status-u1-modes-hjkl")).toHaveText("em andamento");
+  await page.getByRole("button", { name: /Mover com h j k l/ }).click();
 
   await page.getByRole("button", { name: "Treinar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Movimento" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Nível" })).toHaveValue("1");
+  await expect(page.getByRole("heading", { level: 1, name: "Vim" })).toBeVisible();
+  await expect(
+    page.getByRole("radiogroup", { name: "Nível" }).getByRole("radio", { name: "1 · Setas" }),
+  ).toBeChecked();
 });
 
 test("T21: optimal preview guides, recalculates off-path, pauses on lesson and separates assisted history", async ({
@@ -227,10 +244,18 @@ test("T21: optimal preview guides, recalculates off-path, pauses on lesson and s
   await page.clock.install();
   await page.goto("/");
   await pickItem(page, "Movimento");
-  await page.getByRole("combobox", { name: "Nível" }).selectOption("4");
+  await page
+    .getByRole("radiogroup", { name: "Nível" })
+    .getByRole("radio", { name: "4 · Caractere" })
+    .check();
 
-  // Fresh user defaults to "auto" and sees the preview blocks above the code.
-  await expect(page.getByRole("combobox", { name: "Prévia do ótimo" })).toHaveValue("auto");
+  // Fresh user defaults to "Automática"; start round and verify preview blocks above the code.
+  await expect(
+    page
+      .getByRole("radiogroup", { name: "Prévia da melhor solução" })
+      .getByRole("radio", { name: "Automática" }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Começar" }).click();
   const preview = page.getByTestId("vim-preview");
   await expect(preview).toBeVisible();
 
@@ -246,13 +271,17 @@ test("T21: optimal preview guides, recalculates off-path, pauses on lesson and s
   await expect(page.getByTestId("vim-lesson-modal")).toHaveCount(0);
 
   // T76 AC-1: the options leave the screen during the round; leave it with :q to change the preview.
-  await expect(page.getByRole("combobox", { name: "Prévia do ótimo" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Prévia da melhor solução" })).toHaveCount(0);
   await page.keyboard.type(":q");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("combobox", { name: "Prévia do ótimo" })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Prévia da melhor solução" })).toBeVisible();
 
-  // Switch to off, trigger Ctrl+P once on target 0, finish target 0 assisted and target 1 unassisted.
-  await page.getByRole("combobox", { name: "Prévia do ótimo" }).selectOption("off");
+  // Switch to Desligada, start round, trigger Ctrl+P once on target 0, finish target 0 assisted and target 1 unassisted.
+  await page
+    .getByRole("radiogroup", { name: "Prévia da melhor solução" })
+    .getByRole("radio", { name: "Desligada" })
+    .check();
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(preview).toHaveCount(0);
   await page.keyboard.press("Control+p");
   await expect(preview).toBeVisible();
@@ -268,4 +297,32 @@ test("T21: optimal preview guides, recalculates off-path, pauses on lesson and s
   await page.clock.runFor(61_000);
   await expect(page.getByTestId("vim-with-preview")).toHaveText("1");
   await expect(page.getByTestId("vim-without-preview")).toHaveText("1");
+});
+
+test("T90 AC-9 & AC-10: Vim Motion level tooltip, auto-level switch, and Tab+Enter on reference opens Aprender", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pickItem(page, "Movimento");
+
+  const levelGroup = page.getByRole("radiogroup", { name: "Nível" });
+  const level2 = levelGroup.getByRole("radio", { name: "2 · Palavras" });
+  await level2.locator("..").hover();
+  await expect(page.getByTestId("vim-level-tip")).toBeVisible();
+  const level3 = levelGroup.getByRole("radio", { name: "3 · Linha" });
+  await level3.focus();
+  await expect(page.getByTestId("vim-level-tip")).toBeVisible();
+
+  const autoSwitch = page.getByRole("checkbox", { name: "Nível automático" });
+  await autoSwitch.check();
+  await expect(autoSwitch).toBeChecked();
+  await expect(page.getByRole("radiogroup", { name: "Meta de acerto" })).toBeVisible();
+  await autoSwitch.uncheck();
+
+  const ref = page.getByRole("group", { name: "Comandos deste nível" });
+  await ref.locator("summary").click();
+  const firstCmd = ref.locator("button.cmd").first();
+  await firstCmd.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("learn-explanation")).toBeVisible();
 });

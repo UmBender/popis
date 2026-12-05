@@ -6,7 +6,13 @@ import { generateRegexItem } from "../regex/drill";
 import { REGEX_ROUND_LENGTH } from "../regex/round";
 import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
-import { loadRegexResults, loadRegexSettings, REGEX_KEY } from "../storage/regex";
+import {
+  appendRegexResult,
+  loadRegexResults,
+  loadRegexSettings,
+  REGEX_KEY,
+} from "../storage/regex";
+import { DAY_MS } from "../stats/summary";
 import { App } from "./App";
 import { RegexScreen } from "./RegexScreen";
 
@@ -33,7 +39,7 @@ function flushFrame(ms = 20) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore()) {
+function setup(store: KeyValueStore = memoryStore(), start = true) {
   const onLearn = vi.fn();
   const onRunning = vi.fn();
   const onBack = vi.fn();
@@ -48,7 +54,12 @@ function setup(store: KeyValueStore = memoryStore()) {
       onLearn={onLearn}
     />,
   );
+  if (start) startRound();
   return { store, onLearn, onRunning, onBack };
+}
+
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
 }
 
 const regexInput = () =>
@@ -186,24 +197,118 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     expect(loadRegexResults(store)).toHaveLength(1);
   });
 
-  it("persists dialect changes in popis.regex", () => {
-    const store = memoryStore();
-    setup(store);
+  it("renders page 1 config with GroupTabs, Segmented Dialeto, collapsed kinds with count and disabled last kind, collapsed Referência rápida, and opens page 2", () => {
+    const { store, onRunning } = setup(memoryStore(), false);
+    expect(document.querySelector("form.screen.config.regex")).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Regex" }))
+        .getByRole("button", { name: "Prática" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(document.querySelectorAll("select")).toHaveLength(0);
+    for (const cb of document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+      expect(cb.closest(".choice-card, .switch")).not.toBeNull();
+    }
 
-    const select = screen.getByLabelText<HTMLSelectElement>("Dialeto");
-    expect(select.value).toBe("python");
-    fireEvent.change(select, { target: { value: "ere" } });
+    const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]")).map(
+      (el) => el.dataset["panel"],
+    );
+    expect(panels).toEqual(["title", "options", "reference", "history"]);
+    expect(screen.queryByTestId("regex-progress")).toBeNull();
+
+    const dialectGroup = screen.getByRole("radiogroup", { name: "Dialeto" });
+    expect(
+      within(dialectGroup).getByRole<HTMLInputElement>("radio", { name: "Python re" }).checked,
+    ).toBe(true);
+    fireEvent.click(within(dialectGroup).getByRole("radio", { name: "grep -E" }));
     expect(loadRegexSettings(store).dialect).toBe("ere");
+
+    const kindsDetails = screen.getByTestId<HTMLDetailsElement>("regex-kinds-details");
+    expect(kindsDetails.open).toBe(false);
+    expect(kindsDetails.querySelector("summary")?.textContent).toContain("4 de 4 marcados");
+    fireEvent.click(kindsDetails.querySelector("summary")!);
+    const cards = Array.from(
+      kindsDetails.querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
+    );
+    expect(cards).toHaveLength(4);
+    for (let i = 0; i < 3; i++) fireEvent.click(cards[i]!);
+    expect(kindsDetails.querySelector("summary")?.textContent).toContain("1 de 4 marcados");
+    expect(cards[3]?.disabled).toBe(true);
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("navigation", { name: "Regex" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
+    expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
+  });
+
+  it("measures complete 5/5 rounds in seconds (lowerIsBetter) and excludes incomplete rounds into perf-note", () => {
+    const now = clock.wallTime();
+    const store = memoryStore();
+    appendRegexResult(store, {
+      version: 1,
+      dialect: "python",
+      seed: 1,
+      correct: 3,
+      skipped: 2,
+      attempts: 5,
+      timeMs: 12_000,
+      finishedAt: now - 3 * DAY_MS,
+    });
+    setup(store, false);
+    expect(screen.getByTestId("perf-note").textContent).toContain("1 rodada incompleta");
+
+    appendRegexResult(store, {
+      version: 1,
+      dialect: "python",
+      seed: 2,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 40_000,
+      finishedAt: now - 2 * DAY_MS,
+    });
+    appendRegexResult(store, {
+      version: 1,
+      dialect: "python",
+      seed: 3,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 22_000,
+      finishedAt: now,
+    });
+
+    const view = render(
+      <RegexScreen
+        drill="practice"
+        clock={clock}
+        store={store}
+        newSeed={() => SEED}
+        onBack={vi.fn()}
+      />,
+    );
+    const summaries = screen.getAllByTestId("regex-summary");
+    const summary = summaries[summaries.length - 1]!;
+    expect(summary.textContent).toContain("Melhor22s");
+    expect(summary.textContent).toContain("Média das últimas 1031s");
+    expect(
+      within(summary).getByRole("img", { name: "Segundos nas últimas 30 rodadas" }),
+    ).toBeTruthy();
+    expect(within(summary).getByTestId("perf-note").textContent).toContain("1 rodada incompleta");
+    view.unmount();
   });
 
   it("supports keyboard shortcuts (Ctrl+Enter, Ctrl+Shift+Enter, Esc), kind toggles, ler/extrair/trocar errors and aprender jump", () => {
     const store = memoryStore({
       [REGEX_KEY]: JSON.stringify({ dialect: "python", kinds: ["casar", "ler", "trocar"] }),
     });
-    const { onBack } = setup(store);
+    setup(store, false);
 
-    // Toggle a kind checkbox off and persist.
+    // Open kinds details, toggle a kind checkbox off and persist.
     const kindsBox = screen.getByTestId("regex-kinds-details");
+    fireEvent.click(kindsBox.querySelector("summary")!);
     const lerCheck = within(kindsBox).getByLabelText<HTMLInputElement>("Ler regex");
     fireEvent.click(lerCheck);
     expect(loadRegexSettings(store).kinds).not.toContain("ler");
@@ -211,6 +316,7 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     // Switch back to only casar to test empty Enter, zero-width highlight, Ctrl+Enter, Ctrl+Shift+Enter, Esc.
     const trocarCheck = within(kindsBox).getByLabelText<HTMLInputElement>("Trocar texto");
     fireEvent.click(trocarCheck);
+    startRound();
     const box = regexInput();
 
     // Empty Enter does nothing.
@@ -242,16 +348,13 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     fireEvent.keyDown(regexInput(), { key: "Enter", ctrlKey: true, shiftKey: true });
     expect(screen.getByTestId("regex-progress").textContent).toBe("1 / 5");
 
-    // Escape exits active round.
+    // Escape exits active round back to config page.
     fireEvent.change(regexInput(), { target: { value: "a" } });
     fireEvent.keyDown(regexInput(), { key: "Escape" });
-    expect(screen.getByTestId("regex-time").textContent).toBe("0 s");
-
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalled();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
   });
 
-  it("handles ler wrong attempts, skip reveal, trocar replacement errors and results Enter/Escape", () => {
+  it("handles ler wrong attempts, skip reveal, trocar replacement errors and results Enter/Escape/Configurar", () => {
     const store = memoryStore({
       [REGEX_KEY]: JSON.stringify({ dialect: "ere", kinds: ["ler"] }),
     });
@@ -269,11 +372,11 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     }
     expect(screen.getByTestId("result")).toBeTruthy();
 
-    // Enter on results starts a new round.
+    // Enter on results starts a new round on page 2.
     fireEvent.keyDown(window, { key: "Enter" });
     expect(screen.getByTestId("regex-progress").textContent).toBe("1 / 5");
 
-    // Finish again, click Jogar de novo, then finish once more and press Escape on results.
+    // Finish again, click Jogar de novo, then finish once more and press Escape on results -> page 1.
     for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
       fireEvent.click(screen.getByRole("button", { name: "Pular" }));
       fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
@@ -286,7 +389,15 @@ describe("RegexScreen Practice mode (AC-5)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
     }
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByTestId("regex-progress").textContent).toBe("1 / 5");
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    startRound();
+    for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Pular" }));
+      fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
   });
 
   it("jumps from Prática reference panel to the matching Aprender lesson inside App", () => {
@@ -296,7 +407,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     render(<App clock={clock} store={store} newSeed={() => 9} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Prática" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Prática" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
+
+    startRound();
     expect(screen.getByTestId("regex-mode-badge").textContent).toBe("sed -E");
 
     // Trigger replacement error in sed -E (\g<1>).
@@ -307,11 +420,17 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     expect(screen.getByTestId("regex-error").textContent).toMatch(/sed -E/);
 
     // T76 AC-1: the reference leaves the round; Escape brings it back.
-    expect(screen.queryAllByRole("button", { name: "aprender" })).toHaveLength(0);
+    expect(screen.queryByRole("group", { name: "Referência rápida" })).toBeNull();
     fireEvent.keyDown(regexInput(), { key: "Escape" });
-    // Click an "aprender" link in Referência rápida -> opens Aprender directly on that lesson.
-    const refBtn = screen.getAllByRole("button", { name: "aprender" })[0]!;
-    fireEvent.click(refBtn);
+
+    // Open Referência rápida and click a .cmd button -> opens Aprender directly on that lesson.
+    const ref = screen.getByRole<HTMLDetailsElement>("group", { name: "Referência rápida" });
+    expect(ref.open).toBe(false);
+    fireEvent.click(ref.querySelector("summary")!);
+    expect(within(ref).queryByRole("button", { name: "aprender" })).toBeNull();
+    const refBtn = ref.querySelector<HTMLButtonElement>("button.cmd");
+    expect(refBtn).not.toBeNull();
+    fireEvent.click(refBtn!);
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (Regex)" }).checked).toBe(
       true,
     );

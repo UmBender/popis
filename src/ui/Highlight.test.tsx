@@ -445,6 +445,7 @@ describe("Highlight vim", () => {
 
   it("VimScreen edit highlights both buffers in the snippet language", () => {
     renderVim("edit");
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const edit = generateEditForLevel(SEED, 0, 1);
     const lang = CORPUS.find((s) => s.id === edit.snippetId)?.language ?? null;
     expect(lang).not.toBeNull();

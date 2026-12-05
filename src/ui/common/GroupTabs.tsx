@@ -10,7 +10,7 @@ export interface GroupTabsProps<T extends string = string> {
   readonly title: string;
   readonly tabs: readonly GroupTab<T>[];
   readonly active: T;
-  readonly onSelect: (id: T) => void;
+  readonly onSelect?: (id: T) => void;
   readonly autoFocusActive?: boolean;
 }
 
@@ -33,7 +33,7 @@ export function GroupTabs<T extends string = string>({
   const moveTo = (nextIndex: number) => {
     const tab = tabs[nextIndex]!;
     buttonRefs.current[nextIndex]?.focus();
-    onSelect(tab.id);
+    onSelect?.(tab.id);
   };
 
   return (
@@ -49,14 +49,14 @@ export function GroupTabs<T extends string = string>({
             type="button"
             aria-pressed={tab.id === active}
             onClick={() => {
-              onSelect(tab.id);
+              onSelect?.(tab.id);
             }}
             onKeyDown={(e) => {
               switch (e.key) {
                 case "Enter":
                 case " ":
                   e.preventDefault();
-                  onSelect(tab.id);
+                  onSelect?.(tab.id);
                   break;
                 case "ArrowRight":
                   e.preventDefault();

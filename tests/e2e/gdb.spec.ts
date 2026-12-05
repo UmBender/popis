@@ -24,7 +24,7 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
   await page.goto("./");
 
   await chooseItem(page, "Aprender (GDB)");
-  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "GDB" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb learn list");
 
@@ -66,9 +66,11 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
   await box.press("Enter");
   await expect(page.getByTestId("learn-done")).toBeVisible();
 
-  // Jump to Comandos via Treinar.
+  // Jump to Comandos via Treinar -> opens Configuração page; Começar opens round.
   await page.getByRole("button", { name: "Treinar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Comandos" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "GDB" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("gdb-code")).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb commands");
 
@@ -78,11 +80,13 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
   await cmdBox.press("Enter");
   await expect(page.getByTestId("gdb-feedback")).toHaveAttribute("data-outcome", "wrong");
 
-  // Finish the 60 s round on the fake clock.
+  // Finish the 60 s round on the fake clock, then return to config via Configurar.
   await page.clock.runFor(61_000);
   await expect(page.getByTestId("result")).toBeVisible();
   await expect(page.getByTestId("gdb-kind-table")).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb results");
+  await page.getByRole("button", { name: "Configurar" }).click();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
 });
 
 test("T26: play a Saída round on desktop and mobile", async ({ page }) => {
@@ -90,7 +94,8 @@ test("T26: play a Saída round on desktop and mobile", async ({ page }) => {
   await page.goto("./");
 
   await chooseItem(page, "Saída");
-  await expect(page.getByRole("heading", { level: 1, name: "Saída" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "GDB" })).toBeVisible();
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("gdb-out-code")).toBeVisible();
   await expect(page.getByTestId("gdb-out-command")).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb output");
@@ -106,4 +111,31 @@ test("T26: play a Saída round on desktop and mobile", async ({ page }) => {
   await expect(page.getByTestId("result")).toBeVisible();
   await expect(page.getByTestId("gdb-out-kind-table")).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb output results");
+});
+
+test("T90 AC-2 & AC-10: GDB config fits 1280x720 collapsed, scrolls when kinds open, and Tab+Enter opens Aprender", async ({
+  page,
+}) => {
+  if (test.info().project.name === "mobile") return;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await pickItem(page, "Comandos");
+
+  const startBox = await page.getByRole("button", { name: "Começar" }).boundingBox();
+  expect(startBox).not.toBeNull();
+  expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
+
+  const kindsDetails = page.getByTestId("gdb-kinds-details");
+  await kindsDetails.locator("summary").click();
+  const lastCard = kindsDetails.locator(".choice-card").last();
+  await lastCard.scrollIntoViewIfNeeded();
+  await expect(lastCard).toBeVisible();
+
+  const ref = page.getByRole("group", { name: "Comandos" });
+  await ref.locator("summary").click();
+  await ref.locator("summary").focus();
+  await page.keyboard.press("Tab");
+  await expect(ref.locator("button.cmd").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("learn-explanation")).toBeVisible();
 });

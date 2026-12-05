@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { REGEX_LESSONS, REGEX_UNITS } from "../regex/curriculum";
@@ -56,7 +56,15 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     render(<App clock={clock} store={store} newSeed={() => 17} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Regex)" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Aprender" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
+    expect(document.querySelector(".screen.config.regex")).not.toBeNull();
+    expect(document.querySelectorAll(".unit-card").length).toBe(REGEX_UNITS.length);
+    expect(document.querySelectorAll("button.lesson-card").length).toBe(REGEX_LESSONS.length);
+    expect(
+      within(screen.getByRole("navigation", { name: "Regex" }))
+        .getByRole("button", { name: "Aprender" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
 
     const unit1 = REGEX_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
@@ -65,8 +73,10 @@ describe("RegexScreen Learn mode (AC-6)", () => {
       expect(screen.getByTestId(`unit-status-${unit.id}`)).toBeTruthy();
     }
 
-    // Enter opens first uncompleted lesson.
+    // Enter opens first uncompleted lesson and hides GroupTabs and units list.
     fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.queryByRole("navigation", { name: "Regex" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
 
     // Animated example steps forward over time once Tocar is pressed (T77: Ver step).
@@ -94,11 +104,15 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     solveExercise(lesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadRegexCompleted(store)).toContain(lesson.id);
-    expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("em andamento");
 
     // Clicking Treinar switches to Prática.
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Prática" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Regex" }))
+        .getByRole("button", { name: "Prática" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("Enter on a focused lesson button is left to the button and does not open the next lesson", () => {
@@ -185,6 +199,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     solveExercise(capLesson.exercises[0]);
     solveExercise(capLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
 
     const subLesson = REGEX_LESSONS.find((l) => l.id === "u6-re-sub")!;
     fireEvent.click(screen.getByRole("button", { name: subLesson.title }));
@@ -207,6 +222,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
     solveExercise(subLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
 
     const wbLesson = REGEX_LESSONS.find((l) => l.id === "u4-word-boundary")!;
     fireEvent.click(screen.getByRole("button", { name: wbLesson.title }));
@@ -218,10 +234,13 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     solveExercise(wbLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
 
-    // Press Enter on a button control (ignored by global shortcut) and on body after opening.
-    const voltar = screen.getByRole("button", { name: "Voltar" });
-    fireEvent.keyDown(voltar, { key: "Enter" });
-    fireEvent.click(voltar);
+    // Press Enter on a button control (ignored by global shortcut) after returning to list.
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    const firstBtn = screen.getByRole("button", {
+      name: `${unit1.lessons[0]!.title} — feito`,
+    });
+    fireEvent.keyDown(firstBtn, { key: "Enter" });
+    expect(screen.queryByTestId("learn-explanation")).toBeNull();
   });
 });
 

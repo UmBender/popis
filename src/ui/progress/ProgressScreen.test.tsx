@@ -323,14 +323,7 @@ describe("RoundHistory AC-5", () => {
       ["Edição", "progress-section-vim-edit"],
     ] as const) {
       fireEvent.click(screen.getByRole("radio", { name: label }));
-      fireEvent.click(
-        screen.getByRole("button", {
-          name:
-            label === "Aritmética" || label === "Código" || label === "Texto"
-              ? "Ver Evolução →"
-              : "Evolução",
-        }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Ver Evolução →" }));
       const first = screen.getAllByTestId(/^progress-section-/)[0];
       expect(first?.getAttribute("data-testid")).toBe(expectedSection);
     }

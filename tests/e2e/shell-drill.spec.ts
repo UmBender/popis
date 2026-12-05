@@ -24,7 +24,7 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
   await page.goto("./");
 
   await chooseItem(page, "Aprender (Shell)");
-  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Shell" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "shell learn list");
 
@@ -59,9 +59,11 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
   await box.press("Enter");
   await expect(page.getByTestId("learn-done")).toBeVisible();
 
-  // Jump to Comandos via Treinar.
+  // Jump to Comandos via Treinar -> opens Configuração page; Começar opens round.
   await page.getByRole("button", { name: "Treinar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Comandos" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Shell" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("shell-files")).toBeVisible();
   await expect(page.getByTestId("shell-terminal")).toBeVisible();
   await expectNoHorizontalScroll(page, "shell commands");
@@ -72,11 +74,13 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
   await cmdBox.press("Enter");
   await expect(page.getByTestId("shell-feedback")).toHaveAttribute("data-outcome", "wrong");
 
-  // Finish the 60 s round on the fake clock.
+  // Finish the 60 s round on the fake clock, then return to config via Configurar.
   await page.clock.runFor(61_000);
   await expect(page.getByTestId("result")).toBeVisible();
   await expect(page.getByTestId("shell-kind-table")).toBeVisible();
   await expectNoHorizontalScroll(page, "shell results");
+  await page.getByRole("button", { name: "Configurar" }).click();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
 });
 
 test("T54: a script lesson shows the annotated file next to each line", async ({ page }) => {
@@ -117,4 +121,31 @@ test("T54: a script lesson shows the annotated file next to each line", async ({
   await box.fill(ref.replace(/^.*?:\s*/, "").trim());
   await box.press("Enter");
   await expect(page.getByTestId("learn-step")).toContainText("3");
+});
+
+test("T90 AC-2 & AC-10: Shell config fits 1280x720 collapsed, scrolls when kinds open, and Tab+Enter opens Aprender", async ({
+  page,
+}) => {
+  if (test.info().project.name === "mobile") return;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await pickItem(page, "Comandos (Shell)");
+
+  const startBox = await page.getByRole("button", { name: "Começar" }).boundingBox();
+  expect(startBox).not.toBeNull();
+  expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
+
+  const kindsDetails = page.getByTestId("shell-kinds-details");
+  await kindsDetails.locator("summary").click();
+  const lastCard = kindsDetails.locator(".choice-card").last();
+  await lastCard.scrollIntoViewIfNeeded();
+  await expect(lastCard).toBeVisible();
+
+  const ref = page.getByRole("group", { name: "Comandos" });
+  await ref.locator("summary").click();
+  await ref.locator("summary").focus();
+  await page.keyboard.press("Tab");
+  await expect(ref.locator("button.cmd").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("learn-explanation")).toBeVisible();
 });

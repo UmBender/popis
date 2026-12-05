@@ -33,6 +33,10 @@ function setup(): KeyValueStore {
   return store;
 }
 
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+}
+
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Teclas do Vim" });
 const status = () => screen.getByTestId("vim-status");
 const panel = () => screen.getByTestId("vim-registers");
@@ -54,6 +58,7 @@ function press(keys: string) {
 describe("VimScreen registers", () => {
   it("the status line says gravando @a while recording and stops after q", () => {
     setup();
+    startRound();
     expect(status().textContent).not.toContain("gravando");
     press("qa");
     expect(status().textContent).toContain("gravando @a");
@@ -65,17 +70,20 @@ describe("VimScreen registers", () => {
 
   it("the status line shows a register prefix while it is typed", () => {
     setup();
+    startRound();
     press('"a');
     expect(status().textContent).toContain('"a');
   });
 
   it("the panel says that no register holds text at first", () => {
     setup();
+    startRound();
     expect(within(panel()).getByText("Nenhum registrador com texto.")).toBeTruthy();
   });
 
   it("a yank shows in the unnamed register and in register 0, with ^J for line breaks", () => {
     setup();
+    startRound();
     press("yy");
     const rows = panel().querySelectorAll("li");
     expect(rows).toHaveLength(2);
@@ -87,6 +95,7 @@ describe("VimScreen registers", () => {
 
   it("a recorded macro shows in its register with the Esc spelled ^[", () => {
     setup();
+    startRound();
     press("qaA;<Esc>q");
     const row = panel().querySelector<HTMLElement>('li[data-register="a"]');
     expect(row?.textContent).toContain("A;^[");
@@ -94,6 +103,7 @@ describe("VimScreen registers", () => {
 
   it("a named yank is listed under its name", () => {
     setup();
+    startRound();
     press('"ayy');
     expect(panel().querySelector('li[data-register="a"]')).not.toBeNull();
     expect(panel().querySelector('li[data-register="0"]')).toBeNull();
@@ -101,6 +111,7 @@ describe("VimScreen registers", () => {
 
   it("the panel is hidden when the round has finished", () => {
     setup();
+    startRound();
     // The first key starts the clock; the timer exists only after that render.
     press("l");
     act(() => {
@@ -112,9 +123,10 @@ describe("VimScreen registers", () => {
 
   it("the commands panel explains registers and macros with a use in CP", () => {
     setup();
-    const commands = screen.getByRole("group", { name: "Comandos" });
+    const commands = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos" });
+    fireEvent.click(commands.querySelector("summary")!);
     for (const keys of ['"a', '"_', "q", "@a", "@@", "<C-a>"]) {
-      expect(within(commands).getByText(keys, { selector: "code" })).toBeTruthy();
+      expect(within(commands).getByText(keys, { selector: "kbd" })).toBeTruthy();
     }
   });
 });

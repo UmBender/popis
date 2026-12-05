@@ -209,3 +209,75 @@ describe("T87 AC-1: PerformanceBlock custom unit", () => {
     expect(within(card).getByTestId("perf-tooltip").textContent).toBe(`${expectedDate} · 42 WPM`);
   });
 });
+
+describe("T90 AC-7: PerformanceBlock lowerIsBetter, seconds unit, note and onLearn", () => {
+  it("uses Math.min for Melhor and ★ mark when lowerIsBetter is true, and Segundos aria-label for unit s", () => {
+    const rounds = makeRounds([42, 18, 30, 25], 2);
+    const now = rounds[rounds.length - 1]!.at;
+
+    render(
+      <PerformanceBlock
+        rounds={rounds}
+        now={now}
+        unit="s"
+        lowerIsBetter
+        subtitle="Apenas rodadas completas (5/5)."
+        testId="regex-summary"
+      />,
+    );
+
+    const card = screen.getByRole("region", { name: "Desempenho" });
+    const tiles = card.querySelectorAll(".perf-tile");
+    expect(tiles[0]?.textContent).toContain("Melhor");
+    expect(tiles[0]?.textContent).toContain("18");
+    expect(tiles[0]?.textContent).toContain("s");
+
+    const svg = within(card).getByRole("img", { name: "Segundos nas últimas 30 rodadas" });
+    expect(svg.textContent).toContain("★ 18");
+  });
+
+  it("renders note via perf-note both with and without complete rounds, and forwards onLearn", () => {
+    const onLearn = vi.fn();
+    const { rerender } = render(
+      <PerformanceBlock
+        rounds={[]}
+        now={BASE}
+        unit="s"
+        lowerIsBetter
+        note="2 rodadas incompletas ficaram fora das métricas."
+        recommendations={[
+          {
+            kind: "low-accuracy",
+            drillId: "vim-motion",
+            kc: "w",
+            lessonId: "motion-wbe",
+            message: "Praticar w",
+          },
+        ]}
+        onLearn={onLearn}
+        testId="regex-summary"
+      />,
+    );
+
+    expect(screen.getByTestId("perf-note").textContent).toBe(
+      "2 rodadas incompletas ficaram fora das métricas.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ver lição no Aprender" }));
+    expect(onLearn).toHaveBeenCalledWith("motion-wbe");
+
+    rerender(
+      <PerformanceBlock
+        rounds={makeRounds([24, 19], 2)}
+        now={BASE + 2 * DAY_MS}
+        unit="s"
+        lowerIsBetter
+        note="1 rodada incompleta ficou fora das métricas."
+        testId="regex-summary"
+      />,
+    );
+
+    expect(screen.getByTestId("perf-note").textContent).toBe(
+      "1 rodada incompleta ficou fora das métricas.",
+    );
+  });
+});

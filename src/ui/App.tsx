@@ -376,14 +376,13 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     setScreen({ name: "menu" });
   };
 
-  const selectTypingTab = (tab: TypingTabId) => {
+  const selectGroupTab = (id: ItemId) => {
+    choose(id);
     setFocusTypingTab(true);
-    setItem(tab);
-    setHome(false);
-    setAutoStart(false);
-    updatePrefs({ item: tab });
-    setRunning(false);
-    setScreen({ name: "menu" });
+  };
+
+  const selectTypingTab = (tab: TypingTabId) => {
+    selectGroupTab(tab);
   };
 
   // A `#<lang>/<id>` link opens the reference on that entry (T46 AC-6).
@@ -631,7 +630,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           store={store}
           newSeed={newSeed}
           onBack={backToMode}
-          onRunning={setRunning}
+          onRunning={handleRunning}
           onLearn={(lessonId) => {
             setLearnLesson(lessonId ?? null);
             choose("vim-learn");
@@ -652,6 +651,12 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           onExitEditPractice={() => {
             setEditPractice(null);
           }}
+          onSelectTab={(tab) => {
+            selectGroupTab(
+              tab === "learn" ? "vim-learn" : tab === "motion" ? "vim-motion" : "vim-edit",
+            );
+          }}
+          autoFocusTab={focusTypingTab}
         />
       );
     }
@@ -665,7 +670,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           store={store}
           newSeed={newSeed}
           onBack={backToMode}
-          onRunning={setRunning}
+          onRunning={handleRunning}
           onLearn={(lessonId) => {
             setGdbLesson(lessonId ?? null);
             choose("gdb-learn");
@@ -677,6 +682,12 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             choose("gdb-output");
           }}
           initialLesson={gdbLesson}
+          onSelectTab={(tab) => {
+            selectGroupTab(
+              tab === "learn" ? "gdb-learn" : tab === "commands" ? "gdb-commands" : "gdb-output",
+            );
+          }}
+          autoFocusTab={focusTypingTab}
         />
       );
     }
@@ -690,7 +701,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           store={store}
           newSeed={newSeed}
           onBack={backToMode}
-          onRunning={setRunning}
+          onRunning={handleRunning}
           onLearn={(lessonId) => {
             setShellLesson(lessonId ?? null);
             choose("shell-learn");
@@ -699,6 +710,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             choose("shell-commands");
           }}
           initialLesson={shellLesson}
+          onSelectTab={(tab) => {
+            selectGroupTab(tab === "learn" ? "shell-learn" : "shell-commands");
+          }}
+          autoFocusTab={focusTypingTab}
         />
       );
     }
@@ -712,7 +727,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           store={store}
           newSeed={newSeed}
           onBack={backToMode}
-          onRunning={setRunning}
+          onRunning={handleRunning}
           onLearn={(lessonId) => {
             setRegexLesson(lessonId ?? null);
             choose("regex-learn");
@@ -721,6 +736,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             choose("regex-practice");
           }}
           initialLesson={regexLesson}
+          onSelectTab={(tab) => {
+            selectGroupTab(tab === "learn" ? "regex-learn" : "regex-practice");
+          }}
+          autoFocusTab={focusTypingTab}
         />
       );
     }

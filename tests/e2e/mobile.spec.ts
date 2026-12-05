@@ -310,3 +310,88 @@ test("fonts load from the app under /popis/ on a phone", async ({ page }) => {
     JSON.stringify(fontResponses),
   ).toBe(true);
 });
+
+test("T90 AC-8: Vim, GDB, Shell and Regex fit 390px without horizontal scroll across config, learn, round and result", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+
+  // Vim: Aprender list, Movimento & Edição via GroupTabs.
+  await openMenu(page);
+  await pickItem(page, "Aprender");
+  await expect(page.getByRole("heading", { level: 1, name: "Vim" })).toBeVisible();
+  await expectNoHorizontalScroll(page, "vim learn list");
+
+  for (const [tab, label] of [
+    ["Movimento", "vim motion"],
+    ["Edição", "vim edit"],
+  ] as const) {
+    await page.getByRole("navigation", { name: "Vim" }).getByRole("button", { name: tab }).click();
+    await expectNoHorizontalScroll(page, `${label} config`);
+    await page.getByRole("button", { name: "Começar" }).click();
+    await expectNoHorizontalScroll(page, `${label} round`);
+    await page.keyboard.type("l");
+    await page.clock.runFor(61_000);
+    await expect(page.getByTestId("result")).toBeVisible();
+    await expectNoHorizontalScroll(page, `${label} result`);
+    await page.getByRole("button", { name: "Configurar" }).click();
+  }
+
+  // GDB: Aprender, Comandos, Saída
+  await openMenu(page);
+  await pickItem(page, "Aprender (GDB)");
+  await expectNoHorizontalScroll(page, "gdb learn list");
+  for (const [tab, label] of [
+    ["Comandos", "gdb commands"],
+    ["Saída", "gdb output"],
+  ] as const) {
+    await page.getByRole("navigation", { name: "GDB" }).getByRole("button", { name: tab }).click();
+    await expectNoHorizontalScroll(page, `${label} config`);
+    await page.getByRole("button", { name: "Começar" }).click();
+    await expectNoHorizontalScroll(page, `${label} round`);
+    await page.keyboard.type("zzz");
+    await page.keyboard.press("Enter");
+    await page.clock.runFor(61_000);
+    await expect(page.getByTestId("result")).toBeVisible();
+    await expectNoHorizontalScroll(page, `${label} result`);
+    await page.getByRole("button", { name: "Configurar" }).click();
+  }
+
+  // Shell: Aprender, Comandos
+  await openMenu(page);
+  await pickItem(page, "Aprender (Shell)");
+  await expectNoHorizontalScroll(page, "shell learn list");
+  await page
+    .getByRole("navigation", { name: "Shell" })
+    .getByRole("button", { name: "Comandos" })
+    .click();
+  await expectNoHorizontalScroll(page, "shell commands config");
+  await page.getByRole("button", { name: "Começar" }).click();
+  await expectNoHorizontalScroll(page, "shell commands round");
+  await page.keyboard.type("zzz");
+  await page.keyboard.press("Enter");
+  await page.clock.runFor(61_000);
+  await expect(page.getByTestId("result")).toBeVisible();
+  await expectNoHorizontalScroll(page, "shell commands result");
+  await page.getByRole("button", { name: "Configurar" }).click();
+
+  // Regex: Aprender, Prática
+  await openMenu(page);
+  await pickItem(page, "Aprender (Regex)");
+  await expectNoHorizontalScroll(page, "regex learn list");
+  await page
+    .getByRole("navigation", { name: "Regex" })
+    .getByRole("button", { name: "Prática" })
+    .click();
+  await expectNoHorizontalScroll(page, "regex practice config");
+  await page.getByRole("button", { name: "Começar" }).click();
+  await expectNoHorizontalScroll(page, "regex practice round");
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: "Pular" }).click();
+    await page.getByRole("button", { name: "Próximo" }).click();
+  }
+  await expect(page.getByTestId("result")).toBeVisible();
+  await expectNoHorizontalScroll(page, "regex practice result");
+});

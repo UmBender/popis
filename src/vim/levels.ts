@@ -2,6 +2,17 @@ export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7];
 
+/** Short name of each level, for the level picker (T90 AC-9). */
+export const LEVEL_NAMES: Readonly<Record<Level, string>> = {
+  1: "Setas",
+  2: "Palavras",
+  3: "Linha",
+  4: "Caractere",
+  5: "Contagens",
+  6: "Saltos",
+  7: "Busca",
+};
+
 /** What each level adds, for the level picker. */
 export const LEVEL_LABELS: Readonly<Record<Level, string>> = {
   1: "h j k l",

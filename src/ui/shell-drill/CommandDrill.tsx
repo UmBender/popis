@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Clock } from "../../core/clock";
 import { SHELL_COMMAND_TABLE } from "../../shell/check";
 import { shellLessonForCommand } from "../../shell/curriculum";
@@ -27,11 +35,17 @@ import {
   type ShellCmdResult,
   type ShellSettings,
 } from "../../storage/shell";
+import { Card } from "../common/Card";
+import { Segmented, StartButton } from "../common/Form";
+import { GroupTabs } from "../common/GroupTabs";
+import { PerformanceBlock } from "../common/PerformanceBlock";
 import { matchTrainingKey } from "../keys";
-import { RoundHistory } from "../shell/History";
-import { PanelTitle, Reference, useRunning } from "../shell/panel";
+import { CommandList } from "../shell/CommandList";
+import { KindsDetails } from "../shell/KindsDetails";
+import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
+import { SHELL_TABS, type ShellDrill } from "../ShellScreen";
 import { TerminalView } from "./TerminalView";
 
 const TICK_MS = 100;
@@ -53,6 +67,8 @@ type Props = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
+  readonly onSelectTab?: (tab: ShellDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 type Run = {
@@ -75,7 +91,7 @@ function newRun(settings: ShellSettings, seed: number, run: number): Run {
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
-/** Shell Comandos timed drill (T39 AC-5, ADR-T39-1). */
+/** Shell Comandos timed drill (T39 AC-5, ADR-T39-1, ADR-T90-1). */
 export function CommandDrill({
   clock,
   store,
@@ -83,7 +99,11 @@ export function CommandDrill({
   onBack,
   onRunning,
   onLearn,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadShellSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly ShellCmdResult[]>(() => loadShellResults(store));
   const [text, setText] = useState("");
@@ -122,12 +142,12 @@ export function CommandDrill({
 
   const { settings, round } = current;
   const finished = isShellRoundFinished(round);
-  const running = round.startedAt !== null && !finished;
-  useRunning(onRunning, running);
+  const running = phase === "round" && round.startedAt !== null && !finished;
+  useRunning(onRunning, phase === "round");
 
   useEffect(() => {
-    if (!finished) inputRef.current?.focus();
-  }, [current.run, finished]);
+    if (phase === "round" && !finished) inputRef.current?.focus();
+  }, [phase, current.run, finished]);
 
   useEffect(() => {
     if (!running) return;
@@ -150,42 +170,41 @@ export function CommandDrill({
     [clock, newSeed, show],
   );
 
-  const exit = useCallback(() => {
+  const exitToConfig = useCallback(() => {
     const run = latest.current;
+    const nextSeedVal = isShellRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     setText("");
-    show(newRun(run.settings, run.round.config.seed, run.run));
+    setNow(clock.now());
+    show(newRun(run.settings, nextSeedVal, run.run + 1));
     inputRef.current?.blur();
-  }, [show]);
+    setPhase("config");
+  }, [clock, newSeed, show]);
 
-  useEffect(() => {
-    if (!finished) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        restart();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        exit();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [exit, finished, restart]);
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exitToConfig,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   const change = (patch: Readonly<Record<string, unknown>>) => {
     const updated = parseShellSettings({ ...latest.current.settings, ...patch });
     saveShellSettings(store, updated);
     restart(updated);
-  };
-
-  const toggleKind = (kind: ShellDrillKind, on: boolean) => {
-    change({
-      kinds: SHELL_DRILL_KINDS.filter((k) =>
-        k === kind ? on : latest.current.settings.kinds.includes(k),
-      ),
-    });
   };
 
   const submitCurrent = () => {
@@ -198,10 +217,15 @@ export function CommandDrill({
     apply(submitShellCommand(cur, trimmed, t));
   };
 
-  const historyScores = useMemo(
-    () => results.filter((r) => r.durationS === settings.durationS).map((r) => r.correct),
+  const historyMatched = useMemo(
+    () => results.filter((r) => r.durationS === settings.durationS),
     [results, settings.durationS],
   );
+  const historyPoints = useMemo(
+    () => historyMatched.map((r) => ({ at: r.finishedAt, score: r.correct })),
+    [historyMatched],
+  );
+  const historyScores = useMemo(() => historyMatched.map((r) => r.correct), [historyMatched]);
 
   const remainingS = Math.ceil(
     shellRemainingMs(round, Math.max(now, round.startedAt ?? now)) / 1000,
@@ -210,93 +234,83 @@ export function CommandDrill({
   const stats = useMemo(() => (finished ? shellRoundStats(round) : null), [finished, round]);
   const best = historyScores.length > 0 ? Math.max(...historyScores) : correctCount;
 
-  const commandList = useMemo(
-    () => (
-      <ul>
-        {SHELL_COMMAND_TABLE.map((entry) => {
-          const lesson = shellLessonForCommand(entry.key);
-          return (
-            <li key={entry.key}>
-              <code>{entry.key}</code> — {entry.text}
-              {lesson !== undefined && onLearn !== undefined && (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    className="link vim-cmd-learn"
-                    onClick={() => {
-                      onLearn(lesson.id);
-                    }}
-                  >
-                    aprender
-                  </button>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    ),
-    [onLearn],
+  const commandEntries = useMemo(
+    () =>
+      SHELL_COMMAND_TABLE.map((entry) => ({
+        keys: entry.key,
+        text: entry.text,
+        lessonId: shellLessonForCommand(entry.key)?.id,
+      })),
+    [],
   );
+
+  if (phase === "config") {
+    return (
+      <form className="screen config shell-drill" onSubmit={submit}>
+        <GroupTabs
+          title="Shell"
+          tabs={SHELL_TABS}
+          active="commands"
+          onSelect={onSelectTab}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">
+          Digite a linha de bash que cumpre o objetivo de prova no terminal.
+        </p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <Segmented
+              legend="Duração"
+              name="shell-duration"
+              options={SHELL_DURATIONS_S.map((s) => ({
+                value: String(s),
+                label: formatDurationOption(s),
+              }))}
+              value={String(settings.durationS)}
+              onChange={(v) => {
+                change({ durationS: Number(v) });
+              }}
+            />
+
+            <KindsDetails
+              title="Tipos de comando"
+              testId="shell-kinds-details"
+              allKinds={SHELL_DRILL_KINDS}
+              selected={settings.kinds}
+              families={KIND_FAMILIES}
+              labels={SHELL_DRILL_KIND_LABELS}
+              onChange={(kinds) => {
+                change({ kinds });
+              }}
+            />
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <Reference
+          id="shell-commands"
+          title="Comandos"
+          subtitle={`${String(SHELL_COMMAND_TABLE.length)} comandos · clique num comando para abrir a lição`}
+          className="card reference-card"
+        >
+          <CommandList entries={commandEntries} onLearn={onLearn} />
+        </Reference>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="acertos"
+          subtitle="Rodadas com esta mesma configuração."
+          testId="shell-summary"
+        />
+      </form>
+    );
+  }
 
   return (
     <div className="screen shell-drill">
-      <PanelTitle title="Comandos">
-        Digite a linha de bash que cumpre o objetivo de prova no terminal.
-      </PanelTitle>
-
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          <div className="vim-options" role="group" aria-label="Opções">
-            <label htmlFor="shell-duration">Duração</label>
-            <select
-              id="shell-duration"
-              value={settings.durationS}
-              onChange={(e) => {
-                change({ durationS: Number(e.target.value) });
-              }}
-            >
-              {SHELL_DURATIONS_S.map((s) => (
-                <option key={s} value={s}>
-                  {`${String(s)} s`}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <details className="vim-kinds-details" data-testid="shell-kinds-details">
-            <summary>Tipos de comando</summary>
-            {KIND_FAMILIES.map((family) => (
-              <div key={family.title} className="vim-kind-family">
-                <h3>{family.title}</h3>
-                <div className="vim-kinds">
-                  {family.kinds.map((kind) => {
-                    const on = settings.kinds.includes(kind);
-                    const only = on && settings.kinds.length === 1;
-                    return (
-                      <span key={kind} className="vim-kind">
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            disabled={only}
-                            onChange={(e) => {
-                              toggleKind(kind, e.target.checked);
-                            }}
-                          />
-                          {SHELL_DRILL_KIND_LABELS[kind]}
-                        </label>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </details>
-        </div>
-      )}
-
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
           <Result
@@ -354,6 +368,11 @@ export function CommandDrill({
             onPlayAgain={() => {
               restart();
             }}
+            actions={
+              <button type="button" onClick={exitToConfig}>
+                Configurar
+              </button>
+            }
           />
         ) : (
           <>
@@ -429,7 +448,7 @@ export function CommandDrill({
                   }
                   if (action === "exit") {
                     e.preventDefault();
-                    exit();
+                    exitToConfig();
                     return;
                   }
                   if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -470,22 +489,11 @@ export function CommandDrill({
                 )}
               </p>
             )}
+            {!running && (
+              <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>
+            )}
           </>
         )}
-      </div>
-
-      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="shell-summary" />}
-
-      {!running && (
-        <Reference id="shell-commands" title="Comandos" className="vim-commands">
-          {commandList}
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );

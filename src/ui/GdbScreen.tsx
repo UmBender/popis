@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import type { KeyValueStore } from "../storage/history";
+import { type GroupTab } from "./common/GroupTabs";
 import { CommandDrill } from "./gdb/CommandDrill";
 import { LearnDrill } from "./gdb/LearnDrill";
 import { OutputDrill } from "./gdb/OutputDrill";
 
 export type GdbDrill = "learn" | "commands" | "output";
+
+export const GDB_TABS: readonly GroupTab<GdbDrill>[] = [
+  { id: "learn", label: "Aprender" },
+  { id: "commands", label: "Comandos" },
+  { id: "output", label: "Saída" },
+];
 
 export type GdbScreenProps = {
   readonly drill: GdbDrill;
@@ -18,6 +25,8 @@ export type GdbScreenProps = {
   readonly onPractice?: () => void;
   readonly onPracticeOutput?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: GdbDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 /** The GDB screen: Aprender curriculum, Comandos drill, or Saída drill (ADR-T25-1, ADR-T26-1). */
@@ -30,6 +39,8 @@ export function GdbScreen(props: GdbScreenProps): ReactNode {
         onPractice={props.onPractice}
         onPracticeOutput={props.onPracticeOutput}
         initialLesson={props.initialLesson}
+        onSelectTab={props.onSelectTab}
+        autoFocusTab={props.autoFocusTab}
       />
     );
   }
@@ -42,6 +53,8 @@ export function GdbScreen(props: GdbScreenProps): ReactNode {
         onBack={props.onBack}
         onRunning={props.onRunning}
         onLearn={props.onLearn}
+        onSelectTab={props.onSelectTab}
+        autoFocusTab={props.autoFocusTab}
       />
     );
   }
@@ -53,6 +66,8 @@ export function GdbScreen(props: GdbScreenProps): ReactNode {
       onBack={props.onBack}
       onRunning={props.onRunning}
       onLearn={props.onLearn}
+      onSelectTab={props.onSelectTab}
+      autoFocusTab={props.autoFocusTab}
     />
   );
 }

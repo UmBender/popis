@@ -4,6 +4,30 @@ import { pickItem } from "./tree";
 // T19 AC-10: uniform keys, panel order, compact Vim Edit and mobile game layout.
 
 const PANEL_ORDER = ["title", "options", "area", "history", "reference"];
+const CODE_CONFIG_PANEL_ORDER = ["title", "options", "reference", "history"];
+const CODE_CONFIG_LABELS = new Set([
+  "Movimento",
+  "Edição",
+  "Comandos",
+  "Saída",
+  "Comandos (Shell)",
+  "Prática",
+]);
+const GROUP_BY_LABEL: Readonly<Record<string, string>> = {
+  Código: "Digitação",
+  Texto: "Digitação",
+  "Pontos fracos": "Digitação",
+  Aprender: "Vim",
+  Movimento: "Vim",
+  Edição: "Vim",
+  "Aprender (GDB)": "GDB",
+  Comandos: "GDB",
+  Saída: "GDB",
+  "Aprender (Shell)": "Shell",
+  "Comandos (Shell)": "Shell",
+  "Aprender (Regex)": "Regex",
+  Prática: "Regex",
+};
 
 test("training keys work uniformly across calculation, typing, text and vim", async ({ page }) => {
   await page.goto("/");
@@ -38,6 +62,7 @@ test("training keys work uniformly across calculation, typing, text and vim", as
 
   // Vim Motion: Esc stays in Vim, :q + Enter exits
   await pickItem(page, "Movimento");
+  await page.getByRole("button", { name: "Começar" }).click();
   await page.keyboard.type("l");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
@@ -48,6 +73,7 @@ test("training keys work uniformly across calculation, typing, text and vim", as
 
   // Vim Edit: Esc stays in Vim, :q + Enter exits
   await pickItem(page, "Edição");
+  await page.getByRole("button", { name: "Começar" }).click();
   await page.keyboard.type("l");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
@@ -70,10 +96,11 @@ test("every screen keeps panel order and unique h1", async ({ page }) => {
       (await r.locator("xpath=..").locator(".tree-name").textContent()) ?? ""
     ).trim();
     await pickItem(page, label);
-    if (visible === "Código" || visible === "Texto" || visible === "Pontos fracos") {
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Digitação");
+    const groupTitle = GROUP_BY_LABEL[label];
+    if (groupTitle !== undefined) {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(groupTitle);
       await expect(
-        page.getByRole("navigation", { name: "Digitação" }).getByRole("button", { name: visible }),
+        page.getByRole("navigation", { name: groupTitle }).getByRole("button", { name: visible }),
       ).toHaveAttribute("aria-pressed", "true");
     } else {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(visible);
@@ -83,7 +110,8 @@ test("every screen keeps panel order and unique h1", async ({ page }) => {
     const blocks = await page
       .locator("[data-panel]")
       .evaluateAll((els) => els.map((el) => el.getAttribute("data-panel") ?? ""));
-    const ranks = blocks.map((b) => PANEL_ORDER.indexOf(b));
+    const order = CODE_CONFIG_LABELS.has(label) ? CODE_CONFIG_PANEL_ORDER : PANEL_ORDER;
+    const ranks = blocks.map((b) => order.indexOf(b));
     expect(ranks.every((rank) => rank >= 0)).toBe(true);
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
   }
@@ -94,6 +122,7 @@ test("vim edit fits 1280x800 with side-by-side buffers", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await pickItem(page, "Edição");
+  await page.getByRole("button", { name: "Começar" }).click();
 
   const before = await page.getByTestId("vim-code").boundingBox();
   const after = await page.getByTestId("vim-after").boundingBox();
