@@ -1,7 +1,7 @@
 ---
 id: T87
 title: Telas - configuração de Digitação redesenhada
-status: in-progress
+status: review
 wave: 0
 branch: task/T87-typing-config
 depends_on: [T85, T86]
@@ -131,11 +131,11 @@ Conforme a política do `.batch/plan.md` (*Existing tests*), os seguintes testes
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T87): specify typing configuration acceptance criteria`
-- [ ] tests — `test(T87): …`
-- [ ] models — `feat(T87): …`
-- [ ] behaviour — `feat(T87): …`
-- [ ] quality — `chore(T87): …`
-- [ ] docs — `docs(T87): …`
+- [x] tests — `test(T87): add failing tests for typing configuration` (e `test(T87): repair coherence, progress and typing selectors`)
+- [x] models — `feat(T87): add group tabs, unit and typing screen models`
+- [x] behaviour — `feat(T87): implement two-page typing config and group tabs`
+- [x] quality — `chore(T87): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T87): record typing configuration log and mark review`
 
 ## Log
 
@@ -146,3 +146,5 @@ Conforme a política do `.batch/plan.md` (*Existing tests*), os seguintes testes
 - 2026-12-05 — TEST REPAIR: `src/ui/progress/ProgressScreen.test.tsx` (`RoundHistory AC-5`), `Código` e `Texto` agora usam `PerformanceBlock` com botão `"Ver Evolução →"` no lugar de `"Evolução"`, conforme AC-1.
 - 2026-12-05 — TEST REPAIR: `tests/e2e/text-typing.spec.ts` e `tests/e2e/mobile.spec.ts`, seletor de quantidade `"10"` no `Segmented` `Palavras` precisava de `exact: true` para não casar com `"100"`, conforme AC-3.
 - 2026-12-05 — TEST REPAIR: `tests/e2e/coherence.spec.ts` (`round screens show only ...`), nas telas de Digitação a dica de saída já aparece na página 2 antes da primeira tecla, então é preciso digitar `"x"` após clicar em `Começar` para iniciar a rodada e ocultar `alvo`/`bloco`/`foco` da `RoundBar`, conforme AC-2.
+- 2026-12-05: implementados `GroupTabs` (`src/ui/common/GroupTabs.tsx`, `GroupTabs.css`), a extensão `unit` em `PerformanceBlock` (`src/ui/common/PerformanceBlock.tsx`), o fluxo centrado em duas páginas (`phase: "config" | "round"`) com troca de abas em `App.tsx`, os quadros de configuração em `TextTypingScreen.tsx`, `TypingScreen.tsx` e `WeakTypingScreen.tsx` (incluindo o bloco **Seus pontos fracos** sem nova persistência, `src/ui/app.css` responsivo e ajuste de `z-index` em `.switch input[type="checkbox"]` em `src/ui/common/Form.css`). `npm run check`, `npm run coverage` e `npm run test:e2e` (103 testes) verdes.
+- Manual checks: configure → type → result → Esc in the three screens (`Texto`, `Código`, `Pontos fracos`).
