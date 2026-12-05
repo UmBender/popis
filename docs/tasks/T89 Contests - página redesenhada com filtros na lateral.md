@@ -1,7 +1,7 @@
 ---
 id: T89
 title: Contests - página redesenhada com filtros na lateral
-status: in-progress
+status: review
 wave: 0
 branch: task/T89-contests-page
 depends_on: [T86, T88]
@@ -175,11 +175,11 @@ Registrado em [[ADR-T89-1 Cartão de contest compartilhado e layout da agenda]].
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T89): specify redesigned contests page and shared card`
-- [ ] tests — `test(T89): add failing tests and adapt selectors for contests page`
-- [ ] models — `feat(T89): add ContestCard and ChoiceCard filter props`
-- [ ] behaviour — `feat(T89): implement redesigned contests sidebar and shared card`
-- [ ] quality — `chore(T89): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T89): record contests page log and mark review`
+- [x] tests — `test(T89): add failing tests and adapt selectors for contests page` (e `test(T89): repair stretched-link click in contests e2e test`)
+- [x] models — `feat(T89): add ContestCard and ChoiceCard filter props`
+- [x] behaviour — `feat(T89): implement redesigned contests sidebar and shared card`
+- [x] quality — `chore(T89): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T89): record contests page log and mark review`
 
 ## Log
 
@@ -192,3 +192,5 @@ Registrado em [[ADR-T89-1 Cartão de contest compartilhado e layout da agenda]].
   de filtro, e manter `Baixar .ics`, `atualizado há` e contagens visíveis apenas
   com `state.kind === "ready"`, preservando o comportamento da T38.
 - 2026-12-05 — TEST REPAIR: `T89: clicking contest card links to contest while Google Agenda and .ics stay independent`, `card.locator(".when").click()` failed Playwright's pointer-interception check because `.name::after` (`inset: 0`) covers `.when` by design; AC-3 requires the stretched link to cover the card so `{ force: true }` is needed to dispatch the click on `.when`.
+- 2026-12-05: implementados `ChoiceCard` com `site` e `count` opcionais (`src/ui/common/Form.tsx`, `Form.css`), o componente compartilhado `ContestCard` (`src/ui/common/ContestCard.tsx`, `ContestCard.css`, incluído em `COMMON_COMPONENTS` de `src/ui/coherence.test.tsx` e adotado por `HomeScreen.tsx` removendo os estilos duplicados de `src/ui/home/home.css`) e a nova página `ContestsScreen.tsx` (`src/ui/app.css`) com coluna lateral fixa à direita no computador, grade 2×2 acima da lista em 390 px, cabeçalho `Site` / `Nº de contests` com contagem na janela, avisos acima da lista e cartão clicável via `.name::after` com ações **Google Agenda** e **.ics** sobrepostas. `npm run check` (303 arquivos, 5870 testes), `npm run coverage` e `npm run test:e2e` (107 testes) verdes.
+- Manual checks: conferir visualmente a coluna fixa de filtros no computador, os avisos acima da lista e a grade 2×2 em 390 px.
