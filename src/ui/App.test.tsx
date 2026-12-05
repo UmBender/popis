@@ -991,7 +991,7 @@ describe("home screen", () => {
     expect(items[0]?.textContent).toContain("em andamento");
     expect(items[1]?.textContent).toContain("Round u0");
     expect(items[1]?.querySelector(".when")?.textContent).toMatch(/\d{2}\/\d{2} \d{2}:\d{2}$/);
-    expect(items[1]?.querySelector(".left")?.textContent).toMatch(/^em /);
+    expect(items[1]?.querySelector(".left")?.textContent).toMatch(/^começa em /);
     expect(items[1]?.textContent).not.toContain(" · ");
     expect(items[5]?.textContent).toContain("Round u4");
   });

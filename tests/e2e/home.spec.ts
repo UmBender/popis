@@ -61,22 +61,42 @@ test("home fits 1280x720 with 4 daily blocks and 6 long-named contests without c
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.clock.setFixedTime(NOW);
 
-  // Seed 4 KCs with errors yesterday so buildDailyPlan generates 4 blocks.
-  const events = ["division.floor", "estimation.complexity", "sums.sum", "arithmetic.mul"].flatMap(
-    (kc, k) =>
-      Array.from({ length: 6 }, (_, i) => [
-        NOW - DAY,
-        "calc",
-        kc.split(".")[0],
-        kc,
-        0,
-        1500,
-        { seed: k * 20 + i + 1, i },
-      ]),
+  // Seed 3 weak KCs plus 1 due review card so buildDailyPlan generates 4 blocks.
+  const events = ["division.floor", "estimation.complexity", "sums.sum"].flatMap((kc, k) =>
+    Array.from({ length: 6 }, (_, i) => [
+      NOW - DAY,
+      "calc",
+      kc.split(".")[0],
+      kc,
+      0,
+      1500,
+      { seed: k * 20 + i + 1, i },
+    ]),
   );
-  await page.addInitScript((raw) => {
-    localStorage.setItem("popis.events.v1", raw);
-  }, JSON.stringify(events));
+  const reviewCards = [
+    {
+      id: "arithmetic.add#1",
+      kind: "calc",
+      item: { mode: "arithmetic", seed: 1, params: {} },
+      skill: "arithmetic.add",
+      prompt: "1 + 1",
+      card: {
+        stability: 1,
+        difficulty: 5,
+        dueAt: NOW - HOUR,
+        lastReviewAt: null,
+        reps: 0,
+        lapses: 0,
+      },
+    },
+  ];
+  await page.addInitScript(
+    ({ evRaw, revRaw }) => {
+      localStorage.setItem("popis.events.v1", evRaw);
+      localStorage.setItem("popis.review-cards.v1", revRaw);
+    },
+    { evRaw: JSON.stringify(events), revRaw: JSON.stringify(reviewCards) },
+  );
 
   const snapshot = {
     generatedAt: NOW - 10 * 60_000,

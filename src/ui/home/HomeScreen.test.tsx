@@ -362,7 +362,7 @@ describe("HomeScreen (T88)", () => {
 
     const leetcode = cards[3]!;
     expect(leetcode.querySelector(".site")?.textContent).toBe("LeetCode");
-    expect(leetcode.querySelector(".left")?.textContent).toMatch(/^em /);
+    expect(leetcode.querySelector(".left")?.textContent).toMatch(/^começa em /);
 
     const css = readFileSync("src/ui/home/home.css", "utf8");
     expect(css).toMatch(

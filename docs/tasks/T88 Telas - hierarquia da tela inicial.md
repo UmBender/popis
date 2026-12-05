@@ -206,3 +206,4 @@ Conforme a política do `.batch/plan.md` (*Existing tests*), os seguintes testes
   tendência `0%` usa `--muted` (negativa usa `--wrong`, positiva `--correct`);
   registro diário legado sem `blocks` omite a lista de blocos e exibe apenas o
   resultado concluído com o botão de repetir o último treino.
+- 2026-12-05 — TEST REPAIR: `HomeScreen.test.tsx` e `App.test.tsx` (`home lists running contests and the next five upcoming`), regex `/^em /` corrigido para `/^começa em /`, pois AC-6 especifica `formatCountdown(c, now)` que prefixa `"começa em "` para contests futuros; `tests/e2e/home.spec.ts` (`home fits 1280x720 with 4 daily blocks...`), adicionada carta vencida em `popis.review-cards.v1` porque `buildDailyPlan` limita KCs fracos a 3 e gera o 4º bloco a partir do Revisar (AC-1).
