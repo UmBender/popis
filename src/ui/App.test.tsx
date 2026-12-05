@@ -931,10 +931,11 @@ describe("home screen", () => {
     });
     home(store);
     const card = screen.getByRole("region", { name: "Próximo treino" });
-    expect(within(card).getByText("Aritmética")).toBeTruthy();
+    expect(within(card).getByText("✓ Treino do dia concluído")).toBeTruthy();
     expect(screen.getByTestId("home-next-reason").textContent).toBe(
-      "Treino do dia concluído hoje. Repita o último treino.",
+      "Repita o último treino: Aritmética.",
     );
+    expect(within(card).getByRole("button", { name: "Repetir Aritmética" })).toBeTruthy();
     expect(screen.getByTestId("home-next-duration").textContent).toBe("2 min");
     enter();
     expect(homeHeading()).toBeNull();
@@ -963,7 +964,10 @@ describe("home screen", () => {
 
   it("home summary shows days, weakest skills and trend text", () => {
     home(trainedStore());
-    expect(screen.getByTestId("home-days").textContent).toBe("1 de 7 dias com treino");
+    expect(screen.getByTestId("home-days").textContent).toBe("1/7 dias");
+    expect(screen.getByTestId("home-days-marks").getAttribute("aria-label")).toBe(
+      "1 de 7 dias com treino",
+    );
     const weakest = screen.getByTestId("home-weakest").textContent ?? "";
     expect(weakest).toMatch(/^Mais fracas: /);
     expect(weakest).not.toContain("poucos dados");
@@ -981,10 +985,14 @@ describe("home screen", () => {
     await flush();
     const items = screen.getAllByTestId("home-contest");
     expect(items).toHaveLength(6);
+    expect(items[0]?.tagName).toBe("A");
+    expect(items[0]?.textContent).toContain("Codeforces");
     expect(items[0]?.textContent).toContain("Round running");
     expect(items[0]?.textContent).toContain("em andamento");
     expect(items[1]?.textContent).toContain("Round u0");
-    expect(items[1]?.textContent).toMatch(/\d{2}\/\d{2} \d{2}:\d{2} · /);
+    expect(items[1]?.querySelector(".when")?.textContent).toMatch(/\d{2}\/\d{2} \d{2}:\d{2}$/);
+    expect(items[1]?.querySelector(".left")?.textContent).toMatch(/^em /);
+    expect(items[1]?.textContent).not.toContain(" · ");
     expect(items[5]?.textContent).toContain("Round u4");
   });
 

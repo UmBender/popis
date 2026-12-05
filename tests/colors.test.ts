@@ -36,4 +36,11 @@ describe("colors", () => {
     expect(documented.size).toBeGreaterThan(0);
     expect(cssTokens(read(THEME))).toEqual(documented);
   });
+
+  it("declares --site-leetcode as #d16961 in theme.css and Theme.md", () => {
+    expect(cssTokens(read(THEME)).get("--site-leetcode")).toBe("#d16961");
+    expect(documentedTokens(read("docs/architecture/Theme.md")).get("--site-leetcode")).toBe(
+      "#d16961",
+    );
+  });
 });

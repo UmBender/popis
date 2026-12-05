@@ -58,6 +58,35 @@ describe("weekSummary activeDays", () => {
     const events = Array.from({ length: 10 }, (_, i) => ev(NOW - i * DAY, true));
     expect(summary(events).activeDays).toBe(7);
   });
+
+  it("weekSummary returns 7 chronological day marks ending at now", () => {
+    const events = [ev(NOW, true), ev(NOW - 6 * DAY, true), ev(NOW - 7 * DAY, true)];
+    const result = weekSummary({
+      events,
+      now: NOW,
+      dayKey,
+      labelOfKc,
+      weekdayLabel: (ms) => `d${dayKey(ms)}`,
+    });
+    expect(result.days).toEqual([
+      { day: dayKey(NOW - 6 * DAY), label: `d${dayKey(NOW - 6 * DAY)}`, active: true },
+      { day: dayKey(NOW - 5 * DAY), label: `d${dayKey(NOW - 5 * DAY)}`, active: false },
+      { day: dayKey(NOW - 4 * DAY), label: `d${dayKey(NOW - 4 * DAY)}`, active: false },
+      { day: dayKey(NOW - 3 * DAY), label: `d${dayKey(NOW - 3 * DAY)}`, active: false },
+      { day: dayKey(NOW - 2 * DAY), label: `d${dayKey(NOW - 2 * DAY)}`, active: false },
+      { day: dayKey(NOW - DAY), label: `d${dayKey(NOW - DAY)}`, active: false },
+      { day: dayKey(NOW), label: `d${dayKey(NOW)}`, active: true },
+    ]);
+  });
+
+  it("weekSummary formats default weekday labels in pt-BR without trailing dot", () => {
+    const days = summary([]).days;
+    expect(days).toHaveLength(7);
+    for (const d of days) {
+      expect(d.label.length).toBeGreaterThan(0);
+      expect(d.label.endsWith(".")).toBe(false);
+    }
+  });
 });
 
 describe("weekSummary weakest", () => {

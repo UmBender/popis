@@ -61,6 +61,67 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     expect(loadAdaptiveSettings(store).dailySessions[0]?.week).toBe("2026-W47");
   });
 
+  it("preserves optional blocks on DailySessionRecord and rejects malformed blocks", () => {
+    const store = memoryStore();
+    const blocks = [
+      { title: "Aritmética", durationMin: 2 },
+      { title: "Revisão espaçada (FSRS)", durationMin: 3 },
+    ];
+    appendDailySession(store, {
+      finishedAt: Date.UTC(2026, 10, 21, 12),
+      week: "2026-W47",
+      mode: "interleaved",
+      accuracy: 0.9,
+      hitsPerMin: 20,
+      itemsCompleted: 12,
+      blocks,
+    });
+    const loaded = loadAdaptiveSettings(store);
+    expect(loaded.dailySessions[0]?.blocks).toEqual(blocks);
+
+    // Legacy record without blocks still loads cleanly.
+    const legacy = parseAdaptiveSettings({
+      dailySessions: [
+        {
+          finishedAt: 1000,
+          week: "2026-W46",
+          mode: "blocked",
+          accuracy: 0.8,
+          hitsPerMin: 15,
+          itemsCompleted: 10,
+        },
+      ],
+    });
+    expect(legacy.dailySessions).toHaveLength(1);
+    expect(legacy.dailySessions[0]?.blocks).toBeUndefined();
+
+    // Records with malformed blocks are rejected.
+    const malformed = [
+      "bad",
+      [null],
+      [{ title: "", durationMin: 2 }],
+      [{ title: "Aritmética", durationMin: 0 }],
+      [{ title: "Aritmética", durationMin: -1 }],
+      [{ title: "Aritmética", durationMin: Number.NaN }],
+    ];
+    for (const badBlocks of malformed) {
+      const parsed = parseAdaptiveSettings({
+        dailySessions: [
+          {
+            finishedAt: 1000,
+            week: "2026-W46",
+            mode: "interleaved",
+            accuracy: 0.8,
+            hitsPerMin: 15,
+            itemsCompleted: 10,
+            blocks: badBlocks,
+          },
+        ],
+      });
+      expect(parsed.dailySessions).toEqual([]);
+    }
+  });
+
   it("isoWeekOf computes pure UTC ISO week strings", () => {
     expect(isoWeekOf(Date.UTC(2026, 0, 1, 12))).toBe("2026-W01");
     expect(isoWeekOf(Date.UTC(2026, 10, 21, 12))).toBe("2026-W47");

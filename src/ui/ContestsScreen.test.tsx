@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
@@ -302,5 +303,32 @@ describe("ContestsScreen", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Contests");
     expect(screen.getByRole("link", { name: "AtCoder Tomorrow" })).toBeTruthy();
     vi.unstubAllGlobals();
+  });
+
+  it("ContestsScreen filters and rows share site data attributes and --site-leetcode color token", async () => {
+    await renderScreen();
+
+    const filterGroup = screen.getByRole("group", { name: "Sites" });
+    const filterSites = [...filterGroup.querySelectorAll(".contest-site")].map((el) =>
+      el.getAttribute("data-site"),
+    );
+    expect(filterSites).toEqual(["codeforces", "atcoder", "codechef", "leetcode"]);
+
+    const rowSites = [...document.querySelectorAll(".contest-row .contest-site")].map((el) =>
+      el.getAttribute("data-site"),
+    );
+    expect(rowSites).toContain("codeforces");
+    expect(rowSites).toContain("atcoder");
+    expect(rowSites).toContain("leetcode");
+
+    const css = readFileSync("src/ui/app.css", "utf8");
+    expect(css).toMatch(
+      /\.contest-site\[data-site="codeforces"\]\s*\{\s*color:\s*var\(--accent\);/,
+    );
+    expect(css).toMatch(/\.contest-site\[data-site="atcoder"\]\s*\{\s*color:\s*var\(--correct\);/);
+    expect(css).toMatch(/\.contest-site\[data-site="codechef"\]\s*\{\s*color:\s*var\(--warning\);/);
+    expect(css).toMatch(
+      /\.contest-site\[data-site="leetcode"\]\s*\{\s*color:\s*var\(--site-leetcode\);/,
+    );
   });
 });
