@@ -16,7 +16,8 @@ import {
   type VimEditResult,
   type VimResult,
 } from "../storage/vim";
-import { generateEdit, type EditKind } from "../vim/drills/edit";
+import { generateEditForLevel } from "../vim/drills/edit";
+import type { EditSelection } from "../vim/edit-levels";
 import { generateTarget } from "../vim/drills/target";
 import { parseKeys } from "../vim/keys";
 import { AUTO_WINDOW, parseSolutionBlocks, type PreviewMode } from "../vim/preview";
@@ -67,16 +68,12 @@ function motionStore(level: number, durationS = 60, preview?: PreviewMode): KeyV
   });
 }
 
-function editStore(
-  kinds: readonly EditKind[],
-  durationS = 60,
-  preview?: PreviewMode,
-): KeyValueStore {
+function editStore(level: EditSelection = 1, durationS = 60, preview?: PreviewMode): KeyValueStore {
   return memoryStore({
     [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({
       drill: "edit",
       durationS,
-      kinds,
+      level,
       ...(preview !== undefined ? { preview } : {}),
     }),
   });
@@ -322,7 +319,9 @@ describe("VimScreen optimal preview — Motion (T21 AC-1..AC-6)", () => {
 
 describe("VimScreen optimal preview — Edit (T21 AC-1..AC-6)", () => {
   it("offers Prévia do ótimo in Edit, defaults by history, supports Ctrl+P, recalculates, pauses on lesson and separates results", () => {
-    const fresh = renderVim(editStore(["change-parens"], 30));
+    let seed = SEED;
+    while (generateEditForLevel(seed, 0, 2).kind !== "change-parens") seed++;
+    const fresh = renderVim(editStore(2, 30), seed);
     const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Prévia do ótimo" });
     expect(select.value).toBe("auto");
     expect(screen.getByTestId("vim-preview")).toBeTruthy();
@@ -370,7 +369,7 @@ describe("VimScreen optimal preview — Edit (T21 AC-1..AC-6)", () => {
 
     // Edit 1 has no preview (option is off) and completes unassisted.
     expect(screen.queryByTestId("vim-preview")).toBeNull();
-    const second = generateEdit(SEED, 1, ["change-parens"]);
+    const second = generateEditForLevel(seed, 1, 2);
     press(second.reference);
     expect(screen.getByTestId("vim-code").dataset["editIndex"]).toBe("2");
 
@@ -381,9 +380,9 @@ describe("VimScreen optimal preview — Edit (T21 AC-1..AC-6)", () => {
   });
 
   it("excludes assisted edit rounds from history summary and shows excluded count", () => {
-    const store = editStore(["delete-line"], 60, "off");
-    appendVimEditResult(store, editResult({ seed: 1, reached: 5, assisted: false }));
-    appendVimEditResult(store, editResult({ seed: 2, reached: 30, assisted: true }));
+    const store = editStore(1, 60, "off");
+    appendVimEditResult(store, editResult({ level: 1, seed: 1, reached: 5, assisted: false }));
+    appendVimEditResult(store, editResult({ level: 1, seed: 2, reached: 30, assisted: true }));
     renderVim(store);
     const summary = screen.getByTestId("vim-summary").textContent ?? "";
     expect(summary).toContain("melhor 5 edições");
@@ -391,7 +390,14 @@ describe("VimScreen optimal preview — Edit (T21 AC-1..AC-6)", () => {
   });
 
   it("Edit recalculates dirty plan on Ctrl+P and on 5 s stuck idle", () => {
-    renderVim(editStore(["delete-line"], 60, "stuck"));
+    let seed = SEED;
+    while (
+      generateEditForLevel(seed, 0, 1).reference.startsWith("j") ||
+      generateEditForLevel(seed, 1, 1).reference.startsWith("j")
+    ) {
+      seed++;
+    }
+    renderVim(editStore(1, 60, "stuck"), seed);
     // Move off-path while preview is hidden, then wait 5 s for stuck idle to trigger recalculation.
     press("j");
     expect(screen.queryByTestId("vim-preview")).toBeNull();

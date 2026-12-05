@@ -141,6 +141,11 @@ describe("editEvents", () => {
         extra: { seed: 31, i: 3, keys: 4, min: 2, sol: "dd", skipped: false, snippet: "py-2" },
       },
     ]);
+
+    expect(editEvents({ config: { level: 3 }, results: [result] }, 9000)[0]?.config).toBe("L3");
+    expect(editEvents({ config: { level: "all" }, results: [result] }, 9000)[0]?.config).toBe(
+      "all",
+    );
   });
 });
 

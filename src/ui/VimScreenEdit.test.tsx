@@ -2,9 +2,23 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
+import { DAY_MS } from "../stats/summary";
+import { DEFAULT_ADAPTIVE_SETTINGS, loadAdaptiveSettings } from "../storage/adaptive";
 import { memoryStore, type KeyValueStore } from "../storage/history";
-import { loadVimEditResults, VIM_EDIT_SETTINGS_KEY, loadVimEditSettings } from "../storage/vim";
-import { generateEdit, EDIT_KIND_LABELS, EDIT_KINDS, type EditKind } from "../vim/drills/edit";
+import {
+  appendVimEditResult,
+  loadVimEditResults,
+  loadVimEditSettings,
+  VIM_EDIT_SETTINGS_KEY,
+} from "../storage/vim";
+import { curriculumLessonById, type CurriculumLesson } from "../vim/curriculum";
+import { EDIT_KIND_LABELS, generateEditForLevel } from "../vim/drills/edit";
+import {
+  EDIT_LEVEL_DETAILS,
+  EDIT_LEVEL_NAMES,
+  EDIT_LEVELS,
+  type EditSelection,
+} from "../vim/edit-levels";
 import { parseKeys } from "../vim/keys";
 import { App } from "./App";
 import { VimScreen } from "./VimScreen";
@@ -26,7 +40,7 @@ afterEach(() => {
 });
 
 function storeWith(
-  kinds: readonly EditKind[] = EDIT_KINDS,
+  level: EditSelection = 1,
   durationS = 60,
   preview?: "off" | "always" | "stuck" | "auto",
 ): KeyValueStore {
@@ -34,14 +48,14 @@ function storeWith(
     [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({
       drill: "edit",
       durationS,
-      kinds,
+      level,
       ...(preview !== undefined ? { preview } : {}),
     }),
   });
 }
 
-function setup(store: KeyValueStore = storeWith()) {
-  render(<VimScreen clock={clock} store={store} newSeed={() => SEED} onBack={vi.fn()} />);
+function setup(store: KeyValueStore = storeWith(), seed = SEED) {
+  render(<VimScreen clock={clock} store={store} newSeed={() => seed} onBack={vi.fn()} />);
   return store;
 }
 
@@ -90,7 +104,7 @@ describe("VimScreen edit drill", () => {
 
   it("shows the before with the cursor and the after below it", () => {
     setup();
-    const edit = generateEdit(SEED, 0, EDIT_KINDS);
+    const edit = generateEditForLevel(SEED, 0, 1);
     expect(code().textContent).toBe(edit.lines.join("\n"));
     expect(after().textContent).toBe(edit.after.join("\n"));
     expect(after().dataset["reference"]).toBe(edit.reference);
@@ -103,7 +117,9 @@ describe("VimScreen edit drill", () => {
   });
 
   it("highlights the difference in the before and in the after", () => {
-    setup(storeWith(["change-word"]));
+    let seed = SEED;
+    while (generateEditForLevel(seed, 0, 1).kind !== "change-word") seed++;
+    setup(storeWith(1), seed);
     expect(code().querySelectorAll(".vim-diff-del").length).toBeGreaterThan(0);
     expect(after().querySelectorAll(".vim-diff-add").length).toBeGreaterThan(0);
   });
@@ -116,12 +132,12 @@ describe("VimScreen edit drill", () => {
     press("<Esc>i");
     expect(screen.getByTestId("vim-status").textContent).toContain("INSERT");
     press("<Esc>");
-    expect(screen.getByTestId("vim-status").textContent).toContain("NORMAL");
+    expect(status().textContent).toContain("NORMAL");
   });
 
   it("typing the reference shows the next edit and the comparison", () => {
-    setup(storeWith(["delete-line"]));
-    const first = generateEdit(SEED, 0, ["delete-line"]);
+    setup(storeWith(1));
+    const first = generateEditForLevel(SEED, 0, 1);
     expect(code().dataset["editIndex"]).toBe("0");
     press(first.reference);
     expect(code().dataset["editIndex"]).toBe("1");
@@ -131,33 +147,269 @@ describe("VimScreen edit drill", () => {
   });
 
   it("Ctrl+Enter skips the edit", () => {
-    setup(storeWith(["delete-line"]));
+    setup(storeWith(1));
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
     expect(code().dataset["editIndex"]).toBe("1");
     expect(screen.getByTestId("vim-last").textContent).toContain("pulado");
   });
 
   it("Meta+Enter skips the edit too", () => {
-    setup(storeWith(["delete-line"]));
+    setup(storeWith(1));
     fireEvent.keyDown(box(), { key: "Enter", metaKey: true });
     expect(code().dataset["editIndex"]).toBe("1");
   });
 
-  it("the kinds can be switched off one by one, but not all", () => {
-    const store = setup();
-    for (const kind of EDIT_KINDS.slice(1)) {
-      fireEvent.click(screen.getByRole("checkbox", { name: EDIT_KIND_LABELS[kind] }));
+  it("shows the 7 named levels and Todos instead of the kind checkboxes", () => {
+    setup();
+    expect(screen.queryByTestId("vim-kinds-details")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: EDIT_KIND_LABELS["delete-line"] })).toBeNull();
+
+    const group = screen.getByRole("radiogroup", { name: "Nível" });
+    for (const level of EDIT_LEVELS) {
+      const radio = within(group).getByRole<HTMLInputElement>("radio", {
+        name: new RegExp(`${String(level)}.*${EDIT_LEVEL_NAMES[level]}`),
+      });
+      expect(radio.checked).toBe(level === 1);
     }
-    const only = EDIT_KINDS[0] as EditKind;
-    expect(loadVimEditSettings(store).kinds).toEqual([only]);
-    const last = screen.getByRole<HTMLInputElement>("checkbox", { name: EDIT_KIND_LABELS[only] });
-    expect(last.checked).toBe(true);
-    expect(last.disabled).toBe(true);
-    expect(after().dataset["reference"]).toBe(generateEdit(SEED, 0, [only]).reference);
+    const allRadio = within(group).getByRole<HTMLInputElement>("radio", { name: "Todos" });
+    expect(allRadio.checked).toBe(false);
+  });
+
+  it("hovering or focusing a level shows what it adds", () => {
+    setup();
+    const group = screen.getByRole("radiogroup", { name: "Nível" });
+    const level2 = within(group).getByRole("radio", {
+      name: new RegExp(`2.*${EDIT_LEVEL_NAMES[2]}`),
+    });
+    const level5 = within(group).getByRole("radio", {
+      name: new RegExp(`5.*${EDIT_LEVEL_NAMES[5]}`),
+    });
+
+    fireEvent.mouseEnter(level2.closest("label") ?? level2);
+    expect(screen.getByTestId("vim-level-tip").textContent).toContain(EDIT_LEVEL_DETAILS[2]);
+    fireEvent.mouseLeave(level2.closest("label") ?? level2);
+    expect(screen.queryByTestId("vim-level-tip")).toBeNull();
+
+    fireEvent.focus(level5);
+    expect(screen.getByTestId("vim-level-tip").textContent).toContain(EDIT_LEVEL_DETAILS[5]);
+    fireEvent.blur(level5);
+    expect(screen.queryByTestId("vim-level-tip")).toBeNull();
+  });
+
+  it("any level from 1 to 7 and Todos can be selected without completing any lesson", () => {
+    const store = setup(
+      memoryStore({ [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({ drill: "edit" }) }),
+    );
+    const group = screen.getByRole("radiogroup", { name: "Nível" });
+    for (const level of EDIT_LEVELS) {
+      const radio = within(group).getByRole<HTMLInputElement>("radio", {
+        name: new RegExp(`${String(level)}.*${EDIT_LEVEL_NAMES[level]}`),
+      });
+      expect(radio.disabled).toBe(false);
+    }
+
+    const level7 = within(group).getByRole("radio", {
+      name: new RegExp(`7.*${EDIT_LEVEL_NAMES[7]}`),
+    });
+    fireEvent.click(level7);
+    expect(loadVimEditSettings(store).level).toBe(7);
+    expect(after().dataset["reference"]).toBe(generateEditForLevel(SEED, 0, 7).reference);
+
+    const allRadio = within(group).getByRole("radio", { name: "Todos" });
+    expect((allRadio as HTMLInputElement).disabled).toBe(false);
+    fireEvent.click(allRadio);
+    expect(loadVimEditSettings(store).level).toBe("all");
+    expect(after().dataset["reference"]).toBe(generateEditForLevel(SEED, 0, "all").reference);
+  });
+
+  it("Voltar aos níveis exits focused practice and resumes saved level", () => {
+    const store = memoryStore({
+      [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({ drill: "learn", durationS: 60, level: 5 }),
+    });
+    openFromTree(store, "Aprender");
+    const lesson = curriculumLessonById("edit-line-ops") as CurriculumLesson;
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(lesson.title) }));
+    fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
+    press(lesson.exercises[0].reference);
+    press(lesson.exercises[2].reference);
+    fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
+
+    expect(screen.getByTestId("vim-practice-focus").textContent).toContain(
+      `Praticando: ${lesson.title}`,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Voltar aos níveis" }));
+
+    expect(screen.queryByTestId("vim-practice-focus")).toBeNull();
+    const group = screen.getByRole("radiogroup", { name: "Nível" });
+    const level5 = within(group).getByRole<HTMLInputElement>("radio", {
+      name: new RegExp(`5.*${EDIT_LEVEL_NAMES[5]}`),
+    });
+    expect(level5.checked).toBe(true);
+    expect(loadVimEditSettings(store).level).toBe(5);
+    expect(after().dataset["reference"]).toBe(generateEditForLevel(SEED, 0, 5).reference);
+  });
+
+  it("auto-level defaults off, persists toggle and target accuracy, and updates level at round end", () => {
+    const store = setup(storeWith(4, 30, "off"));
+    const autoCheck = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoCheck.checked).toBe(false);
+    expect(loadAdaptiveSettings(store).autoLevel["vim-edit"]).toBe(false);
+    expect(screen.queryByRole("combobox", { name: "Meta de acerto" })).toBeNull();
+
+    fireEvent.click(autoCheck);
+    expect(autoCheck.checked).toBe(true);
+    expect(loadAdaptiveSettings(store).autoLevel["vim-edit"]).toBe(true);
+    const targetSelect = screen.getByRole<HTMLSelectElement>("combobox", {
+      name: "Meta de acerto",
+    });
+    fireEvent.change(targetSelect, { target: { value: "0.9" } });
+    expect(loadAdaptiveSettings(store).targetAccuracy).toBe(0.9);
+
+    for (let i = 0; i < 6; i++) {
+      fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
+    }
+    advance(31_000);
+    expect(loadVimEditSettings(store).level).toBe(3);
+  });
+
+  it("summary and trend are isolated by level and duration", () => {
+    const now = clock.wallTime();
+    const store = storeWith(1, 60, "off");
+    appendVimEditResult(store, {
+      version: 1,
+      kind: "edit",
+      level: 1,
+      durationS: 60,
+      seed: 1,
+      reached: 5,
+      skipped: 0,
+      efficiency: 0.9,
+      finishedAt: now - 14 * DAY_MS,
+      assisted: false,
+    });
+    appendVimEditResult(store, {
+      version: 1,
+      kind: "edit",
+      level: 1,
+      durationS: 60,
+      seed: 2,
+      reached: 9,
+      skipped: 0,
+      efficiency: 0.9,
+      finishedAt: now,
+      assisted: false,
+    });
+    appendVimEditResult(store, {
+      version: 1,
+      kind: "edit",
+      level: 2,
+      durationS: 60,
+      seed: 3,
+      reached: 14,
+      skipped: 0,
+      efficiency: 0.9,
+      finishedAt: now,
+      assisted: false,
+    });
+    appendVimEditResult(store, {
+      version: 1,
+      kind: "edit",
+      level: 1,
+      durationS: 30,
+      seed: 4,
+      reached: 4,
+      skipped: 0,
+      efficiency: 0.9,
+      finishedAt: now,
+      assisted: false,
+    });
+    appendVimEditResult(store, {
+      version: 1,
+      kind: "edit",
+      durationS: 60,
+      seed: 5,
+      reached: 99,
+      skipped: 0,
+      efficiency: 0.9,
+      finishedAt: now,
+      assisted: false,
+    });
+
+    setup(store);
+    const l1Summary = screen.getByTestId("vim-summary").textContent ?? "";
+    expect(l1Summary).toContain("melhor 9 edições");
+    expect(l1Summary).toContain("média 7 edições");
+    expect(l1Summary).toContain("/sem");
+
+    const group = screen.getByRole("radiogroup", { name: "Nível" });
+    fireEvent.click(
+      within(group).getByRole("radio", { name: new RegExp(`2.*${EDIT_LEVEL_NAMES[2]}`) }),
+    );
+    const l2Summary = screen.getByTestId("vim-summary").textContent ?? "";
+    expect(l2Summary).toContain("melhor 14 edições");
+    expect(l2Summary).not.toContain("99");
+
+    fireEvent.click(
+      within(group).getByRole("radio", { name: new RegExp(`1.*${EDIT_LEVEL_NAMES[1]}`) }),
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
+      target: { value: "30" },
+    });
+    expect(screen.getByTestId("vim-summary").textContent).toContain("melhor 4 edições");
+  });
+
+  it("Todos is selectable, has its own summary/trend, and disables auto-level", () => {
+    const store = storeWith(1, 60, "off");
+    store.setItem(
+      "popis.adaptive.v1",
+      JSON.stringify({
+        ...DEFAULT_ADAPTIVE_SETTINGS,
+        autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "vim-edit": true },
+      }),
+    );
+    appendVimEditResult(store, {
+      version: 1,
+      kind: "edit",
+      level: "all",
+      durationS: 60,
+      seed: 1,
+      reached: 16,
+      skipped: 0,
+      efficiency: 0.9,
+      finishedAt: clock.wallTime(),
+      assisted: false,
+    });
+    appendVimEditResult(store, {
+      version: 1,
+      kind: "edit",
+      level: 1,
+      durationS: 60,
+      seed: 2,
+      reached: 5,
+      skipped: 0,
+      efficiency: 0.9,
+      finishedAt: clock.wallTime(),
+      assisted: false,
+    });
+
+    setup(store);
+    const group = screen.getByRole("radiogroup", { name: "Nível" });
+    fireEvent.click(within(group).getByRole("radio", { name: "Todos" }));
+
+    expect(loadVimEditSettings(store).level).toBe("all");
+    expect(screen.getByTestId("vim-summary").textContent).toContain("melhor 16 edições");
+    const autoCheck = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoCheck.disabled).toBe(true);
+    expect(autoCheck.checked).toBe(false);
+    expect(screen.queryByRole("combobox", { name: "Meta de acerto" })).toBeNull();
+
+    fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
+    advance(61_000);
+    expect(loadVimEditSettings(store).level).toBe("all");
   });
 
   it("a dead key typed through composition acts as the key itself", () => {
-    setup(storeWith(["delete-line"]));
+    setup(storeWith(1));
     const lines = (code().textContent ?? "").split("\n");
     // The dead key itself is not prevented: the browser must compose it.
     expect(fireEvent.keyDown(box(), { key: "Dead" })).toBe(true);
@@ -169,7 +421,7 @@ describe("VimScreen edit drill", () => {
   });
 
   it("text typed without a key event is read as keys", () => {
-    setup(storeWith(["delete-line"]));
+    setup(storeWith(1));
     const start = Number(screen.getByTestId("vim-cursor").dataset["col"]);
     fireEvent.change(box(), { target: { value: "$" } });
     expect(Number(screen.getByTestId("vim-cursor").dataset["col"])).not.toBe(start);
@@ -177,7 +429,7 @@ describe("VimScreen edit drill", () => {
   });
 
   it("keys during a composition are left to the browser and their text waits for its end", () => {
-    setup(storeWith(["delete-line"]));
+    setup(storeWith(1));
     const start = Number(screen.getByTestId("vim-cursor").dataset["col"]);
     expect(fireEvent.keyDown(box(), { key: "$", isComposing: true })).toBe(true);
     fireEvent.input(box(), { target: { value: "$" }, isComposing: true });
@@ -218,25 +470,34 @@ describe("VimScreen edit drill", () => {
   });
 
   it("the end shows the reached edits, the efficiency and better than the reference", () => {
-    const store = setup(storeWith(["append-semicolon"]));
-    const first = generateEdit(SEED, 0, ["append-semicolon"]);
-    // A; finishes the edit without Esc: one key less than the reference.
-    press(first.reference.replace("<Esc>", ""));
+    let seed = SEED;
+    while (!generateEditForLevel(seed, 0, 3).reference.endsWith("<Esc>")) seed++;
+    const store = setup(storeWith(3), seed);
+    const first = generateEditForLevel(seed, 0, 3);
+    const keys = parseKeys(first.reference);
+    const expectedEfficiency = `${String(Math.round((keys.length / (keys.length - 1)) * 100))}%`;
+    // Finishing in insert mode uses one key less than the reference.
+    press(keys.slice(0, -1).join(""));
     advance(61_000);
     expect(screen.getByTestId("vim-reached").textContent).toBe("1");
-    expect(screen.getByTestId("vim-efficiency").textContent).toBe("150%");
+    expect(screen.getByTestId("vim-efficiency").textContent).toBe(expectedEfficiency);
     expect(screen.getByTestId("vim-better").textContent).toBe("melhor que a referência");
     expect(loadVimEditResults(store)).toHaveLength(1);
-    expect(loadVimEditResults(store)[0]).toMatchObject({ kind: "edit", reached: 1, durationS: 60 });
+    expect(loadVimEditResults(store)[0]).toMatchObject({
+      kind: "edit",
+      level: 3,
+      reached: 1,
+      durationS: 60,
+    });
   });
 
   it("the summary is for the edit drill alone", () => {
     // T21 AC-1/AC-4: empty store defaults to "auto" (assisted), so set preview "off" to test unassisted summary.
-    setup(storeWith(["append-semicolon"], 60, "off"));
+    setup(storeWith(1, 60, "off"));
     expect(screen.getByTestId("vim-summary").textContent).toBe(
       "Nenhuma rodada nesta configuração. Enter começa a primeira.",
     );
-    press(generateEdit(SEED, 0, ["append-semicolon"]).reference);
+    press(generateEditForLevel(SEED, 0, 1).reference);
     advance(61_000);
     fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
     expect(screen.getByTestId("vim-summary").textContent).toContain("melhor 1 edições");

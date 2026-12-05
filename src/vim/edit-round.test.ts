@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateEdit, type EditKind } from "./drills/edit";
+import { generateEdit, generateEditForLevel, type EditKind } from "./drills/edit";
 import {
   editEfficiency,
   editIdleMs,
@@ -180,6 +180,21 @@ describe("edit round", () => {
     expect(keys(startEditRound(config(["delete-word", "change-word"])))).toEqual(
       keys(startEditRound(config(["delete-word", "change-word"]))),
     );
+  });
+
+  it("startEditRound with level uses generateEditForLevel deterministically", () => {
+    const levelRound = startEditRound({ durationMs: 60_000, seed: SEED, level: 3 });
+    expect(levelRound.target).toEqual(generateEditForLevel(SEED, 0, 3));
+    const afterSkip = skipEdit(levelRound, 1000);
+    expect(afterSkip.target).toEqual(generateEditForLevel(SEED, 1, 3));
+
+    const play = () =>
+      type(
+        startEditRound({ durationMs: 60_000, seed: SEED, level: "all" }),
+        generateEditForLevel(SEED, 0, "all").reference,
+        0,
+      ).results;
+    expect(play()).toEqual(play());
   });
 
   it("markEditAssisted flags the current edit and resets on the next (T21 AC-4)", () => {

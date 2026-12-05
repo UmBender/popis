@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
 import { memoryStore } from "../storage/history";
 import { VIM_EDIT_SETTINGS_KEY } from "../storage/vim";
-import { EDIT_KIND_LABELS, generateEdit, type EditKind } from "../vim/drills/edit";
+import { generateEditForLevel } from "../vim/drills/edit";
+import type { EditSelection } from "../vim/edit-levels";
 import { parseKeys } from "../vim/keys";
 import { VimScreen } from "./VimScreen";
 
@@ -21,11 +22,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(kinds: readonly EditKind[]) {
+function setup(level: EditSelection = 4, seed = SEED) {
   const store = memoryStore({
-    [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({ drill: "edit", durationS: 60, kinds }),
+    [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({ drill: "edit", durationS: 60, level }),
   });
-  render(<VimScreen clock={manualClock()} store={store} newSeed={() => SEED} onBack={vi.fn()} />);
+  render(<VimScreen clock={manualClock()} store={store} newSeed={() => seed} onBack={vi.fn()} />);
 }
 
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Teclas do Vim" });
@@ -50,7 +51,7 @@ function press(keys: string): boolean {
 
 describe("VimScreen visual mode", () => {
   it("the status line names the visual modes", () => {
-    setup(["delete-line"]);
+    setup();
     press("v");
     expect(status()).toContain("VISUAL");
     press("<Esc>V");
@@ -62,26 +63,26 @@ describe("VimScreen visual mode", () => {
   });
 
   it("Ctrl+V is a Vim key: it is prevented, not pasted", () => {
-    setup(["delete-line"]);
+    setup();
     expect(press("<C-v>")).toBe(true);
   });
 
   it("marks the selected characters", () => {
-    setup(["delete-line"]);
-    press("v");
+    setup();
+    press("gg0v");
     expect(screen.getByTestId("vim-code").querySelectorAll(".vim-selected")).toHaveLength(1);
     press("ll");
     expect(screen.getByTestId("vim-code").querySelectorAll(".vim-selected")).toHaveLength(3);
   });
 
   it("marks a block as a rectangle", () => {
-    setup(["delete-line"]);
-    press("<C-v>jl");
+    setup();
+    press("gg0<C-v>jl");
     expect(screen.getByTestId("vim-code").querySelectorAll(".vim-selected")).toHaveLength(4);
   });
 
   it("shows the command line in the status bar", () => {
-    setup(["delete-line"]);
+    setup();
     press(":s/a");
     expect(status()).toContain(":s/a");
     expect(status()).not.toContain("NORMAL");
@@ -90,13 +91,13 @@ describe("VimScreen visual mode", () => {
   });
 
   it("shows the range that : adds in visual mode", () => {
-    setup(["delete-line"]);
+    setup();
     press("V:");
     expect(status()).toContain(":'<,'>");
   });
 
   it("the commands panel explains each new command with an example", () => {
-    setup(["delete-line"]);
+    setup();
     const panel = screen.getByRole("group", { name: "Comandos" });
     for (const keys of ["v", "V", "<C-v>", "gv", "<C-v>I", "<C-v>$A", ">>", "J", ":s", ":%s"]) {
       expect(within(panel).getByText(keys, { selector: "code" })).toBeTruthy();
@@ -104,16 +105,11 @@ describe("VimScreen visual mode", () => {
     expect(panel.textContent).toContain("// ");
   });
 
-  it("the new kinds have a checkbox", () => {
-    setup(["delete-line"]);
-    for (const kind of ["comment-block", "rename-variable", "join-lines"] as const) {
-      expect(screen.getByRole("checkbox", { name: EDIT_KIND_LABELS[kind] })).toBeTruthy();
-    }
-  });
-
   it("typing the reference of a block edit finishes it", () => {
-    setup(["comment-block"]);
-    const first = generateEdit(SEED, 0, ["comment-block"]);
+    let seed = SEED;
+    while (generateEditForLevel(seed, 0, 4).kind !== "comment-block") seed++;
+    setup(4, seed);
+    const first = generateEditForLevel(seed, 0, 4);
     expect(screen.getByTestId("vim-code").dataset["editIndex"]).toBe("0");
     press(first.reference);
     expect(screen.getByTestId("vim-code").dataset["editIndex"]).toBe("1");

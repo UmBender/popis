@@ -21,7 +21,13 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     const store = memoryStore();
     saveAdaptiveSettings(store, {
       ...DEFAULT_ADAPTIVE_SETTINGS,
-      autoLevel: { "vim-motion": true, arithmetic: true, estimation: false, sums: false },
+      autoLevel: {
+        ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel,
+        "vim-motion": true,
+        arithmetic: true,
+        estimation: false,
+        sums: false,
+      },
       targetAccuracy: 0.9,
       dailyMode: "blocked",
       dailyModeWeek: "2026-W47",
@@ -126,6 +132,23 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     expect(isoWeekOf(Date.UTC(2026, 0, 1, 12))).toBe("2026-W01");
     expect(isoWeekOf(Date.UTC(2026, 10, 21, 12))).toBe("2026-W47");
     expect(isoWeekOf(Date.UTC(2024, 11, 30, 12))).toBe("2025-W01");
+  });
+
+  it("defaults vim-edit autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["vim-edit"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["vim-edit"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["vim-edit"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "vim-edit": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["vim-edit"]).toBe(true);
   });
 });
 
