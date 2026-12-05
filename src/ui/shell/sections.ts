@@ -35,8 +35,6 @@ export type TreeItem = {
   readonly label: string;
   /** Disambiguated accessible name when another folder has the same visible label. */
   readonly ariaLabel?: string;
-  /** The digit that jumps to it, for the first nine items. */
-  readonly shortcut: number | null;
   /** Shown on touch screens (code typing and Vim need a keyboard). */
   readonly touch: boolean;
 };
@@ -192,19 +190,6 @@ const GROUP_TABLE: readonly (readonly [
   ["agenda", "Agenda", "Próximos contests", [["agenda", "Agenda", [["contests", "Contests"]]]]],
 ];
 
-/** The digits that jump to an item (1-9); the other items have none. */
-const SHORTCUTS: Readonly<Partial<Record<ItemId, number>>> = {
-  arithmetic: 1,
-  algebra: 2,
-  factoring: 3,
-  sums: 4,
-  division: 5,
-  estimation: 6,
-  primes: 7,
-  review: 8,
-  data: 9,
-};
-
 /** The six groups of the menu, in order. */
 export const GROUPS: readonly Group[] = GROUP_TABLE.map(([id, label, description, folders]) => ({
   id,
@@ -217,7 +202,6 @@ export const GROUPS: readonly Group[] = GROUP_TABLE.map(([id, label, description
       id: itemId,
       label: itemLabel,
       ...(ariaLabel !== undefined ? { ariaLabel } : {}),
-      shortcut: SHORTCUTS[itemId] ?? null,
       touch: touch ?? true,
     })),
   })),
@@ -237,10 +221,6 @@ export function itemById(id: ItemId): TreeItem {
   const item = ITEMS.find((i) => i.id === id);
   if (item === undefined) throw new Error(`unknown item ${id}`);
   return item;
-}
-
-export function itemByShortcut(digit: number): TreeItem | undefined {
-  return ITEMS.find((i) => i.shortcut === digit);
 }
 
 export function folderOf(id: ItemId): Folder {

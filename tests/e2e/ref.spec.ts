@@ -16,7 +16,7 @@ test("T46: open the C++ reference from the tree and search it", async ({ page })
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "C++");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/c++");
+  await expect(page.getByRole("heading", { level: 1, name: "C++" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Seções" })).toBeVisible();
   await expectNoHorizontalScroll(page, "reference");
 
@@ -38,7 +38,7 @@ test("T46: open the C++ reference from the tree and search it", async ({ page })
 
 test("T46: a hash link opens the entry", async ({ page }) => {
   await page.goto("./#cpp/priority_queue");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/c++");
+  await expect(page.getByRole("heading", { level: 1, name: "C++" })).toBeVisible();
   const pq = page.getByRole("article", { name: "priority_queue", exact: true });
   await expect(pq).toHaveAttribute("aria-current", "true");
   await expect(pq).toBeInViewport();
@@ -49,7 +49,7 @@ test("T46: the print sheet has two columns and no window", async ({ page }) => {
   await page.goto("./#cpp/sort");
   await expect(page.getByRole("article", { name: "sort", exact: true })).toBeVisible();
   await page.emulateMedia({ media: "print" });
-  await expect(page.getByTestId("shell-status")).toBeHidden();
+  await expect(page.getByTestId("shell-bar")).toBeHidden();
   await expect(page.getByRole("searchbox", { name: "Buscar na referência" })).toBeHidden();
   const columns = await page
     .getByTestId("ref-entries")
@@ -62,7 +62,7 @@ test("T47: open the Python reference from the tree and search it", async ({ page
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "Python");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/python");
+  await expect(page.getByRole("heading", { level: 1, name: "Python" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Seções" })).toBeVisible();
   await expectNoHorizontalScroll(page, "python reference");
 
@@ -84,19 +84,19 @@ test("T47: open the Python reference from the tree and search it", async ({ page
 
 test("T47: pair link jumps between Python and C++", async ({ page }) => {
   await page.goto("./#py/bisect_left");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/python");
+  await expect(page.getByRole("heading", { level: 1, name: "Python" })).toBeVisible();
   const pyBisect = page.getByRole("article", { name: "bisect_left", exact: true });
   await expect(pyBisect).toHaveAttribute("aria-current", "true");
   await expect(pyBisect).toBeInViewport();
 
   await pyBisect.getByRole("link", { name: "em C++" }).click();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/c++");
+  await expect(page.getByRole("heading", { level: 1, name: "C++" })).toBeVisible();
   const cppLb = page.getByRole("article", { name: "lower_bound", exact: true });
   await expect(cppLb).toHaveAttribute("aria-current", "true");
   await expect(cppLb).toBeInViewport();
 
   await cppLb.getByRole("link", { name: "em Python" }).click();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/python");
+  await expect(page.getByRole("heading", { level: 1, name: "Python" })).toBeVisible();
   await expect(pyBisect).toHaveAttribute("aria-current", "true");
   await expectNoHorizontalScroll(page, "pair navigation");
 });

@@ -1,10 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { HELP_HINTS, type Hint } from "../keys";
+import type { Hint } from "../keys";
 import "./menu.css";
-import { GROUPS, groupOf, ITEMS, itemByShortcut, type GroupId, type ItemId } from "./sections";
-
-/** The mode block of the status line, as in Neovim. */
-export type StatusMode = "NORMAL" | "JOGANDO" | "RESULTADO";
+import { GROUPS, groupOf, type GroupId, type ItemId } from "./sections";
 
 export type { Hint };
 
@@ -28,11 +25,8 @@ export type TreeState = {
 };
 
 type Props = {
-  /** Segments after "popis/". */
-  readonly path: readonly string[];
   readonly right: ReactNode;
-  readonly mode: StatusMode;
-  readonly hints: readonly Hint[];
+  readonly exitHint?: Hint | null;
   readonly tree: TreeState | null;
   /** Below 48rem the tree is a drawer. */
   readonly narrow: boolean;
@@ -44,8 +38,6 @@ type Props = {
   readonly onKey?: (event: KeyboardEvent) => void;
   readonly children: ReactNode;
 };
-
-const HELP = HELP_HINTS;
 
 const TEXT_INPUTS = new Set(["checkbox", "radio", "button", "submit", "reset", "file"]);
 
@@ -66,22 +58,21 @@ export function isControl(target: EventTarget | null): boolean {
   );
 }
 
-const FOCUSABLE =
-  'button, [href], input:not([type="radio"]), input[type="radio"]:checked, select, textarea';
+const FOCUSABLE = "button, [href], input, select, textarea";
 
-const isTreeRadio = (el: Element | null): boolean =>
-  el instanceof HTMLInputElement && el.name === "shell-item";
+function focusableStops(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => el.closest("[inert]") === null,
+  );
+}
 
 /** The editor window around every screen (ADR-T18-1, docs/architecture/Shell.md). */
 export function Shell(props: Props): ReactNode {
-  const { path, right, mode, hints, tree, narrow, collapsed, children } = props;
+  const { right, exitHint, tree, narrow, collapsed, children } = props;
   const [drawer, setDrawer] = useState(false);
-  const [help, setHelp] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  // Focus follows the checked item when the keys moved it from a tree radio.
-  const follow = useRef(false);
 
   const open = tree !== null && (narrow ? drawer : !collapsed);
 
@@ -96,18 +87,16 @@ export function Shell(props: Props): ReactNode {
     if (item !== null && groupOf(item).id !== openGroup) setOpenGroup(groupOf(item).id);
   }
 
-  /** Opens or closes a group, closing the other one first. */
-  const setGroup = (id: GroupId, wantOpen: boolean) => {
+  /** Toggles a group open or closed, closing any other open group first. */
+  const toggleGroup = (id: GroupId) => {
     const t = props.tree;
-    if (wantOpen) {
-      if (openGroup === id) return;
+    if (openGroup === id) {
+      t?.onFolder(id, false);
+      setOpenGroup(null);
+    } else {
       if (openGroup !== null) t?.onFolder(openGroup, false);
       t?.onFolder(id, true);
       setOpenGroup(id);
-    } else {
-      if (openGroup !== id) return;
-      t?.onFolder(id, false);
-      setOpenGroup(null);
     }
   };
 
@@ -131,22 +120,15 @@ export function Shell(props: Props): ReactNode {
   };
 
   // The latest values, read by the window's key listener.
-  const latest = useRef({ props, drawer, help, toggleMenu, closeDrawer, setGroup });
+  const latest = useRef({ props, drawer, closeDrawer });
   useEffect(() => {
-    latest.current = { props, drawer, help, toggleMenu, closeDrawer, setGroup };
+    latest.current = { props, drawer, closeDrawer };
   });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const now = latest.current;
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (now.help) {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          setHelp(false);
-        }
-        return;
-      }
       if (now.drawer && e.key === "Escape") {
         e.preventDefault();
         now.closeDrawer();
@@ -162,38 +144,7 @@ export function Shell(props: Props): ReactNode {
         now.props.onKey?.(e);
         return;
       }
-      const choose = (id: ItemId) => {
-        follow.current = isTreeRadio(document.activeElement);
-        t.onChoose(id);
-      };
-      const move = (delta: number) => {
-        const shown = ITEMS.filter((i) => !t.touch || i.touch || i.id === t.item);
-        const next = shown[shown.findIndex((i) => i.id === t.item) + delta];
-        if (next !== undefined) choose(next.id);
-      };
       switch (e.key) {
-        case "j":
-        case "ArrowDown":
-          move(1);
-          break;
-        case "k":
-        case "ArrowUp":
-          move(-1);
-          break;
-        case "h":
-        case "ArrowLeft":
-          if (t.item !== null) now.setGroup(groupOf(t.item).id, false);
-          break;
-        case "l":
-        case "ArrowRight":
-          if (t.item !== null) now.setGroup(groupOf(t.item).id, true);
-          break;
-        case "m":
-          now.toggleMenu();
-          break;
-        case "?":
-          setHelp(true);
-          break;
         case "Escape":
           t.onBack();
           break;
@@ -201,11 +152,8 @@ export function Shell(props: Props): ReactNode {
           if (isControl(e.target)) return;
           t.onStart();
           break;
-        default: {
-          const item = /^[1-9]$/.test(e.key) ? itemByShortcut(Number(e.key)) : undefined;
-          if (item === undefined) return;
-          choose(item.id);
-        }
+        default:
+          return;
       }
       e.preventDefault();
     };
@@ -216,20 +164,18 @@ export function Shell(props: Props): ReactNode {
   }, []);
 
   useEffect(() => {
-    if (!follow.current) return;
-    follow.current = false;
-    root.current?.querySelector<HTMLInputElement>('input[name="shell-item"]:checked')?.focus();
-  }, [item]);
-
-  useEffect(() => {
-    if (!drawer) return;
-    dialog.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    dialog.current?.querySelector<HTMLInputElement>('input[name="shell-item"]:checked')?.focus();
+    if (!drawer || dialog.current === null) return;
+    const checked = dialog.current.querySelector<HTMLInputElement>('input[type="radio"]:checked');
+    if (checked !== null && checked.closest("[inert]") === null) {
+      checked.focus();
+    } else {
+      focusableStops(dialog.current)[0]?.focus();
+    }
   }, [drawer]);
 
   const list =
     tree === null ? null : (
-      <Tree tree={tree} openGroup={openGroup} onGroup={setGroup} onPick={pick} />
+      <Tree tree={tree} openGroup={openGroup} onGroup={toggleGroup} onPick={pick} />
     );
 
   return (
@@ -249,19 +195,16 @@ export function Shell(props: Props): ReactNode {
               ☰
             </button>
           )}
-          <span className="path" data-testid="shell-path">
-            <a
-              className="brand"
-              href="./"
-              onClick={(e) => {
-                e.preventDefault();
-                props.onHome();
-              }}
-            >
-              popis
-            </a>
-            {path.map((segment) => `/${segment}`).join("")}
-          </span>
+          <a
+            className="brand"
+            href="./"
+            onClick={(e) => {
+              e.preventDefault();
+              props.onHome();
+            }}
+          >
+            popis
+          </a>
         </span>
         <span className="shell-right">{right}</span>
       </header>
@@ -271,16 +214,15 @@ export function Shell(props: Props): ReactNode {
             {list}
           </nav>
         )}
-        <main className="shell-main">{children}</main>
+        <main className="shell-main">
+          {children}
+          {exitHint !== undefined && exitHint !== null && (
+            <p className="round-exit-hint muted" data-testid="round-exit-hint">
+              <kbd>{exitHint[0]}</kbd> {exitHint[1]}
+            </p>
+          )}
+        </main>
       </div>
-      <footer className="shell-status" data-testid="shell-status">
-        <span className={`status-mode ${mode.toLowerCase()}`}>{mode}</span>
-        {hints.map(([keys, text]) => (
-          <span key={keys} className="status-hint">
-            <kbd>{keys}</kbd> {text}
-          </span>
-        ))}
-      </footer>
       {list !== null && narrow && drawer && (
         <>
           <div className="shell-backdrop" data-testid="shell-backdrop" onClick={closeDrawer} />
@@ -296,20 +238,13 @@ export function Shell(props: Props): ReactNode {
           </div>
         </>
       )}
-      {help && (
-        <Help
-          onClose={() => {
-            setHelp(false);
-          }}
-        />
-      )}
     </div>
   );
 }
 
 /** Keeps Tab and Shift+Tab inside an open dialog. */
 function trapTab(e: KeyboardEvent, container: HTMLElement): void {
-  const stops = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
+  const stops = focusableStops(container);
   const first = stops[0];
   const last = stops.at(-1);
   if (first !== undefined && last !== undefined) {
@@ -332,7 +267,7 @@ function Tree({
 }: {
   readonly tree: TreeState;
   readonly openGroup: GroupId | null;
-  readonly onGroup: (id: GroupId, open: boolean) => void;
+  readonly onGroup: (id: GroupId) => void;
   readonly onPick: (id: ItemId) => void;
 }): ReactNode {
   return (
@@ -350,7 +285,7 @@ function Tree({
               className="folder"
               aria-expanded={open}
               onClick={() => {
-                onGroup(group.id, !open);
+                onGroup(group.id);
               }}
             >
               {`${open ? "▾" : "▸"} ${group.label}`}
@@ -367,12 +302,17 @@ function Tree({
                         <label key={item.id} className="tree-item">
                           <input
                             type="radio"
-                            name="shell-item"
                             aria-label={item.ariaLabel ?? item.label}
                             checked={tree.item === item.id}
                             // A click, not a change: choosing the checked item still closes the drawer.
                             onClick={() => {
                               onPick(item.id);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                                e.preventDefault();
+                                onPick(item.id);
+                              }
                             }}
                             onChange={() => undefined}
                           />
@@ -382,7 +322,6 @@ function Tree({
                               {tree.reviewCount}
                             </span>
                           )}
-                          {item.shortcut !== null && <kbd aria-hidden="true">{item.shortcut}</kbd>}
                         </label>
                       ))}
                     </Fragment>
@@ -393,27 +332,6 @@ function Tree({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function Help({ onClose }: { readonly onClose: () => void }): ReactNode {
-  return (
-    <div className="shell-help" role="dialog" aria-modal="true" aria-label="Atalhos">
-      <h2>Atalhos</h2>
-      <dl>
-        {HELP.map(([keys, text]) => (
-          <div key={`${keys} ${text}`}>
-            <dt>
-              <kbd>{keys}</kbd>
-            </dt>
-            <dd>{text}</dd>
-          </div>
-        ))}
-      </dl>
-      <button type="button" autoFocus onClick={onClose}>
-        Fechar <kbd>Esc</kbd>
-      </button>
     </div>
   );
 }

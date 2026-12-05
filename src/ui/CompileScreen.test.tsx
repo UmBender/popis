@@ -185,7 +185,6 @@ describe("CompileScreen (AC-4)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Ler o erro" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/maratona/ler o erro");
     expect(screen.getByRole("heading", { level: 1, name: "Ler o erro" })).toBeTruthy();
 
     const firstOutput = screen.getByTestId("compile-output").textContent;

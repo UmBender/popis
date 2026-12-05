@@ -62,7 +62,7 @@ kbd {
 
 .shell {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -168,16 +168,8 @@ button.burger {
   flex: 1;
 }
 
-.tree-item kbd {
-  color: var(--muted);
-}
-
 .tree-item:has(input:checked) {
   background: var(--selection);
-  color: var(--selection-text);
-}
-
-.tree-item:has(input:checked) kbd {
   color: var(--selection-text);
 }
 
@@ -222,26 +214,9 @@ button.burger {
   max-width: 120ch;
 }
 
-.shell-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-4);
-  padding-right: var(--space-3);
-  background: var(--surface);
-  color: var(--muted);
+.round-exit-hint {
+  margin: var(--space-3) 0 0;
   font-size: var(--text-sm);
-}
-
-.status-mode {
-  padding: 0 var(--space-3);
-  background: var(--accent);
-  color: var(--surface);
-  font-weight: 700;
-}
-
-.status-mode.jogando {
-  background: var(--correct);
 }
 
 /* Below 48rem the tree is a drawer over the panel. */
@@ -277,7 +252,7 @@ button.burger {
   }
 }
 
-.shell-help {
+.vim-lesson-modal {
   position: fixed;
   top: 10vh;
   left: 50%;
@@ -291,23 +266,9 @@ button.burger {
   border: 1px solid var(--accent);
 }
 
-.shell-help h2 {
+.vim-lesson-modal h2 {
   margin: 0 0 var(--space-3);
   font-size: var(--text-lg);
-}
-
-.shell-help dl {
-  margin: 0 0 var(--space-3);
-}
-
-.shell-help dl div {
-  display: grid;
-  grid-template-columns: 12ch 1fr;
-  gap: var(--space-3);
-}
-
-.shell-help dd {
-  margin: 0;
 }
 
 /* The panel of an item: title, options, area, history, references. */
@@ -786,6 +747,7 @@ th {
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
@@ -3114,7 +3076,6 @@ th {
 /* The printed sheet: two compact columns of entries, dark text on paper. */
 @media print {
   .shell:has(.ref) .shell-bar,
-  .shell:has(.ref) .shell-status,
   .shell:has(.ref) .tree,
   .shell:has(.ref) .shell-backdrop,
   .ref .panel-title p,
@@ -3294,7 +3255,6 @@ th {
   }
 
   .shell:has(.guide) .shell-bar,
-  .shell:has(.guide) .shell-status,
   .shell:has(.guide) .tree,
   .shell:has(.guide) .shell-backdrop,
   .guide .panel-title p,

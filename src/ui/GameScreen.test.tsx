@@ -63,7 +63,8 @@ describe("clean calculation round", () => {
     expect(screen.getByTestId("skipped")).toBeTruthy();
     advance(1);
     expect(screen.queryByTestId("skipped")).toBeNull();
-    expect(screen.getByTestId("shell-status").textContent).toContain("JOGANDO");
+    expect(screen.queryByTestId("shell-status")).toBeNull();
+    expect(screen.getByTestId("round-exit-hint").textContent).toBe("Esc para sair");
   });
 
   it("game screen never shows the verdict queue during the round", () => {
@@ -76,13 +77,14 @@ describe("clean calculation round", () => {
     expect(document.activeElement).toBe(box());
   });
 
-  it("game round bar shows only time and hits", () => {
+  it("game round bar shows only time and hits and exit hint", () => {
     setup();
     const labels = [...screen.getByTestId("round-bar").querySelectorAll(".round-label")].map(
       (l) => l.textContent,
     );
     expect(labels).toEqual(["tempo", "acertos"]);
-    const hints = screen.getByTestId("shell-status").querySelectorAll(".status-hint");
-    expect([...hints].map((h) => h.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Esc sair"]);
+    expect(screen.queryByTestId("shell-status")).toBeNull();
+    const hint = screen.getByTestId("round-exit-hint").textContent?.replace(/\s+/g, " ").trim();
+    expect(hint).toBe("Esc para sair");
   });
 });

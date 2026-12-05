@@ -17,7 +17,6 @@ test("T63: open KACTL from the tree, then a topic and an algorithm", async ({ pa
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "KACTL");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/kactl");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("KACTL");
   await expect(page.getByTestId("kactl-count")).toHaveText("145 algoritmos");
   await expectNoHorizontalScroll(page, "kactl topics");
@@ -47,7 +46,7 @@ test("T71: a hash link opens an algorithm published with the maintainer permissi
   page,
 }) => {
   await page.goto("./#kactl/graph/mincut");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/referência/kactl");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("KACTL");
   const minCut = page.getByRole("article", { name: "MinCut", exact: true });
   await expect(minCut).toBeVisible();
   await expect(minCut.getByTestId("kactl-link-only")).toHaveCount(0);

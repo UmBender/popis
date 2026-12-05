@@ -127,7 +127,6 @@ describe("ShellScreen Commands mode (AC-5)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Comandos (Shell)" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/shell/comandos");
     expect(screen.getByRole("heading", { level: 1, name: "Comandos" })).toBeTruthy();
 
     fireEvent.click(screen.getByText("Tipos de comando"));

@@ -181,23 +181,23 @@ describe("RefScreen", () => {
   it("app opens the reference from the hash", () => {
     history.replaceState(null, "", "/#cpp/set");
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/c++");
+    expect(screen.getByRole("heading", { level: 1, name: "C++" })).toBeTruthy();
     expect(entry(titleOf("set")).getAttribute("aria-current")).toBe("true");
   });
 
   it("app switches to the reference when the hash changes", () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
-    expect(screen.getByTestId("shell-path").textContent).not.toContain("referência");
+    expect(screen.queryByRole("heading", { level: 1, name: "C++" })).toBeNull();
     act(() => {
       history.replaceState(null, "", "/#somewhere-else");
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
-    expect(screen.getByTestId("shell-path").textContent).not.toContain("referência");
+    expect(screen.queryByRole("heading", { level: 1, name: "C++" })).toBeNull();
     act(() => {
       history.replaceState(null, "", "/#cpp/map");
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/c++");
+    expect(screen.getByRole("heading", { level: 1, name: "C++" })).toBeTruthy();
     expect(entry(titleOf("map")).getAttribute("aria-current")).toBe("true");
   });
 
@@ -225,7 +225,7 @@ describe("RefScreen", () => {
 
     history.replaceState(null, "", "/#py/heapq_max_tuples");
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/python");
+    expect(screen.getByRole("heading", { level: 1, name: "Python" })).toBeTruthy();
     const pyHeap = entry(pyTitle("heapq_max_tuples"));
     expect(pyHeap.getAttribute("aria-current")).toBe("true");
     const toCpp = within(pyHeap).getByRole("link", { name: "em C++" });
@@ -237,7 +237,7 @@ describe("RefScreen", () => {
       history.replaceState(null, "", "/#cpp/priority_queue");
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/c++");
+    expect(screen.getByRole("heading", { level: 1, name: "C++" })).toBeTruthy();
     expect((search() as HTMLInputElement).value).toBe("");
     const cppPq = entry(titleOf("priority_queue"));
     expect(cppPq.getAttribute("aria-current")).toBe("true");

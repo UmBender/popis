@@ -156,7 +156,6 @@ describe("IcpcScreen (AC-3)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Placar" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/maratona/placar");
     expect(screen.getByRole("heading", { level: 1, name: "Placar" })).toBeTruthy();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {

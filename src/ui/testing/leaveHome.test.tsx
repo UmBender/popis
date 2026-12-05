@@ -26,9 +26,9 @@ describe("leaveHome helper", () => {
     const store = memoryStore();
     render(<App clock={manualClock()} store={store} newSeed={() => 1} />);
     leaveHome(store);
-    const path = screen.getByTestId("shell-path").textContent;
+    const heading = screen.getByRole("heading", { level: 1 }).textContent;
     leaveHome(store);
     expect(homeHeading()).toBeNull();
-    expect(screen.getByTestId("shell-path").textContent).toBe(path);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
   });
 });

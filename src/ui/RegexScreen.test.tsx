@@ -296,7 +296,7 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     render(<App clock={clock} store={store} newSeed={() => 9} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Prática" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/regex/prática");
+    expect(screen.getByRole("heading", { level: 1, name: "Prática" })).toBeTruthy();
     expect(screen.getByTestId("regex-mode-badge").textContent).toBe("sed -E");
 
     // Trigger replacement error in sed -E (\g<1>).
@@ -312,7 +312,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     // Click an "aprender" link in Referência rápida -> opens Aprender directly on that lesson.
     const refBtn = screen.getAllByRole("button", { name: "aprender" })[0]!;
     fireEvent.click(refBtn);
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/regex/aprender");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (Regex)" }).checked).toBe(
+      true,
+    );
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
   });
 });

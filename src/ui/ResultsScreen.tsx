@@ -22,6 +22,7 @@ type Props = {
   readonly corrections?: number;
   readonly onPlayAgain: () => void;
   readonly onConfigure: () => void;
+  readonly onReview?: () => void;
 };
 
 export function ResultsScreen({
@@ -33,6 +34,7 @@ export function ResultsScreen({
   corrections = 0,
   onPlayAgain,
   onConfigure,
+  onReview,
 }: Props): ReactNode {
   const summary = summarize(log, SLOWEST);
   const skipped = log.filter((a) => a.outcome === "skipped");
@@ -97,9 +99,16 @@ export function ResultsScreen({
         seedTestId="results-seed"
         onPlayAgain={onPlayAgain}
         actions={
-          <button type="button" onClick={onConfigure}>
-            Configurar
-          </button>
+          <>
+            <button type="button" onClick={onConfigure}>
+              Configurar
+            </button>
+            {onReview !== undefined && (
+              <button type="button" onClick={onReview}>
+                Revisar erros
+              </button>
+            )}
+          </>
         }
       />
 

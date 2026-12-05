@@ -61,17 +61,16 @@ const SNAPSHOT = {
 test.describe("regression T75 home-contests-fold", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test("home with six long contest names fits above the status bar", async ({ page }) => {
+  test("home with six long contest names fits within the 720px window", async ({ page }) => {
     await page.clock.setFixedTime(NOW);
     await page.route("**/contests.json", (route) => route.fulfill({ json: SNAPSHOT }));
 
     await page.goto("/");
     await expect(page.getByTestId("home-contest")).toHaveCount(6);
 
-    const bar = await page.getByTestId("shell-status").boundingBox();
     const button = await page.getByRole("button", { name: "Ver agenda" }).boundingBox();
-    if (!bar || !button) throw new Error("missing status bar or agenda button");
-    expect(button.y + button.height, "Ver agenda above the status bar").toBeLessThanOrEqual(bar.y);
+    if (!button) throw new Error("missing agenda button");
+    expect(button.y + button.height, "Ver agenda above the window bottom").toBeLessThanOrEqual(720);
 
     const overflowing = await page.evaluate(() =>
       [...document.querySelectorAll(".shell-main, main.home, main.home .card")]

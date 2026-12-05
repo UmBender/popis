@@ -234,7 +234,6 @@ describe("WaScreen (AC-4)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Caça ao WA" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/maratona/caça ao wa");
     expect(screen.getByRole("heading", { level: 1, name: "Caça ao WA" })).toBeTruthy();
 
     // Toggle a class checkbox and confirm persistence in popis.wa.

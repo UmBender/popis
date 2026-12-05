@@ -23,7 +23,6 @@ test("T41: play a 5-case Caça ao WA round on desktop and mobile", async ({ page
   await page.goto("./");
 
   await chooseItem(page, "Caça ao WA");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/maratona/caça ao wa");
   await expect(page.getByRole("heading", { level: 1, name: "Caça ao WA" })).toBeVisible();
   await expect(page.getByTestId("wa-statement")).toBeVisible();
   await expect(page.getByTestId("wa-code")).toBeVisible();

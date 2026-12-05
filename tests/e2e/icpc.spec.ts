@@ -24,7 +24,6 @@ test("T43: open Placar in Maratona, submit an answer and finish a 90 s round", a
   await page.goto("./");
 
   await chooseItem(page, "Placar");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/maratona/placar");
   await expect(page.getByRole("heading", { level: 1, name: "Placar" })).toBeVisible();
   await expect(page.getByTestId("icpc-board")).toBeVisible();
   await expect(page.getByTestId("icpc-time")).toHaveText("90 s");

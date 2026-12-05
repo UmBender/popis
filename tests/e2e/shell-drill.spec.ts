@@ -24,7 +24,7 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
   await page.goto("./");
 
   await chooseItem(page, "Aprender (Shell)");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/shell/aprender");
+  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "shell learn list");
 
@@ -61,7 +61,7 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
 
   // Jump to Comandos via Treinar.
   await page.getByRole("button", { name: "Treinar" }).click();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/shell/comandos");
+  await expect(page.getByRole("heading", { level: 1, name: "Comandos" })).toBeVisible();
   await expect(page.getByTestId("shell-files")).toBeVisible();
   await expect(page.getByTestId("shell-terminal")).toBeVisible();
   await expectNoHorizontalScroll(page, "shell commands");
