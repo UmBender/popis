@@ -22,6 +22,7 @@ type Props = {
   readonly corrections?: number;
   readonly onPlayAgain: () => void;
   readonly onConfigure: () => void;
+  readonly onReview?: () => void;
 };
 
 export function ResultsScreen({

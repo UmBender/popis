@@ -1,10 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { HELP_HINTS, type Hint } from "../keys";
+import type { Hint } from "../keys";
 import "./menu.css";
-import { GROUPS, groupOf, ITEMS, itemByShortcut, type GroupId, type ItemId } from "./sections";
-
-/** The mode block of the status line, as in Neovim. */
-export type StatusMode = "NORMAL" | "JOGANDO" | "RESULTADO";
+import { GROUPS, groupOf, ITEMS, type GroupId, type ItemId } from "./sections";
 
 export type { Hint };
 
@@ -28,11 +25,8 @@ export type TreeState = {
 };
 
 type Props = {
-  /** Segments after "popis/". */
-  readonly path: readonly string[];
   readonly right: ReactNode;
-  readonly mode: StatusMode;
-  readonly hints: readonly Hint[];
+  readonly exitHint?: Hint | null;
   readonly tree: TreeState | null;
   /** Below 48rem the tree is a drawer. */
   readonly narrow: boolean;
@@ -44,8 +38,6 @@ type Props = {
   readonly onKey?: (event: KeyboardEvent) => void;
   readonly children: ReactNode;
 };
-
-const HELP = HELP_HINTS;
 
 const TEXT_INPUTS = new Set(["checkbox", "radio", "button", "submit", "reset", "file"]);
 
@@ -74,9 +66,8 @@ const isTreeRadio = (el: Element | null): boolean =>
 
 /** The editor window around every screen (ADR-T18-1, docs/architecture/Shell.md). */
 export function Shell(props: Props): ReactNode {
-  const { path, right, mode, hints, tree, narrow, collapsed, children } = props;
+  const { right, tree, narrow, collapsed, children } = props;
   const [drawer, setDrawer] = useState(false);
-  const [help, setHelp] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -131,22 +122,15 @@ export function Shell(props: Props): ReactNode {
   };
 
   // The latest values, read by the window's key listener.
-  const latest = useRef({ props, drawer, help, toggleMenu, closeDrawer, setGroup });
+  const latest = useRef({ props, drawer, toggleMenu, closeDrawer, setGroup });
   useEffect(() => {
-    latest.current = { props, drawer, help, toggleMenu, closeDrawer, setGroup };
+    latest.current = { props, drawer, toggleMenu, closeDrawer, setGroup };
   });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const now = latest.current;
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (now.help) {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          setHelp(false);
-        }
-        return;
-      }
       if (now.drawer && e.key === "Escape") {
         e.preventDefault();
         now.closeDrawer();
@@ -191,9 +175,6 @@ export function Shell(props: Props): ReactNode {
         case "m":
           now.toggleMenu();
           break;
-        case "?":
-          setHelp(true);
-          break;
         case "Escape":
           t.onBack();
           break;
@@ -201,11 +182,8 @@ export function Shell(props: Props): ReactNode {
           if (isControl(e.target)) return;
           t.onStart();
           break;
-        default: {
-          const item = /^[1-9]$/.test(e.key) ? itemByShortcut(Number(e.key)) : undefined;
-          if (item === undefined) return;
-          choose(item.id);
-        }
+        default:
+          return;
       }
       e.preventDefault();
     };
@@ -249,19 +227,16 @@ export function Shell(props: Props): ReactNode {
               ☰
             </button>
           )}
-          <span className="path" data-testid="shell-path">
-            <a
-              className="brand"
-              href="./"
-              onClick={(e) => {
-                e.preventDefault();
-                props.onHome();
-              }}
-            >
-              popis
-            </a>
-            {path.map((segment) => `/${segment}`).join("")}
-          </span>
+          <a
+            className="brand"
+            href="./"
+            onClick={(e) => {
+              e.preventDefault();
+              props.onHome();
+            }}
+          >
+            popis
+          </a>
         </span>
         <span className="shell-right">{right}</span>
       </header>
@@ -273,14 +248,6 @@ export function Shell(props: Props): ReactNode {
         )}
         <main className="shell-main">{children}</main>
       </div>
-      <footer className="shell-status" data-testid="shell-status">
-        <span className={`status-mode ${mode.toLowerCase()}`}>{mode}</span>
-        {hints.map(([keys, text]) => (
-          <span key={keys} className="status-hint">
-            <kbd>{keys}</kbd> {text}
-          </span>
-        ))}
-      </footer>
       {list !== null && narrow && drawer && (
         <>
           <div className="shell-backdrop" data-testid="shell-backdrop" onClick={closeDrawer} />
@@ -295,13 +262,6 @@ export function Shell(props: Props): ReactNode {
             {list}
           </div>
         </>
-      )}
-      {help && (
-        <Help
-          onClose={() => {
-            setHelp(false);
-          }}
-        />
       )}
     </div>
   );
@@ -382,7 +342,6 @@ function Tree({
                               {tree.reviewCount}
                             </span>
                           )}
-                          {item.shortcut !== null && <kbd aria-hidden="true">{item.shortcut}</kbd>}
                         </label>
                       ))}
                     </Fragment>
@@ -393,27 +352,6 @@ function Tree({
           </div>
         );
       })}
-    </div>
-  );
-}
-
-function Help({ onClose }: { readonly onClose: () => void }): ReactNode {
-  return (
-    <div className="shell-help" role="dialog" aria-modal="true" aria-label="Atalhos">
-      <h2>Atalhos</h2>
-      <dl>
-        {HELP.map(([keys, text]) => (
-          <div key={`${keys} ${text}`}>
-            <dt>
-              <kbd>{keys}</kbd>
-            </dt>
-            <dd>{text}</dd>
-          </div>
-        ))}
-      </dl>
-      <button type="button" autoFocus onClick={onClose}>
-        Fechar <kbd>Esc</kbd>
-      </button>
     </div>
   );
 }

@@ -58,12 +58,11 @@ import { ConfigScreen, configErrors } from "./ConfigScreen";
 import { DailyScreen } from "./DailyScreen";
 import { DataPanel } from "./DataPanel";
 import { GameScreen } from "./GameScreen";
-import { MENU_HINTS, RESULT_HINTS, ROUND_HINTS, VIM_ROUND_HINTS, type Hint } from "./keys";
 import { ProgressScreen } from "./progress/ProgressScreen";
 import { ResultsScreen } from "./ResultsScreen";
 import { PanelTitle, ReferencesContext, type References } from "./shell/panel";
 import { loadPrefs, savePrefs, type ShellPrefs } from "./shell/prefs";
-import { folderOf, itemById, modeOf, type ItemId } from "./shell/sections";
+import { modeOf, type ItemId } from "./shell/sections";
 import { isControl, Shell, type TreeState } from "./shell/Shell";
 import { TextTypingScreen } from "./TextTypingScreen";
 import { TypingScreen } from "./TypingScreen";
@@ -223,8 +222,6 @@ function firstItem(prefs: ShellPrefs, mode: Mode): ItemId {
   // A mode item defers to the stored settings, which say which mode was last.
   return prefs.item !== null && modeOf(prefs.item) === null ? prefs.item : mode;
 }
-
-const lower = (text: string) => text.toLocaleLowerCase("pt-BR");
 
 export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): ReactNode {
   const [settings, setSettings] = useState<StoredSettings>(() => loadSettings(store));
@@ -530,21 +527,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         }
       : null;
 
-  const shown = screen.name === "menu" ? item : screen.mode;
-  const path =
-    home && screen.name === "menu"
-      ? []
-      : [lower(folderOf(shown).label), lower(itemById(shown).label)];
-
   let panel: ReactNode;
-  let status: { mode: "NORMAL" | "JOGANDO" | "RESULTADO"; hints: readonly Hint[] };
   let right: ReactNode = "rodada em andamento";
   switch (screen.name) {
     case "game": {
-      status = {
-        mode: "JOGANDO",
-        hints: ROUND_HINTS,
-      };
       panel = (
         <GameScreen
           key={screen.run}
@@ -559,9 +545,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
       break;
     }
     case "results":
-      path.push("resultado");
       right = `${String(Math.round(screen.durationMs / 1000))} s`;
-      status = { mode: "RESULTADO", hints: RESULT_HINTS };
       panel = (
         <ResultsScreen
           log={screen.log}
@@ -575,12 +559,6 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
       );
       break;
     case "menu":
-      status = running
-        ? {
-            mode: "JOGANDO",
-            hints: VIM_DRILLS[item] !== undefined ? VIM_ROUND_HINTS : ROUND_HINTS,
-          }
-        : { mode: "NORMAL", hints: MENU_HINTS };
       if (!running) right = <Brand />;
       panel = menuPanel();
       break;
@@ -907,10 +885,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   return (
     <ReferencesContext.Provider value={references}>
       <Shell
-        path={path}
         right={right}
-        mode={status.mode}
-        hints={status.hints}
         tree={tree}
         narrow={isNarrow}
         onHome={goHome}
