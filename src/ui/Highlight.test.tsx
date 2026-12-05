@@ -17,7 +17,7 @@ import { memoryStore } from "../storage/history";
 import { VIM_EDIT_SETTINGS_KEY } from "../storage/vim";
 import { generateCodeSnippet } from "../typing/codegen";
 import { CORPUS } from "../typing/corpus";
-import { EDIT_KINDS, generateEdit } from "../vim/drills/edit";
+import { generateEditForLevel } from "../vim/drills/edit";
 import { lessonFor } from "../vim/lessons";
 import { CodeView } from "./gdb/CodeView";
 import { Highlighted, synClass, Tokens } from "./Highlight";
@@ -384,7 +384,7 @@ describe("Highlight vim", () => {
       [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({
         drill,
         durationS: 60,
-        kinds: drill === "edit" ? EDIT_KINDS : ["delete-line"],
+        level: 1,
       }),
     });
     render(<VimScreen clock={clock} store={store} newSeed={() => SEED} onBack={vi.fn()} />);
@@ -445,7 +445,7 @@ describe("Highlight vim", () => {
 
   it("VimScreen edit highlights both buffers in the snippet language", () => {
     renderVim("edit");
-    const edit = generateEdit(SEED, 0, EDIT_KINDS);
+    const edit = generateEditForLevel(SEED, 0, 1);
     const lang = CORPUS.find((s) => s.id === edit.snippetId)?.language ?? null;
     expect(lang).not.toBeNull();
     const code = screen.getByTestId("vim-code");

@@ -194,3 +194,6 @@ tipos.
   incluir `src/stats/elo.ts`, `src/stats/derive.ts`, `src/storage/migrate.ts`,
   `src/storage/backup.ts`, `src/ui/vim/LearnDrill.tsx` e `docs/` conforme
   necessário para nível automático, eventos, migração, backup e treino focado.
+- 2026-12-05 — TEST REPAIR: `src/ui/Highlight.test.tsx` (`VimScreen edit highlights both buffers in the snippet language`) usava `generateEdit(SEED, 0, EDIT_KINDS)` em vez de `generateEditForLevel(SEED, 0, 1)` após troca para níveis (AC-1, AC-2).
+- 2026-12-05 — TEST REPAIR: `src/ui/progress/ProgressScreen.test.tsx` (`App navigates to Evolução from every drill history link`) gravava `VimEditResult` sem `level`, ficando fora do resumo de nível 1 que exibe o botão `Evolução` (AC-7).
+- 2026-12-05 — TEST REPAIR: `src/ui/coherence.test.tsx` (`T19 AC-7: compact Vim Edit`) ainda verificava `vim-kinds-details` e `vim-locked-notice` removidos; adaptado para verificar o seletor compacto de 8 opções (`radiogroup` `Nível`), ausência de bloqueio e link `aprender` (AC-1, AC-4).

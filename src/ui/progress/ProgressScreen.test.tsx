@@ -305,6 +305,7 @@ describe("RoundHistory AC-5", () => {
     appendVimEditResult(store, {
       version: 1,
       kind: "edit",
+      level: 1,
       durationS: 60,
       seed: 2,
       reached: 8,
