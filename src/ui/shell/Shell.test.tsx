@@ -516,7 +516,7 @@ describe("collapsible menu", () => {
       expect(r.hasAttribute("name")).toBe(false);
     }
     fireEvent.click(within(drawer).getByRole("button", { name: "▸ Agenda" }));
-    const contests = within(drawer).getByRole("radio", { name: "Contests" });
+    const contests = within(drawer).getByRole<HTMLInputElement>("radio", { name: "Contests" });
     expect(contests.checked).toBe(false);
     const first = within(drawer).getByRole("button", { name: "▸ Hoje" });
     first.focus();
