@@ -1,7 +1,7 @@
 ---
 id: T84
 title: Telas - remover a navegação estilo Vim
-status: in-progress
+status: review
 wave: 0
 branch: task/T84-remove-vim-navigation
 depends_on: [T79, T82]
@@ -222,12 +222,12 @@ Arquivos alterados em produção (ADR-T84-1):
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T84): specify navigation removal acceptance criteria`
-- [ ] tests — `test(T84): add failing tests and adapt selectors for navigation removal`
-- [ ] models — `feat(T84): update shell, keys and results signatures`
-- [ ] behaviour — `feat(T84): remove Vim-style navigation, path and status bar`
-- [ ] quality — `chore(T84): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T84): record navigation removal log`
+- [x] spec — `docs(T84): specify navigation removal acceptance criteria`
+- [x] tests — `test(T84): add failing tests and adapt selectors for navigation removal`
+- [x] models — `feat(T84): update shell, keys and results signatures`
+- [x] behaviour — `feat(T84): remove Vim-style navigation, path and status bar`
+- [x] quality — `chore(T84): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T84): record navigation removal log`
 
 ## Log
 
@@ -248,3 +248,6 @@ Arquivos alterados em produção (ADR-T84-1):
   - `UNATTENDED CHOICE:` `header.shell-bar` mantém `<span className="shell-right">{right}</span>`
     (com `Brand` no menu) conforme os testes existentes de `Brand`.
 - 2026-12-04 — TEST REPAIR: `tests/e2e/menu.spec.ts` (`the menu opens, collapses and picks items by click and Tab with Enter and Space`), após `page.reload()` em `/` o app abre na tela inicial com todos os grupos recolhidos (`▸ Cálculo`), então o teste precisa abrir `▸ Cálculo` antes de focar `▾ Cálculo` para testar o `Tab` nos itens (AC-1).
+- 2026-12-05 — Implementação concluída: removida a numeração do menu, atalhos estilo Vim (`j/k`, `h/l`, setas, dígitos, `m`, `?`, janela de ajuda, `r`), barra de caminho (`shell-path`) e barra inferior (`shell-status`); adicionada dica discreta de saída (`round-exit-hint`) e botão `Revisar erros` em `ResultsScreen`.
+- 2026-12-05 — Gates verdes após o último código: `npm run check` (298 arquivos de teste, 5813 testes, lint, prettier e build), `npm run coverage` e `npm run test:e2e` (92 testes Playwright).
+- 2026-12-05 — Manual checks: conferência visual do topo sem caminho, menu sem numeração e alinhamento da dica de saída nas rodadas.
