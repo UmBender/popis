@@ -83,8 +83,23 @@ function isDailyMode(value: unknown): value is DailyMode {
   return value === "interleaved" || value === "blocked";
 }
 
+function isDailyCompletedBlock(value: unknown): value is DailyCompletedBlock {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value["title"] === "string" &&
+    value["title"].trim().length > 0 &&
+    typeof value["durationMin"] === "number" &&
+    Number.isFinite(value["durationMin"]) &&
+    value["durationMin"] > 0
+  );
+}
+
 function isDailySessionRecord(value: unknown): value is DailySessionRecord {
   if (!isRecord(value)) return false;
+  const blocks = value["blocks"];
+  if (blocks !== undefined && (!Array.isArray(blocks) || !blocks.every(isDailyCompletedBlock))) {
+    return false;
+  }
   return (
     typeof value["finishedAt"] === "number" &&
     Number.isFinite(value["finishedAt"]) &&

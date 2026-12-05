@@ -3807,7 +3807,7 @@ th {
 }
 
 .contest-site[data-site="leetcode"] {
-  color: var(--selection-text);
+  color: var(--site-leetcode);
 }
 
 .contest-name {

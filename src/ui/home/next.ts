@@ -39,15 +39,24 @@ export function nextTraining(input: {
   const { plan, dailySessions, now, dayKey } = input;
   const today = dayKey(now);
   const first = plan.blocks[0];
-  if (first === undefined || dailySessions.some((r) => dayKey(r.finishedAt) === today)) {
+  let latestToday: DailySessionRecord | undefined;
+  for (const r of dailySessions) {
+    if (
+      dayKey(r.finishedAt) === today &&
+      (latestToday === undefined || r.finishedAt >= latestToday.finishedAt)
+    ) {
+      latestToday = r;
+    }
+  }
+  if (first === undefined || latestToday !== undefined) {
     return {
       kind: "last",
       mode: input.lastMode,
       title: input.lastModeLabel,
       reason: DAILY_DONE_REASON,
       minutes: Math.max(1, Math.round(input.durationS / 60)),
-      doneToday: false,
-      blocks: [],
+      doneToday: latestToday !== undefined,
+      blocks: latestToday?.blocks ?? [],
     };
   }
   return {
@@ -55,7 +64,10 @@ export function nextTraining(input: {
     title: first.title,
     reason: first.reason.split("\n")[0] ?? "",
     minutes: plan.estimatedMinutes,
-    blocks: [],
+    blocks: plan.blocks.map((b) => ({
+      title: b.title,
+      durationMin: Math.max(1, Math.round(b.durationS / 60)),
+    })),
   };
 }
 

@@ -32,6 +32,7 @@ falha se aparecer um literal de cor em qualquer outro lugar de `src/`.
 | `--syn-number` | número | `#c28f6f` |
 | `--syn-comment` | comentário (mesmo valor de `--muted`) | `#a6a69c` |
 | `--syn-preprocessor` | diretiva do pré-processador | `#aa88ac` |
+| `--site-leetcode` | cor do LeetCode na agenda e tela inicial | `#d16961` |
 
 ## Ícone da aba
 

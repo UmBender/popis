@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildAgenda, formatCountdown } from "../../contests/agenda";
-import { parseSnapshot, type Contest } from "../../contests/model";
+import { parseSnapshot, SITE_LABEL, type Contest } from "../../contests/model";
 import { loadContestsPrefs } from "../../contests/prefs";
 import type { Clock } from "../../core/clock";
 import { MODES, type Mode } from "../../modes";
@@ -12,7 +12,7 @@ import { loadHistory, type KeyValueStore } from "../../storage/history";
 import { dueReviewCards, syncReviewDeck } from "../../storage/review";
 import { skillLabel } from "../format";
 import { durationText, nextTraining, type NextTraining } from "./next";
-import { daysText, trendText, weakestText, weekSummary } from "./summary";
+import { daysText, weekSummary } from "./summary";
 import "./home.css";
 
 export type HomeScreenProps = {
@@ -167,38 +167,109 @@ export function HomeScreen({
           ...agenda.upcoming.slice(0, UPCOMING_SHOWN).map((c) => ({ c, running: false })),
         ];
 
+  const trendTone =
+    summary.trend === null
+      ? null
+      : summary.trend > 0
+        ? "positive"
+        : summary.trend < 0
+          ? "negative"
+          : "neutral";
+  const trendSign = summary.trend !== null && summary.trend > 0 ? "+" : "";
+  const isDoneToday = next.kind === "last" && next.doneToday;
+
   return (
     <main className="home">
       <h1>Início</h1>
-      <section className="card" aria-labelledby="home-next-title">
+      <section className="card next" aria-labelledby="home-next-title">
         <h2 id="home-next-title">Próximo treino</h2>
-        <p>{next.title}</p>
-        <p className="muted" data-testid="home-next-reason">
-          {next.reason}
-        </p>
-        <p className="muted">
-          <span data-testid="home-next-duration">{durationText(next.minutes)}</span>
-        </p>
-        <p>
+        {isDoneToday ? (
+          <div>
+            <p className="home-next-title ok-line">✓ Treino do dia concluído</p>
+            <p className="muted" data-testid="home-next-reason">
+              {`Repita o último treino: ${next.title}.`}
+            </p>
+          </div>
+        ) : (
+          <div>
+            <p className="home-next-title">{next.title}</p>
+            <p className="muted" data-testid="home-next-reason">
+              {next.reason}
+            </p>
+          </div>
+        )}
+        {next.blocks.length > 0 && (
+          <ol className="home-blocks" data-testid="home-next-blocks">
+            {next.blocks.map((block, i) => (
+              <li
+                key={`${String(i)}-${block.title}`}
+                className={isDoneToday ? "done" : i === 0 ? "first" : undefined}
+              >
+                <span className="num">{isDoneToday ? "✓" : String(i + 1)}</span>
+                <span>{block.title}</span>
+                <span className="dur">{durationText(block.durationMin)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="home-go">
           <button
             type="button"
-            className="primary"
+            className={isDoneToday ? "ghost home-start" : "primary home-start"}
             onClick={() => {
               onStart(next);
             }}
           >
-            Começar
-          </button>{" "}
-          <span className="muted">ou Enter</span>
-        </p>
+            {isDoneToday ? `Repetir ${next.title}` : "Começar"}
+          </button>
+          <span className="muted">
+            ou Enter · <span data-testid="home-next-duration">{durationText(next.minutes)}</span>
+          </span>
+        </div>
       </section>
-      <section className="card" aria-labelledby="home-week-title">
+      <section className="card week" aria-labelledby="home-week-title">
         <h2 id="home-week-title">Resumo da semana</h2>
-        <p data-testid="home-days">{daysText(summary.activeDays)}</p>
-        <p className="muted" data-testid="home-weakest">
-          {weakestText(summary.weakest)}
-        </p>
-        <p data-testid="home-trend">{trendText(summary.trend)}</p>
+        <div className="home-week-row">
+          <div
+            className="home-days-strip"
+            aria-label={daysText(summary.activeDays)}
+            data-testid="home-days-marks"
+          >
+            {summary.days.map((d) => (
+              <span key={d.day} className={d.active ? "home-day on" : "home-day"}>
+                <i aria-hidden="true" />
+                {d.label}
+              </span>
+            ))}
+          </div>
+          <p data-testid="home-days">
+            <strong>{`${String(summary.activeDays)}/7`}</strong> <span className="muted">dias</span>
+          </p>
+          {summary.trend === null ? (
+            <p className="home-trend muted" data-testid="home-trend">
+              Sem dados para comparar com a semana anterior
+            </p>
+          ) : (
+            <p className="home-trend" data-testid="home-trend">
+              <strong data-tone={trendTone ?? undefined}>
+                {`${trendSign}${String(summary.trend)}%`}
+              </strong>
+              <span className="muted">vs. semana anterior</span>
+            </p>
+          )}
+        </div>
+        {summary.weakest.length === 0 ? (
+          <p className="muted" data-testid="home-weakest">
+            Mais fracas: poucos dados ainda
+          </p>
+        ) : (
+          <p className="home-tags" data-testid="home-weakest">
+            <span className="muted">Mais fracas: </span>
+            {summary.weakest.map((skill) => (
+              <em key={skill}>{skill}</em>
+            ))}
+          </p>
+        )}
       </section>
       <section className="card contests" aria-labelledby="home-contests-title">
         <h2 id="home-contests-title">Próximos contests</h2>
@@ -209,19 +280,32 @@ export function HomeScreen({
         {listed.length > 0 && (
           <ul className="list">
             {listed.map(({ c, running }) => (
-              <li key={`${c.site}-${c.id}`} data-testid="home-contest">
-                <span className="contest-name" title={c.name}>
-                  {c.name}
-                </span>{" "}
-                <span className="muted">
-                  {running ? "em andamento" : `${whenText(c.startMs)} · ${formatCountdown(c, now)}`}
-                </span>
+              <li key={`${c.site}-${c.id}`}>
+                <a
+                  className="contest-card"
+                  data-testid="home-contest"
+                  data-site={c.site}
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="row">
+                    <span className="site">{SITE_LABEL[c.site]}</span>
+                    <span className="left">
+                      {running ? "em andamento" : formatCountdown(c, now)}
+                    </span>
+                  </span>
+                  <span className="name" title={c.name}>
+                    {c.name}
+                  </span>
+                  <span className="when">{whenText(c.startMs)}</span>
+                </a>
               </li>
             ))}
           </ul>
         )}
-        <p>
-          <button type="button" onClick={onAgenda}>
+        <p className="home-contests-more">
+          <button type="button" className="ghost" onClick={onAgenda}>
             Ver agenda
           </button>
         </p>
