@@ -317,6 +317,6 @@ except RuntimeError:
       },
     ],
     explain:
-      "Remover durante o for desloca os itens e faz o laço pular vizinhos: o 4 e outro par sobrevivem. Percorrer uma cópia resolve, e alterar o tamanho de um set em uso levanta RuntimeError.",
+      "Remover durante o for desloca os itens e faz o laço pular o vizinho do removido: o 4, que é par, sobrevive. Percorrer uma cópia resolve, e alterar o tamanho de um set em uso levanta RuntimeError.",
   },
 ];
