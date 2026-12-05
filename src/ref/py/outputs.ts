@@ -139,6 +139,14 @@ export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
   namedtuple: [
     "[Edge(to=1, w=3), Edge(to=1, w=7), Edge(to=2, w=5)] 3\nItem(v=10, w=4) 2.5 {'v': 10, 'w': 4}\nTrue ok\n",
   ],
+  sort_sorted: ["['a', 'm', 'o', 'r'] True\n[7, 3, 9] [3, 7, 9]\nNone [3, 7, 9]\n"],
+  sort_key: ["[100, 23, 5, 41, 99]\n['Ana', 'bia', 'caio'] ['Ana', 'bia', 'caio']\n"],
+  sort_reverse: ["['bia', 'caio', 'ana', 'duda']\n['caio', 'bia', 'ana', 'duda']\n"],
+  cmp_to_key: ["6054854654\n"],
+  timsort_stability: ["erro 2; erro 4; info 1; info 3; info 5; \n"],
+  sort_multi_key: [
+    "[('bia', 90), ('ana', 70), ('caio', 70)]\n[('bia', 90), ('ana', 70), ('caio', 70)]\n",
+  ],
   total_ordering: [
     "True True False False False True\n[(1, 9), (2, 3), (5, 0)] 5\n",
     "['a', 'c', 'e']\nTrue a\n",
