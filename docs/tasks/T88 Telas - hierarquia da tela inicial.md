@@ -1,7 +1,7 @@
 ---
 id: T88
 title: Telas - hierarquia da tela inicial
-status: in-progress
+status: review
 wave: 0
 branch: task/T88-home-hierarchy
 depends_on: [T75, T80]
@@ -189,11 +189,11 @@ Conforme a política do `.batch/plan.md` (*Existing tests*), os seguintes testes
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T88): specify home hierarchy acceptance criteria`
-- [ ] tests — `test(T88): …`
-- [ ] models — `feat(T88): …`
-- [ ] behaviour — `feat(T88): …`
-- [ ] quality — `chore(T88): …`
-- [ ] docs — `docs(T88): …`
+- [x] tests — `test(T88): add and adapt tests for home hierarchy` (e `test(T88): repair countdown regex and 4-block E2E seed`)
+- [x] models — `feat(T88): define types and signatures for home hierarchy`
+- [x] behaviour — `feat(T88): implement home hierarchy, summary marks, and contest cards`
+- [x] quality — `chore(T88): refactor home cards and simplify block tracking`
+- [x] docs — `docs(T88): record home hierarchy log and mark review`
 
 ## Log
 
@@ -207,3 +207,5 @@ Conforme a política do `.batch/plan.md` (*Existing tests*), os seguintes testes
   registro diário legado sem `blocks` omite a lista de blocos e exibe apenas o
   resultado concluído com o botão de repetir o último treino.
 - 2026-12-05 — TEST REPAIR: `HomeScreen.test.tsx` e `App.test.tsx` (`home lists running contests and the next five upcoming`), regex `/^em /` corrigido para `/^começa em /`, pois AC-6 especifica `formatCountdown(c, now)` que prefixa `"começa em "` para contests futuros; `tests/e2e/home.spec.ts` (`home fits 1280x720 with 4 daily blocks...`), adicionada carta vencida em `popis.review-cards.v1` porque `buildDailyPlan` limita KCs fracos a 3 e gera o 4º bloco a partir do Revisar (AC-1).
+- 2026-12-05: implementados a hierarquia em duas colunas na tela inicial (`HomeScreen.tsx` refatorado em `NextTrainingCard`, `WeekSummaryCard` e `ContestsCard`, `home.css`), a lista só leitura de blocos do plano diário e persistência opcional de `blocks` em `DailySessionRecord` (`src/storage/adaptive.ts`, `DailyScreen.tsx`, `ADR-T88-2`), a faixa de 7 dias, tendência colorida por `data-tone` e etiquetas em `summary.ts`, e os cartões-link de contests com `--site-leetcode: #d16961` (`src/ui/theme.css`, `src/ui/app.css`, `docs/architecture/Theme.md`, `ADR-T88-1`). `npm run check`, `npm run coverage` e `npm run test:e2e` (102 testes) verdes.
+- Manual checks: conferir visualmente a tela inicial em 1280×720 e 390 px, e o estado de treino do dia concluído.

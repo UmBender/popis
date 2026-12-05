@@ -1,7 +1,7 @@
 ---
 tags: [architecture]
 status: accepted
-adrs: ["[[ADR-0001 Kanagawa Dragon theme]]", "[[ADR-T03-1 The favicon uses theme tokens]]", "[[ADR-T70-2 Tokens de cor para destaque de sintaxe]]"]
+adrs: ["[[ADR-0001 Kanagawa Dragon theme]]", "[[ADR-T03-1 The favicon uses theme tokens]]", "[[ADR-T70-2 Tokens de cor para destaque de sintaxe]]", "[[ADR-T88-1 Token de cor do LeetCode]]"]
 ---
 
 # Theme
