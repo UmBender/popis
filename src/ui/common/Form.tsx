@@ -61,3 +61,54 @@ export function StartButton({ label = "Começar", disabled, onClick }: StartButt
     </div>
   );
 }
+
+export interface ChoiceCardProps {
+  readonly label: string;
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+  readonly example?: string;
+  readonly disabled?: boolean;
+  readonly testId?: string;
+}
+
+/** Checkable card wrapping an accessible checkbox with an optional example formula. */
+export function ChoiceCard(props: ChoiceCardProps): ReactNode {
+  void props;
+  throw new Error("todo");
+}
+
+export interface SwitchProps {
+  readonly label: string;
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+  readonly detail?: string;
+  readonly hint?: string;
+  readonly disabled?: boolean;
+}
+
+/** Accessible toggle switch backed by a checkbox input. */
+export function Switch(props: SwitchProps): ReactNode {
+  void props;
+  throw new Error("todo");
+}
+
+export interface SegmentedOption<T extends string = string> {
+  readonly value: T;
+  readonly label: string;
+}
+
+export interface SegmentedProps<T extends string = string> {
+  readonly legend: string;
+  readonly ariaLabel?: string;
+  readonly name: string;
+  readonly options: readonly SegmentedOption<T>[];
+  readonly value: T;
+  readonly onChange: (value: T) => void;
+  readonly hint?: string;
+}
+
+/** Segmented pill radio group with keyboard arrow navigation. */
+export function Segmented<T extends string>(props: SegmentedProps<T>): ReactNode {
+  void props;
+  throw new Error("todo");
+}

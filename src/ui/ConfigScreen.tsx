@@ -10,7 +10,7 @@ import type { SumsKind } from "../gen/sums";
 import { MODES, type Mode } from "../modes";
 import { DURATIONS_S } from "../session/engine";
 import { TARGET_ACCURACY_STEPS } from "../stats/elo";
-import type { Plateau } from "../stats/learning";
+import type { Plateau, RoundPoint } from "../stats/learning";
 import type { Recommendation } from "../stats/recommend";
 import type { StoredSettings } from "../storage/history";
 import type { VimReviewCard as VimReviewCardData } from "../storage/review";
@@ -99,14 +99,15 @@ type Props = {
   readonly reviewCount: number;
   readonly onChange: (settings: StoredSettings) => void;
   readonly onStart: () => void;
-  /** Scores of the last rounds in this configuration, oldest first (T18). */
-  readonly history: readonly number[];
-  readonly weeklyRate?: number | null;
+  /** Rounds in this configuration, oldest first, with score = correct answers (T86). */
+  readonly rounds: readonly RoundPoint[];
+  readonly now: number;
   readonly plateau?: Plateau | null;
   readonly onProgress?: () => void;
   /** Auto-level options for drills with levels/tiers (T24 AC-2). */
   readonly autoLevel?: boolean;
   readonly autoLevelCurrent?: number;
+  readonly autoLevelTotal?: number;
   readonly targetAccuracy?: number;
   readonly onAutoLevelChange?: (enabled: boolean) => void;
   readonly onTargetAccuracyChange?: (target: number) => void;
@@ -122,12 +123,13 @@ export function ConfigScreen({
   reviewCount,
   onChange,
   onStart,
-  history,
-  weeklyRate,
+  rounds,
+  now,
   plateau,
   onProgress,
   autoLevel = false,
   autoLevelCurrent,
+  autoLevelTotal,
   targetAccuracy = 0.85,
   onAutoLevelChange,
   onTargetAccuracyChange,
@@ -135,6 +137,8 @@ export function ConfigScreen({
   vimReviewCards = [],
   onMarkVimCard,
 }: Props): ReactNode {
+  void now;
+  void autoLevelTotal;
   const reviewing = settings.mode === "review";
   const errors = configErrors(settings, reviewCount);
   const supportsAutoLevel =
@@ -306,8 +310,7 @@ export function ConfigScreen({
       </div>
 
       <RoundHistory
-        scores={history}
-        weeklyRate={weeklyRate}
+        scores={rounds.map((r) => r.score)}
         plateau={plateau}
         onProgress={onProgress}
         testId="mode-history"

@@ -25,7 +25,7 @@ import {
   type AutoLevelDrill,
 } from "../stats/elo";
 import { kcStats } from "../stats/kc";
-import { detectPlateau, weeklyRate, type RoundPoint } from "../stats/learning";
+import { detectPlateau, type RoundPoint } from "../stats/learning";
 import { recommendForDrill } from "../stats/recommend";
 import {
   loadAdaptiveSettings,
@@ -302,13 +302,15 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     settings[settings.mode],
     settings.durationS * 1000,
   );
-  const scores = matched.map((r) => r.log.filter((a) => a.outcome === "correct").length);
+  const rounds: RoundPoint[] = matched.map((r) => ({
+    at: r.finishedAt,
+    score: r.log.filter((a) => a.outcome === "correct").length,
+  }));
   const modePoints: RoundPoint[] = matched.map((r) => {
     const correct = r.log.filter((a) => a.outcome === "correct").length;
     const minutes = r.durationMs / 60_000;
     return { at: r.finishedAt, score: minutes > 0 ? correct / minutes : correct };
   });
-  const modeRate = weeklyRate(modePoints, nowWall);
   const modePlateau = detectPlateau(modePoints);
   const modeEvents = useMemo(
     () => history.filter((s) => s.mode === settings.mode).flatMap(sessionEvents),
@@ -851,8 +853,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             reviewCount={settings.mode === "review" ? dueCalcCards.length : reviewCount}
             onChange={setSettings}
             onStart={start}
-            history={scores}
-            weeklyRate={modeRate}
+            rounds={rounds}
+            now={nowWall}
             plateau={modePlateau}
             onProgress={() => {
               setProgressFocus(settings.mode);
@@ -860,6 +862,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             }}
             autoLevel={autoDrill !== null ? adaptive.autoLevel[autoDrill] : false}
             autoLevelCurrent={autoLevelCurrent}
+            autoLevelTotal={autoDrill !== null ? drillLevelCount(autoDrill) : undefined}
             targetAccuracy={adaptive.targetAccuracy}
             onAutoLevelChange={
               autoDrill !== null
