@@ -1,7 +1,7 @@
 ---
 id: ADR-T90-1
 title: Extensão do padrão de configuração e consulta para Vim, GDB, Shell e Regex
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-05
 task: T90

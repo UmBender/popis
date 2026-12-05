@@ -1,7 +1,7 @@
 ---
 id: T90
 title: Telas - Vim, GDB, Shell e Regex no padrão novo
-status: in-progress
+status: review
 wave: 0
 branch: task/T90-code-drills-config
 depends_on: [T87, T92]
@@ -169,12 +169,12 @@ Conforme a política do `.batch/plan.md` (*Existing tests*), os seguintes testes
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T90): …`
-- [ ] tests — `test(T90): …`
-- [ ] models — `feat(T90): …`
-- [ ] behaviour — `feat(T90): …`
-- [ ] quality — `chore(T90): …`
-- [ ] docs — `docs(T90): …`
+- [x] spec — `docs(T90): specify code drills configuration and round pages`
+- [x] tests — `test(T90): add failing tests for code drills configuration` (e `test(T90): repair adapted tests contradicting AC-1, AC-4 and AC-5`)
+- [x] models — `feat(T90): add models and signatures for code drills configuration`
+- [x] behaviour — `feat(T90): implement code drills configuration and round pages`
+- [x] quality — `refactor(T90): extract UnitList and KindsDetails and pass quality gates`
+- [x] docs — `docs(T90): mark review and record verification log`
 
 ## Log
 
@@ -185,3 +185,5 @@ Conforme a política do `.batch/plan.md` (*Existing tests*), os seguintes testes
 - 2026-12-05 — TEST REPAIR: `src/ui/RegexScreenLearn.test.tsx`, clicava a próxima lição após concluir a anterior sem clicar `Lições`, contradizendo AC-4 (a lista `.vim-units` fica oculta enquanto `activeLesson !== undefined`).
 - 2026-12-05 — TEST REPAIR: `src/ui/VimScreenLearn.test.tsx`, `src/ui/Adaptive.test.tsx`, `src/ui/coherence.test.tsx`, esperavam `<h1>Vim</h1>` / `GroupTabs` imediatamente após abrir uma lição via `onLearn(lessonId)`, contradizendo AC-4 e AC-5 (`GroupTabs` some dentro da lição e volta ao clicar `Lições`).
 - 2026-12-05 — TEST REPAIR: `tests/e2e/gdb.spec.ts`, `tests/e2e/regex.spec.ts`, `tests/e2e/shell-drill.spec.ts` e `tests/e2e/vim.spec.ts` (`T20`), mantinham `<h1>` `"Aprender"` na lista de unidades e checavam `unit-status` dentro da lição aberta, contradizendo AC-4 e AC-5 (título do grupo na lista de unidades e retorno via `Lições` para ver status da unidade).
+- 2026-12-05 — docs: implementados `CommandList` (`src/ui/shell/CommandList.tsx`), `KindsDetails` (`src/ui/shell/KindsDetails.tsx`), `UnitList` (`src/ui/shell/UnitList.tsx`), `VimLevelPicker` (`src/ui/vim/LevelPicker.tsx`), `LEVEL_NAMES` (`src/vim/levels.ts`), extensões de `PerformanceBlock` (`lowerIsBetter`, `note`, `onLearn`) e `Reference` (`subtitle`), e o fluxo de duas páginas com `GroupTabs` nos treinos e telas Aprender de Vim, GDB, Shell e Regex (`ADR-T90-1` aceito). Verificação após o último ajuste de código: `npm run check` (306 arquivos de teste, 5919 testes, typecheck, lint, format e build verdes), `npm run coverage` verde nos limiares configurados e `npm run test:e2e` verde (118 testes E2E).
+- Manual checks: the four groups (`Vim`, `GDB`, `Shell`, `Regex`) against `docs/proposals/telas/b/configuracao-codigo.html` and at 390 px.
