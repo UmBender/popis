@@ -14,10 +14,11 @@ export const MAX_TARGET_ACCURACY = 0.95;
 export const TARGET_ACCURACY_STEPS = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95] as const;
 export const TARGET_TIME_WINDOW_MS = 14 * DAY_MS;
 
-export type AutoLevelDrill = "vim-motion" | "arithmetic" | "estimation" | "sums";
+export type AutoLevelDrill = "vim-motion" | "vim-edit" | "arithmetic" | "estimation" | "sums";
 
 export const AUTO_LEVEL_DRILLS: readonly AutoLevelDrill[] = [
   "vim-motion",
+  "vim-edit",
   "arithmetic",
   "estimation",
   "sums",
@@ -201,6 +202,8 @@ export function replayElo(events: readonly TrainingEvent[], now: number): EloSta
 export function drillLevelCount(drill: AutoLevelDrill): number {
   switch (drill) {
     case "vim-motion":
+      return 7;
+    case "vim-edit":
       return 7;
     case "arithmetic":
       return ARITHMETIC_LEVELS.length;

@@ -26,7 +26,7 @@ function setup(): KeyValueStore {
     [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({
       drill: "edit",
       durationS: 60,
-      kinds: ["delete-line"],
+      level: 1,
     }),
   });
   render(<VimScreen clock={clock} store={store} newSeed={() => 21} onBack={vi.fn()} />);

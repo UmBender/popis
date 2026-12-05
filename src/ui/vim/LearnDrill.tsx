@@ -34,7 +34,7 @@ import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { PanelTitle } from "../shell/panel";
 import { isControl, isField } from "../shell/Shell";
-import { Buffer, modeLabel } from "./EditDrill";
+import { Buffer, modeLabel, type EditPracticeFocus } from "./EditDrill";
 import { describeFrameChange } from "./exampleChange";
 
 /** One key of the example every 600 ms when the person asks to play it (ADR-T77-1). */
@@ -53,7 +53,7 @@ type Props = {
   readonly onBack: () => void;
   readonly settings: VimEditSettings;
   readonly onSettings: (settings: VimEditSettings) => void;
-  readonly onPractice?: (drill: "motion" | "edit") => void;
+  readonly onPractice?: (drill: "motion" | "edit", focus?: EditPracticeFocus) => void;
   readonly initialLesson?: string | null;
   readonly readOnly?: boolean;
 };
@@ -104,14 +104,6 @@ export function LearnDrill({
 
   const finish = (lesson: CurriculumLesson) => {
     setCompleted(completeLesson(store, lesson.id));
-    if (lesson.registerKind !== undefined && !settings.kinds.includes(lesson.registerKind)) {
-      const updated = parseVimEditSettings({
-        ...settings,
-        kinds: [...settings.kinds, lesson.registerKind],
-      });
-      saveVimEditSettings(store, updated);
-      onSettings(updated);
-    }
   };
 
   const practice = (lesson: CurriculumLesson) => {
@@ -126,11 +118,10 @@ export function LearnDrill({
       const updated = parseVimEditSettings({
         ...settings,
         drill: "edit",
-        kinds: lesson.practice.kinds,
       });
       saveVimEditSettings(store, updated);
       onSettings(updated);
-      onPractice?.("edit");
+      onPractice?.("edit", { title: lesson.title, kinds: lesson.practice.kinds });
     }
   };
 

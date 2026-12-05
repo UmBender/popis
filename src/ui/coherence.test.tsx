@@ -372,22 +372,23 @@ describe("T19 AC-6: uniform controls", () => {
 });
 
 describe("T19 AC-7: compact Vim Edit", () => {
-  it("vim edit groups kinds by family, collapsed by default, with one locked notice", () => {
+  it("vim edit uses a compact level selector with all levels unlocked and links commands to Aprender", () => {
     setup();
     fireEvent.click(radio("Edição"));
 
     expect(document.querySelector(".vim-buffers")).not.toBeNull();
-    const kindsDetails = screen.getByTestId<HTMLDetailsElement>("vim-kinds-details");
-    expect(kindsDetails.tagName).toBe("DETAILS");
-    expect(kindsDetails.open).toBe(false);
+    expect(screen.queryByTestId("vim-kinds-details")).toBeNull();
+    expect(screen.queryByTestId("vim-locked-notice")).toBeNull();
 
-    expect(within(kindsDetails).getByText("Edição")).toBeTruthy();
-    expect(within(kindsDetails).getByText("Visual e blocos")).toBeTruthy();
-    expect(within(kindsDetails).getByText("Registradores e macros")).toBeTruthy();
+    const group = screen.getByRole("radiogroup", { name: "Nível" });
+    expect(group.className).toContain("seg");
+    const radios = within(group).getAllByRole<HTMLInputElement>("radio");
+    expect(radios).toHaveLength(8);
+    expect(radios[0]?.checked).toBe(true);
+    expect(radios.every((r) => !r.disabled)).toBe(true);
 
-    expect(kindsDetails.textContent).not.toContain("(libere em Aprender)");
-    const notice = screen.getByTestId("vim-locked-notice");
-    const link = within(notice).getByRole("button", { name: "Aprender" });
+    const commands = screen.getByRole("group", { name: "Comandos" });
+    const link = within(commands).getAllByRole("button", { name: "aprender" })[0]!;
     fireEvent.click(link);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Aprender");
   });

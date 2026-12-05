@@ -133,7 +133,7 @@ function populated(): KeyValueStore {
   appendVimResult(store, motionResult(NOW - 3000));
   appendVimEditResult(store, editResult(NOW - 2000));
   saveVimSettings(store, { level: 4, durationS: 120 });
-  saveVimEditSettings(store, { drill: "edit", durationS: 30, kinds: ["delete-word"] });
+  saveVimEditSettings(store, { drill: "edit", durationS: 30, level: 2 });
   saveTypingLanguages(store, ["python"]);
   saveTextSettings(store, { ...loadTextSettings(store), lenientAccents: true });
   unlockKind(store, "paste-saved-text");
@@ -255,6 +255,36 @@ describe("export and import", () => {
     expect(loadVimSettings(target)).toEqual({ level: 1, durationS: 30 });
     // Not stored here yet, so it comes from the file.
     expect(loadVimEditSettings(target).drill).toBe("edit");
+  });
+
+  it("export and import preserve leveled and legacy vim-edit results", () => {
+    const original = memoryStore();
+    appendVimEditResult(original, editResult(NOW - 3000));
+    appendVimEditResult(original, { ...editResult(NOW - 2000), level: 4, seed: 22 });
+    appendVimEditResult(original, { ...editResult(NOW - 1000), level: "all", seed: 33 });
+
+    const text = exportData(original, NOW);
+    const fresh = memoryStore();
+    expect(importData(fresh, text, NOW).ok).toBe(true);
+    expect(loadVimEditResults(fresh)).toEqual(loadVimEditResults(original));
+  });
+
+  it("importing a legacy backup with kinds loads level 1 cleanly", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.vim-edit-settings": {
+          drill: "edit",
+          durationS: 30,
+          kinds: ["delete-word"],
+        },
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW)).toEqual({ ok: true, added: 0 });
+    expect(loadVimEditSettings(fresh)).toEqual({ drill: "edit", durationS: 30, level: 1 });
   });
 
   it("import joins the unlocked lessons", () => {

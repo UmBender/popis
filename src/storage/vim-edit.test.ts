@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { EDIT_KINDS } from "../vim/drills/edit";
 import { memoryStore } from "./history";
 import {
   appendVimEditResult,
@@ -51,39 +50,57 @@ function motion(over: Partial<VimResult> = {}): VimResult {
 }
 
 describe("edit settings", () => {
-  it("the options have their own key and default to the motion drill with every kind", () => {
+  it("the options have their own key and default to the motion drill at level 1", () => {
     expect(VIM_EDIT_SETTINGS_KEY).toBe("popis.vim-edit-settings");
     expect(DEFAULT_VIM_EDIT_SETTINGS).toEqual({
       drill: "motion",
       durationS: 60,
-      kinds: EDIT_KINDS,
+      level: 1,
     });
     expect(loadVimEditSettings(memoryStore())).toEqual(DEFAULT_VIM_EDIT_SETTINGS);
   });
 
-  it("settings round-trip", () => {
+  it("settings round-trip for levels 1..7 and all", () => {
     const store = memoryStore();
     const settings = {
       drill: "edit",
       durationS: 120,
-      kinds: ["delete-line", "swap-lines"],
+      level: 5,
     } as const;
     saveVimEditSettings(store, settings);
     expect(loadVimEditSettings(store)).toEqual(settings);
+
+    const allSettings = { drill: "edit", durationS: 60, level: "all" } as const;
+    saveVimEditSettings(store, allSettings);
+    expect(loadVimEditSettings(store)).toEqual(allSettings);
   });
 
-  it("invalid fields fall back to their defaults and unknown kinds are dropped", () => {
+  it("invalid fields fall back to their defaults", () => {
     expect(parseVimEditSettings(null)).toEqual(DEFAULT_VIM_EDIT_SETTINGS);
-    expect(parseVimEditSettings({ drill: "x", durationS: 45, kinds: "all" })).toEqual(
+    expect(parseVimEditSettings({ drill: "x", durationS: 45, level: 9 })).toEqual(
       DEFAULT_VIM_EDIT_SETTINGS,
     );
-    expect(parseVimEditSettings({ kinds: ["swap-lines", "nope"] }).kinds).toEqual(["swap-lines"]);
-    expect(parseVimEditSettings({ kinds: [] }).kinds).toEqual(EDIT_KINDS);
-    expect(parseVimEditSettings({ kinds: ["nope"] }).kinds).toEqual(EDIT_KINDS);
+    expect(parseVimEditSettings({ level: 0 }).level).toBe(1);
+    expect(parseVimEditSettings({ level: "bogus" }).level).toBe(1);
+    expect(parseVimEditSettings({ level: "all" }).level).toBe("all");
     expect(parseVimEditSettings({ drill: "edit", durationS: 30 })).toMatchObject({
       drill: "edit",
       durationS: 30,
+      level: 1,
     });
+  });
+
+  it("legacy settings with kinds load at level 1 and ignore kinds without error", () => {
+    const store = memoryStore({
+      [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({
+        drill: "edit",
+        durationS: 30,
+        kinds: ["swap-lines", "number-lines"],
+      }),
+    });
+    const loaded = loadVimEditSettings(store);
+    expect(loaded).toEqual({ drill: "edit", durationS: 30, level: 1 });
+    expect("kinds" in loaded).toBe(false);
   });
 
   it("corrupt stored settings load as the defaults", () => {
@@ -132,19 +149,23 @@ describe("edit results", () => {
 });
 
 describe("vimEditSummary", () => {
-  it("is null without edit results of the duration", () => {
-    expect(vimEditSummary([], 60)).toBeNull();
-    expect(vimEditSummary([edit({ durationS: 30 })], 60)).toBeNull();
+  it("is null without edit results of the level and duration", () => {
+    expect(vimEditSummary([], 1, 60)).toBeNull();
+    expect(vimEditSummary([edit({ level: 1, durationS: 30 })], 1, 60)).toBeNull();
+    expect(vimEditSummary([edit({ level: 2, durationS: 60 })], 1, 60)).toBeNull();
   });
 
-  it("gives the best count and the mean of the last 10", () => {
+  it("gives the best count and the mean of the last 10 for the matching level and duration", () => {
     const results = [
-      ...Array.from({ length: 3 }, () => edit({ reached: 40 })),
-      ...Array.from({ length: 10 }, (_, i) => edit({ reached: i })),
+      ...Array.from({ length: 3 }, () => edit({ level: 2, reached: 40 })),
+      ...Array.from({ length: 10 }, (_, i) => edit({ level: 2, reached: i })),
+      edit({ level: 3, reached: 99 }),
+      edit({ level: "all", reached: 88 }),
     ];
-    const summary = vimEditSummary(results, 60);
+    const summary = vimEditSummary(results, 2, 60);
     expect(summary?.best).toBe(40);
     expect(summary?.recentMean).toBeCloseTo(4.5);
+    expect(vimEditSummary(results, "all", 60)).toEqual({ best: 88, recentMean: 88 });
   });
 
   it("edit settings preview option round-trips and validates (T21 AC-1)", () => {
@@ -152,14 +173,14 @@ describe("vimEditSummary", () => {
     saveVimEditSettings(store, {
       drill: "edit",
       durationS: 60,
-      kinds: ["delete-line"],
+      level: 1,
       preview: "always",
     });
     expect(loadVimEditSettings(store).preview).toBe("always");
     expect(parseVimEditSettings({ drill: "edit", preview: "bogus" }).preview).toBeUndefined();
   });
 
-  it("legacy edit results without assisted load as unassisted and assisted rounds are excluded (T21 AC-4)", () => {
+  it("vimEditSummary and assistedEditRoundCount filter by level and duration and exclude legacy results without level", () => {
     const legacy = {
       version: 1,
       kind: "edit",
@@ -171,11 +192,22 @@ describe("vimEditSummary", () => {
       finishedAt: 1,
     };
     const store = memoryStore({ [VIM_KEY]: JSON.stringify([legacy]) });
-    expect(loadVimEditResults(store)[0]?.assisted).toBe(false);
-    appendVimEditResult(store, edit({ seed: 2, reached: 99, assisted: true }));
-    appendVimEditResult(store, edit({ seed: 3, reached: 10, assisted: false }));
+    const loadedLegacy = loadVimEditResults(store)[0];
+    expect(loadedLegacy?.assisted).toBe(false);
+    expect(loadedLegacy?.level).toBeUndefined();
+
+    appendVimEditResult(store, edit({ level: 1, seed: 2, reached: 99, assisted: true }));
+    appendVimEditResult(store, edit({ level: 1, seed: 3, reached: 10, assisted: false }));
+    appendVimEditResult(store, edit({ level: 2, seed: 4, reached: 50, assisted: false }));
+    appendVimEditResult(store, edit({ level: 2, seed: 5, reached: 70, assisted: true }));
+    appendVimEditResult(store, edit({ level: "all", seed: 6, reached: 12, assisted: false }));
+
     const all = loadVimEditResults(store);
-    expect(vimEditSummary(all, 60)).toEqual({ best: 10, recentMean: 8 });
-    expect(assistedEditRoundCount(all, 60)).toBe(1);
+    expect(vimEditSummary(all, 1, 60)).toEqual({ best: 10, recentMean: 10 });
+    expect(vimEditSummary(all, 2, 60)).toEqual({ best: 50, recentMean: 50 });
+    expect(vimEditSummary(all, "all", 60)).toEqual({ best: 12, recentMean: 12 });
+    expect(assistedEditRoundCount(all, 1, 60)).toBe(1);
+    expect(assistedEditRoundCount(all, 2, 60)).toBe(1);
+    expect(assistedEditRoundCount(all, "all", 60)).toBe(0);
   });
 });

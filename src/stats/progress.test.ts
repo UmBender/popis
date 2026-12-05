@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { JsonValue } from "../core/problem";
 import type { SessionRecord } from "../storage/history";
-import type { VimResult } from "../storage/vim";
+import type { VimEditResult, VimResult } from "../storage/vim";
 import { DAY_MS } from "./summary";
 import { parseDay, WEEK_MS } from "./learning";
 import { computeProgress, seriesSummaryLine } from "./progress";
@@ -196,8 +196,103 @@ describe("computeProgress", () => {
     const reviewSeries = progress[1]!.configs[0]!;
     expect(seriesSummaryLine("Revisar", reviewSeries)).toContain("1 rodada");
     const editSeries = progress[5]!.configs[0]!;
+    expect(editSeries.label).toBe("sem nível · 60 s");
     expect(seriesSummaryLine("Vim: Edição", editSeries)).toContain("1 semana");
     expect(seriesSummaryLine("Vim: Edição", editSeries)).toContain("-");
+  });
+
+  it("computeProgress groups vim-edit by level, Todos, and legacy sem nível", () => {
+    const now = BASE + 10 * DAY_MS;
+    const vimEdit: VimEditResult[] = [
+      {
+        version: 1,
+        kind: "edit",
+        durationS: 60,
+        seed: 1,
+        reached: 8,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE,
+      },
+      {
+        version: 1,
+        kind: "edit",
+        level: 1,
+        durationS: 60,
+        seed: 2,
+        reached: 10,
+        skipped: 0,
+        efficiency: 0.95,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 1,
+        kind: "edit",
+        level: 4,
+        durationS: 30,
+        seed: 3,
+        reached: 6,
+        skipped: 0,
+        efficiency: 0.85,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+      {
+        version: 1,
+        kind: "edit",
+        level: "all",
+        durationS: 60,
+        seed: 4,
+        reached: 12,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE + 3 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      { sessions: [], typing: [], text: [], vimMotion: [], vimEdit, events: [] },
+      now,
+    );
+    const labels = progress.find((d) => d.id === "vim-edit")?.configs.map((c) => c.label) ?? [];
+    expect(new Set(labels)).toEqual(
+      new Set(["sem nível · 60 s", "Nível 1 · 60 s", "Nível 4 · 30 s", "Todos · 60 s"]),
+    );
+  });
+
+  it("computeProgress groups Todos separately as Todos · <duration> s", () => {
+    const now = BASE + 10 * DAY_MS;
+    const vimEdit: VimEditResult[] = [
+      {
+        version: 1,
+        kind: "edit",
+        level: "all",
+        durationS: 120,
+        seed: 1,
+        reached: 20,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE,
+      },
+      {
+        version: 1,
+        kind: "edit",
+        level: 7,
+        durationS: 120,
+        seed: 2,
+        reached: 14,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE + DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      { sessions: [], typing: [], text: [], vimMotion: [], vimEdit, events: [] },
+      now,
+    );
+    const configs = progress.find((d) => d.id === "vim-edit")?.configs ?? [];
+    expect(configs.map((c) => c.label)).toEqual(
+      expect.arrayContaining(["Todos · 120 s", "Nível 7 · 120 s"]),
+    );
+    expect(configs).toHaveLength(2);
   });
 
   it("computeProgress includes typing.weak events in typing pair statistics", () => {

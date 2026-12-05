@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { curriculumLessonById, type CurriculumLesson } from "../../src/vim/curriculum";
 import { parseKeys } from "../../src/vim/keys";
 import { pickItem } from "./tree";
 
@@ -70,7 +71,7 @@ test("T15 AC-8: comment and rename edits typed with <C-v> and :s are completed",
       JSON.stringify({
         drill: "edit",
         durationS: 60,
-        kinds: ["comment-block", "rename-variable"],
+        level: 5,
       }),
     );
   });
@@ -93,16 +94,15 @@ test("T15 AC-8: comment and rename edits typed with <C-v> and :s are completed",
 test("T16 AC-8: the number-lines edit is done with a macro and the panel shows it", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "popis.vim-edit-settings",
-      JSON.stringify({ drill: "edit", durationS: 60, kinds: ["number-lines"] }),
-    );
-    localStorage.setItem("popis.vim-learn", JSON.stringify({ unlocked: ["number-lines"] }));
-  });
   await page.clock.install();
   await page.goto("/");
-  await pickItem(page, "Edição");
+  await pickItem(page, "Aprender");
+  const lesson = curriculumLessonById("number-lines") as CurriculumLesson;
+  await page.getByRole("button", { name: new RegExp(lesson.title) }).click();
+  await page.getByRole("button", { name: "Pular para Praticar" }).click();
+  await typeSolution(page, lesson.exercises[0].reference);
+  await typeSolution(page, lesson.exercises[2].reference);
+  await page.getByRole("button", { name: "Treinar" }).click();
   await expect(page.getByRole("textbox", { name: "Teclas do Vim" })).toBeFocused();
 
   const reference = (await page.getByTestId("vim-after").getAttribute("data-reference")) ?? "";
@@ -116,9 +116,72 @@ test("T16 AC-8: the number-lines edit is done with a macro and the panel shows i
   );
   await typeSolution(page, reference.slice("qayyp<C-a>q".length));
   await expect(page.getByTestId("vim-code")).toHaveAttribute("data-edit-index", "1");
-  await page.clock.runFor(61_000);
-  await expect(page.getByTestId("vim-reached")).toHaveText("1");
-  await expect(page.getByTestId("vim-efficiency")).toHaveText("100%");
+});
+
+test("T92: level selector shows level details on hover/focus and selects levels", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pickItem(page, "Edição");
+  const group = page.getByRole("radiogroup", { name: "Nível" });
+  await expect(group).toBeVisible();
+
+  const level2 = group.getByRole("radio", { name: /2.*Objetos/ });
+  await level2.locator("..").hover();
+  await expect(page.getByTestId("vim-level-tip")).toBeVisible();
+
+  const level5 = group.getByRole("radio", { name: /5.*Linhas/ });
+  await level5.focus();
+  await expect(page.getByTestId("vim-level-tip")).toBeVisible();
+
+  const level4 = group.getByRole("radio", { name: /4.*Visual/ });
+  await level4.check();
+  await expect(level4).toBeChecked();
+
+  const all = group.getByRole("radio", { name: "Todos" });
+  await all.check();
+  await expect(all).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Nível automático" })).toBeDisabled();
+});
+
+test("T92 AC-4: level 7 works directly without unlocking in Aprender", async ({ page }) => {
+  await page.goto("/");
+  await pickItem(page, "Edição");
+  const group = page.getByRole("radiogroup", { name: "Nível" });
+  const level7 = group.getByRole("radio", { name: /7.*Macros/ });
+  await expect(level7).toBeEnabled();
+  await level7.check();
+  await expect(level7).toBeChecked();
+
+  const reference = (await page.getByTestId("vim-after").getAttribute("data-reference")) ?? "";
+  await typeSolution(page, reference);
+  await expect(page.getByTestId("vim-code")).toHaveAttribute("data-edit-index", "1");
+});
+
+test("T92 AC-5: Treinar from an edit lesson opens focused practice and Voltar aos níveis restores level mode", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await pickItem(page, "Edição");
+  const group = page.getByRole("radiogroup", { name: "Nível" });
+  await group.getByRole("radio", { name: /4.*Visual/ }).check();
+
+  await pickItem(page, "Aprender");
+  const lesson = curriculumLessonById("edit-line-ops") as CurriculumLesson;
+  await page.getByRole("button", { name: new RegExp(lesson.title) }).click();
+  await page.getByRole("button", { name: "Pular para Praticar" }).click();
+  await typeSolution(page, lesson.exercises[0].reference);
+  await typeSolution(page, lesson.exercises[2].reference);
+  await page.getByRole("button", { name: "Treinar" }).click();
+
+  await expect(page.getByTestId("vim-practice-focus")).toContainText(`Praticando: ${lesson.title}`);
+  await expect(page.getByRole("radiogroup", { name: "Nível" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Voltar aos níveis" }).click();
+  await expect(page.getByTestId("vim-practice-focus")).toHaveCount(0);
+  await expect(
+    page.getByRole("radiogroup", { name: "Nível" }).getByRole("radio", { name: /4.*Visual/ }),
+  ).toBeChecked();
 });
 
 test("a blocked key shows which one and does not move the cursor", async ({ page }) => {

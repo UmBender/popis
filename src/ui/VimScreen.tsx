@@ -82,7 +82,7 @@ import { RoundHistory } from "./shell/History";
 import { PanelTitle, Reference, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
-import { EditDrill } from "./vim/EditDrill";
+import { EditDrill, type EditPracticeFocus } from "./vim/EditDrill";
 import { LearnDrill } from "./vim/LearnDrill";
 import { LessonModal, OptimalPreview } from "./vim/Preview";
 
@@ -96,14 +96,18 @@ type Props = {
   readonly onRunning?: (running: boolean) => void;
   /** Switches to the Vim Learn screen (T19 AC-7, T20 AC-5). */
   readonly onLearn?: (lessonId?: string) => void;
-  /** Switches to Motion or Edit from a completed Learn lesson (T20 AC-5). */
-  readonly onPractice?: (drill: "motion" | "edit") => void;
+  /** Switches to Motion or Edit from a completed Learn lesson (T20 AC-5, T92 AC-5). */
+  readonly onPractice?: (drill: "motion" | "edit", focus?: EditPracticeFocus) => void;
   /** Jump to this item's section in Evolução (T23 AC-5). */
   readonly onProgress?: (sectionId: "vim-motion" | "vim-edit") => void;
   /** Lesson to open immediately when entering Learn (T20 AC-5). */
   readonly initialLesson?: string | null;
   /** Read-only Learn mode on touch screens (T20 AC-6). */
   readonly readOnly?: boolean;
+  /** Ephemeral focused practice passed into EditDrill (T92 AC-5). */
+  readonly editPractice?: EditPracticeFocus | null;
+  /** Clears ephemeral focused practice (T92 AC-5). */
+  readonly onExitEditPractice?: () => void;
 };
 
 /**
@@ -114,7 +118,15 @@ export function VimScreen(props: Props): ReactNode {
   const { store } = props;
   const [edit, setEdit] = useState<VimEditSettings>(() => loadVimEditSettings(store));
   if (edit.drill === "edit") {
-    return <EditDrill {...props} settings={edit} onSettings={setEdit} />;
+    return (
+      <EditDrill
+        {...props}
+        settings={edit}
+        onSettings={setEdit}
+        practiceFocus={props.editPractice}
+        onExitPractice={props.onExitEditPractice}
+      />
+    );
   }
   if (edit.drill === "learn") {
     return <LearnDrill {...props} settings={edit} onSettings={setEdit} />;

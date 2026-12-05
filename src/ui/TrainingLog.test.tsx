@@ -16,7 +16,7 @@ import {
   textConfigKey,
   type TextSettings,
 } from "../typing/text";
-import { generateEdit } from "../vim/drills/edit";
+import { generateEditForLevel } from "../vim/drills/edit";
 import { generateTarget } from "../vim/drills/target";
 import { parseKeys } from "../vim/keys";
 import { App } from "./App";
@@ -117,19 +117,21 @@ describe("training log", () => {
       [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({
         drill: "edit",
         durationS: 30,
-        kinds: ["delete-line"],
+        level: 1,
       }),
     });
     render(<VimScreen clock={clock} store={store} newSeed={() => SEED} onBack={vi.fn()} />);
-    pressVim(generateEdit(SEED, 0, ["delete-line"]).reference);
+    const first = generateEditForLevel(SEED, 0, 1);
+    const second = generateEditForLevel(SEED, 1, 1);
+    pressVim(first.reference);
     skipVim();
 
     advance(31_000);
 
     const events = loadEvents(store).filter((e) => e.drill === "vim.edit");
     expect(events.map((e) => [e.config, e.kc, e.ok, e.extra["i"]])).toEqual([
-      ["edit", "delete-line", true, 0],
-      ["edit", "delete-line", false, 1],
+      ["L1", first.kind, true, 0],
+      ["L1", second.kind, false, 1],
     ]);
   });
 

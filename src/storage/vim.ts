@@ -1,4 +1,4 @@
-import { ALL_EDIT_KINDS, EDIT_KINDS, type EditKind } from "../vim/drills/edit";
+import { isEditSelection, type EditSelection } from "../vim/edit-levels";
 import { LEVELS, type Level } from "../vim/levels";
 import { PREVIEW_MODES, type PreviewMode } from "../vim/preview";
 import { ROUND_DURATIONS_S } from "../vim/round";
@@ -46,20 +46,21 @@ export type VimDrill = "motion" | "edit" | "learn";
 export type VimEditSettings = {
   readonly drill: VimDrill;
   readonly durationS: number;
-  readonly kinds: readonly EditKind[];
+  readonly level: EditSelection;
   readonly preview?: PreviewMode;
 };
 
 export const DEFAULT_VIM_EDIT_SETTINGS: VimEditSettings = {
   drill: "motion",
   durationS: 60,
-  kinds: EDIT_KINDS,
+  level: 1,
 };
 
 /** One finished edit round, stored in `popis.vim` with `kind: "edit"`. */
 export type VimEditResult = {
   readonly version: 1;
   readonly kind: "edit";
+  readonly level?: EditSelection;
   readonly durationS: number;
   readonly seed: number;
   readonly reached: number;
@@ -138,7 +139,13 @@ function isVimResult(value: unknown): value is VimResult {
 function isVimEditResult(value: unknown): value is VimEditResult {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
-  return r["version"] === 1 && r["kind"] === "edit" && hasNumbers(r);
+  const level = r["level"];
+  return (
+    r["version"] === 1 &&
+    r["kind"] === "edit" &&
+    (level === undefined || isEditSelection(level)) &&
+    hasNumbers(r)
+  );
 }
 
 /** Every valid result of both drills, in the order they were saved. */
@@ -177,8 +184,6 @@ export function appendVimEditResult(store: KeyValueStore, result: VimEditResult)
 /** Edit settings from parsed JSON; an invalid field loads as its default. */
 export function parseVimEditSettings(value: unknown): VimEditSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  const wanted = Array.isArray(raw["kinds"]) ? raw["kinds"] : [];
-  const kinds = ALL_EDIT_KINDS.filter((kind) => wanted.includes(kind));
   const drill = raw["drill"];
   const preview = isPreviewMode(raw["preview"]) ? raw["preview"] : undefined;
   return {
@@ -186,7 +191,7 @@ export function parseVimEditSettings(value: unknown): VimEditSettings {
     durationS: isDuration(raw["durationS"])
       ? raw["durationS"]
       : DEFAULT_VIM_EDIT_SETTINGS.durationS,
-    kinds: kinds.length > 0 ? kinds : EDIT_KINDS,
+    level: isEditSelection(raw["level"]) ? raw["level"] : DEFAULT_VIM_EDIT_SETTINGS.level,
     ...(preview !== undefined ? { preview } : {}),
   };
 }
@@ -199,25 +204,14 @@ export function saveVimEditSettings(store: KeyValueStore, settings: VimEditSetti
   writeJson(store, VIM_EDIT_SETTINGS_KEY, settings);
 }
 
-/** Best count of edits and mean of the last 10 unassisted edit rounds of a duration. */
-export function vimEditSummary(results: readonly VimEditResult[], durationS: number): VimSummary {
-  const counts = results
-    .filter((r) => r.durationS === durationS && r.assisted !== true)
-    .map((r) => r.reached);
-  if (counts.length === 0) return null;
-  const recent = counts.slice(-RECENT);
-  return {
-    best: Math.max(...counts),
-    recentMean: recent.reduce((a, b) => a + b, 0) / recent.length,
-  };
-}
-
-/** Best count of targets and mean of the last 10 unassisted rounds of a level and duration. */
-export function vimSummary(
-  results: readonly VimResult[],
-  level: Level,
-  durationS: number,
-): VimSummary {
+function summarizeByLevel<
+  T extends {
+    readonly level?: unknown;
+    readonly durationS: number;
+    readonly reached: number;
+    readonly assisted?: boolean;
+  },
+>(results: readonly T[], level: unknown, durationS: number): VimSummary {
   const counts = results
     .filter((r) => r.level === level && r.durationS === durationS && r.assisted !== true)
     .map((r) => r.reached);
@@ -227,6 +221,32 @@ export function vimSummary(
     best: Math.max(...counts),
     recentMean: recent.reduce((a, b) => a + b, 0) / recent.length,
   };
+}
+
+function countAssistedByLevel<
+  T extends { readonly level?: unknown; readonly durationS: number; readonly assisted?: boolean },
+>(results: readonly T[], level: unknown, durationS: number): number {
+  return results.filter(
+    (r) => r.level === level && r.durationS === durationS && r.assisted === true,
+  ).length;
+}
+
+/** Best count of edits and mean of the last 10 unassisted edit rounds of a level and duration. */
+export function vimEditSummary(
+  results: readonly VimEditResult[],
+  level: EditSelection,
+  durationS: number,
+): VimSummary {
+  return summarizeByLevel(results, level, durationS);
+}
+
+/** Best count of targets and mean of the last 10 unassisted rounds of a level and duration. */
+export function vimSummary(
+  results: readonly VimResult[],
+  level: Level,
+  durationS: number,
+): VimSummary {
+  return summarizeByLevel(results, level, durationS);
 }
 
 /** Auto for someone with no Vim results yet; off for someone who already has results (T21 AC-1). */
@@ -239,14 +259,13 @@ export function assistedRoundCount(
   level: Level,
   durationS: number,
 ): number {
-  return results.filter(
-    (r) => r.level === level && r.durationS === durationS && r.assisted === true,
-  ).length;
+  return countAssistedByLevel(results, level, durationS);
 }
 
 export function assistedEditRoundCount(
   results: readonly VimEditResult[],
+  level: EditSelection,
   durationS: number,
 ): number {
-  return results.filter((r) => r.durationS === durationS && r.assisted === true).length;
+  return countAssistedByLevel(results, level, durationS);
 }

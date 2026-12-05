@@ -184,9 +184,16 @@ describe("automatic difficulty selection (AC-2)", () => {
     },
   );
 
-  it("maps auto-level presets cleanly for arithmetic, estimation, sums and vim-motion", () => {
-    expect(AUTO_LEVEL_DRILLS).toEqual(["vim-motion", "arithmetic", "estimation", "sums"]);
+  it("maps auto-level presets cleanly for arithmetic, estimation, sums, vim-motion and vim-edit", () => {
+    expect(AUTO_LEVEL_DRILLS).toEqual([
+      "vim-motion",
+      "vim-edit",
+      "arithmetic",
+      "estimation",
+      "sums",
+    ]);
     expect(drillLevelCount("vim-motion")).toBe(7);
+    expect(drillLevelCount("vim-edit")).toBe(7);
     expect(drillLevelCount("arithmetic")).toBe(5);
     expect(drillLevelCount("estimation")).toBe(3);
     expect(drillLevelCount("sums")).toBe(2);

@@ -2,8 +2,14 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
+import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
-import { VIM_EDIT_SETTINGS_KEY, loadVimEditSettings, loadVimSettings } from "../storage/vim";
+import {
+  VIM_EDIT_SETTINGS_KEY,
+  loadVimEditResults,
+  loadVimEditSettings,
+  loadVimSettings,
+} from "../storage/vim";
 import {
   VIM_LEARN_KEY,
   completeLesson,
@@ -12,7 +18,7 @@ import {
   unlockKind,
 } from "../storage/vim-learn";
 import { UNITS, curriculumLessonById, type CurriculumLesson } from "../vim/curriculum";
-import { EDIT_KIND_LABELS } from "../vim/drills/edit";
+import { generateEdit } from "../vim/drills/edit";
 import { REGISTER_KINDS } from "../vim/drills/register-edit";
 import { formatKeys, parseKeys } from "../vim/keys";
 import { exampleFrames, exerciseFor, lessonFor } from "../vim/lessons";
@@ -36,17 +42,14 @@ afterEach(() => {
 });
 
 function setup(store: KeyValueStore = memoryStore(), drill: "learn" | "edit" = "learn") {
-  store.setItem(
-    VIM_EDIT_SETTINGS_KEY,
-    JSON.stringify({ drill, durationS: 60, kinds: ["delete-line"] }),
-  );
+  store.setItem(VIM_EDIT_SETTINGS_KEY, JSON.stringify({ drill, durationS: 60, level: 1 }));
   render(<VimScreen clock={clock} store={store} newSeed={() => 21} onBack={vi.fn()} />);
   return store;
 }
 
 /** The whole app, with a Vim item chosen in the tree (T18). */
 function openFromTree(store: KeyValueStore, item: string) {
-  store.setItem(VIM_EDIT_SETTINGS_KEY, JSON.stringify({ durationS: 60, kinds: ["delete-line"] }));
+  store.setItem(VIM_EDIT_SETTINGS_KEY, JSON.stringify({ durationS: 60, level: 1 }));
   render(<App clock={clock} store={store} newSeed={() => 21} />);
   fireEvent.click(screen.getByRole("radio", { name: item }));
   return store;
@@ -194,7 +197,7 @@ describe("VimScreen Learn mode", () => {
     press(lesson.exercises[2].reference);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadUnlocked(store)).toEqual(["number-lines"]);
-    expect(loadVimEditSettings(store).kinds).toContain("number-lines");
+    expect(loadVimEditSettings(store).level).toBe(1);
     expect(
       screen.getByRole("button", { name: new RegExp(lessonFor("number-lines").title) }).textContent,
     ).toContain("feito");
@@ -208,31 +211,6 @@ describe("VimScreen Learn mode", () => {
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
     expect(loadUnlocked(store)).toEqual(["array-initializer"]);
-  });
-
-  it("the kinds are locked in the free practice until their lesson is done", () => {
-    setup(memoryStore(), "edit");
-    for (const kind of REGISTER_KINDS) {
-      const box = screen.getByRole<HTMLInputElement>("checkbox", { name: EDIT_KIND_LABELS[kind] });
-      expect(box.disabled).toBe(true);
-      expect(box.checked).toBe(false);
-    }
-  });
-
-  it("an unlocked kind can be switched on and off in the free practice", () => {
-    const store = memoryStore();
-    unlockKind(store, "number-lines");
-    setup(store, "edit");
-    const checkbox = screen.getByRole<HTMLInputElement>("checkbox", {
-      name: EDIT_KIND_LABELS["number-lines"],
-    });
-    expect(checkbox.disabled).toBe(false);
-    fireEvent.click(checkbox);
-    expect(loadVimEditSettings(store).kinds).toContain("number-lines");
-    const locked = screen.getByRole<HTMLInputElement>("checkbox", {
-      name: EDIT_KIND_LABELS["swap-columns"],
-    });
-    expect(locked.disabled).toBe(true);
   });
 
   it("the unlocked kinds are still there after the screen is opened again", () => {
@@ -295,21 +273,6 @@ describe("VimScreen Learn mode controls", () => {
     fireEvent.input(box(), { target: { value: "q" }, isComposing: true });
     fireEvent.keyDown(box(), { key: "q", isComposing: true });
     expect(screen.getByTestId("learn-next-key").textContent).toBe(keys[0]);
-  });
-
-  it("a kind already in the saved kinds is not added twice", () => {
-    const store = memoryStore();
-    store.setItem(
-      VIM_EDIT_SETTINGS_KEY,
-      JSON.stringify({ drill: "learn", durationS: 60, kinds: ["delete-line", "number-lines"] }),
-    );
-    render(<VimScreen clock={clock} store={store} newSeed={() => 21} onBack={vi.fn()} />);
-    open("number-lines");
-    skipToPractice();
-    const lesson = curriculumLessonById("number-lines") as CurriculumLesson;
-    press(lesson.exercises[0].reference);
-    press(lesson.exercises[2].reference);
-    expect(loadVimEditSettings(store).kinds).toEqual(["delete-line", "number-lines"]);
   });
 
   it("a click on the buffer focuses the key box again", () => {
@@ -378,23 +341,6 @@ describe("VimScreen Learn mode controls", () => {
     expect(screen.getByTestId("learn-keys").textContent).toBe("");
     advance(STEP_MS);
     expect(screen.getByTestId("learn-keys").textContent).toBe(keys[0]);
-  });
-
-  it("a round with only locked register kinds falls back to the plain kinds", () => {
-    const store = memoryStore({
-      [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({
-        drill: "edit",
-        durationS: 60,
-        kinds: ["number-lines"],
-      }),
-    });
-    render(<VimScreen clock={clock} store={store} newSeed={() => 21} onBack={vi.fn()} />);
-    expect(screen.getByTestId("vim-code").dataset["editIndex"]).toBe("0");
-    expect(
-      screen.getByRole<HTMLInputElement>("checkbox", {
-        name: EDIT_KIND_LABELS["number-lines"],
-      }).checked,
-    ).toBe(false);
   });
 });
 
@@ -470,18 +416,38 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     expect(loadVimSettings(store).level).toBe(2);
   });
 
-  it("Treinar opens Edit with the lesson kinds selected after completing an edit lesson", () => {
-    const store = openFromTree(memoryStore(), "Aprender");
+  it("Treinar opens Edit in focused lesson practice without changing saved level or recording history", () => {
+    const store = memoryStore({
+      [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({ drill: "learn", durationS: 60, level: 4 }),
+    });
+    render(<App clock={clock} store={store} newSeed={() => 21} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Aprender" }));
     const lesson = curriculumLessonById("edit-line-ops") as CurriculumLesson;
     fireEvent.click(screen.getByRole("button", { name: new RegExp(lesson.title) }));
     skipToPractice();
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
+
     expect(screen.getByRole("heading", { level: 1, name: "Edição" })).toBeTruthy();
+    expect(screen.getByTestId("vim-practice-focus").textContent).toContain(
+      `Praticando: ${lesson.title}`,
+    );
+    expect(screen.getByRole("button", { name: "Voltar aos níveis" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Nível" })).toBeNull();
+    expect(loadVimEditSettings(store).level).toBe(4);
+
     expect(lesson.practice.drill).toBe("edit");
     if (lesson.practice.drill === "edit") {
-      expect(loadVimEditSettings(store).kinds).toEqual(lesson.practice.kinds);
+      const first = generateEdit(21, 0, lesson.practice.kinds);
+      expect(screen.getByTestId("vim-after").dataset["reference"]).toBe(first.reference);
+      press(first.reference);
+      act(() => {
+        clock.advance(61_000);
+        vi.advanceTimersByTime(61_000);
+      });
+      expect(loadVimEditResults(store)).toEqual([]);
+      expect(loadEvents(store).filter((e) => e.drill === "vim.edit")).toEqual([]);
     }
   });
 

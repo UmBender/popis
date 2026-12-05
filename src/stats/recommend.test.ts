@@ -381,8 +381,24 @@ describe("daily plan (AC-4) and weekly experiment comparison (AC-6)", () => {
       elo: { users: {}, items: {} },
       mode: "blocked",
     });
-    expect(mixed.blocks.some((b) => b.drill === "vim-edit" && b.level === null)).toBe(true);
+    expect(
+      mixed.blocks.some(
+        (b) => b.drill === "vim-edit" && b.level !== null && b.level >= 1 && b.level <= 7,
+      ),
+    ).toBe(true);
     expect(mixed.blocks.some((b) => b.drill === "arithmetic")).toBe(true);
     expect(mixed.blocks.some((b) => b.reason.includes("menores BIS"))).toBe(true);
+  });
+
+  it("assigns a level in 1..7 for vim-edit daily blocks", () => {
+    const events: TrainingEvent[] = Array.from({ length: 10 }, (_, i) =>
+      makeEvent("vim.edit", "delete-word", i < 8, 1100, i, NOW - DAY_MS, "L2"),
+    );
+    const elo = replayElo(events, NOW);
+    const plan = buildDailyPlan({ dueCards: [], events, elo, mode: "interleaved" });
+    const editBlock = plan.blocks.find((b) => b.drill === "vim-edit");
+    expect(editBlock).toBeDefined();
+    expect(editBlock?.level).toBeGreaterThanOrEqual(1);
+    expect(editBlock?.level).toBeLessThanOrEqual(7);
   });
 });

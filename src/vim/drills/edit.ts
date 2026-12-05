@@ -1,6 +1,7 @@
 import { createRng, deriveSeed, retry, type Rng } from "../../core/rng";
 import { CORPUS, type Language } from "../../typing/corpus";
 import { joinLines, shiftLine } from "../buffer";
+import { kindsBeforeEditLevel, kindsForEditLevel, type EditSelection } from "../edit-levels";
 import { parseKeys } from "../keys";
 import type { Pos } from "../state";
 import {
@@ -577,12 +578,7 @@ const ELIGIBLE = CORPUS.map((snippet) => ({
   lines: snippet.text.split("\n"),
 })).filter((s) => s.lines.length <= 15);
 
-/** The `index`-th edit of the round with `seed`, of one of the `kinds`. */
-export function generateEdit(seed: number, index: number, kinds: readonly EditKind[]): EditTarget {
-  if (kinds.length === 0) throw new Error("no edit kinds to choose from");
-  const targetSeed = deriveSeed(seed, index);
-  const rng = createRng(targetSeed);
-  const kind = rng.pick(kinds);
+function buildTarget(rng: Rng, targetSeed: number, index: number, kind: EditKind): EditTarget {
   // Most snippets fit a kind; the others have no site for it and are skipped.
   const found = retry(
     () => {
@@ -604,4 +600,32 @@ export function generateEdit(seed: number, index: number, kinds: readonly EditKi
     reference: draft.reference,
     referenceKeys: parseKeys(draft.reference).length,
   };
+}
+
+/** The `index`-th edit of the round with `seed`, of one of the `kinds`. */
+export function generateEdit(seed: number, index: number, kinds: readonly EditKind[]): EditTarget {
+  if (kinds.length === 0) throw new Error("no edit kinds to choose from");
+  const targetSeed = deriveSeed(seed, index);
+  const rng = createRng(targetSeed);
+  return buildTarget(rng, targetSeed, index, rng.pick(kinds));
+}
+
+/** The `index`-th edit of a leveled (or "all") round with `seed`. */
+export function generateEditForLevel(
+  seed: number,
+  index: number,
+  selection: EditSelection,
+): EditTarget {
+  const targetSeed = deriveSeed(seed, index);
+  const rng = createRng(targetSeed);
+  let kind: EditKind;
+  if (selection === "all") {
+    kind = rng.pick(ALL_EDIT_KINDS);
+  } else if (selection === 1) {
+    kind = rng.pick(kindsForEditLevel(1));
+  } else {
+    const pool = rng.next() < 0.5 ? kindsForEditLevel(selection) : kindsBeforeEditLevel(selection);
+    kind = rng.pick(pool);
+  }
+  return buildTarget(rng, targetSeed, index, kind);
 }
