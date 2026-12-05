@@ -1,7 +1,7 @@
 ---
 tags: [architecture]
 status: accepted
-adrs: ["[[ADR-0001 Kanagawa Dragon theme]]", "[[ADR-T03-1 The favicon uses theme tokens]]", "[[ADR-T70-2 Tokens de cor para destaque de sintaxe]]"]
+adrs: ["[[ADR-0001 Kanagawa Dragon theme]]", "[[ADR-T03-1 The favicon uses theme tokens]]", "[[ADR-T70-2 Tokens de cor para destaque de sintaxe]]", "[[ADR-T88-1 Token de cor do LeetCode]]"]
 ---
 
 # Theme
@@ -32,6 +32,7 @@ falha se aparecer um literal de cor em qualquer outro lugar de `src/`.
 | `--syn-number` | número | `#c28f6f` |
 | `--syn-comment` | comentário (mesmo valor de `--muted`) | `#a6a69c` |
 | `--syn-preprocessor` | diretiva do pré-processador | `#aa88ac` |
+| `--site-leetcode` | cor do LeetCode na agenda e tela inicial | `#d16961` |
 
 ## Ícone da aba
 

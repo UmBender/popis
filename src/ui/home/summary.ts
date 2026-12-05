@@ -1,8 +1,16 @@
 import type { TrainingEvent } from "../../stats/event";
 
+export type WeekDayMark = {
+  readonly day: string;
+  readonly label: string;
+  readonly active: boolean;
+};
+
 export type WeekSummary = {
   /** Days with training among the last seven, 0..7. */
   readonly activeDays: number;
+  /** The seven days ending at `now`, oldest first. */
+  readonly days: readonly WeekDayMark[];
   /** Labels of up to three weakest skills. */
   readonly weakest: readonly string[];
   /** Change in accuracy against the previous week, in whole points. */
@@ -11,6 +19,11 @@ export type WeekSummary = {
 
 const DAY_MS = 86_400_000;
 const MIN_EVENTS = 5;
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
+
+function defaultWeekdayLabel(ms: number): string {
+  return WEEKDAY_FORMAT.format(ms).replace(/\.$/, "");
+}
 
 function rate(events: readonly TrainingEvent[]): number {
   return events.filter((e) => e.ok).length / events.length;
@@ -35,13 +48,26 @@ export function weekSummary(input: {
   readonly now: number;
   readonly dayKey: (ms: number) => string;
   readonly labelOfKc: (kc: string) => string;
+  readonly weekdayLabel?: (ms: number) => string;
 }): WeekSummary {
   const { events, now, dayKey, labelOfKc } = input;
+  const labelOfDay = input.weekdayLabel ?? defaultWeekdayLabel;
   const past = events.filter((e) => e.at <= now);
 
-  const days = new Set(past.map((e) => dayKey(e.at)));
+  const activeDayKeys = new Set(past.map((e) => dayKey(e.at)));
   let activeDays = 0;
-  for (let i = 0; i < 7; i++) if (days.has(dayKey(now - i * DAY_MS))) activeDays++;
+  for (let i = 0; i < 7; i++) if (activeDayKeys.has(dayKey(now - i * DAY_MS))) activeDays++;
+
+  const days: WeekDayMark[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const ms = now - i * DAY_MS;
+    const day = dayKey(ms);
+    days.push({
+      day,
+      label: labelOfDay(ms),
+      active: activeDayKeys.has(day),
+    });
+  }
 
   const current = past.filter((e) => e.at > now - 7 * DAY_MS);
   const previous = past.filter((e) => e.at > now - 14 * DAY_MS && e.at <= now - 7 * DAY_MS);
@@ -67,7 +93,7 @@ export function weekSummary(input: {
       ? null
       : Math.round((100 * deltas.reduce((a, b) => a + b, 0)) / deltas.length) || 0;
 
-  return { activeDays, weakest, trend };
+  return { activeDays, days, weakest, trend };
 }
 
 export function trendText(trend: number | null): string {

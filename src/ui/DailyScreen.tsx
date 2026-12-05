@@ -22,6 +22,7 @@ import {
   loadAdaptiveSettings,
   saveAdaptiveSettings,
   type AdaptiveSettings,
+  type DailyCompletedBlock,
   type DailyMode,
 } from "../storage/adaptive";
 import { loadAllEvents } from "../storage/events";
@@ -58,11 +59,13 @@ const TYPING_MINUTE_OPTIONS = Array.from(
 
 type ActiveRun = {
   readonly blockIndex: number;
+  readonly blockTitle: string;
   readonly session: RunningSession<JsonValue>;
   readonly mode: Mode;
   readonly completedCorrect: number;
   readonly completedTotal: number;
   readonly totalDurationMs: number;
+  readonly completedBlocks: readonly DailyCompletedBlock[];
 };
 
 function paramsForBlock(
@@ -156,6 +159,7 @@ export function DailyScreen({
     completedCorrect: number,
     completedTotal: number,
     totalDurationMs: number,
+    completedBlocks: readonly DailyCompletedBlock[],
   ) => {
     for (let i = idx; i < plan.blocks.length; i++) {
       const block = plan.blocks[i]!;
@@ -174,11 +178,13 @@ export function DailyScreen({
       onRunning?.(true);
       setActive({
         blockIndex: i,
+        blockTitle: block.title,
         session,
         mode: resolved.mode,
         completedCorrect,
         completedTotal,
         totalDurationMs,
+        completedBlocks,
       });
       return;
     }
@@ -194,6 +200,7 @@ export function DailyScreen({
         accuracy: completedCorrect / completedTotal,
         hitsPerMin: completedCorrect / minutes,
         itemsCompleted: completedTotal,
+        blocks: completedBlocks,
       });
       setAdaptive(updated);
       setDoneMessage(
@@ -206,7 +213,7 @@ export function DailyScreen({
   useEffect(() => {
     if (autoStart !== true || autoStarted.current) return;
     autoStarted.current = true;
-    startBlockAt(0, 0, 0, 0);
+    startBlockAt(0, 0, 0, 0, []);
     // Runs once on mount: the block the home screen asked for.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -229,11 +236,19 @@ export function DailyScreen({
     );
     const answered = finished.log.filter((a) => a.outcome !== "timeout");
     const correct = answered.filter((a) => a.outcome === "correct").length;
+    const completedBlocks: readonly DailyCompletedBlock[] = [
+      ...run.completedBlocks,
+      {
+        title: run.blockTitle,
+        durationMin: Math.max(1, Math.round(finished.config.durationMs / 60_000)),
+      },
+    ];
     startBlockAt(
       run.blockIndex + 1,
       run.completedCorrect + correct,
       run.completedTotal + answered.length,
       run.totalDurationMs + finished.config.durationMs,
+      completedBlocks,
     );
   };
 
@@ -367,6 +382,7 @@ export function DailyScreen({
                   active.completedCorrect,
                   active.completedTotal,
                   active.totalDurationMs,
+                  active.completedBlocks,
                 );
               }}
             />
@@ -378,7 +394,7 @@ export function DailyScreen({
                 <StartButton
                   label="Começar treino do dia"
                   onClick={() => {
-                    startBlockAt(0, 0, 0, 0);
+                    startBlockAt(0, 0, 0, 0, []);
                   }}
                 />
                 {doneMessage !== null && (

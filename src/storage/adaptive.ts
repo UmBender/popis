@@ -19,6 +19,11 @@ const MAX_DAILY_SESSIONS = 200;
 
 export type DailyMode = "interleaved" | "blocked";
 
+export type DailyCompletedBlock = {
+  readonly title: string;
+  readonly durationMin: number;
+};
+
 export type DailySessionRecord = {
   readonly finishedAt: number;
   readonly week: string;
@@ -26,6 +31,7 @@ export type DailySessionRecord = {
   readonly accuracy: number;
   readonly hitsPerMin: number;
   readonly itemsCompleted: number;
+  readonly blocks?: readonly DailyCompletedBlock[];
 };
 
 export type DailyTypingSettings = {
@@ -77,8 +83,23 @@ function isDailyMode(value: unknown): value is DailyMode {
   return value === "interleaved" || value === "blocked";
 }
 
+function isDailyCompletedBlock(value: unknown): value is DailyCompletedBlock {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value["title"] === "string" &&
+    value["title"].trim().length > 0 &&
+    typeof value["durationMin"] === "number" &&
+    Number.isFinite(value["durationMin"]) &&
+    value["durationMin"] > 0
+  );
+}
+
 function isDailySessionRecord(value: unknown): value is DailySessionRecord {
   if (!isRecord(value)) return false;
+  const blocks = value["blocks"];
+  if (blocks !== undefined && (!Array.isArray(blocks) || !blocks.every(isDailyCompletedBlock))) {
+    return false;
+  }
   return (
     typeof value["finishedAt"] === "number" &&
     Number.isFinite(value["finishedAt"]) &&

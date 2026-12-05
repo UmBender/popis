@@ -7,7 +7,7 @@ const DAY = 86_400_000;
 const NOW = 100 * DAY + 12 * 3_600_000;
 const dayKey = (ms: number): string => String(Math.floor(ms / DAY));
 
-function block(title: string, reason: string): DailyBlock {
+function block(title: string, reason: string, durationS = 120): DailyBlock {
   return {
     id: title,
     kind: "kc",
@@ -16,7 +16,7 @@ function block(title: string, reason: string): DailyBlock {
     drill: "arithmetic",
     kc: "add",
     level: 1,
-    durationS: 120,
+    durationS,
   };
 }
 
@@ -29,7 +29,7 @@ const PLAN: DailyPlan = {
   ],
 };
 
-function record(finishedAt: number): DailySessionRecord {
+function record(finishedAt: number, blocks?: DailySessionRecord["blocks"]): DailySessionRecord {
   return {
     finishedAt,
     week: "2026-W49",
@@ -37,6 +37,7 @@ function record(finishedAt: number): DailySessionRecord {
     accuracy: 0.8,
     hitsPerMin: 10,
     itemsCompleted: 20,
+    ...(blocks !== undefined ? { blocks } : {}),
   };
 }
 
@@ -59,6 +60,24 @@ describe("nextTraining", () => {
       title: "Somas de dois dígitos",
       reason: "Acerto caiu nesta semana.",
       minutes: 12,
+      blocks: [
+        { title: "Somas de dois dígitos", durationMin: 2 },
+        { title: "Fatoração", durationMin: 2 },
+      ],
+    });
+  });
+
+  it("nextTraining maps plan blocks with rounded durationMin of at least one minute", () => {
+    const plan = {
+      ...PLAN,
+      blocks: [block("Curto", "Motivo", 20), block("Longo", "Motivo", 150)],
+    };
+    expect(next(plan, [])).toMatchObject({
+      kind: "daily",
+      blocks: [
+        { title: "Curto", durationMin: 1 },
+        { title: "Longo", durationMin: 3 },
+      ],
     });
   });
 
@@ -78,12 +97,39 @@ describe("nextTraining", () => {
       title: "Fatoração",
       reason: DAILY_DONE_REASON,
       minutes: 2,
+      doneToday: true,
+      blocks: [],
+    });
+  });
+
+  it("nextTraining with a session today carrying blocks uses the latest today blocks", () => {
+    const olderToday = record(NOW - 3_600_000, [{ title: "Antigo", durationMin: 1 }]);
+    const latestToday = record(NOW - 1_800_000, [
+      { title: "Somas de dois dígitos", durationMin: 2 },
+      { title: "Revisão espaçada (FSRS)", durationMin: 3 },
+    ]);
+    expect(next(PLAN, [record(NOW - DAY), latestToday, olderToday])).toEqual({
+      kind: "last",
+      mode: "factoring",
+      title: "Fatoração",
+      reason: DAILY_DONE_REASON,
+      minutes: 2,
+      doneToday: true,
+      blocks: [
+        { title: "Somas de dois dígitos", durationMin: 2 },
+        { title: "Revisão espaçada (FSRS)", durationMin: 3 },
+      ],
     });
   });
 
   it("nextTraining with an empty plan suggests the last mode", () => {
     const plan = { ...PLAN, blocks: [] };
-    expect(next(plan, [])).toMatchObject({ kind: "last", mode: "factoring" });
+    expect(next(plan, [])).toMatchObject({
+      kind: "last",
+      mode: "factoring",
+      doneToday: false,
+      blocks: [],
+    });
   });
 
   it("nextTraining rounds the last mode duration to whole minutes", () => {
