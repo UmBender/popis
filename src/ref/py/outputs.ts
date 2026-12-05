@@ -197,4 +197,13 @@ export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
   int_base_bin_hex: ["33 100001; \n31 511 11111111 FF\n"],
   bit_length: ["1\n[1, 8, 8, 16]\n"],
   int_bit_count: ["[1, 4, 6, 4, 1]\n3 3\n"],
+  slicing: ["['abcde', 'bcdea', 'cdeab']\nace bd ec\n ''\n['AD', 'BE', 'CF']\n"],
+  str_split: ["ana 27 3\n['a', 'b', '', 'c']\n['k', 'v=w']\n"],
+  str_join: [".##\n#..\na ''\n0 1 2 3 4\n"],
+  ord_chr: ["dwdtxh dv 5k!\nataque as 5h!\n"],
+  str_count: ["2\n3\n{'A': 3, 'C': 1, 'G': 1, 'T': 2}\n8\n"],
+  str_find_index: ["1 3 \nx ausente -1\n"],
+  str_zfill: ["uva.....   7\nabacaxi. 120\n09:05:00\n-007 00-7 abc\n"],
+  fstring_format: ["ana   |  9.50|0007|\nbruno | 10.00|0042|\n  meio  | 1,234,567 25.6%\n"],
+  str_prefix_suffix: ["add leite\ndel pão\n? ajuda\naaa.txt x\n"],
 };

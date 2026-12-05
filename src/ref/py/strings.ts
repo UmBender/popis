@@ -1,5 +1,7 @@
 import type { EntryDraft } from "../model";
 
+const c = String.raw;
+
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
@@ -19,6 +21,20 @@ print(s[2:5], s[5:], s[-3:], s[::-1])`,
     tags: ["slice", "substring", "fatiar", "inverter", "palíndromo"],
     pair: "cpp/substr",
     link: `${REF}library/stdtypes.html#common-sequence-operations`,
+    when: "Use para extrair trechos, inverter ou pular elementos sem laço.",
+    examples: [
+      {
+        title: "Rotações e leitura em colunas",
+        code: c`s = "abcde"
+print([s[i:] + s[:i] for i in range(3)])
+print(s[::2], s[1::2], s[-1:0:-2])
+print(s[10:], repr(s[3:1]))
+m = "ABCDEF"
+print([m[i::3] for i in range(3)])`,
+      },
+    ],
+    explain:
+      "Concatenar as duas fatias gira a string. O passo escolhe de quantos em quantos andar, também para trás. Fatias fora do intervalo não dão erro, só ficam vazias.",
   },
   {
     id: "str_split",
@@ -35,6 +51,19 @@ print("a,,b".split(","))`,
     tags: ["split", "separar", "tokens", "espaços", "linha"],
     pair: "cpp/stringstream",
     link: `${REF}library/stdtypes.html#str.split`,
+    when: "Use para quebrar linhas de entrada em campos.",
+    examples: [
+      {
+        title: "Ler pares chave e valor",
+        code: c`linha = "  nome=ana   idade=27\tcidade=recife "
+d = dict(p.split("=") for p in linha.split())
+print(d["nome"], d["idade"], len(d))
+print("a b  c".split(" "))
+print("k=v=w".split("=", 1))`,
+      },
+    ],
+    explain:
+      'Sem argumento, os espaços repetidos e das pontas somem. Com " " explícito, dois espaços seguidos geram um campo vazio, e o segundo argumento limita o número de cortes.',
   },
   {
     id: "str_join",
@@ -50,6 +79,18 @@ print(" ".join(map(str, [1, 2, 3])))`,
     ],
     tags: ["join", "juntar", "concatenar", "saída", "string"],
     link: `${REF}library/stdtypes.html#str.join`,
+    when: "Use para montar uma string ou uma linha de saída a partir de pedaços.",
+    examples: [
+      {
+        title: "Desenhar uma grade",
+        code: c`g = [[0, 1, 1], [1, 0, 0]]
+print("\n".join("".join("#" if x else "." for x in linha) for linha in g))
+print(", ".join(["a"]), repr("".join([])))
+print(" ".join(map(str, range(5))))`,
+      },
+    ],
+    explain:
+      "O separador entra só entre os itens, então um item só sai puro e uma lista vazia dá string vazia. Os itens precisam ser strings, daí o map(str, ...).",
   },
   {
     id: "ord_chr",
@@ -66,6 +107,25 @@ print(idx, "".join(chr(ord("A") + i) for i in idx))`,
     tags: ["ascii", "caractere", "char", "alfabeto", "ord", "chr"],
     pair: "cpp/char_classes",
     link: `${REF}library/functions.html#ord`,
+    when: "Use para transformar letras em índices e voltar.",
+    examples: [
+      {
+        title: "Cifra de deslocamento",
+        code: c`def cifra(s, k):
+    out = []
+    for c in s:
+        if c.islower():
+            c = chr((ord(c) - ord("a") + k) % 26 + ord("a"))
+        out.append(c)
+    return "".join(out)
+
+x = cifra("ataque as 5h!", 3)
+print(x)
+print(cifra(x, -3))`,
+      },
+    ],
+    explain:
+      "Subtrair o código de a leva a letra para 0 a 25, onde o módulo faz a volta. Como o % do Python não fica negativo, o mesmo código decifra com -3.",
   },
   {
     id: "str_count",
@@ -81,6 +141,20 @@ print("abacaba".count("a", 1, 6))`,
     tags: ["contar", "ocorrências", "frequência", "substring", "count"],
     pair: "cpp/count",
     link: `${REF}library/stdtypes.html#str.count`,
+    when: "Use para contar ocorrências sem sobreposição de um trecho ou caractere.",
+    examples: [
+      {
+        title: "Com e sem sobreposição",
+        code: c`s = "abababa"
+print(s.count("aba"))
+print(sum(s.startswith("aba", i) for i in range(len(s))))
+dna = "GATTACA"
+print({b: dna.count(b) for b in "ACGT"})
+print(s.count(""))`,
+      },
+    ],
+    explain:
+      "count recomeça depois de cada achado, e acha 2; testando cada posição com startswith aparecem 3. Contar a string vazia devolve o tamanho mais 1.",
   },
   {
     id: "str_find_index",
@@ -96,6 +170,24 @@ print(s.find("ca"), s.find("c", 3), s.find("x"), s.rfind("ab"))`,
     tags: ["buscar", "procurar", "find", "index", "rfind", "substring"],
     pair: "cpp/find",
     link: `${REF}library/stdtypes.html#str.find`,
+    when: "Use find quando a ausência é um caso normal e index quando ela seria um erro.",
+    examples: [
+      {
+        title: "Percorrer todas as ocorrências",
+        code: c`s = "banana"
+i = s.find("an")
+while i != -1:
+    print(i, end=" ")
+    i = s.find("an", i + 1)
+print()
+try:
+    s.index("x")
+except ValueError:
+    print("x ausente", s.find("x"))`,
+      },
+    ],
+    explain:
+      "Recomeçando em i + 1, o laço acha as posições 1 e 3 e para no -1. Para o mesmo caso, index levanta ValueError.",
   },
   {
     id: "str_zfill",
@@ -110,6 +202,19 @@ print("7".rjust(4, "0"), "hi".ljust(5, "."))`,
     ],
     tags: ["preencher", "zeros", "padding", "alinhar", "zfill"],
     link: `${REF}library/stdtypes.html#str.zfill`,
+    when: "Use para alinhar saídas e completar números com zeros.",
+    examples: [
+      {
+        title: "Tabela alinhada e horário",
+        code: c`linhas = [("uva", 7), ("abacaxi", 120)]
+for nome, q in linhas:
+    print(nome.ljust(8, ".") + str(q).rjust(4))
+print(":".join(str(x).zfill(2) for x in (9, 5, 0)))
+print("-7".zfill(4), "-7".rjust(4, "0"), "abc".zfill(2))`,
+      },
+    ],
+    explain:
+      "ljust preenche à direita e rjust à esquerda. zfill põe os zeros depois do sinal, o que rjust não faz, e nenhuma delas corta um texto maior que a largura.",
   },
   {
     id: "fstring_format",
@@ -127,6 +232,19 @@ print(f"{x:.3f}", f"{n:06b}", f"{n=}")`,
     since: "Python 3.8",
     pair: "cpp/setprecision",
     link: `${REF}library/string.html#format-specification-mini-language`,
+    when: "Use para formatar casas decimais, largura e bases dentro da própria string.",
+    examples: [
+      {
+        title: "Relatório com colunas",
+        code: c`dados = [("ana", 9.5, 7), ("bruno", 10, 42)]
+for nome, nota, n in dados:
+    print(f"{nome:<6}|{nota:6.2f}|{n:04d}|")
+w = 8
+print(f"{'meio':^{w}}|", f"{1234567:,}", f"{0.256:.1%}")`,
+      },
+    ],
+    explain:
+      "Depois dos dois-pontos vêm alinhamento, largura, casas e tipo. A largura pode ser uma variável entre chaves, e há formatos prontos para separador de milhar e porcentagem.",
   },
   {
     id: "str_prefix_suffix",
@@ -144,5 +262,19 @@ print(s.removeprefix("sol"), s.removesuffix(".py"))`,
     since: "Python 3.9",
     pair: "cpp/starts_with",
     link: `${REF}library/stdtypes.html#str.removeprefix`,
+    when: "Use para testar e cortar começos e fins sem calcular tamanhos.",
+    examples: [
+      {
+        title: "Classificar comandos",
+        code: c`for cmd in ["add:leite", "del:pão", "ajuda"]:
+    if cmd.startswith(("add:", "del:")):
+        print(cmd[:3], cmd.removeprefix("add:").removeprefix("del:"))
+    else:
+        print("?", cmd.removeprefix("add:"))
+print("aaa.txt".removesuffix("a"), "xx".removeprefix("x"))`,
+      },
+    ],
+    explain:
+      "startswith aceita uma tupla de opções. removeprefix só corta se o começo bater, uma única vez, ao contrário de lstrip, que remove um conjunto de caracteres.",
   },
 ];
