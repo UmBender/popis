@@ -119,6 +119,11 @@ export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
   list_comprehension: ["[0, 2, 4, 6]\n[0, 0, 0, 0, 0, 2, 0, 2, 4, 6]\n111277611\n"],
   bitpack_int: ["2 9; 4 5; 7 1; 7 3; \n"],
   perf_counter_cutoff: ["147 1\n"],
+  setrecursionlimit: ["3000\n"],
+  threading_stack_size: ["50005000\n"],
+  iterative_dfs_stack: ["4 [0, 0, 0, 1, 1, 2, 3]\n"],
+  iterative_postorder: ["[0, 1, 2, 3, 4, 5]\n[3, 2, 0, 1, 0, 0]\n"],
+  recursion_pypy_cost: ["13\n"],
   class_init_repr: [
     "[Edge(to=1, w=5), Edge(to=2, w=1)]\n->1(5) ->2(1)\nEdge(to=1, w=5) ->2(1)\n",
     "[1, 2] []\n",

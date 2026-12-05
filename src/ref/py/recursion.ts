@@ -1,5 +1,7 @@
 import type { EntryDraft } from "../model";
 
+const c = String.raw;
+
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
@@ -21,6 +23,24 @@ print(sys.getrecursionlimit(), fact_mod(10))`,
     ],
     tags: ["recursão", "limite", "dfs", "pilha", "recursionerror"],
     link: `${REF}library/sys.html#sys.setrecursionlimit`,
+    when: "Use quando a solução é recursiva e a profundidade passa do limite padrão de 1000.",
+    examples: [
+      {
+        title: "Profundidade de uma cadeia",
+        code: c`import sys
+
+sys.setrecursionlimit(20000)
+
+def prof(u, filhos):
+    return 1 + max((prof(v, filhos) for v in filhos[u]), default=0)
+
+n = 3000
+filhos = [[i + 1] if i + 1 < n else [] for i in range(n)]
+print(prof(0, filhos))`,
+      },
+    ],
+    explain:
+      "A cadeia de 3000 vértices gera 3000 chamadas aninhadas, além das do gerador. Com o limite padrão o programa pararia com RecursionError; aumentado, devolve a profundidade 3000.",
   },
   {
     id: "threading_stack_size",
@@ -40,6 +60,28 @@ t.start(); t.join(); print(out[0])`,
     ],
     tags: ["recursão", "thread", "stack_size", "segfault", "pilha"],
     link: `${REF}library/threading.html#threading.stack_size`,
+    when: "Use quando a recursão é tão funda que o CPython quebra a pilha mesmo com o limite aumentado.",
+    examples: [
+      {
+        title: "Recursão profunda numa thread com pilha grande",
+        code: c`import sys
+import threading
+
+def soma(n):
+    return 0 if n == 0 else n + soma(n - 1)
+
+def main():
+    print(soma(10000))
+
+sys.setrecursionlimit(20000)
+threading.stack_size(1 << 27)
+t = threading.Thread(target=main)
+t.start()
+t.join()`,
+      },
+    ],
+    explain:
+      "O tamanho de pilha vale para as threads criadas depois da chamada, por isso a solução roda numa nova. São 10000 níveis, e a soma é 50005000. A profundidade que cabe depende do interpretador: no PyPy desta verificação, 50000 níveis já estouravam, então prefira a versão iterativa quando passar muito disso.",
   },
   {
     id: "iterative_dfs_stack",
@@ -59,6 +101,34 @@ print(len(order), sorted(order))`,
     tags: ["dfs", "iterativo", "pilha", "grafo", "recursão", "pypy"],
     pair: "cpp/lambda_rec",
     link: `${REF}tutorial/datastructures.html#using-lists-as-stacks`,
+    when: "Use no lugar da DFS recursiva em grafos grandes.",
+    examples: [
+      {
+        title: "Contar componentes",
+        code: c`n = 7
+adj = [[] for _ in range(n)]
+for a, b in [(0, 1), (1, 2), (3, 4), (5, 5)]:
+    adj[a].append(b)
+    adj[b].append(a)
+comp = [-1] * n
+c = 0
+for s in range(n):
+    if comp[s] >= 0:
+        continue
+    comp[s] = c
+    pilha = [s]
+    while pilha:
+        u = pilha.pop()
+        for v in adj[u]:
+            if comp[v] < 0:
+                comp[v] = c
+                pilha.append(v)
+    c += 1
+print(c, comp)`,
+      },
+    ],
+    explain:
+      "A pilha explícita faz o papel das chamadas. Marcar o vértice na hora de empilhar impede que entre duas vezes. São 4 componentes, e o laço no vértice 5 não muda nada.",
   },
   {
     id: "iterative_postorder",
@@ -77,6 +147,27 @@ print(sub)`,
     ],
     tags: ["árvore", "dp em árvore", "subárvore", "pós-ordem", "iterativo"],
     link: `${REF}library/functions.html#reversed`,
+    when: "Use quando o valor de um vértice depende dos filhos, numa árvore grande demais para recursão.",
+    examples: [
+      {
+        title: "Altura de cada subárvore",
+        code: c`pai = [-1, 0, 0, 1, 1, 3]
+n = len(pai)
+filhos = [[] for _ in range(n)]
+for v in range(1, n):
+    filhos[pai[v]].append(v)
+ordem = [0]
+for u in ordem:
+    ordem.extend(filhos[u])
+alt = [0] * n
+for u in reversed(ordem[1:]):
+    alt[pai[u]] = max(alt[pai[u]], alt[u] + 1)
+print(ordem)
+print(alt)`,
+      },
+    ],
+    explain:
+      "A lista cresce enquanto é percorrida e coloca cada pai antes dos filhos. Percorrida ao contrário, todo filho é processado antes do pai, e a raiz termina com altura 3.",
   },
   {
     id: "recursion_pypy_cost",
@@ -94,5 +185,22 @@ print(a)`,
     ],
     tags: ["pypy", "recursão", "jit", "dp", "iterativo", "tle"],
     link: `${REF}library/sys.html#sys.getrecursionlimit`,
+    when: "Consulte quando uma DP com memoização em PyPy está lenta ou estourando a pilha.",
+    examples: [
+      {
+        title: "Mochila de baixo para cima",
+        code: c`itens = [(3, 4), (4, 5), (5, 8), (2, 3)]
+cap = 9
+dp = [0] * (cap + 1)
+for peso, valor in itens:
+    for c in range(cap, peso - 1, -1):
+        v = dp[c - peso] + valor
+        if v > dp[c]:
+            dp[c] = v
+print(dp[cap])`,
+      },
+    ],
+    explain:
+      "A tabela é preenchida por laços, sem nenhuma chamada recursiva, o formato que o JIT otimiza melhor. Percorrer a capacidade de cima para baixo usa cada item no máximo uma vez, e o melhor valor é 15.",
   },
 ];
