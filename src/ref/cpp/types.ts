@@ -18,6 +18,24 @@ cout << INT_MAX << ' ' << ok << '\n';`,
     ],
     tags: ["inteiro", "overflow", "32 bits"],
     link: `${REF}language/types`,
+    when: "Use para índices, contadores e valores até cerca de 2 · 10^9.",
+    examples: [
+      {
+        title: "Produto de dois int sem estourar",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int n = 200000;
+  long long pares = 1LL * n * (n - 1) / 2;
+  cout << pares << '\n';
+  cout << sizeof(int) * 8 << ' ' << INT_MIN << ' ' << INT_MAX << '\n';
+  cout << -7 / 2 << ' ' << -7 % 2 << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O 1LL faz a multiplicação em 64 bits, e os 19999900000 pares cabem. O int tem 32 bits, com os limites impressos. A divisão trunca em direção a zero, então -7 / 2 é -3 e o resto é -1.",
   },
   {
     id: "long_long",
@@ -32,6 +50,26 @@ cout << sizeof(long long) << '\n';`,
     ],
     tags: ["64 bits", "ll", "inteiro grande"],
     link: `${REF}language/types`,
+    when: "Use sempre que somas ou produtos podem passar de 2 · 10^9.",
+    examples: [
+      {
+        title: "Soma de prefixos com valores grandes",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int n = 100000;
+  long long soma = 0;
+  for (int i = 1; i <= n; i++) soma += i * 1000000LL;
+  cout << soma << '\n';
+  long long a = 3000000, b = 3000000;
+  cout << a * b << '\n';
+  cout << LLONG_MAX / b << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada parcela já nasce em 64 bits por causa do sufixo LL, e a soma chega a cerca de 5 · 10^15. Antes de multiplicar, comparar com LLONG_MAX / b diz até onde o outro fator pode ir sem estourar.",
   },
   {
     id: "int128",
@@ -49,6 +87,33 @@ cout << s << '\n';`,
     tags: ["128 bits", "inteiro grande", "int128", "overflow"],
     pair: "py/bigint",
     link: `${REF}language/types`,
+    when: "Use para um produto intermediário de dois long long, como em multiplicação modular com módulo grande.",
+    examples: [
+      {
+        title: "mulmod com módulo perto de 10^18",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+long long mulmod(long long a, long long b, long long m) {
+  return (__int128)a * b % m;
+}
+
+string str(__int128 x) {
+  string s;
+  do s += char('0' + int(x % 10)), x /= 10;
+  while (x > 0);
+  return {s.rbegin(), s.rend()};
+}
+
+int main() {
+  long long m = 1000000000000000003LL;
+  cout << mulmod(m - 1, m - 1, m) << '\n';
+  cout << str((__int128)m * m) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O produto é calculado em 128 bits antes do resto, então (m - 1)² mod m dá 1. Como o cout não imprime __int128, a função str monta os dígitos de trás para frente.",
   },
   {
     id: "unsigned",
@@ -65,6 +130,27 @@ cout << u - 1 << '\n';`,
     ],
     tags: ["sem sinal", "size_t", "underflow"],
     link: `${REF}language/types`,
+    when: "Use sem sinal para máscaras, hashes e aritmética módulo 2^64, e desconfie dele em subtrações.",
+    examples: [
+      {
+        title: "O laço que quebra com vetor vazio, e a versão segura",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> v;
+  int pares = 0;
+  for (size_t i = 0; i + 1 < v.size(); i++) pares++;
+  cout << pares << ' ' << (v.size() - 1 > 1000000) << '\n';
+  unsigned long long h = 0;
+  for (char c : string("popis")) h = h * 1000003 + c;
+  cout << h << '\n';
+  cout << (-1 < (int)v.size()) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Escrever i + 1 < v.size() evita a subtração, e o laço não roda. Já v.size() - 1 dá a volta e vira um número enorme. No hash, o estouro sem sinal é bem definido e funciona como módulo 2^64.",
   },
   {
     id: "long_double",
@@ -81,6 +167,25 @@ cout << sizeof(double) << ' ' << sizeof(long double) << '\n';`,
     tags: ["ponto flutuante", "precisão", "real", "float"],
     pair: "py/float_precision",
     link: `${REF}language/types`,
+    when: "Use long double quando o double perde dígitos, como ao comparar valores grandes e muito próximos.",
+    examples: [
+      {
+        title: "Acúmulo de erro em somas repetidas",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  double d = 0;
+  for (int i = 0; i < 10; i++) d += 0.1;
+  cout << (d == 1.0) << ' ' << (fabs(d - 1.0) < 1e-9) << '\n';
+  cout << setprecision(17) << d << '\n';
+  long long n = (1LL << 53) + 1;
+  cout << ((long long)(double)n == n) << ' ' << ((long long)(long double)n == n) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "0.1 não tem forma exata em binário, e dez somas não dão exatamente 1; a comparação com tolerância acerta. O double tem 53 bits de mantissa e perde o inteiro 2^53 + 1, que o long double de 64 bits guarda.",
   },
   {
     id: "llong_max",
@@ -95,6 +200,26 @@ cout << (INF < LLONG_MAX) << '\n';`,
     ],
     tags: ["infinito", "inf", "limite", "máximo", "climits"],
     link: `${REF}types/climits`,
+    when: 'Use como valor inicial de mínimos e máximos e como marca de "inalcançável".',
+    examples: [
+      {
+        title: "Mínimo, máximo e distância infinita",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<long long> v = {-5, -90, -12};
+  long long mn = LLONG_MAX, mx = LLONG_MIN;
+  for (long long x : v) mn = min(mn, x), mx = max(mx, x);
+  cout << mn << ' ' << mx << '\n';
+  const long long INF = LLONG_MAX / 4;
+  long long d = INF, peso = 7;
+  cout << (d + peso > d) << ' ' << (INF + INF > 0) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Começar o máximo em LLONG_MIN faz funcionar mesmo com todos os valores negativos: -90 e -5. Usar um quarto do limite como infinito deixa somar duas distâncias sem estourar.",
   },
   {
     id: "shift_1ll",
@@ -110,6 +235,27 @@ cout << (1 << 30) << '\n';`,
     ],
     tags: ["potência de 2", "shift", "deslocamento", "bit"],
     link: `${REF}language/operator_arithmetic`,
+    when: "Use para potências de 2 e máscaras com mais de 31 bits.",
+    examples: [
+      {
+        title: "Percorrer todos os subconjuntos",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<long long> v = {5, 10, 20};
+  for (int m = 0; m < (1 << v.size()); m++) {
+    long long s = 0;
+    for (int i = 0; i < (int)v.size(); i++)
+      if (m >> i & 1) s += v[i];
+    cout << s << ' ';
+  }
+  cout << '\n' << (1LL << 62) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada máscara de 3 bits escolhe um subconjunto, e 1 << 3 são as 8 máscaras, na ordem binária. Para o bit 62 é preciso 1LL, e o resultado é cerca de 4,6 · 10^18.",
   },
   {
     id: "numeric_limits",
@@ -124,5 +270,28 @@ cout << numeric_limits<double>::lowest() << '\n';`,
     ],
     tags: ["limites", "max", "min", "epsilon"],
     link: `${REF}types/numeric_limits`,
+    when: "Use em código genérico, quando o tipo é um parâmetro de template.",
+    examples: [
+      {
+        title: "Máximo genérico que serve para qualquer tipo",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+template <typename T>
+T maior(const vector<T>& v) {
+  T r = numeric_limits<T>::lowest();
+  for (T x : v) r = max(r, x);
+  return r;
+}
+
+int main() {
+  cout << maior<int>({-3, -8}) << ' ' << maior<double>({-2.5, -0.5}) << '\n';
+  cout << maior<long long>({}) << '\n';
+  cout << numeric_limits<unsigned>::max() << ' ' << numeric_limits<int>::digits << '\n';
+}`,
+      },
+    ],
+    explain:
+      "lowest() é o menor valor representável de cada tipo, inclusive o negativo de maior módulo do double, ao contrário de min(). Com vetor vazio sobra o próprio lowest do long long. O int tem 31 bits de valor.",
   },
 ];
