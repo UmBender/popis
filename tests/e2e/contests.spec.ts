@@ -219,24 +219,20 @@ test("T89: clicking contest card links to contest while Google Agenda and .ics s
       body: JSON.stringify(MOCK_SNAPSHOT),
     });
   });
-  await page
-    .context()
-    .route("https://codeforces.com/**", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "text/html",
-        body: "<html><body>cf</body></html>",
-      }),
-    );
-  await page
-    .context()
-    .route("https://calendar.google.com/**", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "text/html",
-        body: "<html><body>cal</body></html>",
-      }),
-    );
+  await page.context().route("https://codeforces.com/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<html><body>cf</body></html>",
+    }),
+  );
+  await page.context().route("https://calendar.google.com/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<html><body>cal</body></html>",
+    }),
+  );
 
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
