@@ -24,7 +24,7 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
   await page.goto("./");
 
   await chooseItem(page, "Aprender (Shell)");
-  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Shell" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "shell learn list");
 

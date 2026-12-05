@@ -227,7 +227,9 @@ test("T20: curriculum lesson with adaptive fading opens Motion at its level via 
   await expect(page.getByTestId("learn-step")).toContainText("3");
   await typeSolution(page, "jhh");
   await expect(page.getByTestId("learn-done")).toBeVisible();
+  await page.getByRole("button", { name: "Lições" }).click();
   await expect(page.getByTestId("unit-status-u1-modes-hjkl")).toHaveText("em andamento");
+  await page.getByRole("button", { name: /Mover com h j k l/ }).click();
 
   await page.getByRole("button", { name: "Treinar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Vim" })).toBeVisible();

@@ -483,10 +483,12 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     const firstLink = motionCmds.querySelector<HTMLButtonElement>("button.cmd");
     expect(firstLink).not.toBeNull();
     fireEvent.click(firstLink!);
-    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Vim" })).toBeNull();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(
       curriculumLessonById("motion-hjkl")?.explanation,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
 
     // Now test from Edição panel.
     fireEvent.click(screen.getByRole("radio", { name: "Edição" }));
@@ -495,8 +497,10 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     const editLinks = editCmds.querySelectorAll<HTMLButtonElement>("button.cmd");
     expect(editLinks.length).toBeGreaterThan(0);
     fireEvent.click(editLinks[0]!);
-    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Vim" })).toBeNull();
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
     expect(loadVimEditSettings(store).drill).toBe("learn");
   });
 

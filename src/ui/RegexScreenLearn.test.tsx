@@ -199,6 +199,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     solveExercise(capLesson.exercises[0]);
     solveExercise(capLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
 
     const subLesson = REGEX_LESSONS.find((l) => l.id === "u6-re-sub")!;
     fireEvent.click(screen.getByRole("button", { name: subLesson.title }));
@@ -221,6 +222,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
     solveExercise(subLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
 
     const wbLesson = REGEX_LESSONS.find((l) => l.id === "u4-word-boundary")!;
     fireEvent.click(screen.getByRole("button", { name: wbLesson.title }));

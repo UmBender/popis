@@ -588,6 +588,7 @@ describe("VimScreen edit drill", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
     expect(screen.getByRole("textbox", { name: "Teclas do Vim" })).toBeTruthy();
 
+    press("<Esc>");
     advance(61_000);
     fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
     const summary = screen.getByTestId("vim-summary").textContent ?? "";
@@ -595,6 +596,7 @@ describe("VimScreen edit drill", () => {
     expect(summary).toContain("Média das últimas 101edições");
 
     startRound();
+    press("<Esc>");
     advance(61_000);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();

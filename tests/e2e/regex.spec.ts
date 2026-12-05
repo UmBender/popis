@@ -24,7 +24,7 @@ test("T45: complete one Regex lesson and solve/skip one Prática item", async ({
 
   // Open Regex -> Aprender and verify the 9 units render with no horizontal overflow.
   await chooseItem(page, "Aprender (Regex)");
-  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Regex" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "regex learn list");
 

@@ -24,7 +24,7 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
   await page.goto("./");
 
   await chooseItem(page, "Aprender (GDB)");
-  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "GDB" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb learn list");
 
