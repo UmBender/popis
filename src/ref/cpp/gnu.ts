@@ -83,6 +83,28 @@ cout << '\n';`,
     ],
     tags: ["find first", "_find_first", "_find_next", "bitset", "bits ligados", "iterar bitset"],
     link: `${REF}utility/bitset`,
+    when: "Use para percorrer só os bits ligados de um bitset grande.",
+    examples: [
+      {
+        title: "Crivo e os primeiros primos",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  bitset<100> primo;
+  primo.set();
+  primo[0] = primo[1] = 0;
+  for (size_t i = primo._Find_first(); i < 10; i = primo._Find_next(i))
+    for (size_t j = i * i; j < 100; j += i) primo[j] = 0;
+  cout << primo.count() << '\n';
+  for (size_t i = primo._Find_next(80); i < primo.size(); i = primo._Find_next(i))
+    cout << i << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "_Find_first dá o primeiro bit ligado e _Find_next o seguinte depois de uma posição, devolvendo size() quando acaba. O salto é de uma palavra de 64 bits por vez. Há 25 primos abaixo de 100, e os maiores que 80 são 83, 89 e 97.",
   },
   {
     id: "builtin_parity_ffs",
@@ -99,6 +121,27 @@ cout << __builtin_ffsll(1LL << 40) << '\n';`,
     ],
     tags: ["paridade", "parity", "ffs", "primeiro bit", "builtin", "ll"],
     link: `${REF}numeric/countr_zero`,
+    when: "Use para a paridade da contagem de bits ou a posição, a partir de 1, do bit mais baixo.",
+    examples: [
+      {
+        title: "Sinais na inclusão e exclusão",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> d = {2, 3, 5};
+  int n = 100, total = 0;
+  for (int m = 1; m < 8; m++) {
+    int prod = 1;
+    for (int r = m; r; r &= r - 1) prod *= d[__builtin_ffs(r) - 1];
+    total += (__builtin_parity(m) ? 1 : -1) * (n / prod);
+  }
+  cout << total << '\n';
+}`,
+      },
+    ],
+    explain:
+      "__builtin_parity vale 1 quando há um número ímpar de bits, o que dá o sinal de cada termo. __builtin_ffs menos 1 é o índice do divisor escolhido. De 1 a 100, 74 números são divisíveis por 2, 3 ou 5.",
   },
   {
     id: "builtin_expect",
@@ -117,6 +160,28 @@ if (s > 0) [[likely]] cout << s << '\n';`,
     tags: ["branch prediction", "likely", "unlikely", "otimização", "builtin"],
     since: "C++20",
     link: `${REF}language/attributes/likely`,
+    when: "Use só em laços muito quentes em que um desvio quase nunca acontece.",
+    examples: [
+      {
+        title: "Marcar o caso raro como improvável",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  long long soma = 0, raros = 0;
+  for (int i = 1; i <= 1000000; i++) {
+    if (i % 100000 == 0) [[unlikely]] {
+      raros++;
+      continue;
+    }
+    if (__builtin_expect(i > 0, 1)) soma += i;
+  }
+  cout << raros << ' ' << soma << '\n';
+}`,
+      },
+    ],
+    explain:
+      "As dicas só orientam o arranjo do código de máquina, e o resultado é o mesmo sem elas. Dez múltiplos de 100000 caem no caso raro, e o resto é somado.",
   },
   {
     id: "print_int128",
@@ -135,6 +200,37 @@ cout << to_str(-(__int128)1e18 * 1000) << ' ' << to_str(0) << '\n';`,
     ],
     tags: ["__int128", "imprimir", "int128", "negativo", "128 bits"],
     link: `${REF}language/types`,
+    when: "Use quando a resposta é um __int128 e precisa aparecer na saída.",
+    examples: [
+      {
+        title: "Ler e escrever __int128",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+__int128 ler(const string& s) {
+  __int128 x = 0;
+  for (char c : s)
+    if (c != '-') x = x * 10 + (c - '0');
+  return s[0] == '-' ? -x : x;
+}
+
+string str(__int128 x) {
+  if (x == 0) return "0";
+  bool neg = x < 0;
+  string s;
+  for (; x != 0; x /= 10) s += char('0' + abs(int(x % 10)));
+  if (neg) s += '-';
+  return {s.rbegin(), s.rend()};
+}
+
+int main() {
+  __int128 a = ler("-123456789012345678901234567890");
+  cout << str(a) << '\n' << str(a * -1000) << ' ' << str(a - a) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Os dígitos são acumulados e depois extraídos do fim para o começo. Usar o valor absoluto de cada resto evita negar o número inteiro, o que estouraria no mínimo do tipo.",
   },
   {
     id: "pragma_target",
@@ -152,6 +248,25 @@ cout << dot << '\n';`,
     ],
     tags: ["pragma", "avx2", "popcnt", "simd", "vetorização", "target"],
     link: `${REF}preprocessor/impl`,
+    when: "Use para deixar o compilador usar instruções AVX2 e popcnt em laços pesados, se o juiz suportar.",
+    examples: [
+      {
+        title: "Contar bits de muitos blocos",
+        code: c`#pragma GCC target("avx2,popcnt")
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<unsigned long long> v(100000);
+  for (size_t i = 0; i < v.size(); i++) v[i] = i;
+  long long total = 0;
+  for (auto x : v) total += __builtin_popcountll(x);
+  cout << total << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Com popcnt habilitado, cada __builtin_popcountll vira uma única instrução. A pragma muda só a velocidade: a soma dos bits ligados de 0 a 99999 é a mesma sem ela. Em máquina sem a instrução, o programa para com erro.",
   },
   {
     id: "builtin_overflow",
@@ -169,5 +284,29 @@ cout << ov1 << ' ' << ov2 << ' ' << ov3 << ' ' << ok << '\n';`,
     ],
     tags: ["overflow", "checked", "multiplicação segura", "builtin", "estouro"],
     link: `${REF}language/operator_arithmetic`,
+    when: "Use para detectar estouro numa soma ou multiplicação sem fazer a conta em 128 bits.",
+    examples: [
+      {
+        title: "Potência que satura",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  long long r = 1;
+  int e = 0;
+  while (true) {
+    long long prox;
+    if (__builtin_mul_overflow(r, 7LL, &prox)) break;
+    r = prox;
+    e++;
+  }
+  cout << e << ' ' << r << '\n';
+  int s;
+  cout << __builtin_add_overflow(INT_MAX, 1, &s) << ' ' << (s == INT_MIN) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A função devolve verdadeiro quando o resultado não cabe no tipo de destino, e o laço para na última potência de 7 que cabe, a 22ª. No estouro, o destino fica com o valor que deu a volta.",
   },
 ];

@@ -320,6 +320,12 @@ export const CPP_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = 
   gp_hash_table: ["4\n"],
   gp_hash_table_hash: ["100000 1 1\n"],
   rope: ["bXYcdef XYc abcdef\nXYcabcdef 9\n", "abcdefgh abfgh a--bfgh \ncdeabfgh\n"],
+  bitset_find_first: ["25\n83 89 97 \n"],
+  builtin_parity_ffs: ["74\n"],
+  builtin_expect: ["10 499995000000\n"],
+  print_int128: ["-123456789012345678901234567890\n123456789012345678901234567890000 0\n"],
+  pragma_target: ["815024\n"],
+  builtin_overflow: ["22 3909821048582988049\n1 1\n"],
   auto_ref_capture: ["ana? bo? \n10 20\n12\n6 8\n"],
   std_function: ["12 5\n7 12\n120\n"],
 };
