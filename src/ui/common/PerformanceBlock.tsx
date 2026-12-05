@@ -19,11 +19,14 @@ export interface PerformanceBlockProps {
   readonly rounds: readonly RoundPoint[];
   readonly now: number;
   readonly unit?: string;
+  readonly lowerIsBetter?: boolean;
   readonly subtitle?: string;
+  readonly note?: string;
   readonly plateau?: Plateau | null;
   readonly plateauHint?: string;
   readonly recommendations?: readonly Recommendation[];
   readonly onProgress?: () => void;
+  readonly onLearn?: (lessonId: string) => void;
   readonly testId?: string;
 }
 

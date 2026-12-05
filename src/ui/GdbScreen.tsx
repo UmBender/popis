@@ -18,6 +18,8 @@ export type GdbScreenProps = {
   readonly onPractice?: () => void;
   readonly onPracticeOutput?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: GdbDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 /** The GDB screen: Aprender curriculum, Comandos drill, or Saída drill (ADR-T25-1, ADR-T26-1). */

@@ -16,6 +16,8 @@ export type ShellScreenProps = {
   readonly onLearn?: (lessonId?: string) => void;
   readonly onPractice?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: ShellDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 /** The Shell screen: Aprender curriculum or Comandos timed drill (ADR-T39-1). */

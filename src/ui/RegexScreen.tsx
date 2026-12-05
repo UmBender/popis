@@ -16,6 +16,8 @@ export type RegexScreenProps = {
   readonly onLearn?: (lessonId?: string) => void;
   readonly onPractice?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: RegexDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 /** The Regex screen: Aprender 9-unit curriculum or Prática live drill (ADR-T45-1). */

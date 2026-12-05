@@ -39,6 +39,7 @@ export function Reference({
 }: {
   readonly id: string;
   readonly title: string;
+  readonly subtitle?: string;
   readonly className?: string;
   readonly testId?: string;
   readonly children: ReactNode;

@@ -108,6 +108,10 @@ type Props = {
   readonly editPractice?: EditPracticeFocus | null;
   /** Clears ephemeral focused practice (T92 AC-5). */
   readonly onExitEditPractice?: () => void;
+  /** Switches the active Vim tab in the parent shell (T90 AC-5). */
+  readonly onSelectTab?: (tab: VimDrill) => void;
+  /** Focuses the active GroupTabs button on mount after a tab switch (T90 AC-5). */
+  readonly autoFocusTab?: boolean;
 };
 
 /**
