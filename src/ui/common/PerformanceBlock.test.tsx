@@ -24,10 +24,10 @@ describe("T86 AC-1 & AC-4: PerformanceBlock", () => {
         now={BASE}
         recommendations={[
           {
-            kind: "practice",
-            label: "Focar em divisão",
-            reason: "deve ajudar",
-            mode: "arithmetic",
+            kind: "low-accuracy",
+            drillId: "arithmetic",
+            kc: "arithmetic.div",
+            message: "Focar em divisão",
           },
         ]}
         onProgress={onProgress}
@@ -61,10 +61,10 @@ describe("T86 AC-1 & AC-4: PerformanceBlock", () => {
         plateauHint="Tente subir o nível."
         recommendations={[
           {
-            kind: "practice",
-            label: "Praticar multiplicação",
-            reason: "maior ganho",
-            mode: "arithmetic",
+            kind: "stalled-kc",
+            drillId: "arithmetic",
+            kc: "arithmetic.mul",
+            message: "Praticar multiplicação",
           },
         ]}
         onProgress={onProgress}

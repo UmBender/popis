@@ -196,3 +196,4 @@ Fatos para o passo de spec:
   aparência do protótipo para preservar a regra da T19 contra `<fieldset>`
   fora de referências, e o gráfico usa `viewBox="0 0 800 280"` fixo para
   renderizar de forma determinística tanto no navegador quanto no jsdom.
+- 2026-12-05 — TEST REPAIR: `src/ui/common/PerformanceBlock.test.tsx`, o fixture de `recommendations` usava campos inexistentes (`kind: "practice"`, `label`, `reason`, `mode`) em vez do tipo `Recommendation` de `src/stats/recommend.ts` (`kind`, `drillId`, `kc`, `message`), impedindo o typecheck; AC-1 especifica `<Recommendations items={recommendations} />`.
