@@ -25,6 +25,30 @@ cout << *s.find_by_order(1) << ' ' << s.order_of_key(9) << '\n';`,
     ],
     tags: ["ordered set", "pb_ds", "k-ésimo", "order statistics"],
     link: `${REF}container/set`,
+    when: "Use quando precisa do k-ésimo menor ou de quantos são menores que x num conjunto que muda.",
+    examples: [
+      {
+        title: "Contar quantos anteriores são menores",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+using oset = tree<int, null_type, less<int>, rb_tree_tag, tree_order_statistics_node_update>;
+
+int main() {
+  oset s;
+  for (int x : {50, 20, 80, 30, 60}) {
+    cout << s.order_of_key(x) << ' ';
+    s.insert(x);
+  }
+  cout << '\n';
+  cout << *s.find_by_order(0) << ' ' << *s.find_by_order(s.size() / 2) << '\n';
+  cout << (s.find_by_order(99) == s.end()) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "order_of_key diz quantos elementos são estritamente menores, mesmo que x ainda não esteja no conjunto. find_by_order conta a partir de 0: o menor é 20, a mediana 50, e um índice fora devolve end().",
   },
   {
     id: "ordered_map",
@@ -47,6 +71,31 @@ cout << it->first << ':' << it->second << ' ' << m.order_of_key(25) << '\n';`,
     ],
     tags: ["ordered map", "pb_ds", "tree", "mapa ordenado", "k-ésimo"],
     link: `${REF}container/map`,
+    when: "Use quando precisa de um map que também responda posições na ordem das chaves.",
+    examples: [
+      {
+        title: "Ranking que muda",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+using Rank = tree<int, string, greater<int>, rb_tree_tag, tree_order_statistics_node_update>;
+
+int main() {
+  Rank r;
+  r[900] = "ana";
+  r[750] = "bia";
+  r[820] = "caio";
+  cout << r.order_of_key(750) + 1 << ' ' << r.find_by_order(0)->second << '\n';
+  r.erase(900);
+  r[950] = "bia2";
+  for (const auto& [pontos, nome] : r) cout << nome << ':' << pontos << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Com greater<int> a posição 0 é a maior pontuação, então order_of_key mais 1 é a colocação: 750 está em 3º. Depois das mudanças, o percurso segue em ordem decrescente.",
   },
   {
     id: "ordered_multiset",
@@ -69,6 +118,32 @@ cout << s.find_by_order(1)->first << ' ' << s.order_of_key({5, 0}) << '\n';`,
     ],
     tags: ["ordered multiset", "multiconjunto ordenado", "pb_ds", "less_equal", "repetidos"],
     link: `${REF}container/multiset`,
+    when: "Use quando o conjunto ordenado por posição precisa aceitar valores repetidos.",
+    examples: [
+      {
+        title: "Mediana de uma janela deslizante",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+using P = pair<int, int>;
+using oms = tree<P, null_type, less<P>, rb_tree_tag, tree_order_statistics_node_update>;
+
+int main() {
+  vector<int> v = {5, 5, 1, 9, 5, 2, 2};
+  int k = 3;
+  oms s;
+  for (int i = 0; i < (int)v.size(); i++) {
+    s.insert({v[i], i});
+    if (i >= k) s.erase({v[i - k], i - k});
+    if (i >= k - 1) cout << s.find_by_order(k / 2)->first << ' ';
+  }
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O índice no segundo campo torna cada elemento único, o que permite apagar exatamente o que saiu da janela. A mediana de cada trio é o elemento de posição 1: 5 5 5 5 2.",
   },
   {
     id: "pbds_split_join",
@@ -87,6 +162,31 @@ a.join(b); cout << a.size() << ' ' << b.size() << '\n';`,
     ],
     tags: ["split", "join", "pb_ds", "tree", "fundir árvores"],
     link: `${REF}container/set/merge`,
+    when: "Use para cortar um conjunto ordenado por uma chave e depois juntar as partes.",
+    examples: [
+      {
+        title: "Separar os menores e devolver",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+using oset = tree<int, null_type, less<int>, rb_tree_tag, tree_order_statistics_node_update>;
+
+int main() {
+  oset s, altos;
+  for (int x = 1; x <= 8; x++) s.insert(x * 10);
+  s.split(45, altos);
+  for (int x : s) cout << x << ' ';
+  cout << "| ";
+  for (int x : altos) cout << x << ' ';
+  cout << '\n';
+  s.join(altos);
+  cout << s.size() << ' ' << altos.size() << ' ' << *s.find_by_order(6) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "split deixa em s as chaves até 45 e leva as maiores para a outra árvore. O join só vale quando os intervalos de chaves não se cruzam; depois dele s volta a ter 8 elementos e a outra fica vazia.",
   },
   {
     id: "pbds_trie",
@@ -109,6 +209,32 @@ auto [l, r] = tr.prefix_range("ab"); cout << distance(l, r) << ' ' << *l << '\n'
     ],
     tags: ["trie", "prefix_range", "prefixo", "pb_ds", "patricia"],
     link: `${REF}container/set`,
+    when: "Use para listar ou contar as palavras que começam com um prefixo.",
+    examples: [
+      {
+        title: "Autocompletar",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+#include <ext/pb_ds/trie_policy.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+using Trie = trie<string, null_type, trie_string_access_traits<>, pat_trie_tag,
+                  trie_prefix_search_node_update>;
+
+int main() {
+  Trie t;
+  for (string w : {"mar", "maratona", "marco", "mel", "sol"}) t.insert(w);
+  for (string p : {"mar", "me", "x"}) {
+    auto [ini, fim] = t.prefix_range(p);
+    cout << p << ':';
+    for (auto it = ini; it != fim; ++it) cout << ' ' << *it;
+    cout << '\n';
+  }
+}`,
+      },
+    ],
+    explain:
+      "prefix_range devolve o par de iteradores com todas as chaves que começam com o prefixo, em ordem. mar tem três palavras, me uma, e para x o intervalo é vazio.",
   },
   {
     id: "pbds_priority_queue",
@@ -138,6 +264,36 @@ cout << a.top() << ' ' << a.size() << ' ' << b.size() << '\n';`,
       "decrease key",
     ],
     link: `${REF}container/priority_queue`,
+    when: "Use quando precisa alterar a prioridade de um item já inserido ou juntar duas filas.",
+    examples: [
+      {
+        title: "Dijkstra que atualiza em vez de reinserir",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/priority_queue.hpp>
+using namespace std;
+using P = pair<int, int>;
+using Heap = __gnu_pbds::priority_queue<P, greater<P>, __gnu_pbds::pairing_heap_tag>;
+
+int main() {
+  vector<vector<P>> adj = {{{1, 9}, {2, 2}}, {{3, 1}}, {{1, 3}}, {}};
+  vector<int> d(4, 1000);
+  Heap q;
+  vector<Heap::point_iterator> onde(4);
+  d[0] = 0;
+  for (int v = 0; v < 4; v++) onde[v] = q.push({d[v], v});
+  while (!q.empty()) {
+    int u = q.top().second;
+    q.pop();
+    for (auto [v, w] : adj[u])
+      if (d[u] + w < d[v]) q.modify(onde[v], {d[v] = d[u] + w, v});
+  }
+  for (int x : d) cout << x << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada vértice tem um único item na fila, e modify muda a distância dele pelo iterador guardado. O vértice 1 é primeiro alcançado com 9 e depois melhorado para 5, pelo caminho que passa pelo 2.",
   },
   {
     id: "cc_hash_table",
@@ -159,6 +315,29 @@ cout << m[10] << ' ' << (m.find(30) == m.end()) << '\n';`,
     ],
     tags: ["cc_hash_table", "hash", "tabela hash", "pb_ds", "chaining"],
     link: `${REF}container/unordered_map`,
+    when: "Use como uma tabela hash com encadeamento, geralmente mais rápida que a unordered_map.",
+    examples: [
+      {
+        title: "Contagem de frequências",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+
+int main() {
+  cc_hash_table<int, int> freq;
+  for (int x : {7, 3, 7, 7, 3, 1}) freq[x]++;
+  int melhor = 0, valor = 0;
+  for (auto [k, n] : freq)
+    if (n > melhor) melhor = n, valor = k;
+  cout << valor << ' ' << melhor << ' ' << freq.size() << '\n';
+  freq.erase(7);
+  cout << (freq.find(7) == freq.end()) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A interface é a de um mapa: o operador [] cria a chave com 0. A ordem do percurso não é definida, por isso o laço procura o máximo: o 7 aparece 3 vezes entre 3 chaves distintas.",
   },
   {
     id: "gp_hash_table",
@@ -179,6 +358,33 @@ cout << m[3] << ' ' << (m.find(4) == m.end()) << '\n';`,
     ],
     tags: ["hash", "tabela hash", "pb_ds", "dicionário", "gp_hash_table"],
     link: `${REF}container/unordered_map`,
+    when: "Use como tabela hash de endereçamento aberto quando há muitas inserções e buscas de chaves simples.",
+    examples: [
+      {
+        title: "Soma de subarrays igual a k",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+
+int main() {
+  vector<int> v = {3, 4, -7, 1, 3, 3, 1, -4};
+  int k = 7, s = 0;
+  long long total = 0;
+  gp_hash_table<int, int> visto;
+  visto[0] = 1;
+  for (int x : v) {
+    s += x;
+    auto it = visto.find(s - k);
+    if (it != visto.end()) total += it->second;
+    visto[s]++;
+  }
+  cout << total << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Um trecho soma k quando um prefixo anterior vale a soma atual menos k, e a tabela guarda quantas vezes cada prefixo apareceu. Para este vetor há 4 trechos com soma 7.",
   },
   {
     id: "gp_hash_table_hash",
@@ -197,5 +403,32 @@ m[1000000007LL] = 9; cout << m[1000000007LL] << '\n';`,
     ],
     tags: ["gp_hash_table", "splitmix64", "anti-hash", "hash próprio", "pb_ds"],
     link: `${REF}container/unordered_map`,
+    when: "Use quando as chaves vêm da entrada e um teste pode ser montado para colidir o hash padrão.",
+    examples: [
+      {
+        title: "Chaves múltiplas de uma potência de 2",
+        code: c`#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+using namespace std;
+
+struct H {
+  size_t operator()(uint64_t x) const {
+    static const uint64_t s = chrono::steady_clock::now().time_since_epoch().count();
+    x += s + 0x9e3779b97f4a7c15;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111eb;
+    return x ^ (x >> 31);
+  }
+};
+
+int main() {
+  __gnu_pbds::gp_hash_table<long long, int, H> m;
+  for (long long i = 0; i < 100000; i++) m[i << 20]++;
+  cout << m.size() << ' ' << m[5LL << 20] << ' ' << (m.find(1) == m.end()) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O hash padrão devolve a própria chave, e múltiplos de 2^20 cairiam quase todos no mesmo lugar. O splitmix64 espalha os bits, e as 100000 inserções terminam rápido.",
   },
 ];
