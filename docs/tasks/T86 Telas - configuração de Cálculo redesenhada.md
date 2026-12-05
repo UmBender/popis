@@ -1,7 +1,7 @@
 ---
 id: T86
 title: Telas - configuração de Cálculo redesenhada
-status: in-progress
+status: review
 wave: 0
 branch: task/T86-calculation-config
 depends_on: [T78, T80]
@@ -178,12 +178,12 @@ Fatos para o passo de spec:
 
 ## Subtasks (one commit each)
 
-- [x] spec — `docs(T86): …`
-- [ ] tests — `test(T86): …`
-- [ ] models — `feat(T86): …`
-- [ ] behaviour — `feat(T86): …`
-- [ ] quality — `chore(T86): …`
-- [ ] docs — `docs(T86): …`
+- [x] spec — `docs(T86): specify calculation config acceptance criteria`
+- [x] tests — `test(T86): add failing tests and adapt selectors for calculation config`
+- [x] models — `feat(T86): add calculation config control and performance models`
+- [x] behaviour — `feat(T86): implement calculation config controls and performance block`
+- [x] quality — `chore(T86): refactor calculation config and complete UI coverage`
+- [x] docs — `docs(T86): record calculation config log and mark review`
 
 ## Log
 
@@ -199,3 +199,5 @@ Fatos para o passo de spec:
 - 2026-12-05 — TEST REPAIR: `src/ui/common/PerformanceBlock.test.tsx`, o fixture de `recommendations` usava campos inexistentes (`kind: "practice"`, `label`, `reason`, `mode`) em vez do tipo `Recommendation` de `src/stats/recommend.ts` (`kind`, `drillId`, `kc`, `message`), impedindo o typecheck; AC-1 especifica `<Recommendations items={recommendations} />`.
 - 2026-12-05 — TEST REPAIR: `src/ui/ConfigScreen.test.tsx` e `src/ui/common/PerformanceBlock.test.tsx`, `new Date(...)` violava `tests/purity.test.ts` (AGENTS.md *Pureza verificada*); trocado por `Date.UTC(...)` e `Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(...)`.
 - 2026-12-05 — TEST REPAIR: `src/ui/progress/ProgressScreen.test.tsx`, `"App navigates to Evolução from every drill history link"` buscava botão `"Evolução"` em Aritmética, mas T86 AC-1 define `"Ver Evolução →"` no `PerformanceBlock`.
+- 2026-12-05: implementados `ChoiceCard`, `Switch` e `Segmented` (`src/ui/common/Form.tsx` / `Form.css`), `PerformanceBlock` (`src/ui/common/PerformanceBlock.tsx` / `PerformanceBlock.css`) com gráfico SVG das últimas 30 rodadas, tendência de 4 semanas, platô, recomendações e tooltip, pares agrupados e intervalos únicos na Aritmética, estrutura centrada em **Configuração** e **Desempenho** nos 7 treinos de Cálculo (e Revisar), além do padrão `["add", "mul"]` em `DEFAULT_ARITHMETIC.operations`; `ConfigScreen.tsx` e `PerformanceBlock.tsx` refatorados e cobertos. `typecheck`, `lint`, `format:check`, `build`, `npm run coverage` (300 arquivos, 5834 testes) e `npm run test:e2e` (101 testes) verdes.
+- Manual checks: compare with the prototype (`docs/proposals/telas/b/configuracao-calculo.html`); chart hover.
