@@ -191,6 +191,25 @@ button.burger {
   max-width: 80ch;
 }
 
+.shell-main
+  > :is(
+    .game,
+    .results,
+    .typing,
+    .text-typing,
+    .weak-typing,
+    .vim,
+    .gdb,
+    .shell-drill,
+    .regex,
+    .compile,
+    .wa,
+    .stl,
+    .icpc
+  ) {
+  margin-inline: auto;
+}
+
 /* Desktop (T49): the window never scrolls; the tree and the panel scroll
    on their own, so a long tree or a long panel never drags the other. */
 @media screen and (min-width: 48.0625rem) {
@@ -208,6 +227,29 @@ button.burger {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+
+  .shell-main:has(> .game) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shell-main > .screen.game {
+    min-height: 0;
+    flex-shrink: 0;
+    margin: auto auto 0;
+    align-items: center;
+    text-align: center;
+  }
+
+  .shell-main > .screen.game:last-child {
+    margin-bottom: auto;
+  }
+
+  .shell-main > .screen.game + .round-exit-hint {
+    flex-shrink: 0;
+    margin: var(--space-3) auto auto;
+    text-align: center;
+  }
 }
 
 .shell-main > .screen.vim-edit {
@@ -215,8 +257,14 @@ button.burger {
 }
 
 .round-exit-hint {
-  margin: var(--space-3) 0 0;
+  width: 100%;
+  max-width: 80ch;
+  margin: var(--space-3) auto 0;
   font-size: var(--text-sm);
+}
+
+.vim-edit + .round-exit-hint {
+  max-width: 120ch;
 }
 
 /* Below 48rem the tree is a drawer over the panel. */
@@ -453,6 +501,29 @@ button:disabled {
 
 .game {
   min-height: calc(100vh - 9rem);
+}
+
+.game .round-bar {
+  justify-content: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: 0;
+}
+
+.game .problem {
+  justify-content: center;
+  max-width: 100%;
+  padding: var(--space-2) 0;
+}
+
+.game .problem .prompt {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.game .choices {
+  justify-content: center;
+  max-width: 100%;
 }
 
 .round-bar {
@@ -869,11 +940,14 @@ th {
 
   .game {
     min-height: 0;
+    margin: 0 auto;
+    align-items: center;
+    text-align: center;
   }
 
-  .problem {
+  .game .problem {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
     padding: var(--space-2) 0;
   }
