@@ -6,7 +6,7 @@ import { DAY_MS } from "../../stats/summary";
 import { EMPTY_HISTORY } from "../shell/History";
 import { PerformanceBlock } from "./PerformanceBlock";
 
-const BASE = new Date(2026, 9, 1, 12, 0, 0).getTime();
+const BASE = Date.UTC(2026, 9, 1, 12, 0, 0);
 
 function makeRounds(scores: readonly number[], stepDays = 2): RoundPoint[] {
   return scores.map((score, i) => ({
@@ -103,10 +103,10 @@ describe("T86 AC-1 & AC-4: PerformanceBlock", () => {
     const tip = within(card).getByTestId("perf-tooltip");
     expect(tip.className).toContain("perf-tip");
     const shownRound = rounds[rounds.length - 30]!;
-    const expectedDate = new Date(shownRound.at).toLocaleDateString("pt-BR", {
+    const expectedDate = new Intl.DateTimeFormat("pt-BR", {
       day: "2-digit",
       month: "2-digit",
-    });
+    }).format(shownRound.at);
     expect(tip.textContent).toBe(`${expectedDate} · ${String(shownRound.score)} acertos`);
     fireEvent.mouseLeave(points[0]!);
     expect(within(card).queryByTestId("perf-tooltip")).toBeNull();

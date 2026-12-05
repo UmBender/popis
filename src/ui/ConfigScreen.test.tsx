@@ -7,7 +7,7 @@ import { newCard } from "../stats/fsrs";
 import { DEFAULT_SETTINGS, type StoredSettings } from "../storage/history";
 import { ConfigScreen } from "./ConfigScreen";
 
-const NOW = new Date(2026, 9, 10, 12, 0, 0).getTime();
+const NOW = Date.UTC(2026, 9, 10, 12, 0, 0);
 
 function renderConfig(
   overrides: Partial<StoredSettings> = {},

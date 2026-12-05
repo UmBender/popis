@@ -197,3 +197,4 @@ Fatos para o passo de spec:
   fora de referências, e o gráfico usa `viewBox="0 0 800 280"` fixo para
   renderizar de forma determinística tanto no navegador quanto no jsdom.
 - 2026-12-05 — TEST REPAIR: `src/ui/common/PerformanceBlock.test.tsx`, o fixture de `recommendations` usava campos inexistentes (`kind: "practice"`, `label`, `reason`, `mode`) em vez do tipo `Recommendation` de `src/stats/recommend.ts` (`kind`, `drillId`, `kc`, `message`), impedindo o typecheck; AC-1 especifica `<Recommendations items={recommendations} />`.
+- 2026-12-05 — TEST REPAIR: `src/ui/ConfigScreen.test.tsx` e `src/ui/common/PerformanceBlock.test.tsx`, `new Date(...)` violava `tests/purity.test.ts` (AGENTS.md *Pureza verificada*); trocado por `Date.UTC(...)` e `Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(...)`.
