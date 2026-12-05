@@ -649,4 +649,16 @@ describe("VimScreen edit drill", () => {
     expect(loadVimEditSettings(store).level).toBeGreaterThanOrEqual(1);
     expect(loadVimEditSettings(store).level).toBeLessThanOrEqual(7);
   });
+
+  it("restarts the edit round when Enter is pressed on Result", () => {
+    setup(storeWith(1, 30));
+    startRound();
+    press("l");
+    advance(31_000);
+    expect(screen.getByTestId("result")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.queryByTestId("result")).toBeNull();
+    expect(screen.getByTestId("vim-time").textContent).toBe("30 s");
+  });
 });

@@ -1,11 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  nextFadingStep,
-  nextUncompleted,
-  unitStatus,
-  type ExerciseStep,
-  type UnitStatus,
-} from "../../learn/curriculum";
+import { nextFadingStep, nextUncompleted, type ExerciseStep } from "../../learn/curriculum";
 import { SHELL_TRANSCRIPTS, type ShellTranscriptFrame } from "../../shell/cases/transcripts";
 import { checkShellCommand } from "../../shell/check";
 import {
@@ -21,18 +15,12 @@ import { completeShellLesson, loadShellCompleted } from "../../storage/shell-lea
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { isControl, isField } from "../shell/Shell";
+import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
 import { SHELL_TABS, type ShellDrill } from "../ShellScreen";
 import { TerminalView } from "./TerminalView";
 
 /** One bash step every 1200 ms in the animated example terminal. */
 const STEP_MS = 1200;
-
-const STATUS_LABELS: Readonly<Record<UnitStatus, string>> = {
-  new: "nova",
-  "in-progress": "em andamento",
-  done: "concluída",
-};
 
 type Props = {
   readonly store: KeyValueStore;
@@ -59,21 +47,11 @@ export function LearnDrill({
   const [completed, setCompleted] = useState(() => loadShellCompleted(store));
   const completedSet = useMemo(() => new Set(completed), [completed]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (open !== null || e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isField(e.target) || isControl(e.target)) return;
-      const next = nextUncompleted(SHELL_LESSONS, completedSet);
-      if (next !== null) {
-        e.preventDefault();
-        setOpen(next.id);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [open, completedSet]);
+  useOpenNextLessonOnEnter(
+    open !== null,
+    () => nextUncompleted(SHELL_LESSONS, completedSet)?.id ?? null,
+    setOpen,
+  );
 
   const finish = (lesson: ShellLesson) => {
     setCompleted(completeShellLesson(store, lesson.id));
@@ -117,9 +95,7 @@ export function LearnDrill({
         title="Shell"
         tabs={SHELL_TABS}
         active="learn"
-        onSelect={(tab) => {
-          onSelectTab?.(tab);
-        }}
+        onSelect={onSelectTab}
         autoFocusActive={autoFocusTab}
       />
       <p className="muted lead">
@@ -127,46 +103,12 @@ export function LearnDrill({
         bash real e exercícios com retirada gradual da ajuda.
       </p>
 
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {SHELL_UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="card unit-card vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => {
-                  const done = completedSet.has(lesson.id);
-                  return (
-                    <li key={lesson.id}>
-                      <button
-                        type="button"
-                        className="lesson-card"
-                        aria-current={open === lesson.id}
-                        aria-label={done ? `${lesson.title} — feito` : lesson.title}
-                        onClick={() => {
-                          setOpen(lesson.id);
-                        }}
-                      >
-                        <span>{lesson.title}</span>
-                        <em>{done ? "✓ feito" : "→"}</em>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
+      <UnitList
+        units={SHELL_UNITS}
+        completedSet={completedSet}
+        openLessonId={open}
+        onSelectLesson={setOpen}
+      />
     </div>
   );
 }

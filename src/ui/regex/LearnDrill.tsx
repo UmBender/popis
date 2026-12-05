@@ -1,11 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  nextFadingStep,
-  nextUncompleted,
-  unitStatus,
-  type ExerciseStep,
-  type UnitStatus,
-} from "../../learn/curriculum";
+import { nextFadingStep, nextUncompleted, type ExerciseStep } from "../../learn/curriculum";
 import {
   evaluateRegexItem,
   judgeRegexSubmission,
@@ -28,19 +22,13 @@ import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
-import { isControl, isField } from "../shell/Shell";
+import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
 import { CasarLines, ExtrairLines, HighlightedText, LerLines, TrocarLines } from "./MatchLines";
 import { canonicalDisplay } from "./PracticeDrill";
 import { useFrameValue } from "./useFrameValue";
 
 /** One regex example step every 1400 ms in the animated example. */
 const STEP_MS = 1400;
-
-const STATUS_LABELS: Readonly<Record<UnitStatus, string>> = {
-  new: "nova",
-  "in-progress": "em andamento",
-  done: "concluída",
-};
 
 type Props = {
   readonly store: KeyValueStore;
@@ -67,21 +55,11 @@ export function LearnDrill({
   const [completed, setCompleted] = useState(() => loadRegexCompleted(store));
   const completedSet = useMemo(() => new Set(completed), [completed]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (open !== null || e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isField(e.target) || isControl(e.target)) return;
-      const next = nextUncompleted(REGEX_LESSONS, completedSet);
-      if (next !== null) {
-        e.preventDefault();
-        setOpen(next.id);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [open, completedSet]);
+  useOpenNextLessonOnEnter(
+    open !== null,
+    () => nextUncompleted(REGEX_LESSONS, completedSet)?.id ?? null,
+    setOpen,
+  );
 
   const finish = (lesson: RegexLesson) => {
     setCompleted(completeRegexLesson(store, lesson.id));
@@ -126,9 +104,7 @@ export function LearnDrill({
         title="Regex"
         tabs={REGEX_TABS}
         active="learn"
-        onSelect={(tab) => {
-          onSelectTab?.(tab);
-        }}
+        onSelect={onSelectTab}
         autoFocusActive={autoFocusTab}
       />
       <p className="muted lead">
@@ -136,46 +112,12 @@ export function LearnDrill({
         exercícios com retirada gradual da ajuda.
       </p>
 
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {REGEX_UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="card unit-card vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => {
-                  const done = completedSet.has(lesson.id);
-                  return (
-                    <li key={lesson.id}>
-                      <button
-                        type="button"
-                        className="lesson-card"
-                        aria-current={open === lesson.id}
-                        aria-label={done ? `${lesson.title} — feito` : lesson.title}
-                        onClick={() => {
-                          setOpen(lesson.id);
-                        }}
-                      >
-                        <span>{lesson.title}</span>
-                        <em>{done ? "✓ feito" : "→"}</em>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
+      <UnitList
+        units={REGEX_UNITS}
+        completedSet={completedSet}
+        openLessonId={open}
+        onSelectLesson={setOpen}
+      />
     </div>
   );
 }

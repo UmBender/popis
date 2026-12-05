@@ -36,11 +36,12 @@ import {
   type ShellSettings,
 } from "../../storage/shell";
 import { Card } from "../common/Card";
-import { ChoiceCard, OptionGroup, Segmented, StartButton } from "../common/Form";
+import { Segmented, StartButton } from "../common/Form";
 import { GroupTabs } from "../common/GroupTabs";
 import { PerformanceBlock } from "../common/PerformanceBlock";
 import { matchTrainingKey } from "../keys";
 import { CommandList } from "../shell/CommandList";
+import { KindsDetails } from "../shell/KindsDetails";
 import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
@@ -206,14 +207,6 @@ export function CommandDrill({
     restart(updated);
   };
 
-  const toggleKind = (kind: ShellDrillKind, on: boolean) => {
-    change({
-      kinds: SHELL_DRILL_KINDS.filter((k) =>
-        k === kind ? on : latest.current.settings.kinds.includes(k),
-      ),
-    });
-  };
-
   const submitCurrent = () => {
     const trimmed = text.trim();
     const cur = latest.current.round;
@@ -258,9 +251,7 @@ export function CommandDrill({
           title="Shell"
           tabs={SHELL_TABS}
           active="commands"
-          onSelect={(tab) => {
-            onSelectTab?.(tab);
-          }}
+          onSelect={onSelectTab}
           autoFocusActive={autoFocusTab}
         />
         <p className="muted lead">
@@ -282,33 +273,17 @@ export function CommandDrill({
               }}
             />
 
-            <details className="kinds-details" data-testid="shell-kinds-details">
-              <summary>
-                Tipos de comando{" "}
-                <span>{`${String(settings.kinds.length)} de ${String(SHELL_DRILL_KINDS.length)} marcados`}</span>
-              </summary>
-              {KIND_FAMILIES.map((family) => (
-                <OptionGroup key={family.title} legend={family.title}>
-                  <div className="kinds">
-                    {family.kinds.map((kind) => {
-                      const on = settings.kinds.includes(kind);
-                      const only = on && settings.kinds.length === 1;
-                      return (
-                        <ChoiceCard
-                          key={kind}
-                          label={SHELL_DRILL_KIND_LABELS[kind]}
-                          checked={on}
-                          disabled={only}
-                          onChange={(checked) => {
-                            toggleKind(kind, checked);
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                </OptionGroup>
-              ))}
-            </details>
+            <KindsDetails
+              title="Tipos de comando"
+              testId="shell-kinds-details"
+              allKinds={SHELL_DRILL_KINDS}
+              selected={settings.kinds}
+              families={KIND_FAMILIES}
+              labels={SHELL_DRILL_KIND_LABELS}
+              onChange={(kinds) => {
+                change({ kinds });
+              }}
+            />
           </div>
 
           <StartButton />
@@ -514,7 +489,9 @@ export function CommandDrill({
                 )}
               </p>
             )}
-            {!running && <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>}
+            {!running && (
+              <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>
+            )}
           </>
         )}
       </div>

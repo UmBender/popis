@@ -18,11 +18,9 @@ import {
   curriculumLessonById,
   nextExerciseStep,
   nextUncompletedLesson,
-  unitStatus,
   type CurriculumLesson,
   type ExerciseStep,
   type LessonExercise,
-  type UnitStatus,
 } from "../../vim/curriculum";
 import { diffText } from "../../vim/diff";
 import { pressEditKey } from "../../vim/edit";
@@ -34,19 +32,13 @@ import { selectionRange } from "../../vim/visual";
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { isControl, isField } from "../shell/Shell";
+import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
 import { VIM_TABS } from "../VimScreen";
 import { Buffer, modeLabel, type EditPracticeFocus } from "./EditDrill";
 import { describeFrameChange } from "./exampleChange";
 
 /** One key of the example every 600 ms when the person asks to play it (ADR-T77-1). */
 const STEP_MS = 600;
-
-const STATUS_LABELS: Readonly<Record<UnitStatus, string>> = {
-  new: "nova",
-  "in-progress": "em andamento",
-  done: "concluída",
-};
 
 type Props = {
   readonly clock: Clock;
@@ -93,21 +85,11 @@ export function LearnDrill({
   const completedSet = useMemo(() => new Set(completed), [completed]);
 
   // AC-4: Enter opens the next uncompleted lesson when on the list.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (open !== null || e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isField(e.target) || isControl(e.target)) return;
-      const next = nextUncompletedLesson(completedSet);
-      if (next !== null) {
-        e.preventDefault();
-        setOpen(next.id);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [open, completedSet]);
+  useOpenNextLessonOnEnter(
+    open !== null,
+    () => nextUncompletedLesson(completedSet)?.id ?? null,
+    setOpen,
+  );
 
   const finish = (lesson: CurriculumLesson) => {
     setCompleted(completeLesson(store, lesson.id));
@@ -162,9 +144,7 @@ export function LearnDrill({
         title="Vim"
         tabs={VIM_TABS}
         active="learn"
-        onSelect={(tab) => {
-          onSelectTab?.(tab);
-        }}
+        onSelect={onSelectTab}
         autoFocusActive={autoFocusTab}
       />
       <p className="muted lead">
@@ -172,46 +152,12 @@ export function LearnDrill({
         exercícios com retirada gradual da ajuda.
       </p>
 
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="card unit-card vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => {
-                  const done = completedSet.has(lesson.id);
-                  return (
-                    <li key={lesson.id}>
-                      <button
-                        type="button"
-                        className="lesson-card"
-                        aria-current={open === lesson.id}
-                        aria-label={done ? `${lesson.title} — feito` : lesson.title}
-                        onClick={() => {
-                          setOpen(lesson.id);
-                        }}
-                      >
-                        <span>{lesson.title}</span>
-                        <em>{done ? "✓ feito" : "→"}</em>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
+      <UnitList
+        units={UNITS}
+        completedSet={completedSet}
+        openLessonId={open}
+        onSelectLesson={setOpen}
+      />
     </div>
   );
 }

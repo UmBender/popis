@@ -77,12 +77,19 @@ describe("T90 AC-9: VimLevelPicker", () => {
     expect(screen.queryByTestId("vim-level-tip")).toBeNull();
   });
 
-  it("disables radios and applies .off when disabled is true", () => {
+  it("disables radios and applies .off when disabled is true, and suppresses plain Enter on radio", () => {
     render(<VimLevelPicker options={OPTIONS} value={1} disabled onChange={vi.fn()} />);
 
     const group = screen.getByRole("radiogroup", { name: "Nível" });
     expect(group.className).toContain("off");
     const radios = within(group).getAllByRole<HTMLInputElement>("radio");
     expect(radios.every((r) => r.disabled)).toBe(true);
+    const enterEvent = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    radios[0]!.dispatchEvent(enterEvent);
+    expect(enterEvent.defaultPrevented).toBe(true);
   });
 });

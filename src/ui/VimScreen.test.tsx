@@ -419,4 +419,21 @@ describe("VimScreen", () => {
       `${String(Math.round((first.minimum / keys) * 100))}%`,
     );
   });
+
+  it("switches Vim tabs internally when onSelectTab is omitted and restarts on Enter from Result", () => {
+    setup(storeAt(1, 30));
+    startRound();
+    press("l");
+    advance(31_000);
+    expect(screen.getByTestId("result")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(screen.queryByTestId("result")).toBeNull();
+    expect(screen.getByTestId("vim-time").textContent).toBe("30 s");
+
+    press(":q<CR>");
+    const nav = screen.getByRole("navigation", { name: "Vim" });
+    fireEvent.click(within(nav).getByRole("button", { name: "Edição" }));
+    expect(screen.getByRole("radiogroup", { name: "Nível" }).textContent).toContain("Todos");
+  });
 });

@@ -1172,5 +1172,55 @@ describe("T90 AC-1 & AC-5: Vim, GDB, Shell and Regex group tabs and two-page flo
       expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
       expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
     }
+
+    fireEvent.click(screen.getByRole("radio", { name: "Comandos" }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "GDB" })).getByRole("button", {
+        name: "Saída",
+      }),
+    );
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Saída" }).checked).toBe(true);
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "GDB" })).getByRole("button", {
+        name: "Aprender",
+      }),
+    );
+    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "GDB" })).getByRole("button", {
+        name: "Comandos",
+      }),
+    );
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Comandos" }).checked).toBe(true);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Comandos (Shell)" }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Shell" })).getByRole("button", {
+        name: "Aprender",
+      }),
+    );
+    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Shell" })).getByRole("button", {
+        name: "Comandos",
+      }),
+    );
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Comandos (Shell)" }).checked).toBe(
+      true,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Prática" }));
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Regex" })).getByRole("button", {
+        name: "Aprender",
+      }),
+    );
+    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Regex" })).getByRole("button", {
+        name: "Prática",
+      }),
+    );
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Prática" }).checked).toBe(true);
   });
 });

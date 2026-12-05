@@ -159,8 +159,7 @@ function PerfChart({
     : Math.max(...shown.map((r) => r.score));
   const bestIdx = shown.findIndex((r) => r.score === shownBest);
   const activeRound = activeIdx !== null ? shown[activeIdx] : undefined;
-  const chartLabel =
-    unit === "acertos" ? "Acertos" : unit === "s" ? "Segundos" : unit;
+  const chartLabel = unit === "acertos" ? "Acertos" : unit === "s" ? "Segundos" : unit;
 
   return (
     <div
@@ -293,7 +292,9 @@ export function PerformanceBlock({
 
   const shown = rounds.slice(-CHART_ROUNDS);
   const bestAll = Math.round(
-    lowerIsBetter ? Math.min(...rounds.map((r) => r.score)) : Math.max(...rounds.map((r) => r.score)),
+    lowerIsBetter
+      ? Math.min(...rounds.map((r) => r.score))
+      : Math.max(...rounds.map((r) => r.score)),
   );
   const last10 = rounds.slice(-10);
   const mean10 = Math.round(last10.reduce((sum, r) => sum + r.score, 0) / last10.length);

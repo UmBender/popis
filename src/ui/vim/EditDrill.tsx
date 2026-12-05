@@ -565,7 +565,7 @@ export function EditDrill({
   const levelOptions: readonly VimLevelOption<EditSelection>[] = useMemo(
     () => [
       ...EDIT_LEVELS.map((lv) => ({
-        value: lv as EditSelection,
+        value: lv,
         label: `${String(lv)} · ${EDIT_LEVEL_NAMES[lv]}`,
         tipTitle: lv === 1 ? "O nível 1 tem" : `O nível ${String(lv)} acrescenta`,
         items: [{ text: EDIT_LEVEL_DETAILS[lv] }],
@@ -592,9 +592,7 @@ export function EditDrill({
           title="Vim"
           tabs={VIM_TABS}
           active="edit"
-          onSelect={(tab) => {
-            onSelectTab?.(tab);
-          }}
+          onSelect={onSelectTab}
           autoFocusActive={autoFocusTab}
         />
         <p className="muted lead">Deixe o texto igual ao depois com o mínimo de teclas.</p>
@@ -617,11 +615,7 @@ export function EditDrill({
               <>
                 <Switch
                   label="Nível automático"
-                  detail={
-                    autoOn
-                      ? `· agora no nível ${String(current.settings.level)}`
-                      : undefined
-                  }
+                  detail={autoOn ? `· agora no nível ${String(current.settings.level)}` : undefined}
                   hint="Ajusta o nível depois de cada rodada para chegar à meta de acerto."
                   checked={autoOn}
                   disabled={isAll}

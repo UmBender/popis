@@ -625,9 +625,7 @@ function MotionDrill({
           title="Vim"
           tabs={VIM_TABS}
           active="motion"
-          onSelect={(tab) => {
-            onSelectTab?.(tab);
-          }}
+          onSelect={onSelectTab}
           autoFocusActive={autoFocusTab}
         />
         <p className="muted lead">Leve o cursor até o alvo com o menor número de teclas.</p>
