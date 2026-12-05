@@ -206,4 +206,13 @@ export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
   str_zfill: ["uva.....   7\nabacaxi. 120\n09:05:00\n-007 00-7 abc\n"],
   fstring_format: ["ana   |  9.50|0007|\nbruno | 10.00|0042|\n  meio  | 1,234,567 25.6%\n"],
   str_prefix_suffix: ["add leite\ndel pão\n? ajuda\naaa.txt x\n"],
+  shallow_matrix_mul: ["[1, 3, 6, 10]\nTrue False\n"],
+  mutable_default_arg: ["2 2\n3 1\n3 1\n"],
+  shallow_vs_deep_copy: ["rasa ['.X.', '...']\nlinhas ['...', '...']\nfunda ['...', '...']\n"],
+  is_vs_eq: ["None 0 falta\nTrue False\n"],
+  float_comparison: ["True\nFalse True\nTrue True\n"],
+  match_case: ["[4]\n[4, 9]\n[13]\n[13, 13]\n[]\nerro: ?\n[]\n"],
+  zip_strict: ["{'ana': 9, 'bia': 8}\ntamanhos diferentes\n{'ana': 7}\n"],
+  late_binding_closure: ["[10, 10, 10]\n[2, 3, 10]\n"],
+  modify_while_iterating: ["[4, 7]\n[1, 3]\nmudou de tamanho\n"],
 };

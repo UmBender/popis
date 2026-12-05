@@ -1,5 +1,7 @@
 import type { EntryDraft } from "../model";
 
+const c = String.raw;
+
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
@@ -21,6 +23,26 @@ print(bad, good)`,
     ],
     tags: ["matriz", "referência", "alias", "grafo", "armadilha", "bug"],
     link: `${REF}faq/programming.html#how-do-i-create-a-multidimensional-list`,
+    when: "Consulte ao criar qualquer tabela com mais de uma dimensão.",
+    examples: [
+      {
+        title: "DP de caminhos com a tabela certa",
+        code: c`n, m = 3, 4
+dp = [[0] * m for _ in range(n)]
+dp[0][0] = 1
+for i in range(n):
+    for j in range(m):
+        if i:
+            dp[i][j] += dp[i - 1][j]
+        if j:
+            dp[i][j] += dp[i][j - 1]
+print(dp[-1])
+ruim = [[0] * m] * n
+print(ruim[0] is ruim[1], dp[0] is dp[1])`,
+      },
+    ],
+    explain:
+      "A comprehension cria uma linha nova a cada volta. A multiplicação da lista externa repete a referência para a mesma linha, como o is mostra.",
   },
   {
     id: "mutable_default_arg",
@@ -37,6 +59,26 @@ print(bad(1), bad(2), good(1), good(2))`,
     ],
     tags: ["def", "padrão", "mutável", "vazar estado", "armadilha"],
     link: `${REF}tutorial/controlflow.html#default-argument-values`,
+    when: "Consulte ao escrever uma função com parâmetro padrão que seja lista, dict ou set.",
+    examples: [
+      {
+        title: "Memória que vaza entre casos de teste",
+        code: c`def distintos(xs, visto=set()):
+    visto.update(xs)
+    return len(visto)
+
+def certo(xs, visto=None):
+    if visto is None:
+        visto = set()
+    visto.update(xs)
+    return len(visto)
+
+for caso in ([1, 2], [3], [1]):
+    print(distintos(caso), certo(caso))`,
+      },
+    ],
+    explain:
+      "O padrão é criado uma única vez, na definição da função. A primeira versão acumula os casos anteriores e responde 2, 3, 3, enquanto a certa responde 2, 1, 1.",
   },
   {
     id: "shallow_vs_deep_copy",
@@ -54,6 +96,24 @@ print(a[0][0], deep[0][0])`,
     ],
     tags: ["copiar", "copy", "deepcopy", "referência", "clonar"],
     link: `${REF}library/copy.html`,
+    when: "Consulte ao salvar uma cópia do estado antes de alterá-lo, como num backtracking.",
+    examples: [
+      {
+        title: "Simular uma jogada sem estragar o tabuleiro",
+        code: c`import copy
+
+tab = [list("..."), list("...")]
+rasa = tab[:]
+linhas = [r[:] for r in tab]
+funda = copy.deepcopy(tab)
+tab[0][1] = "X"
+tab[1] = list("OOO")
+for nome, t in [("rasa", rasa), ("linhas", linhas), ("funda", funda)]:
+    print(nome, ["".join(r) for r in t])`,
+      },
+    ],
+    explain:
+      "A cópia rasa compartilha as linhas, então vê a mudança dentro de uma linha, mas não a troca da linha inteira. Copiar cada linha basta para uma matriz e é mais rápido que deepcopy.",
   },
   {
     id: "is_vs_eq",
@@ -68,6 +128,24 @@ print(a == b, a is b, a is c, None is None)`,
     ],
     tags: ["igualdade", "identidade", "none", "is", "armadilha"],
     link: `${REF}reference/expressions.html#is-not`,
+    when: "Use is só para None e para identidade de objetos; valores se comparam com ==.",
+    examples: [
+      {
+        title: "Sentinela e listas iguais",
+        code: c`FALTA = object()
+
+def pega(d, k, padrao=FALTA):
+    v = d.get(k, padrao)
+    return "falta" if v is FALTA else v
+
+d = {"a": None, "b": 0}
+print(pega(d, "a"), pega(d, "b"), pega(d, "c"))
+x = [[1], [1]]
+print(x[0] == x[1], x[0] is x[1])`,
+      },
+    ],
+    explain:
+      "Um objeto sentinela só é idêntico a ele mesmo, o que distingue chave ausente de valor None ou 0. Duas listas com o mesmo conteúdo são iguais, mas são objetos diferentes.",
   },
   {
     id: "float_comparison",
@@ -83,6 +161,21 @@ print(abs((0.1 + 0.2) - 0.3) < 1e-9)`,
     ],
     tags: ["float", "eps", "isclose", "precisão", "geometria", "armadilha"],
     link: `${REF}library/math.html#math.isclose`,
+    when: "Consulte sempre que a decisão depender da igualdade entre reais.",
+    examples: [
+      {
+        title: "Ponto sobre o círculo",
+        code: c`import math
+
+x, y = math.cos(1.0) * 5, math.sin(1.0) * 5
+d2 = x * x + y * y
+print(math.isclose(d2, 25.0, rel_tol=1e-9))
+print(math.isclose(1e-12, 0.0), math.isclose(1e-12, 0.0, abs_tol=1e-9))
+print(round(0.1 + 0.2, 9) == 0.3, 3 * 3 + 4 * 4 == 5 * 5)`,
+      },
+    ],
+    explain:
+      "Resultados de cálculos em float se comparam com tolerância. Perto de zero a tolerância relativa não ajuda e é preciso abs_tol. Quando tudo é inteiro, compare quadrados sem usar raiz.",
   },
   {
     id: "match_case",
@@ -102,6 +195,28 @@ match cmd:
     since: "Python 3.10",
     judge: true,
     link: `${REF}reference/compound_stmts.html`,
+    when: "Use em juiz com Python 3.10 ou mais novo para despachar comandos por formato.",
+    examples: [
+      {
+        title: "Interpretar operações de uma pilha",
+        code: c`st = []
+for linha in ["push 4", "push 9", "add", "dup", "pop 2", "?"]:
+    match linha.split():
+        case ["push", n]:
+            st.append(int(n))
+        case ["add"]:
+            st.append(st.pop() + st.pop())
+        case ["dup"]:
+            st.append(st[-1])
+        case ["pop", n] if int(n) <= len(st):
+            del st[-int(n):]
+        case _:
+            print("erro:", linha)
+    print(st)`,
+      },
+    ],
+    explain:
+      "Cada case compara o formato da lista e dá nomes às partes, e o if acrescenta uma condição. O que não casa com nenhum cai no coringa _.",
   },
   {
     id: "zip_strict",
@@ -116,6 +231,21 @@ match cmd:
     since: "Python 3.10",
     judge: true,
     link: `${REF}library/functions.html#zip`,
+    when: "Use em juiz com Python 3.10 ou mais novo quando as sequências deveriam ter o mesmo tamanho.",
+    examples: [
+      {
+        title: "Detectar dados desalinhados",
+        code: c`nomes = ["ana", "bia"]
+for notas in ([9, 8], [9]):
+    try:
+        print(dict(zip(nomes, notas, strict=True)))
+    except ValueError:
+        print("tamanhos diferentes")
+print(dict(zip(nomes, [7])))`,
+      },
+    ],
+    explain:
+      "Com strict=True, a diferença de tamanho vira ValueError. Sem ele, o zip corta em silêncio na sequência mais curta.",
   },
   {
     id: "late_binding_closure",
@@ -130,6 +260,24 @@ print([f() for f in bad], [f() for f in good])`,
     ],
     tags: ["lambda", "closure", "escopo", "laço", "armadilha"],
     link: `${REF}faq/programming.html#why-do-lambdas-defined-in-a-loop-with-different-values-all-return-the-same-result`,
+    when: "Consulte ao criar funções ou lambdas dentro de um laço.",
+    examples: [
+      {
+        title: "Tabela de operações",
+        code: c`ops = {}
+for k in (2, 3, 10):
+    ops[k] = lambda x: x * k
+print([f(1) for f in ops.values()])
+
+def vezes(k):
+    return lambda x: x * k
+
+ops = {k: vezes(k) for k in (2, 3, 10)}
+print([f(1) for f in ops.values()])`,
+      },
+    ],
+    explain:
+      "A lambda busca k quando é chamada, e no fim do laço ele vale 10 para todas. Criando cada função dentro de outra, cada uma guarda o seu próprio k.",
   },
   {
     id: "modify_while_iterating",
@@ -147,5 +295,28 @@ print(b, d)`,
     ],
     tags: ["iterar", "remover", "for", "runtimeerror", "armadilha"],
     link: `${REF}tutorial/controlflow.html#for-statements`,
+    when: "Consulte ao remover itens de uma lista, dict ou set que está sendo percorrido.",
+    examples: [
+      {
+        title: "O bug do remove dentro do for",
+        code: c`a = [2, 4, 6, 7, 8]
+for x in a:
+    if x % 2 == 0:
+        a.remove(x)
+print(a)
+s = {1, 2, 3, 4}
+for x in list(s):
+    if x % 2 == 0:
+        s.discard(x)
+print(sorted(s))
+try:
+    for x in s:
+        s.add(x + 10)
+except RuntimeError:
+    print("mudou de tamanho")`,
+      },
+    ],
+    explain:
+      "Remover durante o for desloca os itens e faz o laço pular vizinhos: o 4 e outro par sobrevivem. Percorrer uma cópia resolve, e alterar o tamanho de um set em uso levanta RuntimeError.",
   },
 ];
