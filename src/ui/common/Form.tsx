@@ -72,9 +72,29 @@ export interface ChoiceCardProps {
 }
 
 /** Checkable card wrapping an accessible checkbox with an optional example formula. */
-export function ChoiceCard(props: ChoiceCardProps): ReactNode {
-  void props;
-  throw new Error("todo");
+export function ChoiceCard({
+  label,
+  checked,
+  onChange,
+  example,
+  disabled = false,
+  testId,
+}: ChoiceCardProps): ReactNode {
+  return (
+    <label className="choice-card" data-testid={testId}>
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => {
+          onChange(e.target.checked);
+        }}
+      />
+      <strong className="choice-card-title">{label}</strong>
+      {example !== undefined && <code className="choice-card-example">{example}</code>}
+    </label>
+  );
 }
 
 export interface SwitchProps {
@@ -87,9 +107,41 @@ export interface SwitchProps {
 }
 
 /** Accessible toggle switch backed by a checkbox input. */
-export function Switch(props: SwitchProps): ReactNode {
-  void props;
-  throw new Error("todo");
+export function Switch({
+  label,
+  checked,
+  onChange,
+  detail,
+  hint,
+  disabled = false,
+}: SwitchProps): ReactNode {
+  return (
+    <div className="switch-row">
+      <div className="switch-copy">
+        <p className="switch-heading">
+          <strong>{label}</strong>
+          {detail !== undefined && detail !== "" && (
+            <>
+              {" "}
+              <span className="muted">{detail}</span>
+            </>
+          )}
+        </p>
+        {hint !== undefined && hint !== "" && <p className="switch-hint muted">{hint}</p>}
+      </div>
+      <label className="switch">
+        <input
+          type="checkbox"
+          aria-label={label}
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => {
+            onChange(e.target.checked);
+          }}
+        />
+      </label>
+    </div>
+  );
 }
 
 export interface SegmentedOption<T extends string = string> {
@@ -108,7 +160,42 @@ export interface SegmentedProps<T extends string = string> {
 }
 
 /** Segmented pill radio group with keyboard arrow navigation. */
-export function Segmented<T extends string>(props: SegmentedProps<T>): ReactNode {
-  void props;
-  throw new Error("todo");
+export function Segmented<T extends string>({
+  legend,
+  ariaLabel,
+  name,
+  options,
+  value,
+  onChange,
+  hint,
+}: SegmentedProps<T>): ReactNode {
+  return (
+    <div className="seg-field">
+      <div className="seg-row">
+        <span className="seg-legend">{legend}</span>
+        <div className="seg" role="radiogroup" aria-label={ariaLabel ?? legend}>
+          {options.map((opt) => (
+            <label key={opt.value}>
+              <input
+                type="radio"
+                name={name}
+                value={opt.value}
+                checked={opt.value === value}
+                onChange={() => {
+                  onChange(opt.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    e.preventDefault();
+                  }
+                }}
+              />
+              {opt.label}
+            </label>
+          ))}
+        </div>
+      </div>
+      {hint !== undefined && hint !== "" && <p className="seg-hint muted">{hint}</p>}
+    </div>
+  );
 }

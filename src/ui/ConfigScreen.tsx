@@ -1,6 +1,11 @@
 import type { FormEvent, ReactNode } from "react";
 import type { AlgebraKind } from "../gen/algebra";
-import type { ArithmeticSettings, Operation, Range } from "../gen/arithmetic";
+import {
+  RANGE_LIMIT,
+  type ArithmeticSettings,
+  type Operation,
+  type Range,
+} from "../gen/arithmetic";
 import type { DivisionKind } from "../gen/division";
 import type { EstimationKind } from "../gen/estimation";
 import { LEVELS, type FactoringSettings, type Level } from "../gen/factoring";
@@ -14,21 +19,29 @@ import type { Plateau, RoundPoint } from "../stats/learning";
 import type { Recommendation } from "../stats/recommend";
 import type { StoredSettings } from "../storage/history";
 import type { VimReviewCard as VimReviewCardData } from "../storage/review";
-import { Field, OptionGroup, StartButton } from "./common/Form";
-import { Recommendations } from "./Recommendations";
-import { RoundHistory } from "./shell/History";
-import { VimReviewCard } from "./VimReviewCard";
+import { Card } from "./common/Card";
+import { ChoiceCard, OptionGroup, Segmented, StartButton, Switch } from "./common/Form";
+import { PerformanceBlock } from "./common/PerformanceBlock";
 import { PanelTitle } from "./shell/panel";
+import { VimReviewCard } from "./VimReviewCard";
 
 const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   "no-operation": "Escolha pelo menos uma operação.",
   "inverted-range": "Uma faixa tem o mínimo maior que o máximo.",
   "non-integer": "As faixas aceitam só números inteiros.",
   "out-of-bounds": "As faixas vão de 0 a 1.000.000.",
-  "division-by-zero": "Na divisão, a faixa à esquerda da multiplicação não pode incluir 0.",
+  "division-by-zero": "Na divisão, o intervalo A não pode incluir 0.",
   "no-level": "Escolha pelo menos um nível.",
   "no-kind": "Escolha pelo menos um tipo.",
   "nothing-to-review": "Nada para revisar ainda.",
+};
+
+const DURATION_LABELS: Readonly<Record<number, string>> = {
+  30: "30 s",
+  60: "1 min",
+  120: "2 min",
+  300: "5 min",
+  600: "10 min",
 };
 
 /** A checkbox of a kind-based mode: its label and a sample. */
@@ -80,6 +93,19 @@ export function configErrors(settings: StoredSettings, reviewCount: number): rea
     ...errorsOf(settings.mode, settings),
     ...(settings.mode === "review" && reviewCount === 0 ? ["nothing-to-review"] : []),
   ];
+}
+
+function rangeErrorsFor(ranges: readonly Range[]): string[] {
+  const found = new Set<string>();
+  for (const { min, max } of ranges) {
+    if (!Number.isInteger(min) || !Number.isInteger(max)) {
+      found.add("non-integer");
+      continue;
+    }
+    if (min < 0 || max > RANGE_LIMIT) found.add("out-of-bounds");
+    if (min > max) found.add("inverted-range");
+  }
+  return [...found];
 }
 
 const LEVEL_LABELS: Readonly<Record<Level, { name: string; example: string }>> = {
@@ -137,10 +163,10 @@ export function ConfigScreen({
   vimReviewCards = [],
   onMarkVimCard,
 }: Props): ReactNode {
-  void now;
-  void autoLevelTotal;
   const reviewing = settings.mode === "review";
   const errors = configErrors(settings, reviewCount);
+  const generalErrors =
+    settings.mode === "arithmetic" ? errors.filter((e) => e === "no-operation") : errors;
   const supportsAutoLevel =
     settings.mode === "arithmetic" || settings.mode === "estimation" || settings.mode === "sums";
 
@@ -153,203 +179,211 @@ export function ConfigScreen({
     <form className="screen config" onSubmit={submit}>
       <PanelTitle title={MODES[settings.mode].label}>{MODES[settings.mode].hint}</PanelTitle>
 
-      <div className="fields" data-panel="options">
-        {reviewing && reviewCount > 0 && (
-          <p data-testid="review-count">
-            {reviewCount === 1
-              ? "1 questão para revisar"
-              : `${String(reviewCount)} questões para revisar`}
-          </p>
-        )}
+      <Card title="Configuração" className="config-card">
+        <div className="fields" data-panel="options">
+          {supportsAutoLevel && onAutoLevelChange !== undefined && (
+            <>
+              <Switch
+                label="Nível automático"
+                detail={
+                  autoLevel && autoLevelCurrent !== undefined
+                    ? autoLevelTotal !== undefined
+                      ? `· nível ${String(autoLevelCurrent)} de ${String(autoLevelTotal)}`
+                      : `· nível ${String(autoLevelCurrent)}`
+                    : undefined
+                }
+                hint={
+                  settings.mode === "arithmetic"
+                    ? autoLevel
+                      ? "Depois de cada rodada o app troca os intervalos para você acertar perto da meta."
+                      : "Desligado: você escolhe os intervalos."
+                    : autoLevel
+                      ? "Depois de cada rodada o app ajusta os tipos para você acertar perto da meta."
+                      : "Desligado: você escolhe os tipos."
+                }
+                checked={autoLevel}
+                onChange={onAutoLevelChange}
+              />
+              {autoLevel && onTargetAccuracyChange !== undefined && (
+                <Segmented
+                  legend="Meta de acerto"
+                  name="target-accuracy"
+                  options={TARGET_ACCURACY_STEPS.map((step) => ({
+                    value: String(step),
+                    label: `${String(Math.round(step * 100))}%`,
+                  }))}
+                  value={String(targetAccuracy)}
+                  onChange={(v) => {
+                    onTargetAccuracyChange(Number(v));
+                  }}
+                />
+              )}
+            </>
+          )}
 
-        {reviewing && vimReviewCards.length > 0 && (
-          <div className="vim-review-list" data-testid="vim-review-cards">
-            <h3>Comandos de Vim vencidos</h3>
-            <ul>
-              {vimReviewCards.map((card) => (
-                <li key={card.id} className="vim-review-card">
-                  <VimReviewCard card={card} onMark={onMarkVimCard} />
-                </li>
+          {reviewing && reviewCount > 0 && (
+            <p data-testid="review-count">
+              {reviewCount === 1
+                ? "1 questão para revisar"
+                : `${String(reviewCount)} questões para revisar`}
+            </p>
+          )}
+
+          {reviewing && vimReviewCards.length > 0 && (
+            <div className="vim-review-list" data-testid="vim-review-cards">
+              <h3>Comandos de Vim vencidos</h3>
+              <ul>
+                {vimReviewCards.map((card) => (
+                  <li key={card.id} className="vim-review-card">
+                    <VimReviewCard card={card} onMark={onMarkVimCard} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {settings.mode === "arithmetic" && (
+            <ArithmeticFields
+              arithmetic={settings.arithmetic}
+              disabledRanges={autoLevel}
+              onChange={(arithmetic) => {
+                onChange({ ...settings, arithmetic });
+              }}
+            />
+          )}
+          {settings.mode === "factoring" && (
+            <FactoringFields
+              factoring={settings.factoring}
+              onChange={(factoring) => {
+                onChange({ ...settings, factoring });
+              }}
+            />
+          )}
+          {settings.mode === "algebra" && (
+            <KindFields
+              options={ALGEBRA_OPTIONS}
+              settings={settings.algebra}
+              onChange={(algebra) => {
+                onChange({ ...settings, algebra });
+              }}
+            />
+          )}
+          {settings.mode === "sums" && (
+            <KindFields
+              options={SUMS_OPTIONS}
+              settings={settings.sums}
+              disabled={autoLevel}
+              onChange={(sums) => {
+                onChange({ ...settings, sums });
+              }}
+            />
+          )}
+          {settings.mode === "primes" && (
+            <Segmented
+              legend="Limite"
+              name="primes-limit"
+              options={PRIMES_LIMITS.map((limit) => ({
+                value: String(limit),
+                label: limit.toLocaleString("pt-BR"),
+              }))}
+              value={String(settings.primes.limit)}
+              onChange={(v) => {
+                onChange({ ...settings, primes: { limit: Number(v) as PrimesLimit } });
+              }}
+              hint="Sorteia números de 2 até o limite escolhido; digite o menor fator primo."
+            />
+          )}
+          {settings.mode === "division" && (
+            <KindFields
+              options={DIVISION_OPTIONS}
+              settings={settings.division}
+              onChange={(division) => {
+                onChange({ ...settings, division });
+              }}
+            />
+          )}
+          {settings.mode === "estimation" && (
+            <KindFields
+              options={ESTIMATION_OPTIONS}
+              settings={settings.estimation}
+              disabled={autoLevel}
+              onChange={(estimation) => {
+                onChange({ ...settings, estimation });
+              }}
+            />
+          )}
+
+          {generalErrors.length > 0 && !(reviewing && vimReviewCards.length > 0) && (
+            <ul role="alert" className="errors">
+              {generalErrors.map((e) => (
+                <li key={e}>{ERROR_MESSAGES[e]}</li>
               ))}
             </ul>
-          </div>
-        )}
+          )}
 
-        {settings.mode === "arithmetic" && (
-          <ArithmeticFields
-            arithmetic={settings.arithmetic}
-            onChange={(arithmetic) => {
-              onChange({ ...settings, arithmetic });
+          <Segmented
+            legend="Duração da rodada"
+            ariaLabel="Duração"
+            name="duration"
+            options={DURATIONS_S.map((s) => ({
+              value: String(s),
+              label: DURATION_LABELS[s] ?? `${String(s)} s`,
+            }))}
+            value={String(settings.durationS)}
+            onChange={(v) => {
+              onChange({ ...settings, durationS: Number(v) });
             }}
           />
-        )}
-        {settings.mode === "factoring" && (
-          <FactoringFields
-            factoring={settings.factoring}
-            onChange={(factoring) => {
-              onChange({ ...settings, factoring });
-            }}
-          />
-        )}
-        {settings.mode === "algebra" && (
-          <KindFields
-            options={ALGEBRA_OPTIONS}
-            settings={settings.algebra}
-            onChange={(algebra) => {
-              onChange({ ...settings, algebra });
-            }}
-          />
-        )}
-        {settings.mode === "sums" && (
-          <KindFields
-            options={SUMS_OPTIONS}
-            settings={settings.sums}
-            onChange={(sums) => {
-              onChange({ ...settings, sums });
-            }}
-          />
-        )}
-        {settings.mode === "primes" && (
-          <Field label="Limite">
-            <select
-              value={settings.primes.limit}
-              onChange={(e) => {
-                onChange({ ...settings, primes: { limit: Number(e.target.value) as PrimesLimit } });
-              }}
-            >
-              {PRIMES_LIMITS.map((limit) => (
-                <option key={limit} value={limit}>
-                  {limit.toLocaleString("pt-BR")}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-        {settings.mode === "division" && (
-          <KindFields
-            options={DIVISION_OPTIONS}
-            settings={settings.division}
-            onChange={(division) => {
-              onChange({ ...settings, division });
-            }}
-          />
-        )}
-        {settings.mode === "estimation" && (
-          <KindFields
-            options={ESTIMATION_OPTIONS}
-            settings={settings.estimation}
-            onChange={(estimation) => {
-              onChange({ ...settings, estimation });
-            }}
-          />
-        )}
 
-        {supportsAutoLevel && onAutoLevelChange !== undefined && (
-          <div className="auto-level-controls">
-            <label className="op">
-              <input
-                type="checkbox"
-                checked={autoLevel}
-                onChange={(e) => {
-                  onAutoLevelChange(e.target.checked);
-                }}
-              />
-              {autoLevel && autoLevelCurrent !== undefined
-                ? `Nível automático (nível ${String(autoLevelCurrent)})`
-                : "Nível automático"}
-            </label>
-            {autoLevel && onTargetAccuracyChange !== undefined && (
-              <Field label="Meta de acerto">
-                <select
-                  aria-label="Meta de acerto"
-                  value={String(targetAccuracy)}
-                  onChange={(e) => {
-                    onTargetAccuracyChange(Number(e.target.value));
-                  }}
-                >
-                  {TARGET_ACCURACY_STEPS.map((step) => (
-                    <option key={step} value={String(step)}>
-                      {`${String(Math.round(step * 100))}%`}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-          </div>
-        )}
+          {reviewing && reviewCount === 0 && vimReviewCards.length > 0 && (
+            <p className="muted">
+              Nenhuma questão de cálculo vencida — revise os comandos de Vim acima.
+            </p>
+          )}
+        </div>
 
-        <Field label="Duração">
-          <select
-            value={settings.durationS}
-            onChange={(e) => {
-              onChange({ ...settings, durationS: Number(e.target.value) });
-            }}
-          >
-            {DURATIONS_S.map((s) => (
-              <option key={s} value={s}>
-                {s} s
-              </option>
-            ))}
-          </select>
-        </Field>
+        <StartButton disabled={errors.length > 0} />
+      </Card>
 
-        {errors.length > 0 && !(reviewing && vimReviewCards.length > 0) && (
-          <ul role="alert" className="errors">
-            {errors.map((e) => (
-              <li key={e}>{ERROR_MESSAGES[e]}</li>
-            ))}
-          </ul>
-        )}
-        {reviewing && reviewCount === 0 && vimReviewCards.length > 0 && (
-          <p className="muted">
-            Nenhuma questão de cálculo vencida — revise os comandos de Vim acima.
-          </p>
-        )}
-
-        <Recommendations items={recommendations} />
-      </div>
-
-      <RoundHistory
-        scores={rounds.map((r) => r.score)}
+      <PerformanceBlock
+        rounds={rounds}
+        now={now}
         plateau={plateau}
+        plateauHint={
+          supportsAutoLevel
+            ? "Tente subir o nível ou treinar uma opção só."
+            : "Tente variar os tipos ou treinar o ponto mais lento."
+        }
+        recommendations={recommendations}
         onProgress={onProgress}
         testId="mode-history"
-        sparkTestId="mode-spark"
       />
-
-      <StartButton disabled={errors.length > 0} />
     </form>
   );
 }
 
 function ArithmeticFields({
   arithmetic,
+  disabledRanges,
   onChange,
 }: {
   readonly arithmetic: ArithmeticSettings;
+  readonly disabledRanges: boolean;
   readonly onChange: (arithmetic: ArithmeticSettings) => void;
 }): ReactNode {
   const patch = (changes: Partial<ArithmeticSettings>) => {
     onChange({ ...arithmetic, ...changes });
   };
 
-  const checkbox = (op: Operation, label: string) => (
-    <label className="op">
-      <input
-        type="checkbox"
-        checked={arithmetic.operations.includes(op)}
-        onChange={() => {
-          const enabled = arithmetic.operations.includes(op);
-          patch({
-            operations: enabled
-              ? arithmetic.operations.filter((o) => o !== op)
-              : [...arithmetic.operations, op],
-          });
-        }}
-      />
-      {label}
-    </label>
-  );
+  const toggleOp = (op: Operation, enabled: boolean) => {
+    patch({
+      operations: enabled
+        ? arithmetic.operations.includes(op)
+          ? arithmetic.operations
+          : [...arithmetic.operations, op]
+        : arithmetic.operations.filter((o) => o !== op),
+    });
+  };
 
   const bound = (key: RangeKey, end: keyof Range, label: string) => {
     const value = arithmetic[key][end];
@@ -358,6 +392,7 @@ function ArithmeticFields({
         type="number"
         className="bound"
         aria-label={label}
+        disabled={disabledRanges}
         value={Number.isNaN(value) ? "" : value}
         onChange={(e) => {
           patch({ [key]: { ...arithmetic[key], [end]: e.target.valueAsNumber } });
@@ -366,38 +401,99 @@ function ArithmeticFields({
     );
   };
 
-  const rangePair = (name: string, left: RangeKey, right: RangeKey, symbol: string) => (
-    <span className="ranges">
-      <span className="range-group">
-        ({bound(left, "min", `${name}: mínimo à esquerda`)} a{" "}
-        {bound(left, "max", `${name}: máximo à esquerda`)})
-      </span>{" "}
-      <span className="range-op">{symbol}</span>{" "}
-      <span className="range-group">
-        ({bound(right, "min", `${name}: mínimo à direita`)} a{" "}
-        {bound(right, "max", `${name}: máximo à direita`)})
-      </span>
-    </span>
-  );
+  const addActive = arithmetic.operations.includes("add") || arithmetic.operations.includes("sub");
+  const addErrors = addActive ? rangeErrorsFor([arithmetic.addLeft, arithmetic.addRight]) : [];
+
+  const mulActive = arithmetic.operations.includes("mul") || arithmetic.operations.includes("div");
+  const mulErrors = mulActive ? rangeErrorsFor([arithmetic.mulLeft, arithmetic.mulRight]) : [];
+  if (
+    arithmetic.operations.includes("div") &&
+    arithmetic.mulLeft.min <= 0 &&
+    arithmetic.mulLeft.max >= 0
+  ) {
+    mulErrors.push("division-by-zero");
+  }
 
   return (
     <>
-      <div className="row">
-        {checkbox("add", "Adição")}
-        {rangePair("Adição", "addLeft", "addRight", "+")}
+      <div className="arith-pairs">
+        <div role="group" aria-label="Adição e subtração" className="arith-pair">
+          <span className="arith-pair-legend">Adição e subtração</span>
+          <div className="arith-ops">
+            <ChoiceCard
+              label="Adição"
+              example="A + B = C"
+              checked={arithmetic.operations.includes("add")}
+              onChange={(checked) => {
+                toggleOp("add", checked);
+              }}
+            />
+            <ChoiceCard
+              label="Subtração"
+              example="C − A = B"
+              checked={arithmetic.operations.includes("sub")}
+              onChange={(checked) => {
+                toggleOp("sub", checked);
+              }}
+            />
+          </div>
+          <div className="arith-range">
+            <b>A</b> de {bound("addLeft", "min", "Adição e subtração: A mínimo")} a{" "}
+            {bound("addLeft", "max", "Adição e subtração: A máximo")}
+          </div>
+          <div className="arith-range">
+            <b>B</b> de {bound("addRight", "min", "Adição e subtração: B mínimo")} a{" "}
+            {bound("addRight", "max", "Adição e subtração: B máximo")}
+          </div>
+          {addErrors.length > 0 && (
+            <ul role="alert" className="errors">
+              {addErrors.map((e) => (
+                <li key={e}>{ERROR_MESSAGES[e]}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div role="group" aria-label="Multiplicação e divisão" className="arith-pair">
+          <span className="arith-pair-legend">Multiplicação e divisão</span>
+          <div className="arith-ops">
+            <ChoiceCard
+              label="Multiplicação"
+              example="A × B = C"
+              checked={arithmetic.operations.includes("mul")}
+              onChange={(checked) => {
+                toggleOp("mul", checked);
+              }}
+            />
+            <ChoiceCard
+              label="Divisão"
+              example="C ÷ A = B"
+              checked={arithmetic.operations.includes("div")}
+              onChange={(checked) => {
+                toggleOp("div", checked);
+              }}
+            />
+          </div>
+          <div className="arith-range">
+            <b>A</b> de {bound("mulLeft", "min", "Multiplicação e divisão: A mínimo")} a{" "}
+            {bound("mulLeft", "max", "Multiplicação e divisão: A máximo")}
+          </div>
+          <div className="arith-range">
+            <b>B</b> de {bound("mulRight", "min", "Multiplicação e divisão: B mínimo")} a{" "}
+            {bound("mulRight", "max", "Multiplicação e divisão: B máximo")}
+          </div>
+          {mulErrors.length > 0 && (
+            <ul role="alert" className="errors">
+              {mulErrors.map((e) => (
+                <li key={e}>{ERROR_MESSAGES[e]}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
-      <div className="row">
-        {checkbox("sub", "Subtração")}
-        <span className="muted">Adição ao contrário</span>
-      </div>
-      <div className="row">
-        {checkbox("mul", "Multiplicação")}
-        {rangePair("Multiplicação", "mulLeft", "mulRight", "×")}
-      </div>
-      <div className="row">
-        {checkbox("div", "Divisão")}
-        <span className="muted">Multiplicação ao contrário</span>
-      </div>
+      <p className="arith-hint muted">
+        A e B são sorteados dentro dos intervalos; C é o resultado.
+      </p>
     </>
   );
 }
@@ -411,27 +507,27 @@ function FactoringFields({
 }): ReactNode {
   return (
     <OptionGroup legend="Níveis">
-      {LEVELS.map((level) => {
-        const enabled = factoring.levels.includes(level);
-        const { name, example } = LEVEL_LABELS[level];
-        return (
-          <label key={level} className="op">
-            <input
-              type="checkbox"
+      <div className="choice-grid">
+        {LEVELS.map((level) => {
+          const enabled = factoring.levels.includes(level);
+          const { name, example } = LEVEL_LABELS[level];
+          return (
+            <ChoiceCard
+              key={level}
+              label={`Nível ${String(level)}: ${name}`}
+              example={example}
               checked={enabled}
-              onChange={() => {
+              onChange={(checked) => {
                 onChange({
-                  levels: enabled
-                    ? factoring.levels.filter((l) => l !== level)
-                    : LEVELS.filter((l) => l === level || factoring.levels.includes(l)),
+                  levels: checked
+                    ? LEVELS.filter((l) => l === level || factoring.levels.includes(l))
+                    : factoring.levels.filter((l) => l !== level),
                 });
               }}
             />
-            Nível {level}: {name}
-            <span className="muted example">{example}</span>
-          </label>
-        );
-      })}
+          );
+        })}
+      </div>
     </OptionGroup>
   );
 }
@@ -439,36 +535,39 @@ function FactoringFields({
 function KindFields<K extends string>({
   options,
   settings,
+  disabled = false,
   onChange,
 }: {
   readonly options: readonly KindOption<K>[];
   readonly settings: KindSettings<K>;
+  readonly disabled?: boolean;
   readonly onChange: (settings: KindSettings<K>) => void;
 }): ReactNode {
   return (
     <OptionGroup legend="Tipos">
-      {options.map(({ kind, label, example }) => {
-        const enabled = settings.kinds.includes(kind);
-        return (
-          <label key={kind} className="op">
-            <input
-              type="checkbox"
+      <div className="choice-grid">
+        {options.map(({ kind, label, example }) => {
+          const enabled = settings.kinds.includes(kind);
+          return (
+            <ChoiceCard
+              key={kind}
+              label={label}
+              example={example}
               checked={enabled}
-              onChange={() => {
+              disabled={disabled}
+              onChange={(checked) => {
                 onChange({
-                  kinds: enabled
-                    ? settings.kinds.filter((k) => k !== kind)
-                    : options
+                  kinds: checked
+                    ? options
                         .map((o) => o.kind)
-                        .filter((k) => k === kind || settings.kinds.includes(k)),
+                        .filter((k) => k === kind || settings.kinds.includes(k))
+                    : settings.kinds.filter((k) => k !== kind),
                 });
               }}
             />
-            {label}
-            <span className="muted example">{example}</span>
-          </label>
-        );
-      })}
+          );
+        })}
+      </div>
     </OptionGroup>
   );
 }
