@@ -34,7 +34,7 @@ ss arithmetic-menu
 press Enter
 wait 500
 ss arithmetic-round
-text [data-testid=shell-status]
+text [data-testid=round-exit-hint]
 press Escape
 reset
 press Enter

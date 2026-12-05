@@ -29,7 +29,7 @@ page.on("console", (m) => {
 });
 
 async function ready() {
-  await page.getByTestId("shell-status").waitFor({ timeout: 60_000 });
+  await page.getByTestId("shell-bar").waitFor({ timeout: 60_000 });
   await page.waitForLoadState("networkidle");
 }
 
