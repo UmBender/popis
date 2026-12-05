@@ -28,9 +28,10 @@ import {
 } from "../../storage/gdb";
 import { completeGdbLesson, loadGdbCompleted } from "../../storage/gdb-learn";
 import type { KeyValueStore } from "../../storage/history";
+import { GroupTabs } from "../common/GroupTabs";
+import { GDB_TABS, type GdbDrill } from "../GdbScreen";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { PanelTitle } from "../shell/panel";
 import { isControl, isField } from "../shell/Shell";
 import { CodeView } from "./CodeView";
 
@@ -49,16 +50,21 @@ type Props = {
   readonly onPractice?: () => void;
   readonly onPracticeOutput?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: GdbDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
-/** GDB Aprender curriculum screen (T25 AC-6, AC-7; T26 AC-8): ordered units with oracle transcripts and adaptive fading. */
+/** GDB Aprender curriculum screen (T25 AC-6, AC-7; T26 AC-8; T90 AC-4, AC-5): ordered units with oracle transcripts and adaptive fading. */
 export function LearnDrill({
   store,
   onBack,
   onPractice,
   onPracticeOutput,
   initialLesson = null,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
   const [open, setOpen] = useState<string | null>(() =>
     initialLesson !== null && gdbLessonById(initialLesson) !== undefined ? initialLesson : null,
   );
@@ -106,49 +112,9 @@ export function LearnDrill({
 
   const activeLesson = open !== null ? gdbLessonById(open) : undefined;
 
-  return (
-    <div className="screen gdb">
-      <PanelTitle title="Aprender">
-        Currículo de GDB em ordem. Cada lição traz explicação, sessão gravada do gdb real e
-        exercícios com retirada gradual da ajuda.
-      </PanelTitle>
-
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {GDB_UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <button
-                      type="button"
-                      aria-current={open === lesson.id}
-                      onClick={() => {
-                        setOpen(lesson.id);
-                      }}
-                    >
-                      {completedSet.has(lesson.id) ? `${lesson.title} — feito` : lesson.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-
-      {activeLesson !== undefined && (
+  if (activeLesson !== undefined) {
+    return (
+      <div className="screen gdb">
         <LessonView
           key={activeLesson.id}
           lesson={activeLesson}
@@ -163,13 +129,66 @@ export function LearnDrill({
             setOpen(null);
           }}
         />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
+    );
+  }
+
+  return (
+    <div className="screen config gdb">
+      <GroupTabs
+        title="GDB"
+        tabs={GDB_TABS}
+        active="learn"
+        onSelect={(tab) => {
+          onSelectTab?.(tab);
+        }}
+        autoFocusActive={autoFocusTab}
+      />
+      <p className="muted lead">
+        Currículo de GDB em ordem. Cada lição traz explicação, sessão gravada do gdb real e
+        exercícios com retirada gradual da ajuda.
+      </p>
+
+      <ol className="vim-units" data-panel="options" aria-label="Unidades">
+        {GDB_UNITS.map((unit) => {
+          const status = unitStatus(unit, completedSet);
+          return (
+            <li key={unit.id} className="card unit-card vim-unit">
+              <div className="vim-unit-header">
+                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
+                <span
+                  className="vim-unit-status"
+                  data-status={status}
+                  data-testid={`unit-status-${unit.id}`}
+                >
+                  {STATUS_LABELS[status]}
+                </span>
+              </div>
+              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
+                {unit.lessons.map((lesson) => {
+                  const done = completedSet.has(lesson.id);
+                  return (
+                    <li key={lesson.id}>
+                      <button
+                        type="button"
+                        className="lesson-card"
+                        aria-current={open === lesson.id}
+                        aria-label={done ? `${lesson.title} — feito` : lesson.title}
+                        onClick={() => {
+                          setOpen(lesson.id);
+                        }}
+                      >
+                        <span>{lesson.title}</span>
+                        <em>{done ? "✓ feito" : "→"}</em>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

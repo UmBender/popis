@@ -7,3 +7,88 @@
   margin: 0 0 var(--space-2);
   font-size: var(--text-lg);
 }
+
+.reference-card {
+  padding: var(--space-3) var(--space-4);
+  border-top: 0;
+  border-radius: var(--radius);
+}
+
+.reference-card > summary {
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.reference-card > summary span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.reference-card[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.unit-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  border: 0;
+}
+
+.vim-lessons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vim-lessons li {
+  display: grid;
+}
+
+.lesson-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--muted);
+  border-radius: 10px;
+  padding: var(--space-2) var(--space-3);
+  box-shadow: 0 3px 0 var(--selection);
+  cursor: pointer;
+}
+
+.lesson-card:hover,
+.lesson-card:focus-visible {
+  border-color: var(--accent);
+}
+
+.lesson-card:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.lesson-card em {
+  font-style: normal;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .vim-lessons {
+    grid-template-columns: 1fr;
+  }
+
+  .unit-card,
+  .reference-card {
+    padding: var(--space-3);
+  }
+}

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Clock } from "../../core/clock";
 import { GDB_CMD_KINDS, GDB_CMD_KIND_LABELS, type GdbCmdKind } from "../../gdb/cmd-drill";
 import { COMMAND_TABLE } from "../../gdb/commands";
@@ -27,9 +35,14 @@ import {
   type GdbSettings,
 } from "../../storage/gdb";
 import type { KeyValueStore } from "../../storage/history";
+import { Card } from "../common/Card";
+import { ChoiceCard, OptionGroup, Segmented, StartButton } from "../common/Form";
+import { GroupTabs } from "../common/GroupTabs";
+import { PerformanceBlock } from "../common/PerformanceBlock";
+import { GDB_TABS, type GdbDrill } from "../GdbScreen";
 import { matchTrainingKey } from "../keys";
-import { RoundHistory } from "../shell/History";
-import { PanelTitle, Reference, useRunning } from "../shell/panel";
+import { CommandList } from "../shell/CommandList";
+import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
 import { CodeView } from "./CodeView";
@@ -56,6 +69,8 @@ type Props = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
+  readonly onSelectTab?: (tab: GdbDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 type Run = {
@@ -78,7 +93,7 @@ function newRun(settings: GdbSettings, seed: number, run: number): Run {
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
-/** GDB Comandos timed drill (T25 AC-5). */
+/** GDB Comandos timed drill (T25 AC-5, ADR-T90-1). */
 export function CommandDrill({
   clock,
   store,
@@ -86,7 +101,11 @@ export function CommandDrill({
   onBack,
   onRunning,
   onLearn,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadGdbSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly GdbCmdResult[]>(() => loadGdbResults(store));
   const [text, setText] = useState("");
@@ -125,12 +144,12 @@ export function CommandDrill({
 
   const { settings, round } = current;
   const finished = isGdbRoundFinished(round);
-  const running = round.startedAt !== null && !finished;
-  useRunning(onRunning, running);
+  const running = phase === "round" && round.startedAt !== null && !finished;
+  useRunning(onRunning, phase === "round");
 
   useEffect(() => {
-    if (!finished) inputRef.current?.focus();
-  }, [current.run, finished]);
+    if (phase === "round" && !finished) inputRef.current?.focus();
+  }, [phase, current.run, finished]);
 
   useEffect(() => {
     if (!running) return;
@@ -153,30 +172,36 @@ export function CommandDrill({
     [clock, newSeed, show],
   );
 
-  const exit = useCallback(() => {
+  const exitToConfig = useCallback(() => {
     const run = latest.current;
+    const nextSeedVal = isGdbRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     setText("");
-    show(newRun(run.settings, run.round.config.seed, run.run));
+    setNow(clock.now());
+    show(newRun(run.settings, nextSeedVal, run.run + 1));
     inputRef.current?.blur();
-  }, [show]);
+    setPhase("config");
+  }, [clock, newSeed, show]);
 
-  // Enter on results starts a new round; Esc exits to options.
-  useEffect(() => {
-    if (!finished) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        restart();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        exit();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [exit, finished, restart]);
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exitToConfig,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   const change = (patch: Readonly<Record<string, unknown>>) => {
     const updated = parseGdbSettings({ ...latest.current.settings, ...patch });
@@ -202,107 +227,117 @@ export function CommandDrill({
     apply(submitGdbCommand(cur, trimmed, t));
   };
 
-  const historyScores = useMemo(
-    () => results.filter((r) => r.durationS === settings.durationS).map((r) => r.correct),
+  const historyMatched = useMemo(
+    () => results.filter((r) => r.durationS === settings.durationS),
     [results, settings.durationS],
   );
+  const historyPoints = useMemo(
+    () => historyMatched.map((r) => ({ at: r.finishedAt, score: r.correct })),
+    [historyMatched],
+  );
+  const historyScores = useMemo(() => historyMatched.map((r) => r.correct), [historyMatched]);
 
   const remainingS = Math.ceil(gdbRemainingMs(round, Math.max(now, round.startedAt ?? now)) / 1000);
   const correctCount = round.results.filter((r) => r.ok).length;
   const stats = useMemo(() => (finished ? gdbRoundStats(round) : null), [finished, round]);
   const best = historyScores.length > 0 ? Math.max(...historyScores) : correctCount;
 
-  const commandList = useMemo(
-    () => (
-      <ul>
-        {COMMAND_TABLE.map((entry) => {
-          const lesson = gdbLessonForCommand(entry.key);
-          return (
-            <li key={entry.key}>
-              <code>{entry.key}</code>
-              {entry.aliases.length > 0 && (
-                <span className="muted">{` (${entry.aliases.join(", ")})`}</span>
-              )}{" "}
-              — {entry.text}
-              {lesson !== undefined && onLearn !== undefined && (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    className="link vim-cmd-learn"
-                    onClick={() => {
-                      onLearn(lesson.id);
-                    }}
-                  >
-                    aprender
-                  </button>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    ),
-    [onLearn],
+  const commandEntries = useMemo(
+    () =>
+      COMMAND_TABLE.map((entry) => ({
+        keys: entry.key,
+        text: entry.text,
+        aliases: entry.aliases,
+        lessonId: gdbLessonForCommand(entry.key)?.id,
+      })),
+    [],
   );
+
+  if (phase === "config") {
+    return (
+      <form className="screen config gdb" onSubmit={submit}>
+        <GroupTabs
+          title="GDB"
+          tabs={GDB_TABS}
+          active="commands"
+          onSelect={(tab) => {
+            onSelectTab?.(tab);
+          }}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">
+          Digite o comando do gdb que cumpre o objetivo no estado de parada.
+        </p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <Segmented
+              legend="Duração"
+              name="gdb-duration"
+              options={GDB_DURATIONS_S.map((s) => ({
+                value: String(s),
+                label: formatDurationOption(s),
+              }))}
+              value={String(settings.durationS)}
+              onChange={(v) => {
+                change({ durationS: Number(v) });
+              }}
+            />
+
+            <details className="kinds-details" data-testid="gdb-kinds-details">
+              <summary>
+                Tipos de comando{" "}
+                <span>{`${String(settings.kinds.length)} de ${String(GDB_CMD_KINDS.length)} marcados`}</span>
+              </summary>
+              {KIND_FAMILIES.map((family) => (
+                <OptionGroup key={family.title} legend={family.title}>
+                  <div className="kinds">
+                    {family.kinds.map((kind) => {
+                      const on = settings.kinds.includes(kind);
+                      const only = on && settings.kinds.length === 1;
+                      return (
+                        <ChoiceCard
+                          key={kind}
+                          label={GDB_CMD_KIND_LABELS[kind]}
+                          checked={on}
+                          disabled={only}
+                          onChange={(checked) => {
+                            toggleKind(kind, checked);
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </OptionGroup>
+              ))}
+            </details>
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <Reference
+          id="gdb-commands"
+          title="Comandos"
+          subtitle={`${String(COMMAND_TABLE.length)} comandos · clique num comando para abrir a lição`}
+          className="card reference-card"
+        >
+          <CommandList entries={commandEntries} onLearn={onLearn} />
+        </Reference>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="acertos"
+          subtitle="Rodadas com esta mesma configuração."
+          testId="gdb-summary"
+        />
+      </form>
+    );
+  }
 
   return (
     <div className="screen gdb">
-      <PanelTitle title="Comandos">
-        Digite o comando do gdb que cumpre o objetivo no estado de parada.
-      </PanelTitle>
-
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          <div className="vim-options" role="group" aria-label="Opções">
-            <label htmlFor="gdb-duration">Duração</label>
-            <select
-              id="gdb-duration"
-              value={settings.durationS}
-              onChange={(e) => {
-                change({ durationS: Number(e.target.value) });
-              }}
-            >
-              {GDB_DURATIONS_S.map((s) => (
-                <option key={s} value={s}>
-                  {`${String(s)} s`}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <details className="vim-kinds-details" data-testid="gdb-kinds-details">
-            <summary>Tipos de comando</summary>
-            {KIND_FAMILIES.map((family) => (
-              <div key={family.title} className="vim-kind-family">
-                <h3>{family.title}</h3>
-                <div className="vim-kinds">
-                  {family.kinds.map((kind) => {
-                    const on = settings.kinds.includes(kind);
-                    const only = on && settings.kinds.length === 1;
-                    return (
-                      <span key={kind} className="vim-kind">
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            disabled={only}
-                            onChange={(e) => {
-                              toggleKind(kind, e.target.checked);
-                            }}
-                          />
-                          {GDB_CMD_KIND_LABELS[kind]}
-                        </label>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </details>
-        </div>
-      )}
-
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
           <Result
@@ -360,6 +395,11 @@ export function CommandDrill({
             onPlayAgain={() => {
               restart();
             }}
+            actions={
+              <button type="button" onClick={exitToConfig}>
+                Configurar
+              </button>
+            }
           />
         ) : (
           <>
@@ -437,7 +477,7 @@ export function CommandDrill({
                   }
                   if (action === "exit") {
                     e.preventDefault();
-                    exit();
+                    exitToConfig();
                     return;
                   }
                   if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -478,22 +518,9 @@ export function CommandDrill({
                 )}
               </p>
             )}
+            {!running && <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>}
           </>
         )}
-      </div>
-
-      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="gdb-summary" />}
-
-      {!running && (
-        <Reference id="gdb-commands" title="Comandos" className="vim-commands">
-          {commandList}
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );

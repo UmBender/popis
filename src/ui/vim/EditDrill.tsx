@@ -1,4 +1,13 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Clock } from "../../core/clock";
 import { charKindsByLine, type HighlightLang } from "../../highlight/tokenize";
 import type { TrainingEvent } from "../../stats/event";
@@ -28,6 +37,7 @@ import {
   loadVimEditResults,
   parseVimEditSettings,
   saveVimEditSettings,
+  type VimDrill,
   type VimEditSettings,
 } from "../../storage/vim";
 import { ALL_LESSONS, lessonForHelpKey } from "../../vim/curriculum";
@@ -76,12 +86,17 @@ import { ROUND_DURATIONS_S } from "../../vim/round";
 import type { VimState } from "../../vim/state";
 import { selectionRange } from "../../vim/visual";
 import { matchTrainingKey } from "../keys";
-import { detectPlateau, weeklyRate } from "../../stats/learning";
-import { Recommendations } from "../Recommendations";
-import { RoundHistory } from "../shell/History";
-import { PanelTitle, Reference, useRunning } from "../shell/panel";
+import { detectPlateau } from "../../stats/learning";
+import { Card } from "../common/Card";
+import { Segmented, StartButton, Switch } from "../common/Form";
+import { GroupTabs } from "../common/GroupTabs";
+import { PerformanceBlock } from "../common/PerformanceBlock";
+import { CommandList } from "../shell/CommandList";
+import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
+import { VIM_TABS } from "../VimScreen";
+import { VimLevelPicker, type VimLevelOption } from "./LevelPicker";
 import { LessonModal, OptimalPreview } from "./Preview";
 
 export type EditPracticeFocus = {
@@ -108,6 +123,8 @@ type Props = {
   readonly practiceFocus?: EditPracticeFocus | null;
   /** Exits focused practice back to level selection (T92 AC-5). */
   readonly onExitPractice?: () => void;
+  readonly onSelectTab?: (tab: VimDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 const TICK_MS = 100;
@@ -157,11 +174,9 @@ export function modeLabel(vim: VimState): string {
   return "NORMAL";
 }
 
-const EDIT_SELECTIONS: readonly EditSelection[] = [...EDIT_LEVELS, "all"];
-
 const percent = (fraction: number): string => `${String(Math.round(fraction * 100))}%`;
 
-/** The Vim edit drill (ADR-T14-1): make the buffer equal to the after. */
+/** The Vim edit drill (ADR-T14-1, ADR-T90-1): make the buffer equal to the after. */
 export function EditDrill({
   clock,
   store,
@@ -174,14 +189,17 @@ export function EditDrill({
   onProgress,
   practiceFocus,
   onExitPractice,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(settings, practiceFocus, newSeed(), 0));
   const [results, setResults] = useState(() => loadVimEditResults(store));
   const [defaultPreview] = useState<PreviewMode>(() => defaultPreviewMode(store));
   const [now, setNow] = useState(() => clock.now());
   const [plan, setPlan] = useState<PreviewPlan>(() => initialPlan(current.round.target.reference));
   const [openLessonId, setOpenLessonId] = useState<string | null>(null);
-  const [hoveredLevel, setHoveredLevel] = useState<EditSelection | null>(null);
   const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
   // The latest run, plan, seed generator and focus, read by event handlers between renders.
   const latest = useRef(current);
@@ -294,12 +312,12 @@ export function EditDrill({
   const previewMode = previewModeOf(current.settings);
   const finished = isEditRoundFinished(round);
   const paused = round.pausedAt !== null;
-  const running = round.startedAt !== null && !finished && !paused;
-  useRunning(onRunning, running || paused);
+  const running = phase === "round" && round.startedAt !== null && !finished && !paused;
+  useRunning(onRunning, phase === "round");
 
   useEffect(() => {
-    box.current?.focus();
-  }, [current.run]);
+    if (phase === "round") box.current?.focus();
+  }, [phase, current.run]);
 
   useEffect(() => {
     if (!running) return;
@@ -331,7 +349,6 @@ export function EditDrill({
   const resetRun = useCallback(
     (next: Run) => {
       setOpenLessonId(null);
-      setHoveredLevel(null);
       updatePlan(initialPlan(next.round.target.reference));
       show(next);
     },
@@ -345,10 +362,22 @@ export function EditDrill({
     resetRun(newRun(latest.current.settings, practiceFocus, newSeed(), latest.current.run + 1));
   }, [practiceFocus, newSeed, resetRun]);
 
-  const exit = () => {
+  const exitToConfig = useCallback(() => {
     const run = latest.current;
-    resetRun(newRun(run.settings, practiceFocus, run.round.config.seed, run.run));
+    const nextSeedVal = isEditRoundFinished(run.round) ? newSeed() : run.round.config.seed;
+    resetRun(newRun(run.settings, practiceFocus, nextSeedVal, run.run + 1));
     box.current?.blur();
+    setPhase("config");
+  }, [newSeed, practiceFocus, resetRun]);
+
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
   };
 
   const feed = (key: Key) => {
@@ -356,7 +385,7 @@ export function EditDrill({
     if (run.round.pausedAt !== null || run.round.finished) return;
     const { vim } = run.round;
     if (vim.mode === "cmdline" && key === "<CR>" && vim.cmdline?.trim() === "q") {
-      exit();
+      exitToConfig();
       return;
     }
     const t = clock.now();
@@ -402,9 +431,25 @@ export function EditDrill({
     for (const ch of text.replace(/[\r\n]/g, "")) feed(ch);
   };
 
-  const restart = (next = latest.current.settings) => {
-    resetRun(newRun(next, practiceFocus, newSeed(), latest.current.run + 1));
-  };
+  const restart = useCallback(
+    (next = latest.current.settings) => {
+      setNow(clock.now());
+      resetRun(newRun(next, practiceFocus, newSeed(), latest.current.run + 1));
+    },
+    [clock, newSeed, practiceFocus, resetRun],
+  );
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    exitOnEscape: finished,
+    onStart: startRound,
+    onExit: exitToConfig,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   /** Applies an option from the form, validated like stored settings. */
   const change = (patch: Readonly<Record<string, unknown>>) => {
@@ -461,13 +506,15 @@ export function EditDrill({
       r.durationS === current.settings.durationS &&
       !r.assisted,
   );
-  const historyScores = historyMatched.map((r) => r.reached);
   const historyPoints = historyMatched.map((r) => ({
+    at: r.finishedAt,
+    score: r.reached,
+  }));
+  const historyRatePoints = historyMatched.map((r) => ({
     at: r.finishedAt,
     score: (r.reached / r.durationS) * 60,
   }));
-  const historyRate = weeklyRate(historyPoints, clock.wallTime());
-  const historyPlateau = detectPlateau(historyPoints);
+  const historyPlateau = detectPlateau(historyRatePoints);
   const editRecs = useMemo(
     () =>
       recommendForDrill({
@@ -504,175 +551,180 @@ export function EditDrill({
     [previewVisible, plan.solution],
   );
 
-  const helpList = useMemo(
-    () => (
-      <ul>
-        {EDIT_HELP.map((help) => {
-          const lesson = lessonForHelpKey(help.keys);
-          return (
-            <li key={help.keys}>
-              <code>{help.keys}</code> — {help.text}
-              {lesson !== undefined && onLearn !== undefined && (
-                <>
-                  {" "}
-                  <button
-                    type="button"
-                    className="link vim-cmd-learn"
-                    onClick={() => {
-                      onLearn(lesson.id);
-                    }}
-                  >
-                    aprender
-                  </button>
-                </>
-              )}
-              {help.example !== undefined && (
-                <>
-                  <br />
-                  <span className="muted">ex.: {help.example}</span>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    ),
-    [onLearn],
+  const editHelpEntries = useMemo(
+    () =>
+      EDIT_HELP.map((help) => ({
+        keys: help.keys,
+        text: help.text,
+        lessonId: lessonForHelpKey(help.keys)?.id,
+        example: help.example !== undefined ? `ex.: ${help.example}` : undefined,
+      })),
+    [],
   );
+
+  const levelOptions: readonly VimLevelOption<EditSelection>[] = useMemo(
+    () => [
+      ...EDIT_LEVELS.map((lv) => ({
+        value: lv as EditSelection,
+        label: `${String(lv)} · ${EDIT_LEVEL_NAMES[lv]}`,
+        tipTitle: lv === 1 ? "O nível 1 tem" : `O nível ${String(lv)} acrescenta`,
+        items: [{ text: EDIT_LEVEL_DETAILS[lv] }],
+      })),
+      {
+        value: "all",
+        label: "Todos",
+        tipTitle: "Todos os tipos",
+        items: [
+          {
+            text: "Os 36 tipos com a mesma chance, sem foco em nível. Bom para competir.",
+          },
+        ],
+      },
+    ],
+    [],
+  );
+
+  if (phase === "config") {
+    const autoOn = !isAll && adaptive.autoLevel["vim-edit"];
+    return (
+      <form className="screen config vim vim-edit" onSubmit={submit}>
+        <GroupTabs
+          title="Vim"
+          tabs={VIM_TABS}
+          active="edit"
+          onSelect={(tab) => {
+            onSelectTab?.(tab);
+          }}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">Deixe o texto igual ao depois com o mínimo de teclas.</p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            {practiceFocus != null ? (
+              <div className="vim-practice-focus" data-testid="vim-practice-focus">
+                <span>{`Praticando: ${practiceFocus.title}`}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExitPractice?.();
+                  }}
+                >
+                  Voltar aos níveis
+                </button>
+              </div>
+            ) : (
+              <>
+                <Switch
+                  label="Nível automático"
+                  detail={
+                    autoOn
+                      ? `· agora no nível ${String(current.settings.level)}`
+                      : undefined
+                  }
+                  hint="Ajusta o nível depois de cada rodada para chegar à meta de acerto."
+                  checked={autoOn}
+                  disabled={isAll}
+                  onChange={(checked) => {
+                    updateAdaptive({
+                      autoLevel: { ...adaptive.autoLevel, "vim-edit": checked },
+                    });
+                  }}
+                />
+                {autoOn && (
+                  <Segmented
+                    legend="Meta de acerto"
+                    name="vim-edit-goal"
+                    options={TARGET_ACCURACY_STEPS.map((step) => ({
+                      value: String(step),
+                      label: `${String(Math.round(step * 100))}%`,
+                    }))}
+                    value={String(adaptive.targetAccuracy)}
+                    onChange={(v) => {
+                      updateAdaptive({ targetAccuracy: Number(v) });
+                    }}
+                  />
+                )}
+                <VimLevelPicker
+                  options={levelOptions}
+                  value={current.settings.level}
+                  disabled={autoOn}
+                  hint="Nos níveis 1–7, cerca de metade das edições é do nível escolhido e o resto revisa os anteriores. Em Todos, o sorteio é uniforme."
+                  onChange={(level) => {
+                    change({ level });
+                  }}
+                />
+              </>
+            )}
+
+            <div className="code-pairs">
+              <Segmented
+                legend="Duração"
+                name="vim-edit-duration"
+                options={ROUND_DURATIONS_S.map((s) => ({
+                  value: String(s),
+                  label: formatDurationOption(s),
+                }))}
+                value={String(current.settings.durationS)}
+                onChange={(v) => {
+                  change({ durationS: Number(v) });
+                }}
+              />
+              <Segmented
+                legend="Prévia da melhor solução"
+                name="vim-edit-preview"
+                options={PREVIEW_MODES.map((mode) => ({
+                  value: mode,
+                  label: PREVIEW_MODE_LABELS[mode],
+                }))}
+                value={previewMode}
+                onChange={(v) => {
+                  change({ preview: v });
+                }}
+              />
+            </div>
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <Reference
+          id="vim-edit-commands"
+          title="Comandos"
+          subtitle={`${String(EDIT_HELP.length)} comandos · clique num comando para abrir a lição`}
+          className="card reference-card"
+        >
+          <CommandList entries={editHelpEntries} onLearn={onLearn} />
+        </Reference>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="edições"
+          subtitle="Rodadas com esta mesma configuração."
+          note={
+            excludedAssisted > 0
+              ? `${String(excludedAssisted)} ${excludedAssisted === 1 ? "rodada assistida ficou" : "rodadas assistidas ficaram"} fora das métricas.`
+              : undefined
+          }
+          plateau={historyPlateau}
+          recommendations={editRecs}
+          onLearn={onLearn}
+          onProgress={
+            onProgress !== undefined
+              ? () => {
+                  onProgress("vim-edit");
+                }
+              : undefined
+          }
+          testId="vim-summary"
+        />
+      </form>
+    );
+  }
 
   return (
     <div className="screen vim vim-edit">
-      <PanelTitle title="Edição">Deixe o texto igual ao depois com o mínimo de teclas.</PanelTitle>
-
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          {practiceFocus != null ? (
-            <div className="vim-practice-focus" data-testid="vim-practice-focus">
-              <span>{`Praticando: ${practiceFocus.title}`}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  onExitPractice?.();
-                }}
-              >
-                Voltar aos níveis
-              </button>
-            </div>
-          ) : (
-            <div className="seg-field">
-              <span className="seg-legend" id="vim-edit-level-label">
-                Nível
-              </span>
-              <div className="seg" role="radiogroup" aria-labelledby="vim-edit-level-label">
-                {EDIT_SELECTIONS.map((sel) => (
-                  <label
-                    key={sel}
-                    onMouseEnter={() => {
-                      setHoveredLevel(sel);
-                    }}
-                    onMouseLeave={() => {
-                      setHoveredLevel((prev) => (prev === sel ? null : prev));
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="vim-edit-level"
-                      value={String(sel)}
-                      checked={current.settings.level === sel}
-                      onFocus={() => {
-                        setHoveredLevel(sel);
-                      }}
-                      onBlur={() => {
-                        setHoveredLevel((prev) => (prev === sel ? null : prev));
-                      }}
-                      onChange={() => {
-                        change({ level: sel });
-                      }}
-                    />
-                    {sel === "all" ? "Todos" : `${String(sel)} · ${EDIT_LEVEL_NAMES[sel]}`}
-                  </label>
-                ))}
-              </div>
-              {hoveredLevel !== null && (
-                <p className="muted vim-level-tip" data-testid="vim-level-tip" role="status">
-                  {hoveredLevel === "all"
-                    ? "Todos os 36 tipos com a mesma chance (sem nível automático)."
-                    : `${EDIT_LEVEL_NAMES[hoveredLevel]}: ${EDIT_LEVEL_DETAILS[hoveredLevel]}`}
-                </p>
-              )}
-            </div>
-          )}
-
-          <div className="vim-options" role="group" aria-label="Opções">
-            <label htmlFor="vim-duration">Duração</label>
-            <select
-              id="vim-duration"
-              value={current.settings.durationS}
-              onChange={(e) => {
-                change({ durationS: Number(e.target.value) });
-              }}
-            >
-              {ROUND_DURATIONS_S.map((s) => (
-                <option key={s} value={s}>
-                  {`${String(s)} s`}
-                </option>
-              ))}
-            </select>
-            <label htmlFor="vim-preview-mode">Prévia do ótimo</label>
-            <select
-              id="vim-preview-mode"
-              value={previewMode}
-              onChange={(e) => {
-                change({ preview: e.target.value });
-              }}
-            >
-              {PREVIEW_MODES.map((mode) => (
-                <option key={mode} value={mode}>
-                  {PREVIEW_MODE_LABELS[mode]}
-                </option>
-              ))}
-            </select>
-            {practiceFocus == null && (
-              <>
-                <label className="op">
-                  <input
-                    type="checkbox"
-                    checked={!isAll && adaptive.autoLevel["vim-edit"]}
-                    disabled={isAll}
-                    onChange={(e) => {
-                      updateAdaptive({
-                        autoLevel: { ...adaptive.autoLevel, "vim-edit": e.target.checked },
-                      });
-                    }}
-                  />
-                  Nível automático
-                </label>
-                {!isAll && adaptive.autoLevel["vim-edit"] && (
-                  <>
-                    <label htmlFor="vim-edit-auto-target">Meta de acerto</label>
-                    <select
-                      id="vim-edit-auto-target"
-                      aria-label="Meta de acerto"
-                      value={String(adaptive.targetAccuracy)}
-                      onChange={(e) => {
-                        updateAdaptive({ targetAccuracy: Number(e.target.value) });
-                      }}
-                    >
-                      {TARGET_ACCURACY_STEPS.map((step) => (
-                        <option key={step} value={String(step)}>
-                          {`${String(Math.round(step * 100))}%`}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-          <Recommendations items={editRecs} onLearn={onLearn} />
-        </div>
-      )}
-
       <div className="typing-area" data-panel="area">
         <textarea
           ref={box}
@@ -737,6 +789,7 @@ export function EditDrill({
             onNext={() => {
               restart();
             }}
+            onConfigure={exitToConfig}
           />
         ) : (
           <>
@@ -802,38 +855,13 @@ export function EditDrill({
             </p>
             <Registers vim={vim} />
             {round.last !== null && <LastEdit result={round.last} />}
+            {!running && (
+              <p className="muted typing-round-hint">
+                O tempo começa na primeira tecla · :q volta à configuração
+              </p>
+            )}
           </>
         )}
-      </div>
-
-      {!running && (
-        <RoundHistory
-          scores={historyScores}
-          excluded={excludedAssisted}
-          weeklyRate={historyRate}
-          plateau={historyPlateau}
-          onProgress={
-            onProgress !== undefined
-              ? () => {
-                  onProgress("vim-edit");
-                }
-              : undefined
-          }
-          unit="edições"
-          testId="vim-summary"
-        />
-      )}
-
-      {!running && (
-        <Reference id="vim-edit-commands" title="Comandos" className="vim-commands">
-          {helpList}
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
 
       {openLessonId !== null && <LessonModal lessonId={openLessonId} onClose={closeLesson} />}
@@ -890,10 +918,12 @@ function EditResults({
   round,
   settings,
   onNext,
+  onConfigure,
 }: {
   readonly round: EditRound;
   readonly settings: VimEditSettings;
   readonly onNext: () => void;
+  readonly onConfigure: () => void;
 }): ReactNode {
   const stats = editRoundStats(round);
   const split = assistedSplit(round.results);
@@ -937,6 +967,11 @@ function EditResults({
         </>
       }
       onPlayAgain={onNext}
+      actions={
+        <button type="button" onClick={onConfigure}>
+          Configurar
+        </button>
+      }
     />
   );
 }

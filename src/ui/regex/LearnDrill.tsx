@@ -24,9 +24,10 @@ import {
 import type { KeyValueStore } from "../../storage/history";
 import { loadRegexSettings, parseRegexSettings, saveRegexSettings } from "../../storage/regex";
 import { completeRegexLesson, loadRegexCompleted } from "../../storage/regex-learn";
+import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { PanelTitle } from "../shell/panel";
+import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
 import { isControl, isField } from "../shell/Shell";
 import { CasarLines, ExtrairLines, HighlightedText, LerLines, TrocarLines } from "./MatchLines";
 import { canonicalDisplay } from "./PracticeDrill";
@@ -46,10 +47,20 @@ type Props = {
   readonly onBack: () => void;
   readonly onPractice?: () => void;
   readonly initialLesson?: string | null;
+  readonly onSelectTab?: (tab: RegexDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
-/** Regex Aprender curriculum screen (T45 AC-6): 9 ordered units with animated highlight and adaptive fading. */
-export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: Props): ReactNode {
+/** Regex Aprender curriculum screen (T45 AC-6, T90 AC-4, AC-5): 9 ordered units with animated highlight and adaptive fading. */
+export function LearnDrill({
+  store,
+  onBack,
+  onPractice,
+  initialLesson = null,
+  onSelectTab,
+  autoFocusTab,
+}: Props): ReactNode {
+  void onBack;
   const [open, setOpen] = useState<string | null>(() =>
     initialLesson !== null && regexLessonById(initialLesson) !== undefined ? initialLesson : null,
   );
@@ -88,49 +99,9 @@ export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: 
 
   const activeLesson = open !== null ? regexLessonById(open) : undefined;
 
-  return (
-    <div className="screen regex">
-      <PanelTitle title="Aprender">
-        Currículo de expressões regulares em ordem. Cada lição traz explicação, destaque animado e
-        exercícios com retirada gradual da ajuda.
-      </PanelTitle>
-
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {REGEX_UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <button
-                      type="button"
-                      aria-current={open === lesson.id}
-                      onClick={() => {
-                        setOpen(lesson.id);
-                      }}
-                    >
-                      {completedSet.has(lesson.id) ? `${lesson.title} — feito` : lesson.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-
-      {activeLesson !== undefined && (
+  if (activeLesson !== undefined) {
+    return (
+      <div className="screen regex">
         <LessonView
           key={activeLesson.id}
           lesson={activeLesson}
@@ -145,13 +116,66 @@ export function LearnDrill({ store, onBack, onPractice, initialLesson = null }: 
             setOpen(null);
           }}
         />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
+    );
+  }
+
+  return (
+    <div className="screen config regex">
+      <GroupTabs
+        title="Regex"
+        tabs={REGEX_TABS}
+        active="learn"
+        onSelect={(tab) => {
+          onSelectTab?.(tab);
+        }}
+        autoFocusActive={autoFocusTab}
+      />
+      <p className="muted lead">
+        Currículo de expressões regulares em ordem. Cada lição traz explicação, destaque animado e
+        exercícios com retirada gradual da ajuda.
+      </p>
+
+      <ol className="vim-units" data-panel="options" aria-label="Unidades">
+        {REGEX_UNITS.map((unit) => {
+          const status = unitStatus(unit, completedSet);
+          return (
+            <li key={unit.id} className="card unit-card vim-unit">
+              <div className="vim-unit-header">
+                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
+                <span
+                  className="vim-unit-status"
+                  data-status={status}
+                  data-testid={`unit-status-${unit.id}`}
+                >
+                  {STATUS_LABELS[status]}
+                </span>
+              </div>
+              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
+                {unit.lessons.map((lesson) => {
+                  const done = completedSet.has(lesson.id);
+                  return (
+                    <li key={lesson.id}>
+                      <button
+                        type="button"
+                        className="lesson-card"
+                        aria-current={open === lesson.id}
+                        aria-label={done ? `${lesson.title} — feito` : lesson.title}
+                        onClick={() => {
+                          setOpen(lesson.id);
+                        }}
+                      >
+                        <span>{lesson.title}</span>
+                        <em>{done ? "✓ feito" : "→"}</em>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

@@ -1,10 +1,16 @@
 import type { ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import type { KeyValueStore } from "../storage/history";
+import { type GroupTab } from "./common/GroupTabs";
 import { LearnDrill } from "./regex/LearnDrill";
 import { PracticeDrill } from "./regex/PracticeDrill";
 
 export type RegexDrill = "learn" | "practice";
+
+export const REGEX_TABS: readonly GroupTab<RegexDrill>[] = [
+  { id: "learn", label: "Aprender" },
+  { id: "practice", label: "Prática" },
+];
 
 export type RegexScreenProps = {
   readonly drill: RegexDrill;
@@ -29,6 +35,8 @@ export function RegexScreen(props: RegexScreenProps): ReactNode {
         onBack={props.onBack}
         onPractice={props.onPractice}
         initialLesson={props.initialLesson}
+        onSelectTab={props.onSelectTab}
+        autoFocusTab={props.autoFocusTab}
       />
     );
   }
@@ -40,6 +48,8 @@ export function RegexScreen(props: RegexScreenProps): ReactNode {
       onBack={props.onBack}
       onRunning={props.onRunning}
       onLearn={props.onLearn}
+      onSelectTab={props.onSelectTab}
+      autoFocusTab={props.autoFocusTab}
     />
   );
 }

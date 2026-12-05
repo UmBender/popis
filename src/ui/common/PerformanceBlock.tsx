@@ -68,13 +68,15 @@ function trendOver4Weeks(rounds: readonly RoundPoint[], now: number): TrendLine 
 function PerfFooter({
   recommendations,
   onProgress,
+  onLearn,
 }: {
   readonly recommendations: readonly Recommendation[];
   readonly onProgress?: () => void;
+  readonly onLearn?: (lessonId: string) => void;
 }): ReactNode {
   return (
     <>
-      <Recommendations items={recommendations} />
+      <Recommendations items={recommendations} onLearn={onLearn} />
       {onProgress !== undefined && (
         <div className="perf-actions">
           <button type="button" className="history-link" onClick={onProgress}>
@@ -90,10 +92,12 @@ function PerfChart({
   shown,
   trend,
   unit,
+  lowerIsBetter,
 }: {
   readonly shown: readonly RoundPoint[];
   readonly trend: TrendLine | null;
   readonly unit: string;
+  readonly lowerIsBetter: boolean;
 }): ReactNode {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
@@ -150,9 +154,13 @@ function PerfChart({
     })
     .join(" ");
 
-  const shownBest = Math.max(...shown.map((r) => r.score));
+  const shownBest = lowerIsBetter
+    ? Math.min(...shown.map((r) => r.score))
+    : Math.max(...shown.map((r) => r.score));
   const bestIdx = shown.findIndex((r) => r.score === shownBest);
   const activeRound = activeIdx !== null ? shown[activeIdx] : undefined;
+  const chartLabel =
+    unit === "acertos" ? "Acertos" : unit === "s" ? "Segundos" : unit;
 
   return (
     <div
@@ -164,7 +172,7 @@ function PerfChart({
       <svg
         className="perf-svg"
         role="img"
-        aria-label={`${unit === "acertos" ? "Acertos" : unit} nas últimas 30 rodadas`}
+        aria-label={`${chartLabel} nas últimas 30 rodadas`}
         viewBox={`0 0 ${String(W)} ${String(H)}`}
       >
         {yTicks.map((v) => (
@@ -257,26 +265,36 @@ export function PerformanceBlock({
   rounds,
   now,
   unit = "acertos",
+  lowerIsBetter = false,
   subtitle,
+  note,
   plateau = null,
   plateauHint,
   recommendations = [],
   onProgress,
+  onLearn,
   testId,
 }: PerformanceBlockProps): ReactNode {
   if (rounds.length === 0) {
     return (
       <Card title="Desempenho" className="perf-card">
-        <p className="history muted" data-panel="history" data-testid={testId}>
-          {EMPTY_HISTORY}
-        </p>
-        <PerfFooter recommendations={recommendations} onProgress={onProgress} />
+        <div className="perf-body" data-panel="history" data-testid={testId}>
+          <p className="history muted">{EMPTY_HISTORY}</p>
+          {note !== undefined && note !== "" && (
+            <p className="perf-note muted" data-testid="perf-note">
+              {note}
+            </p>
+          )}
+        </div>
+        <PerfFooter recommendations={recommendations} onProgress={onProgress} onLearn={onLearn} />
       </Card>
     );
   }
 
   const shown = rounds.slice(-CHART_ROUNDS);
-  const bestAll = Math.round(Math.max(...rounds.map((r) => r.score)));
+  const bestAll = Math.round(
+    lowerIsBetter ? Math.min(...rounds.map((r) => r.score)) : Math.max(...rounds.map((r) => r.score)),
+  );
   const last10 = rounds.slice(-10);
   const mean10 = Math.round(last10.reduce((sum, r) => sum + r.score, 0) / last10.length);
   const trend = trendOver4Weeks(rounds, now);
@@ -328,7 +346,13 @@ export function PerformanceBlock({
           <span>★ melhor</span>
         </div>
 
-        <PerfChart shown={shown} trend={trend} unit={unit} />
+        <PerfChart shown={shown} trend={trend} unit={unit} lowerIsBetter={lowerIsBetter} />
+
+        {note !== undefined && note !== "" && (
+          <p className="perf-note muted" data-testid="perf-note">
+            {note}
+          </p>
+        )}
 
         {plateau !== null && (
           <Notice tone="info">
@@ -338,7 +362,7 @@ export function PerformanceBlock({
           </Notice>
         )}
 
-        <PerfFooter recommendations={recommendations} onProgress={onProgress} />
+        <PerfFooter recommendations={recommendations} onProgress={onProgress} onLearn={onLearn} />
       </div>
     </Card>
   );

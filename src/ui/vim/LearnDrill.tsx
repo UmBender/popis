@@ -7,6 +7,7 @@ import {
   parseVimSettings,
   saveVimEditSettings,
   saveVimSettings,
+  type VimDrill,
   type VimEditSettings,
 } from "../../storage/vim";
 import { completeLesson, loadCompleted } from "../../storage/vim-learn";
@@ -30,10 +31,11 @@ import { formatKeys, keyFromEvent, parseKeys, type Key } from "../../vim/keys";
 import type { Frame } from "../../vim/lessons";
 import { createState, type Pos, type VimState } from "../../vim/state";
 import { selectionRange } from "../../vim/visual";
+import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { PanelTitle } from "../shell/panel";
 import { isControl, isField } from "../shell/Shell";
+import { VIM_TABS } from "../VimScreen";
 import { Buffer, modeLabel, type EditPracticeFocus } from "./EditDrill";
 import { describeFrameChange } from "./exampleChange";
 
@@ -56,6 +58,8 @@ type Props = {
   readonly onPractice?: (drill: "motion" | "edit", focus?: EditPracticeFocus) => void;
   readonly initialLesson?: string | null;
   readonly readOnly?: boolean;
+  readonly onSelectTab?: (tab: VimDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 /** Mask highlighting a single target cell inside `lines` for `Buffer`. */
@@ -76,7 +80,10 @@ export function LearnDrill({
   onPractice,
   initialLesson = null,
   readOnly = false,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
   const [open, setOpen] = useState<string | null>(() =>
     initialLesson !== null && curriculumLessonById(initialLesson) !== undefined
       ? initialLesson
@@ -127,49 +134,9 @@ export function LearnDrill({
 
   const activeLesson = open !== null ? curriculumLessonById(open) : undefined;
 
-  return (
-    <div className="screen vim">
-      <PanelTitle title="Aprender">
-        Currículo em ordem, do básico ao avançado. Cada lição tem explicação, exemplo animado e
-        exercícios com retirada gradual da ajuda.
-      </PanelTitle>
-
-      <ol className="vim-units" data-panel="options" aria-label="Unidades">
-        {UNITS.map((unit) => {
-          const status = unitStatus(unit, completedSet);
-          return (
-            <li key={unit.id} className="vim-unit">
-              <div className="vim-unit-header">
-                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
-                <span
-                  className="vim-unit-status"
-                  data-status={status}
-                  data-testid={`unit-status-${unit.id}`}
-                >
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
-                {unit.lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <button
-                      type="button"
-                      aria-current={open === lesson.id}
-                      onClick={() => {
-                        setOpen(lesson.id);
-                      }}
-                    >
-                      {completedSet.has(lesson.id) ? `${lesson.title} — feito` : lesson.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ol>
-
-      {activeLesson !== undefined && (
+  if (activeLesson !== undefined) {
+    return (
+      <div className="screen vim">
         <LessonView
           key={activeLesson.id}
           lesson={activeLesson}
@@ -185,13 +152,66 @@ export function LearnDrill({
             setOpen(null);
           }}
         />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
+    );
+  }
+
+  return (
+    <div className="screen config vim">
+      <GroupTabs
+        title="Vim"
+        tabs={VIM_TABS}
+        active="learn"
+        onSelect={(tab) => {
+          onSelectTab?.(tab);
+        }}
+        autoFocusActive={autoFocusTab}
+      />
+      <p className="muted lead">
+        Currículo em ordem, do básico ao avançado. Cada lição tem explicação, exemplo animado e
+        exercícios com retirada gradual da ajuda.
+      </p>
+
+      <ol className="vim-units" data-panel="options" aria-label="Unidades">
+        {UNITS.map((unit) => {
+          const status = unitStatus(unit, completedSet);
+          return (
+            <li key={unit.id} className="card unit-card vim-unit">
+              <div className="vim-unit-header">
+                <span className="vim-unit-title">{`${String(unit.number)}. ${unit.title}`}</span>
+                <span
+                  className="vim-unit-status"
+                  data-status={status}
+                  data-testid={`unit-status-${unit.id}`}
+                >
+                  {STATUS_LABELS[status]}
+                </span>
+              </div>
+              <ul className="vim-lessons" aria-label={`Lições de ${unit.title}`}>
+                {unit.lessons.map((lesson) => {
+                  const done = completedSet.has(lesson.id);
+                  return (
+                    <li key={lesson.id}>
+                      <button
+                        type="button"
+                        className="lesson-card"
+                        aria-current={open === lesson.id}
+                        aria-label={done ? `${lesson.title} — feito` : lesson.title}
+                        onClick={() => {
+                          setOpen(lesson.id);
+                        }}
+                      >
+                        <span>{lesson.title}</span>
+                        <em>{done ? "✓ feito" : "→"}</em>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

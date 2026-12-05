@@ -1,10 +1,16 @@
 import type { ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import type { KeyValueStore } from "../storage/history";
+import { type GroupTab } from "./common/GroupTabs";
 import { CommandDrill } from "./shell-drill/CommandDrill";
 import { LearnDrill } from "./shell-drill/LearnDrill";
 
 export type ShellDrill = "learn" | "commands";
+
+export const SHELL_TABS: readonly GroupTab<ShellDrill>[] = [
+  { id: "learn", label: "Aprender" },
+  { id: "commands", label: "Comandos" },
+];
 
 export type ShellScreenProps = {
   readonly drill: ShellDrill;
@@ -29,6 +35,8 @@ export function ShellScreen(props: ShellScreenProps): ReactNode {
         onBack={props.onBack}
         onPractice={props.onPractice}
         initialLesson={props.initialLesson}
+        onSelectTab={props.onSelectTab}
+        autoFocusTab={props.autoFocusTab}
       />
     );
   }
@@ -40,6 +48,8 @@ export function ShellScreen(props: ShellScreenProps): ReactNode {
       onBack={props.onBack}
       onRunning={props.onRunning}
       onLearn={props.onLearn}
+      onSelectTab={props.onSelectTab}
+      autoFocusTab={props.autoFocusTab}
     />
   );
 }

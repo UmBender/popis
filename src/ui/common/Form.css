@@ -386,4 +386,62 @@
   .seg {
     border-radius: var(--radius);
   }
+
+  .code-pairs,
+  .kinds {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lead {
+  margin: 0;
+}
+
+.code-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.code-pairs .seg-field {
+  min-width: 0;
+}
+
+.code-pairs .seg {
+  display: flex;
+}
+
+.code-pairs .seg label {
+  flex: 1 1 auto;
+  text-align: center;
+  padding-inline: var(--space-2);
+}
+
+.kinds-details {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kinds-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-md);
+  color: var(--text);
+}
+
+.kinds-details summary span {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--text-sm);
+}
+
+.kinds-details[open] summary {
+  margin-bottom: var(--space-1);
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
 }

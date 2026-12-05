@@ -1,0 +1,79 @@
+.cmds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmds li {
+  display: grid;
+  min-width: 0;
+}
+
+.cmd {
+  display: grid;
+  grid-template-columns: minmax(3.25rem, auto) 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--selection);
+  border-radius: 10px;
+  padding: var(--space-2);
+  box-shadow: 0 3px 0 var(--selection);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.cmd kbd {
+  font: 600 var(--text-md) var(--font-mono);
+  font-variant-ligatures: none;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  min-height: 2.5rem;
+  padding: 0 var(--space-1);
+  display: grid;
+  place-items: center;
+}
+
+.cmd em {
+  font-style: normal;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cmd:hover:not(.cmd-plain),
+.cmd:focus-visible:not(.cmd-plain) {
+  border-color: var(--accent);
+}
+
+.cmd:hover:not(.cmd-plain) em,
+.cmd:focus-visible:not(.cmd-plain) em {
+  color: var(--accent);
+}
+
+.cmd:active:not(.cmd-plain) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.cmd-plain {
+  grid-template-columns: minmax(3.25rem, auto) 1fr;
+  box-shadow: none;
+  cursor: default;
+}
+
+@media (max-width: 700px) {
+  .cmds {
+    grid-template-columns: 1fr;
+  }
+}
