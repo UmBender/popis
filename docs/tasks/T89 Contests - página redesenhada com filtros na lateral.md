@@ -1,7 +1,7 @@
 ---
 id: T89
 title: Contests - página redesenhada com filtros na lateral
-status: review
+status: done
 wave: 0
 branch: task/T89-contests-page
 depends_on: [T86, T88]

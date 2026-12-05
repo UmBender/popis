@@ -1,7 +1,7 @@
 ---
 id: T90
 title: Telas - Vim, GDB, Shell e Regex no padrão novo
-status: review
+status: done
 wave: 0
 branch: task/T90-code-drills-config
 depends_on: [T87, T92]

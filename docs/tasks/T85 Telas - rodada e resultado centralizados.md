@@ -1,7 +1,7 @@
 ---
 id: T85
 title: Telas - rodada e resultado centralizados
-status: review
+status: done
 wave: 0
 branch: task/T85-centered-screens
 depends_on: [T76, T80]

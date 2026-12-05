@@ -1,7 +1,7 @@
 ---
 id: T84
 title: Telas - remover a navegação estilo Vim
-status: review
+status: done
 wave: 0
 branch: task/T84-remove-vim-navigation
 depends_on: [T79, T82]

@@ -1,7 +1,7 @@
 ---
 id: T86
 title: Telas - configuração de Cálculo redesenhada
-status: review
+status: done
 wave: 0
 branch: task/T86-calculation-config
 depends_on: [T78, T80]

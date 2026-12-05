@@ -1,7 +1,7 @@
 ---
 id: T92
 title: Vim - níveis de edição
-status: review
+status: done
 wave: 0
 branch: task/T92-vim-edit-levels
 depends_on: []

@@ -1,7 +1,7 @@
 ---
 id: T87
 title: Telas - configuração de Digitação redesenhada
-status: review
+status: done
 wave: 0
 branch: task/T87-typing-config
 depends_on: [T85, T86]

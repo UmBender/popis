@@ -1,7 +1,7 @@
 ---
 id: T88
 title: Telas - hierarquia da tela inicial
-status: review
+status: done
 wave: 0
 branch: task/T88-home-hierarchy
 depends_on: [T75, T80]
