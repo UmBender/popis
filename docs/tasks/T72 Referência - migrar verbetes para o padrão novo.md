@@ -1,7 +1,7 @@
 ---
 id: T72
 title: Referência - migrar verbetes para o padrão novo
-status: review
+status: done
 wave: 0
 branch: task/T72-reference-migration
 depends_on: [T62]
