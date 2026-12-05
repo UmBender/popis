@@ -191,22 +191,7 @@ button.burger {
   max-width: 80ch;
 }
 
-.shell-main
-  > :is(
-    .game,
-    .results,
-    .typing,
-    .text-typing,
-    .weak-typing,
-    .vim,
-    .gdb,
-    .shell-drill,
-    .regex,
-    .compile,
-    .wa,
-    .stl,
-    .icpc
-  ) {
+.shell-main > .screen:not(.config, .ref, .guide, .progress, .contests, .daily, .data) {
   margin-inline: auto;
 }
 
@@ -949,7 +934,6 @@ th {
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) 0;
   }
 
   .problem .prompt {
@@ -1956,7 +1940,10 @@ th {
   color: var(--accent);
 }
 
-.gdb-viewer {
+.gdb-viewer,
+.compile-viewer,
+.shell-drill-viewer,
+.icpc-board-card {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--selection);
@@ -2116,15 +2103,6 @@ th {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   margin-top: var(--space-2);
-}
-
-.compile-viewer {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--selection);
-  background: var(--surface);
-  min-width: 0;
-  max-width: 100%;
 }
 
 .compile-file-bar {
@@ -2510,15 +2488,6 @@ th {
 }
 
 /* Shell commands drill & Aprender curriculum (T39, ADR-T39-1). */
-.shell-drill-viewer {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--selection);
-  background: var(--surface);
-  min-width: 0;
-  max-width: 100%;
-}
-
 .shell-drill-dir-bar {
   display: flex;
   flex-wrap: wrap;
@@ -3442,15 +3411,6 @@ th {
   align-items: center;
   gap: 0.4rem;
   cursor: pointer;
-}
-
-.icpc-board-card {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--selection);
-  background: var(--surface);
-  min-width: 0;
-  max-width: 100%;
 }
 
 .icpc-board-head {
