@@ -18,6 +18,8 @@ import shutil
 import subprocess
 import tempfile
 import textwrap
+import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -674,13 +676,14 @@ class BlockTest(unittest.TestCase):
 
 
 class AgyGateTest(unittest.TestCase):
-    def gate(self, repo, name, args):
+    def gate(self, repo, name, args, **extra_env):
         event = {"conversationId": "c1", "toolCall": {"name": name, "args": args}}
+        env = repo.env(BATCH_TASK_ID="T1", BATCH_ROOT=str(repo.root), **extra_env)
         r = subprocess.run(
             ["python3", str(SKILL / "agy-gate.py")],
             input=json.dumps(event),
             cwd=repo.root,
-            env=repo.env(BATCH_TASK_ID="T1", BATCH_ROOT=str(repo.root)),
+            env=env,
             capture_output=True,
             text=True,
             timeout=30,
@@ -726,6 +729,50 @@ class AgyGateTest(unittest.TestCase):
         self.assertEqual(decide(str(repo.home / "x")), "deny")
         self.assertEqual(decide(".batch/out/T1.status"), "allow")
         self.assertEqual(decide("src/a.ts"), "allow")
+
+    def test_agy_gate_denies_polling_sleep_commands(self):
+        repo = Repo(self)
+
+        for cmd in (
+            "sleep 5",
+            "sleep 8.5",
+            'node -e "setTimeout(() => {}, 8500)"',
+            "node -e 'setTimeout(() => {}, 5000)'",
+            'python3 -c "import time; time.sleep(5)"',
+        ):
+            out = self.gate(repo, "run_command", {"CommandLine": cmd})
+            self.assertEqual(out["decision"], "deny", cmd)
+            self.assertIn("manage_task", out.get("reason", ""), cmd)
+
+        for cmd in (
+            'node -e "console.log(1)"',
+            "npx vitest run src/foo.test.ts",
+            "git status",
+        ):
+            self.assertEqual(self.gate(repo, "run_command", {"CommandLine": cmd})["decision"], "allow", cmd)
+
+    def test_agy_gate_paces_manage_task_status_calls(self):
+        repo = Repo(self)
+
+        t0 = time.monotonic()
+        out = self.gate(repo, "manage_task", {"Action": "status", "TaskId": "t1"}, BATCH_POLL_PACE_SECONDS="0.25")
+        elapsed_status = time.monotonic() - t0
+        self.assertEqual(out["decision"], "allow")
+        self.assertGreaterEqual(elapsed_status, 0.2)
+
+        t1 = time.monotonic()
+        out_list = self.gate(repo, "manage_task", {"Action": "list"}, BATCH_POLL_PACE_SECONDS="0.25")
+        elapsed_list = time.monotonic() - t1
+        self.assertEqual(out_list["decision"], "allow")
+        self.assertLess(elapsed_list, 0.2)
+
+    def test_install_agy_sets_hook_timeout_above_poll_pace(self):
+        repo = Repo(self, queue="T1 main agent=agy model=gemini-4-hydrogen-high")
+
+        repo.batch("check")
+        hooks = json.loads((repo.root / ".agents/hooks.json").read_text())
+        timeout = hooks["batch-gate"]["PreToolUse"][0]["hooks"][0]["timeout"]
+        self.assertGreaterEqual(timeout, 30)
 
 
 # --- AC-12: the permission prompt tool -------------------------------------
@@ -792,6 +839,105 @@ class CheckTest(unittest.TestCase):
 
         self.assertNotEqual(r.returncode, 0)
         self.assertRegex(r.stdout, r"FAIL.*bwrap")
+
+
+# --- Graceful stop ----------------------------------------------------------
+
+
+class StopTest(unittest.TestCase):
+    def _run_and_stop_during_step1(self, repo, *stop_args):
+        """Run `batch.sh run`, wait for step 1 to signal, call `batch.sh stop ...`, then release step 1."""
+        result = {}
+
+        def runner():
+            result["r"] = repo.batch("run")
+
+        thread = threading.Thread(target=runner, daemon=True)
+        thread.start()
+        started = repo.root / ".batch/out/step1-started"
+        deadline = time.monotonic() + 20
+        while not started.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(started.exists(), "step 1 never started")
+        stop_r = repo.batch("stop", *stop_args)
+        self.assertEqual(stop_r.returncode, 0, stop_r.stdout + stop_r.stderr)
+        (repo.root / ".batch/out/go").write_text("ok\n")
+        thread.join(timeout=30)
+        self.assertFalse(thread.is_alive(), "batch.sh run did not finish")
+        return result["r"]
+
+    def test_stop_after_task_finishes_current_and_leaves_next_pending(self):
+        repo = Repo(self, tasks=("T1", "T2"), queue="T1 main\nT2 after:T1")
+        repo.session(
+            1,
+            """
+            touch .batch/out/step1-started
+            while [ ! -f .batch/out/go ]; do sleep 0.05; done
+            git switch -c task/T1-demo main
+            echo a > src/a.ts && git add src/a.ts && git commit -m 'feat(T1): step 1'
+            printf 'step-done\\nstep 1\\n' > .batch/out/T1.status
+            """,
+        )
+        repo.session(
+            2,
+            """
+            echo b > src/b.ts && git add src/b.ts && git commit -m 'feat(T1): step 2'
+            printf 'review\\nall done\\n' > .batch/out/T1.status
+            """,
+        )
+
+        r = self._run_and_stop_during_step1(repo)
+
+        self.assertEqual(r.returncode, 0, repo.explain(r))
+        self.assertEqual(repo.state("T1").get("status"), "review", repo.explain(r))
+        self.assertEqual(repo.state("T2"), {}, repo.explain(r))
+        self.assertFalse((repo.root / ".batch/stop").exists())
+
+    def test_stop_after_step_stops_between_steps_and_resume_finishes(self):
+        repo = Repo(self, tasks=("T1",), queue="T1 main")
+        repo.session(
+            1,
+            """
+            touch .batch/out/step1-started
+            while [ ! -f .batch/out/go ]; do sleep 0.05; done
+            git switch -c task/T1-demo main
+            echo a > src/a.ts && git add src/a.ts && git commit -m 'feat(T1): step 1'
+            printf 'step-done\\nstep 1\\n' > .batch/out/T1.status
+            """,
+        )
+        repo.session(
+            2,
+            """
+            echo b > src/b.ts && git add src/b.ts && git commit -m 'feat(T1): step 2'
+            printf 'review\\nall done\\n' > .batch/out/T1.status
+            """,
+        )
+
+        r1 = self._run_and_stop_during_step1(repo, "--after-step")
+
+        self.assertEqual(r1.returncode, 0, repo.explain(r1))
+        self.assertEqual(repo.state("T1").get("status"), "running", repo.explain(r1))
+        self.assertEqual(len(repo.sessions()), 1)
+        self.assertFalse((repo.root / ".batch/stop").exists())
+
+        r2 = repo.batch("run")
+        self.assertEqual(r2.returncode, 0, repo.explain(r2))
+        self.assertEqual(repo.state("T1").get("status"), "review", repo.explain(r2))
+        self.assertEqual(len(repo.sessions()), 2)
+
+    def test_stop_clear_and_status_reports_pending_stop(self):
+        repo = Repo(self, tasks=("T1",), queue="T1 main")
+
+        r = repo.batch("stop")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((repo.root / ".batch/stop").read_text().strip(), "after-task")
+
+        st = repo.batch("status")
+        self.assertIn("stop requested: after-task", st.stdout)
+
+        r_clear = repo.batch("stop", "--clear")
+        self.assertEqual(r_clear.returncode, 0, r_clear.stdout + r_clear.stderr)
+        self.assertFalse((repo.root / ".batch/stop").exists())
 
 
 if __name__ == "__main__":

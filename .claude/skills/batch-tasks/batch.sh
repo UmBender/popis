@@ -14,7 +14,7 @@
 # the git refs around it (ADR-T81-1). A task blocks only for the owner
 # (`blocked-owner`) or the machine (`blocked-env`) (ADR-T81-2).
 #
-# Usage: batch.sh check|run|status|report|cost|reset <ID>|unblock <ID>
+# Usage: batch.sh check|run|stop [--after-task|--after-step|--clear]|status|report|cost|reset <ID>|unblock <ID>
 #
 # Environment (all optional):
 #   BATCH_TASK_TIMEOUT   seconds per session attempt        (default 14400)
@@ -242,13 +242,26 @@ wait_network() {
     network_ok && return 0
     log "network down; waiting"
     until network_ok; do
-        past_stop && return 1
+        (past_stop || stop_requested) && return 1
         sleep "$NET_WAIT"
     done
     log "network back"
 }
 
 past_stop() { [[ -n $STOP_AT ]] && (($(date +%s) >= STOP_AT)); }
+
+stop_mode() { [[ -f $B/stop ]] && tr -d '[:space:]' <"$B/stop"; }
+
+stop_requested() { # stop_requested [after-step]: true if .batch/stop is set
+    local mode
+    mode=$(stop_mode) || return 1
+    [[ -n $mode ]] || mode=after-task
+    if [[ ${1:-} == after-step ]]; then
+        [[ $mode == after-step ]]
+    else
+        return 0
+    fi
+}
 
 free_gb() { df -Pk "$ROOT" | awk 'NR==2 {print int($4 / 1048576)}'; }
 
@@ -382,7 +395,7 @@ wait_until_available() { # wait_until_available ID LOGFILE...: no cap
         sleep $((reset - now + 60))
     fi
     until service_ok "$task"; do
-        past_stop && return 1
+        (past_stop || stop_requested) && return 1
         log "usage limit (or service unavailable): checking again in ${LIMIT_WAIT}s"
         sleep "$LIMIT_WAIT"
         wait_network || return 1
@@ -739,6 +752,7 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
         { mode=resume; reason="the runner restarted"; }
     while :; do
         past_stop && { log "stop time reached; $id stays $(get "$id" status)"; return 1; }
+        stop_requested after-step && { log "stop requested (after-step); $id stays $(get "$id" status)"; return 1; }
         wait_network || return 1
         (($(free_gb) >= MIN_FREE_GB)) || { log "disk below ${MIN_FREE_GB} GB; stopping"; return 1; }
         if ! tree_clean && [[ $(current_branch) != "$(task_branch "$id")" ]]; then
@@ -965,17 +979,35 @@ cmd_run() {
     # Every ref, outside the sessions' reach (.batch/ is read-only in the
     # sandbox): the last line of defence if .git itself is damaged.
     git bundle create "$B/backup.bundle" --all >/dev/null 2>&1 || log "warning: could not write $B/backup.bundle"
+    rm -f "$B/stop"
     log "batch started (pid $$)"
     local id base why
     while read -r id base; do
         is_final "$(get "$id" status)" && continue
+        if stop_requested; then
+            log "stop requested ($(stop_mode)); stopping before $id"
+            rm -f "$B/stop"
+            cmd_report >/dev/null
+            exit 0
+        fi
         if why=$(skip_reason "$id" "$base"); then
             finish "$id" skipped "$why"
             continue
         fi
-        run_task "$id" "$base" || { log "batch stopped"; cmd_report >/dev/null; exit 1; }
+        if ! run_task "$id" "$base"; then
+            if stop_requested; then
+                rm -f "$B/stop"
+                log "batch stopped as requested"
+                cmd_report >/dev/null
+                exit 0
+            fi
+            log "batch stopped"
+            cmd_report >/dev/null
+            exit 1
+        fi
         if tree_clean && [[ $(current_branch) != main ]]; then rgit switch -q main; fi
     done < <(queue)
+    rm -f "$B/stop"
     log "batch finished"
     cmd_report
 }
@@ -989,6 +1021,28 @@ cmd_status() {
         printf '%-5s %-17s %-8s %s\n' "$id" "$(get "$id" status)$(task_split "$id" && echo "/$(task_phase "$id")")" "$(get "$id" attempts)" "$(get "$id" note | cut -c1-100)"
     done < <(queue)
     [[ -f $B/lock ]] && flock -n "$B/lock" true 2>/dev/null || echo "(a runner is active)"
+    if stop_requested; then
+        printf 'stop requested: %s\n' "$(stop_mode)"
+    fi
+}
+
+cmd_stop() { # stop [--after-task|--after-step|--clear]: request a graceful stop
+    mkdir -p "$B"
+    case ${1:---after-task} in
+        --after-task | after-task)
+            printf 'after-task\n' >"$B/stop"
+            log "stop requested: will stop after the current task finishes"
+            ;;
+        --after-step | after-step)
+            printf 'after-step\n' >"$B/stop"
+            log "stop requested: will stop after the current step finishes"
+            ;;
+        --clear | clear)
+            rm -f "$B/stop"
+            log "stop request cleared"
+            ;;
+        *) die "usage: batch.sh stop [--after-task|--after-step|--clear]" ;;
+    esac
 }
 
 cmd_report() {
@@ -1108,7 +1162,7 @@ install_agy() { # .agents/ (locally ignored): the permission gate and the skills
       {
         "matcher": "*",
         "hooks": [
-          { "type": "command", "command": "python3 ../.batch/runner/agy-gate.py", "timeout": 10 }
+          { "type": "command", "command": "python3 ../.batch/runner/agy-gate.py", "timeout": 30 }
         ]
       }
     ]
@@ -1130,6 +1184,7 @@ fi
 case ${1:-} in
     check) cmd_check ;;
     run) cmd_run ;;
+    stop) cmd_stop "${2:-}" ;;
     status) cmd_status ;;
     report) cmd_report ;;
     reset) cmd_reset "${2:-}" ;;

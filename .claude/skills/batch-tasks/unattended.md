@@ -103,6 +103,11 @@ Every tool call re-sends the whole context, so keep it small.
   not spawn subagents.
 - After an interruption, continue from the git state: do not re-derive
   what the last commit and the task note already say.
+- In step 7 (docs), when step 6 already passed `npm run check`,
+  `npm run coverage` and `npm run test:e2e` and step 7 only edits
+  markdown files, run `npx prettier --check` on the edited docs instead
+  of re-running the full coverage and E2E suites (the runner re-runs
+  `BATCH_VERIFY` on `review`).
 
 ## Stay inside the lines
 

@@ -26,3 +26,15 @@
   keep going until the step is committed and the status file is
   written. Ending early counts as a failed attempt, and two of them fail
   the task.
+- When a long command goes to the background, do **not** poll with
+  `sleep` or `node -e "setTimeout(...)"` (the gate denies those). Call
+  `manage_task(status)` directly: the gate paces status checks
+  automatically (~15 s per call) so you do not burn turns or context
+  re-reads.
+- Iterate with targeted commands (`npx vitest run <file>`,
+  `npx tsc --noEmit`, `npx eslint <files>`) and run the full
+  `npm run check`, `npm run coverage` and `npm run test:e2e` only once
+  at the end of step 6 (quality). In step 7 (docs), if step 6 already
+  passed all gates and step 7 only edits markdown files, do not re-run
+  `coverage` or `test:e2e` — run `npx prettier --check` on the edited
+  docs and let the runner's `BATCH_VERIFY` re-check on `review`.

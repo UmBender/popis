@@ -78,7 +78,10 @@ rewrites every allowed `run_command` to run inside `sandbox.sh`
 sandbox mounts `.git` read-only), refuses file-tool writes outside the
 repository or into `.git/config`, `.git/hooks`, `.batch/` (except
 `.batch/out/`), denies asking the user, and logs every call to
-`.batch/logs/<ID>-tools.jsonl`. Verified with agy 1.5.22: a command ran
+`.batch/logs/<ID>-tools.jsonl`. It also denies shell sleep/setTimeout
+polling loops and paces `manage_task(status)` calls (~15 s,
+`BATCH_POLL_PACE_SECONDS`) so waiting on long commands does not burn
+context re-reads. Verified with agy 1.5.22: a command ran
 with `BATCH_SANDBOX=1` and could not write to `$HOME`. The rules of
 `unattended.md` plus `unattended-agy.md` go in the first prompt; agy has
 no spending cap, only the one-step-per-session rule.
@@ -250,6 +253,18 @@ tmux new -d -s popis-batch '.claude/skills/batch-tasks/batch.sh run'
 Close interactive Claude sessions on this repo first (one session at a
 time). Optional limits: `BATCH_STOP_AT=$(date -d 'tomorrow 07:30' +%s)`,
 `BATCH_TASK_TIMEOUT=10800`.
+
+To stop a running batch gracefully without interrupting the current
+work:
+
+```sh
+.claude/skills/batch-tasks/batch.sh stop                # finish current task, then stop
+.claude/skills/batch-tasks/batch.sh stop --after-step   # finish current step, then stop
+.claude/skills/batch-tasks/batch.sh stop --clear        # cancel a pending stop
+```
+
+Starting `batch.sh run` later clears any leftover stop request and
+continues from where the batch stopped.
 
 After a crash or reboot: run the same command again. To resume
 automatically after a reboot, a user service can start it at boot

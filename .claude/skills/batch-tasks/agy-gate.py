@@ -33,6 +33,7 @@ import os
 import re
 import shlex
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from deny_rules import denied, deny_rules, load_settings  # noqa: E402
@@ -41,7 +42,24 @@ WRITE = re.compile(r"write|edit|replace|create|delete|remove|move|rename", re.I)
 NETWORK = re.compile(r"url|web|browser|fetch|search|http", re.I)
 ASK = re.compile(r"ask_user|ask_question|request_user|user_input|notify_user", re.I)
 URL = re.compile(r"https?://([^/\s:\"']+)", re.I)
+POLL_SLEEP = re.compile(
+    r"^\s*(?:"
+    r"sleep\s+[0-9.]+(?:\s*[smhd])?"
+    r"|node\s+-e\s+['\"][^'\"]*setTimeout\s*\([^'\"]*['\"]"
+    r"|python3?\s+-c\s+['\"][^'\"]*time\.sleep\s*\([^'\"]*['\"]"
+    r")\s*$",
+    re.I,
+)
 SANDBOX = os.path.join(os.path.dirname(os.path.realpath(__file__)), "sandbox.sh")
+
+
+def poll_pace_seconds():
+    """Delay applied to `manage_task(status)` calls to prevent tight polling loops."""
+    raw = os.environ.get("BATCH_POLL_PACE_SECONDS", "15")
+    try:
+        return max(0.0, min(25.0, float(raw)))
+    except ValueError:
+        return 15.0
 
 
 def answer(decision, reason="", overwrite=None):
@@ -121,6 +139,8 @@ def main():
     command = str(args.get("CommandLine", ""))
     if name == "run_command":
         why = denied(command, settings)
+        if not why and POLL_SLEEP.match(command):
+            why = "do not poll with sleep/setTimeout; call manage_task(status) instead — the gate paces checks automatically"
     elif ASK.search(name):
         why = "nobody is at the keyboard: follow .batch/plan.md, decide-and-record, or block"
     elif NETWORK.search(name):
@@ -136,6 +156,10 @@ def main():
         answer("deny", why)
     if name == "run_command":
         answer("allow", overwrite={"CommandLine": sandboxed(command, root), "BypassSandbox": True})
+    if name == "manage_task" and str(args.get("Action", "")).lower() == "status":
+        pace = poll_pace_seconds()
+        if pace > 0:
+            time.sleep(pace)
     answer("allow")
 
 
