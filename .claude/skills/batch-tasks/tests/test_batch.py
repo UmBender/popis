@@ -873,7 +873,7 @@ class StopTest(unittest.TestCase):
             """
             touch .batch/out/step1-started
             while [ ! -f .batch/out/go ]; do sleep 0.05; done
-            git switch -c task/T1-t1 main
+            git switch -c task/T1-demo main
             echo a > src/a.ts && git add src/a.ts && git commit -m 'feat(T1): step 1'
             printf 'step-done\\nstep 1\\n' > .batch/out/T1.status
             """,
@@ -900,7 +900,7 @@ class StopTest(unittest.TestCase):
             """
             touch .batch/out/step1-started
             while [ ! -f .batch/out/go ]; do sleep 0.05; done
-            git switch -c task/T1-t1 main
+            git switch -c task/T1-demo main
             echo a > src/a.ts && git add src/a.ts && git commit -m 'feat(T1): step 1'
             printf 'step-done\\nstep 1\\n' > .batch/out/T1.status
             """,
