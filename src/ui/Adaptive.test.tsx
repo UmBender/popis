@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { DEFAULT_ARITHMETIC } from "../gen/arithmetic";
@@ -52,11 +52,11 @@ describe("adaptive training UI (T24 AC-2, AC-3, AC-4, AC-5, AC-6)", () => {
     expect(autoCheck.checked).toBe(false);
     fireEvent.click(autoCheck);
     expect(autoCheck.checked).toBe(true);
-    const targetSelect = screen.getByRole<HTMLSelectElement>("combobox", {
-      name: /Meta de acerto/i,
-    });
-    expect(targetSelect.value).toBe("0.85");
-    fireEvent.change(targetSelect, { target: { value: "0.8" } });
+    const targetGroup = screen.getByRole("radiogroup", { name: /Meta de acerto/i });
+    expect(within(targetGroup).getByRole<HTMLInputElement>("radio", { name: "85%" }).checked).toBe(
+      true,
+    );
+    fireEvent.click(within(targetGroup).getByRole("radio", { name: "80%" }));
     expect(loadAdaptiveSettings(store).targetAccuracy).toBe(0.8);
 
     // Estimation
@@ -249,9 +249,7 @@ describe("adaptive training UI (T24 AC-2, AC-3, AC-4, AC-5, AC-6)", () => {
     // Finish an auto-level round in Arithmetic, Estimation, and Sums
     for (const label of ["Aritmética", "Estimativa", "Somatórios"] as const) {
       fireEvent.click(screen.getByRole("radio", { name: label }));
-      fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-        target: { value: "30" },
-      });
+      fireEvent.click(screen.getByRole("radio", { name: "30 s" }));
       fireEvent.click(screen.getByRole("button", { name: "Começar" }));
       advance(31_000);
       fireEvent.keyDown(document.body, { key: "Escape" });

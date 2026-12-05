@@ -24,7 +24,7 @@ export type SettingsError =
   "no-operation" | "inverted-range" | "non-integer" | "out-of-bounds" | "division-by-zero";
 
 export const DEFAULT_ARITHMETIC: ArithmeticSettings = {
-  operations: ["add", "sub", "mul", "div"],
+  operations: ["add", "mul"],
   addLeft: { min: 2, max: 100 },
   addRight: { min: 2, max: 100 },
   mulLeft: { min: 2, max: 12 },

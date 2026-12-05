@@ -27,3 +27,313 @@
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
+
+.config-card .start-row {
+  justify-content: center;
+  margin-top: var(--space-1);
+}
+
+.config-card button.start {
+  border-radius: 999px;
+  padding: var(--space-2) var(--space-5);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.choice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  border: 2px solid var(--muted);
+  border-radius: 10px;
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  line-height: 1.35;
+  background: var(--bg);
+  box-shadow: 0 3px 0 var(--selection);
+  user-select: none;
+  min-width: 0;
+}
+
+.choice-card input[type="checkbox"],
+.switch input[type="checkbox"],
+.seg input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-card-title {
+  display: flex;
+  align-items: center;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.choice-card-title::before {
+  content: "" / "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: var(--space-2);
+  flex: none;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  font-size: var(--text-sm);
+  line-height: 11px;
+  text-align: center;
+}
+
+.choice-card-example {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.choice-card:has(> input:checked) {
+  border-color: var(--accent);
+}
+
+.choice-card:has(> input:checked) .choice-card-title::before {
+  content: "✓" / "";
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.choice-card:hover:not(:has(> input:disabled)) {
+  border-color: var(--accent);
+}
+
+.choice-card:active:not(:has(> input:disabled)) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.choice-card:has(> input:disabled),
+.switch:has(> input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.choice-card:has(> input:disabled) input,
+.switch:has(> input:disabled) input {
+  cursor: default;
+}
+
+.choice-card:has(> input:focus-visible),
+.seg label:has(> input:focus-visible),
+.switch:has(> input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.switch-copy {
+  min-width: 0;
+}
+
+.switch-heading {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.switch-hint,
+.seg-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 46px;
+  height: 26px;
+  flex: none;
+  cursor: pointer;
+}
+
+.switch::before {
+  content: "";
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.switch:has(> input:checked)::before {
+  background: var(--accent);
+}
+
+.switch:has(> input:checked)::after {
+  left: 23px;
+}
+
+.seg-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.seg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.seg-legend {
+  font-size: var(--text-md);
+  color: var(--muted);
+}
+
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: var(--space-1);
+  max-width: 100%;
+}
+
+.seg label {
+  position: relative;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: var(--text-md);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.seg label:has(> input:checked) {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .choice-card,
+  .seg label,
+  .switch {
+    min-height: 44px;
+  }
+
+  .seg label {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.config-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+}
+
+.config-card > .card-title {
+  margin-bottom: 0;
+}
+
+.arith-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.arith-pair {
+  border: 1px solid var(--selection);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.arith-pair-legend {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.arith-ops {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.arith-range b {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  width: 1.5ch;
+}
+
+.arith-range .bound {
+  width: 7ch;
+  background: var(--bg);
+  border-radius: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  appearance: textfield;
+  text-align: right;
+}
+
+.arith-range .bound::-webkit-inner-spin-button,
+.arith-range .bound::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.arith-range .bound:disabled {
+  opacity: 0.45;
+}
+
+.arith-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 700px) {
+  .config-card {
+    padding: var(--space-3);
+  }
+
+  .arith-pairs {
+    grid-template-columns: 1fr;
+  }
+
+  .seg {
+    border-radius: var(--radius);
+  }
+}

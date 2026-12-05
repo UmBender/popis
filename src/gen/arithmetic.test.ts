@@ -22,7 +22,7 @@ function parsePrompt(prompt: string): { a: number; sym: string; b: number } {
 describe("DEFAULT_ARITHMETIC", () => {
   it("matches the zetamac defaults", () => {
     expect(DEFAULT_ARITHMETIC).toEqual({
-      operations: ["add", "sub", "mul", "div"],
+      operations: ["add", "mul"],
       addLeft: { min: 2, max: 100 },
       addRight: { min: 2, max: 100 },
       mulLeft: { min: 2, max: 12 },
@@ -74,9 +74,13 @@ describe("arithmetic.generate", () => {
   });
 
   it("eventually uses every enabled operation", () => {
+    const allOps: ArithmeticSettings = {
+      ...DEFAULT_ARITHMETIC,
+      operations: ["add", "sub", "mul", "div"],
+    };
     const skills = new Set<string>();
     for (let seed = 0; seed < 200; seed++) {
-      skills.add(arithmetic.generate(seed, DEFAULT_ARITHMETIC).skill);
+      skills.add(arithmetic.generate(seed, allOps).skill);
     }
     expect(skills).toEqual(
       new Set(["arithmetic.add", "arithmetic.sub", "arithmetic.mul", "arithmetic.div"]),

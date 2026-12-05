@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { Card } from "./Card";
+import { ChoiceCard, Segmented, Switch } from "./Form";
 import { Notice } from "./Notice";
 import { Table } from "./Table";
 
@@ -120,5 +121,89 @@ describe("T74 AC-2: common components", () => {
     expect(alert.className.split(" ").sort()).toEqual(["notice", "notice-warning"]);
     expect(alert.textContent).toBe("careful");
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("T86 AC-2: ChoiceCard, Switch and Segmented", () => {
+  it("ChoiceCard renders title, optional example and toggles via checkbox", () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <ChoiceCard
+        label="Adição"
+        example="A + B = C"
+        checked={false}
+        onChange={onChange}
+        testId="op-add"
+      />,
+    );
+
+    const card = screen.getByTestId("op-add");
+    expect(card.tagName).toBe("LABEL");
+    expect(card.className).toContain("choice-card");
+    expect(container.querySelector(".choice-card-title")?.textContent).toBe("Adição");
+    expect(container.querySelector(".choice-card-example")?.textContent).toBe("A + B = C");
+
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: "Adição" });
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith(true);
+
+    rerender(<ChoiceCard label="Adição" checked disabled onChange={onChange} />);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Adição" }).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Adição" }).disabled).toBe(true);
+  });
+
+  it("Switch renders label, detail, hint and accessible checkbox", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Switch
+        label="Nível automático"
+        detail="· nível 4 de 5"
+        hint="Depois de cada rodada o app troca os intervalos."
+        checked
+        onChange={onChange}
+      />,
+    );
+
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(box.checked).toBe(true);
+    expect(box.closest("label")?.className).toContain("switch");
+    expect(container.textContent).toContain("· nível 4 de 5");
+    expect(container.textContent).toContain("Depois de cada rodada o app troca os intervalos.");
+
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith(false);
+  });
+
+  it("Segmented renders a radiogroup of options and notifies on selection", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Segmented
+        legend="Duração da rodada"
+        ariaLabel="Duração"
+        name="duration"
+        options={[
+          { value: "30", label: "30 s" },
+          { value: "120", label: "2 min" },
+        ]}
+        value="120"
+        onChange={onChange}
+        hint="Escolha o tempo."
+      />,
+    );
+
+    const group = screen.getByRole("radiogroup", { name: "Duração" });
+    expect(group.className).toContain("seg");
+    expect(within(group).getByRole<HTMLInputElement>("radio", { name: "30 s" }).checked).toBe(
+      false,
+    );
+    expect(within(group).getByRole<HTMLInputElement>("radio", { name: "2 min" }).checked).toBe(
+      true,
+    );
+    expect(container.textContent).toContain("Duração da rodada");
+    expect(container.textContent).toContain("Escolha o tempo.");
+
+    fireEvent.click(within(group).getByRole("radio", { name: "30 s" }));
+    expect(onChange).toHaveBeenCalledWith("30");
   });
 });

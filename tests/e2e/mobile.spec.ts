@@ -155,10 +155,15 @@ test("every mode fits a phone in config, game and results", async ({ page }) => 
     await pickItem(page, spec.label);
     await expectNoHorizontalScroll(page, `${mode} config`);
     await expectTouchTargets(
-      page.locator("label.op, input.bound, select, button"),
+      page.locator(".choice-card, .seg label, .switch, input.bound, select, button"),
       `${mode} config`,
     );
-    const durationS = Number(await page.getByRole("combobox", { name: "Duração" }).inputValue());
+    const durationS = Number(
+      await page
+        .getByRole("radiogroup", { name: "Duração" })
+        .getByRole("radio", { checked: true })
+        .inputValue(),
+    );
 
     await page.getByRole("button", { name: "Começar" }).click();
     const answer = page.getByRole("textbox", { name: "Resposta" });

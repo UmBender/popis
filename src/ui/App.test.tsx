@@ -102,20 +102,39 @@ describe("config screen", () => {
 
   it("config offers the five durations with 120 s selected", () => {
     setup();
-    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Duração" });
-    const options = within(select).getAllByRole<HTMLOptionElement>("option");
-    expect(options.map((o) => o.value)).toEqual(["30", "60", "120", "300", "600"]);
-    expect(select.value).toBe("120");
+    const group = screen.getByRole("radiogroup", { name: "Duração" });
+    const radios = within(group).getAllByRole<HTMLInputElement>("radio");
+    expect(radios.map((r) => r.value)).toEqual(["30", "60", "120", "300", "600"]);
+    expect(within(group).getByRole<HTMLInputElement>("radio", { name: "2 min" }).checked).toBe(
+      true,
+    );
   });
 
-  it("shows the zetamac default ranges", () => {
+  it("shows the zetamac default ranges with only addition and multiplication enabled", () => {
     setup();
     const value = (name: string) =>
       screen.getByRole<HTMLInputElement>("spinbutton", { name }).value;
-    expect(value("Adição: mínimo à esquerda")).toBe("2");
-    expect(value("Adição: máximo à direita")).toBe("100");
-    expect(value("Multiplicação: máximo à esquerda")).toBe("12");
-    expect(value("Multiplicação: máximo à direita")).toBe("100");
+    expect(value("Adição e subtração: A mínimo")).toBe("2");
+    expect(value("Adição e subtração: B máximo")).toBe("100");
+    expect(value("Multiplicação e divisão: A máximo")).toBe("12");
+    expect(value("Multiplicação e divisão: B máximo")).toBe("100");
+    for (const name of ["Adição", "Multiplicação"]) {
+      expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).checked).toBe(true);
+    }
+    for (const name of ["Subtração", "Divisão"]) {
+      expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).checked).toBe(false);
+    }
+  });
+
+  it("preserves previously saved arithmetic operations including subtraction and division", () => {
+    const store = memoryStore({
+      [SETTINGS_KEY]: JSON.stringify({
+        mode: "arithmetic",
+        arithmetic: { ...DEFAULT_ARITHMETIC, operations: ["add", "sub", "mul", "div"] },
+        durationS: 120,
+      }),
+    });
+    setup(store);
     for (const name of ["Adição", "Subtração", "Multiplicação", "Divisão"]) {
       expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).checked).toBe(true);
     }
@@ -123,7 +142,7 @@ describe("config screen", () => {
 
   it("invalid range disables start and explains why", () => {
     setup();
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Adição: mínimo à esquerda" }), {
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Adição e subtração: A mínimo" }), {
       target: { value: "500" },
     });
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Começar" }).disabled).toBe(true);
@@ -132,7 +151,7 @@ describe("config screen", () => {
 
   it("no operation disables start", () => {
     setup();
-    for (const name of ["Adição", "Subtração", "Multiplicação", "Divisão"]) {
+    for (const name of ["Adição", "Multiplicação"]) {
       fireEvent.click(screen.getByRole("checkbox", { name }));
     }
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Começar" }).disabled).toBe(true);
@@ -273,7 +292,7 @@ describe("results screen", () => {
   it("configure returns to the config with the same settings", () => {
     playTwoAndFinish(storeWith(ONE_PLUS_ONE, 30));
     fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
-    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Duração" }).value).toBe("30");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "30 s" }).checked).toBe(true);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Divisão" }).checked).toBe(false);
   });
 
@@ -289,17 +308,15 @@ describe("persistence", () => {
   it("settings are remembered", () => {
     const store = memoryStore();
     setup(store);
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "30" },
-    });
+    fireEvent.click(screen.getByRole("radio", { name: "30 s" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Divisão" }));
     start();
     fireEvent.keyDown(answerBox(), { key: "Escape" });
     document.body.innerHTML = "";
 
     setup(store);
-    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Duração" }).value).toBe("30");
-    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Divisão" }).checked).toBe(false);
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "30 s" }).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Divisão" }).checked).toBe(true);
   });
 });
 
@@ -759,18 +776,20 @@ describe("primes mode", () => {
   it("primes mode offers the limits with 1000 chosen", () => {
     setup();
     fireEvent.click(screen.getByRole("radio", { name: "Primos" }));
-    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Limite" });
-    expect(select.value).toBe("1000");
-    expect([...select.options].map((o) => o.value)).toEqual(["100", "1000", "10000", "100000"]);
+    const group = screen.getByRole("radiogroup", { name: "Limite" });
+    const radios = within(group).getAllByRole<HTMLInputElement>("radio");
+    expect(radios.map((r) => r.value)).toEqual(["100", "1000", "10000", "100000"]);
+    expect(within(group).getByRole<HTMLInputElement>("radio", { name: "1.000" }).checked).toBe(
+      true,
+    );
   });
 
   it("primes limit is remembered", () => {
     const saved = memoryStore();
     setup(saved);
     fireEvent.click(screen.getByRole("radio", { name: "Primos" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Limite" }), {
-      target: { value: "100000" },
-    });
+    const group = screen.getByRole("radiogroup", { name: "Limite" });
+    fireEvent.click(within(group).getByRole("radio", { name: "100.000" }));
     start();
     expect(loadSettings(saved).primes).toEqual({ limit: 100_000 });
   });

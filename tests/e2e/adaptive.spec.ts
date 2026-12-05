@@ -72,7 +72,9 @@ test("Treino do dia, nível automático, recomendações e experimento funcionam
   // Auto-level option visible and toggleable
   const auto = page.getByRole("checkbox", { name: /Nível automático/i });
   await auto.check();
-  await expect(page.getByRole("combobox", { name: /Meta de acerto/i })).toHaveValue("0.85");
+  await expect(
+    page.getByRole("radiogroup", { name: /Meta de acerto/i }).getByRole("radio", { name: "85%" }),
+  ).toBeChecked();
 
   // Treino do dia sits at the top of the tree
   await pickItem(page, "Treino do dia");

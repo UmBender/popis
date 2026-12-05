@@ -1,0 +1,135 @@
+.perf-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+}
+
+.perf-card > .card-title {
+  margin-bottom: 0;
+}
+
+.perf-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.perf-subtitle {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.perf-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.perf-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  background: var(--bg);
+  border-radius: 12px;
+  padding: var(--space-2);
+  min-width: 0;
+}
+
+.perf-tile-label,
+.perf-tile-unit {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.perf-tile-value {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.perf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.perf-legend i {
+  display: inline-block;
+  width: 18px;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}
+
+.perf-swatch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.perf-swatch-ma {
+  border-top: 2px solid var(--accent);
+}
+
+.perf-swatch-trend {
+  border-top: 2px dashed var(--warning);
+}
+
+.perf-chart {
+  position: relative;
+}
+
+.perf-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.perf-svg text {
+  fill: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.perf-svg .perf-best-mark {
+  fill: var(--text);
+}
+
+.perf-svg circle[data-testid="perf-point"] {
+  cursor: pointer;
+}
+
+.perf-svg circle[data-testid="perf-point"]:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.perf-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 8px));
+  pointer-events: none;
+  background: var(--selection);
+  color: var(--selection-text);
+  border-radius: 8px;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.perf-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .perf-card {
+    padding: var(--space-3);
+  }
+
+  .perf-tiles {
+    grid-template-columns: 1fr;
+  }
+}

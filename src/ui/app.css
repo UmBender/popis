@@ -195,6 +195,11 @@ button.burger {
   margin-inline: auto;
 }
 
+.shell-main > .screen.config {
+  max-width: 55rem;
+  margin-inline: auto;
+}
+
 /* Desktop (T49): the window never scrolls; the tree and the panel scroll
    on their own, so a long tree or a long panel never drags the other. */
 @media screen and (min-width: 48.0625rem) {
@@ -393,11 +398,11 @@ summary:focus-visible {
 }
 
 /* Checkboxes read [x] and [ ] but stay checkboxes. */
-label:has(> input[type="checkbox"]) {
+label:not(.choice-card, .switch):has(> input[type="checkbox"]) {
   position: relative;
 }
 
-label > input[type="checkbox"] {
+label:not(.choice-card, .switch) > input[type="checkbox"] {
   appearance: none;
   width: 3ch;
   height: 1.5em;
@@ -408,7 +413,7 @@ label > input[type="checkbox"] {
   cursor: pointer;
 }
 
-label:has(> input[type="checkbox"])::before {
+label:not(.choice-card, .switch):has(> input[type="checkbox"])::before {
   /* Empty alternative text: the mark stays out of the accessible name. */
   content: "[ ]" / "";
   position: absolute;
@@ -416,12 +421,12 @@ label:has(> input[type="checkbox"])::before {
   pointer-events: none;
 }
 
-label:has(> input[type="checkbox"]:checked)::before {
+label:not(.choice-card, .switch):has(> input[type="checkbox"]:checked)::before {
   content: "[x]" / "";
   color: var(--accent);
 }
 
-label:has(> input[type="checkbox"]:disabled) {
+label:not(.choice-card, .switch):has(> input[type="checkbox"]:disabled) {
   opacity: 0.6;
 }
 
@@ -552,17 +557,10 @@ button:disabled {
   gap: var(--space-2) var(--space-4);
 }
 
-.ranges {
+.arith-range {
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.range-group {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
   white-space: nowrap;
 }
 
@@ -950,13 +948,6 @@ th {
 
   .problem .equals {
     display: none;
-  }
-
-  .ranges {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-    width: 100%;
   }
 
   .vim-buffers {
@@ -1825,12 +1816,6 @@ th {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
-}
-
-.auto-level-controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 
 .daily-blocks {
