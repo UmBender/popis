@@ -283,6 +283,7 @@ describe("T19 AC-4: shared Result component", () => {
     expect(screen.getByTestId("result")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Jogar de novo" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Próximo" })).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
 
     // Vim Motion
     fireEvent.click(radio("Movimento"));

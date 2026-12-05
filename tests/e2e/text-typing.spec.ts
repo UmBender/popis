@@ -22,7 +22,7 @@ test("typing a 10-word test in the real app (configure → type → result → E
     .click();
   await page
     .getByRole("radiogroup", { name: "Palavras" })
-    .getByRole("radio", { name: "10" })
+    .getByRole("radio", { name: "10", exact: true })
     .click();
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByRole("textbox", { name: "Texto digitado" })).toBeFocused();

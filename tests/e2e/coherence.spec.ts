@@ -184,7 +184,12 @@ test("round screens show only question, field, options, time, hits and the exit 
       .waitFor({ state: "visible", timeout: 1500 })
       .then(() => true)
       .catch(() => false);
-    if (hasStart) await start.click();
+    if (hasStart) {
+      await start.click();
+      if (item.radio === "Código" || item.radio === "Texto" || item.radio === "Pontos fracos") {
+        await page.keyboard.type("x");
+      }
+    }
     const hint = page.getByTestId("round-exit-hint");
     if (item.choices !== undefined) {
       await page.getByRole("button", { name: "Linha 1", exact: true }).click();

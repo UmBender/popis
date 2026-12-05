@@ -137,7 +137,7 @@ test("text typing fits a phone", async ({ page }) => {
     .click();
   await page
     .getByRole("radiogroup", { name: "Palavras" })
-    .getByRole("radio", { name: "10" })
+    .getByRole("radio", { name: "10", exact: true })
     .click();
   await page.getByRole("button", { name: "Começar" }).click();
 
