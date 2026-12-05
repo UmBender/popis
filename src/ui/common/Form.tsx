@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Site } from "../../contests/model";
 import { Button } from "./Button";
 import "./Form.css";
 
@@ -67,6 +68,8 @@ export interface ChoiceCardProps {
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
   readonly example?: string;
+  readonly site?: Site;
+  readonly count?: number;
   readonly disabled?: boolean;
   readonly testId?: string;
 }
