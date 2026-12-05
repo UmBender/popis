@@ -1,6 +1,7 @@
 import { createRng, deriveSeed, retry, type Rng } from "../../core/rng";
 import { CORPUS, type Language } from "../../typing/corpus";
 import { joinLines, shiftLine } from "../buffer";
+import type { EditSelection } from "../edit-levels";
 import { parseKeys } from "../keys";
 import type { Pos } from "../state";
 import {
@@ -604,4 +605,13 @@ export function generateEdit(seed: number, index: number, kinds: readonly EditKi
     reference: draft.reference,
     referenceKeys: parseKeys(draft.reference).length,
   };
+}
+
+/** The `index`-th edit of a leveled (or "all") round with `seed`. */
+export function generateEditForLevel(
+  _seed: number,
+  _index: number,
+  _selection: EditSelection,
+): EditTarget {
+  throw new Error("todo");
 }

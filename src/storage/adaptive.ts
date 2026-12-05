@@ -51,6 +51,7 @@ export type AdaptiveSettings = {
 export const DEFAULT_ADAPTIVE_SETTINGS: AdaptiveSettings = {
   autoLevel: {
     "vim-motion": false,
+    "vim-edit": false,
     arithmetic: false,
     estimation: false,
     sums: false,

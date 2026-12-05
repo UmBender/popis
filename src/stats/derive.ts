@@ -1,5 +1,5 @@
 import type { Attempt } from "../session/engine";
-import type { EditRound } from "../vim/edit-round";
+import type { EditRound, EditRoundConfig } from "../vim/edit-round";
 import type { Round } from "../vim/round";
 import type { TrainingEvent } from "./event";
 
@@ -62,7 +62,10 @@ export function motionEvents(
 }
 
 /** One event per edit of a Vim edit round. */
-export function editEvents(round: Pick<EditRound, "results">, at: number): TrainingEvent[] {
+export function editEvents(
+  round: Pick<EditRound, "results"> & { readonly config?: Pick<EditRoundConfig, "level"> },
+  at: number,
+): TrainingEvent[] {
   return round.results.map((r) => ({
     at,
     drill: "vim.edit",

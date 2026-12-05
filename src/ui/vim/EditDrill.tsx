@@ -61,6 +61,11 @@ import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
 import { LessonModal, OptimalPreview } from "./Preview";
 
+export type EditPracticeFocus = {
+  readonly title: string;
+  readonly kinds: readonly EditKind[];
+};
+
 type Props = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
@@ -76,6 +81,10 @@ type Props = {
   readonly onLearn?: (lessonId?: string) => void;
   /** Jump to this item's section in Evolução (T23 AC-5). */
   readonly onProgress?: (sectionId: "vim-motion" | "vim-edit") => void;
+  /** Ephemeral focused practice opened from a Learn lesson (T92 AC-5). */
+  readonly practiceFocus?: EditPracticeFocus | null;
+  /** Exits focused practice back to level selection (T92 AC-5). */
+  readonly onExitPractice?: () => void;
 };
 
 const EDIT_FAMILIES: readonly {
@@ -127,7 +136,7 @@ function newRun(
   const round = startEditRound({
     durationMs: settings.durationS * 1000,
     seed,
-    kinds: playable(settings.kinds, unlocked),
+    kinds: playable(EDIT_KINDS, unlocked),
   });
   return { settings, round, run };
 }
@@ -353,13 +362,8 @@ export function EditDrill({
     restart(updated);
   };
 
-  const toggleKind = (kind: EditKind, on: boolean) => {
-    // The last kind left on has its checkbox disabled, so the list is never empty.
-    change({
-      kinds: ALL_EDIT_KINDS.filter((k) =>
-        k === kind ? on : latest.current.settings.kinds.includes(k),
-      ),
-    });
+  const toggleKind = (_kind: EditKind, _on: boolean) => {
+    // Replaced by level selector in T92 behaviour step.
   };
 
   const peek = () => {
@@ -413,7 +417,11 @@ export function EditDrill({
   }));
   const historyRate = weeklyRate(historyPoints, clock.wallTime());
   const historyPlateau = detectPlateau(historyPoints);
-  const excludedAssisted = assistedEditRoundCount(results, current.settings.durationS);
+  const excludedAssisted = assistedEditRoundCount(
+    results,
+    current.settings.level,
+    current.settings.durationS,
+  );
   const remainingS = Math.ceil(
     editRemainingMs(round, Math.max(now, round.startedAt ?? now)) / 1000,
   );
@@ -523,8 +531,8 @@ export function EditDrill({
                 <div className="vim-kinds">
                   {family.kinds.map((kind) => {
                     const locked = isRegisterKind(kind) && !unlocked.includes(kind);
-                    const on = !locked && current.settings.kinds.includes(kind);
-                    const only = on && playable(current.settings.kinds, unlocked).length === 1;
+                    const on = !locked && ALL_EDIT_KINDS.includes(kind);
+                    const only = false;
                     return (
                       <span key={kind} className="vim-kind">
                         <label>
