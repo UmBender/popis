@@ -1,7 +1,7 @@
 ---
 id: T85
 title: Telas - rodada e resultado centralizados
-status: in-progress
+status: review
 wave: 0
 branch: task/T85-centered-screens
 depends_on: [T76, T80]
@@ -143,11 +143,11 @@ Regras em `src/ui/app.css`:
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T85): specify centered screens acceptance criteria`
-- [ ] tests — `test(T85): add failing e2e tests for centered round and result screens`
-- [ ] models — *(pulado: alteração apenas de CSS em `src/ui/app.css`, sem novos tipos ou assinaturas)*
-- [ ] behaviour — `feat(T85): center round and result screens`
-- [ ] quality — `chore(T85): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T85): record centered screens log`
+- [x] tests — `test(T85): add failing e2e tests for centered round and result screens`
+- [x] models — *(pulado: alteração apenas de CSS em `src/ui/app.css`, sem novos tipos ou assinaturas)*
+- [x] behaviour — `feat(T85): center round and result screens`
+- [x] quality — `chore(T85): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T85): record centered screens log`
 
 ## Log
 
@@ -159,3 +159,5 @@ Regras em `src/ui/app.css`:
   Sem modelos novos (passo 4 pulado). Tests e2e especificados em
   `tests/e2e/centered-screens.spec.ts`.
 - 2026-12-05 — TEST REPAIR: `centered-screens.spec.ts` ("calculation round is centered horizontally and vertically..."), `<input autoFocus>` em `GameScreen` rola `.shell-main` para baixo numa janela de `1280×220` (`scrollTop = 350`), mas o teste assumia `scrollTop === 0` para verificar que o CSS não corta o topo; AC-1 exige apenas que o bloco não corte o topo quando o conteúdo ultrapassa a altura disponível, então o teste agora zera `el.scrollTop = 0` antes de medir `barBox.y >= mainBox.y`.
+- 2026-12-05: centralização das telas de rodada e resultado implementada em `src/ui/app.css` conforme os contratos (passo 4 pulado por não haver modelos novos). `npm run check` (298 arquivos, 5813 testes), `npm run coverage` e `npm run test:e2e` (99 testes) verdes.
+- Manual checks: conferir visualmente a centralização da rodada de cálculo e das telas de resultado em desktop (`1280×720` / `1600×1000`) e celular (`390 px`).
