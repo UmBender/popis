@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Hint } from "../keys";
 import "./menu.css";
-import { GROUPS, groupOf, ITEMS, type GroupId, type ItemId } from "./sections";
+import { GROUPS, groupOf, type GroupId, type ItemId } from "./sections";
 
 export type { Hint };
 
@@ -58,21 +58,21 @@ export function isControl(target: EventTarget | null): boolean {
   );
 }
 
-const FOCUSABLE =
-  'button, [href], input:not([type="radio"]), input[type="radio"]:checked, select, textarea';
+const FOCUSABLE = "button, [href], input, select, textarea";
 
-const isTreeRadio = (el: Element | null): boolean =>
-  el instanceof HTMLInputElement && el.name === "shell-item";
+function focusableStops(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => el.closest("[inert]") === null,
+  );
+}
 
 /** The editor window around every screen (ADR-T18-1, docs/architecture/Shell.md). */
 export function Shell(props: Props): ReactNode {
-  const { right, tree, narrow, collapsed, children } = props;
+  const { right, exitHint, tree, narrow, collapsed, children } = props;
   const [drawer, setDrawer] = useState(false);
   const burger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  // Focus follows the checked item when the keys moved it from a tree radio.
-  const follow = useRef(false);
 
   const open = tree !== null && (narrow ? drawer : !collapsed);
 
@@ -146,35 +146,7 @@ export function Shell(props: Props): ReactNode {
         now.props.onKey?.(e);
         return;
       }
-      const choose = (id: ItemId) => {
-        follow.current = isTreeRadio(document.activeElement);
-        t.onChoose(id);
-      };
-      const move = (delta: number) => {
-        const shown = ITEMS.filter((i) => !t.touch || i.touch || i.id === t.item);
-        const next = shown[shown.findIndex((i) => i.id === t.item) + delta];
-        if (next !== undefined) choose(next.id);
-      };
       switch (e.key) {
-        case "j":
-        case "ArrowDown":
-          move(1);
-          break;
-        case "k":
-        case "ArrowUp":
-          move(-1);
-          break;
-        case "h":
-        case "ArrowLeft":
-          if (t.item !== null) now.setGroup(groupOf(t.item).id, false);
-          break;
-        case "l":
-        case "ArrowRight":
-          if (t.item !== null) now.setGroup(groupOf(t.item).id, true);
-          break;
-        case "m":
-          now.toggleMenu();
-          break;
         case "Escape":
           t.onBack();
           break;
@@ -194,15 +166,13 @@ export function Shell(props: Props): ReactNode {
   }, []);
 
   useEffect(() => {
-    if (!follow.current) return;
-    follow.current = false;
-    root.current?.querySelector<HTMLInputElement>('input[name="shell-item"]:checked')?.focus();
-  }, [item]);
-
-  useEffect(() => {
-    if (!drawer) return;
-    dialog.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    dialog.current?.querySelector<HTMLInputElement>('input[name="shell-item"]:checked')?.focus();
+    if (!drawer || dialog.current === null) return;
+    const checked = dialog.current.querySelector<HTMLInputElement>('input[type="radio"]:checked');
+    if (checked !== null && checked.closest("[inert]") === null) {
+      checked.focus();
+    } else {
+      focusableStops(dialog.current)[0]?.focus();
+    }
   }, [drawer]);
 
   const list =
@@ -246,7 +216,14 @@ export function Shell(props: Props): ReactNode {
             {list}
           </nav>
         )}
-        <main className="shell-main">{children}</main>
+        <main className="shell-main">
+          {children}
+          {exitHint !== undefined && exitHint !== null && (
+            <p className="round-exit-hint muted" data-testid="round-exit-hint">
+              <kbd>{exitHint[0]}</kbd> {exitHint[1]}
+            </p>
+          )}
+        </main>
       </div>
       {list !== null && narrow && drawer && (
         <>
@@ -269,7 +246,7 @@ export function Shell(props: Props): ReactNode {
 
 /** Keeps Tab and Shift+Tab inside an open dialog. */
 function trapTab(e: KeyboardEvent, container: HTMLElement): void {
-  const stops = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
+  const stops = focusableStops(container);
   const first = stops[0];
   const last = stops.at(-1);
   if (first !== undefined && last !== undefined) {
@@ -327,12 +304,17 @@ function Tree({
                         <label key={item.id} className="tree-item">
                           <input
                             type="radio"
-                            name="shell-item"
                             aria-label={item.ariaLabel ?? item.label}
                             checked={tree.item === item.id}
                             // A click, not a change: choosing the checked item still closes the drawer.
                             onClick={() => {
                               onPick(item.id);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                                e.preventDefault();
+                                onPick(item.id);
+                              }
                             }}
                             onChange={() => undefined}
                           />

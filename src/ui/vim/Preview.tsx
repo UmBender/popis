@@ -138,7 +138,7 @@ export function LessonModal({ lessonId, onClose }: LessonModalProps): ReactNode 
     <>
       <div className="shell-backdrop" onClick={onClose} />
       <div
-        className="shell-help vim-lesson-modal"
+        className="vim-lesson-modal"
         role="dialog"
         aria-modal="true"
         aria-label={lesson.title}

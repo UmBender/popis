@@ -54,6 +54,7 @@ import {
 import { loadVimSettings, saveVimSettings, type VimDrill } from "../storage/vim";
 import { skillLabel } from "./format";
 import { Brand } from "./Brand";
+import { ROUND_EXIT_HINT, VIM_EXIT_HINT, type Hint } from "./keys";
 import { ConfigScreen, configErrors } from "./ConfigScreen";
 import { DailyScreen } from "./DailyScreen";
 import { DataPanel } from "./DataPanel";
@@ -491,7 +492,6 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const onResultKey = (e: KeyboardEvent) => {
     if (screen.name !== "results") return;
     if (e.key === "Escape") setScreen({ name: "menu" });
-    else if (e.key === "r") choose("review");
     else if (e.key === "Enter" && !isControl(e.target)) start();
     else return;
     e.preventDefault();
@@ -555,6 +555,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           best={screen.best}
           onPlayAgain={start}
           onConfigure={abort}
+          onReview={() => {
+            choose("review");
+          }}
         />
       );
       break;
@@ -882,10 +885,20 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     }
   }
 
+  const exitHint: Hint | null =
+    screen.name === "game"
+      ? ROUND_EXIT_HINT
+      : screen.name === "menu" && running
+        ? VIM_DRILLS[item] !== undefined
+          ? VIM_EXIT_HINT
+          : ROUND_EXIT_HINT
+        : null;
+
   return (
     <ReferencesContext.Provider value={references}>
       <Shell
         right={right}
+        exitHint={exitHint}
         tree={tree}
         narrow={isNarrow}
         onHome={goHome}
