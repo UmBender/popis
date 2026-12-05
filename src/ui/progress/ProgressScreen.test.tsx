@@ -324,7 +324,10 @@ describe("RoundHistory AC-5", () => {
       fireEvent.click(screen.getByRole("radio", { name: label }));
       fireEvent.click(
         screen.getByRole("button", {
-          name: label === "Aritmética" ? "Ver Evolução →" : "Evolução",
+          name:
+            label === "Aritmética" || label === "Código" || label === "Texto"
+              ? "Ver Evolução →"
+              : "Evolução",
         }),
       );
       const first = screen.getAllByTestId(/^progress-section-/)[0];

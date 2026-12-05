@@ -7,6 +7,7 @@ test.describe("regression T12 word-box-clip", () => {
   test("word box shows only whole words", async ({ page }) => {
     await page.goto("/");
     await pickItem(page, "Texto");
+    await page.getByRole("button", { name: "Começar" }).click();
     const partial = await page.getByTestId("text-words").evaluate((area) => {
       const box = area.getBoundingClientRect();
       // Overflow clips at the padding edge, inside the borders. The

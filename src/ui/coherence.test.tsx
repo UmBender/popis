@@ -84,6 +84,7 @@ describe("T19 AC-1: uniform training keys", () => {
 
     // Code typing (Código)
     fireEvent.click(radio("Código"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const codeBox = screen.getByRole("textbox", { name: "Código digitado" });
     typeInto(codeBox, "a");
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
@@ -104,6 +105,7 @@ describe("T19 AC-1: uniform training keys", () => {
 
     // Text typing (Texto)
     fireEvent.click(radio("Texto"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const textBox = screen.getByRole("textbox", { name: "Texto digitado" });
     typeInto(textBox, "a");
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
@@ -217,14 +219,24 @@ describe("T19 AC-1: uniform training keys", () => {
 });
 
 describe("T19 AC-2: unique h1 titles", () => {
-  it("every tree item renders a unique h1 matching its label", () => {
+  const GROUPED_TYPING = new Set(["typing", "text", "typing-weak"]);
+
+  it("every tree item renders a unique h1 matching its label (or Digitação + active tab for grouped typing)", () => {
     setup();
     const seen = new Set<string>();
     for (const item of ITEMS) {
       fireEvent.click(radio(item.ariaLabel ?? item.label));
       const h1 = screen.getByRole("heading", { level: 1 });
-      expect(h1.textContent).toBe(item.label);
-      seen.add(`${folderOf(item.id).id}/${h1.textContent ?? ""}`);
+      if (GROUPED_TYPING.has(item.id)) {
+        expect(h1.textContent).toBe("Digitação");
+        const nav = screen.getByRole("navigation", { name: "Digitação" });
+        const activeTab = nav.querySelector('button[aria-pressed="true"]');
+        expect(activeTab?.textContent).toBe(item.label);
+        seen.add(`${folderOf(item.id).id}/${activeTab?.textContent ?? ""}`);
+      } else {
+        expect(h1.textContent).toBe(item.label);
+        seen.add(`${folderOf(item.id).id}/${h1.textContent ?? ""}`);
+      }
     }
     expect(seen.size).toBe(ITEMS.length);
   });
@@ -240,10 +252,14 @@ describe("T19 AC-3: shared RoundBar", () => {
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Resposta" }), { key: "Escape" });
 
     fireEvent.click(radio("Código"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.getByTestId("round-bar").textContent).toContain("tempo");
+    fireEvent.keyDown(window, { key: "Escape" });
 
     fireEvent.click(radio("Texto"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.getByTestId("round-bar").textContent).toContain("tempo");
+    fireEvent.keyDown(window, { key: "Escape" });
 
     fireEvent.click(radio("Movimento"));
     expect(screen.getByTestId("round-bar").textContent).toContain("tempo");
@@ -261,11 +277,13 @@ describe("T19 AC-4: shared Result component", () => {
 
     // Text typing (timed 15s or default 30s)
     fireEvent.click(radio("Texto"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     typeInto(screen.getByRole("textbox", { name: "Texto digitado" }), "a");
     advance(61_000);
     expect(screen.getByTestId("result")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Jogar de novo" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Próximo" })).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
 
     // Vim Motion
     fireEvent.click(radio("Movimento"));
@@ -413,6 +431,7 @@ describe("T19 edge cases", () => {
 
     // Code typing elapsed timer ticks while running
     fireEvent.click(radio("Código"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const codeBox = screen.getByRole("textbox", { name: "Código digitado" });
     typeInto(codeBox, "a");
     advance(1100);
@@ -421,8 +440,10 @@ describe("T19 edge cases", () => {
 
     // Text typing ignores Tab
     fireEvent.click(radio("Texto"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const textBox = screen.getByRole("textbox", { name: "Texto digitado" });
     expect(fireEvent.keyDown(textBox, { key: "Tab" })).toBe(false);
+    fireEvent.keyDown(textBox, { key: "Escape" });
 
     // Vim Motion cmdline: Backspace, Escape, and unknown command + Enter
     fireEvent.click(radio("Movimento"));
@@ -444,7 +465,15 @@ describe("T19 edge cases", () => {
 });
 
 const COMMON_DIR = "src/ui/common";
-const COMMON_COMPONENTS = ["Button", "Card", "Form", "Notice", "PerformanceBlock", "Table"];
+const COMMON_COMPONENTS = [
+  "Button",
+  "Card",
+  "Form",
+  "GroupTabs",
+  "Notice",
+  "PerformanceBlock",
+  "Table",
+];
 
 function commonCssFiles(): string[] {
   if (!existsSync(COMMON_DIR)) return [];

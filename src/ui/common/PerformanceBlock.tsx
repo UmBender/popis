@@ -18,6 +18,7 @@ import "./PerformanceBlock.css";
 export interface PerformanceBlockProps {
   readonly rounds: readonly RoundPoint[];
   readonly now: number;
+  readonly unit?: string;
   readonly subtitle?: string;
   readonly plateau?: Plateau | null;
   readonly plateauHint?: string;
@@ -85,9 +86,11 @@ function PerfFooter({
 function PerfChart({
   shown,
   trend,
+  unit,
 }: {
   readonly shown: readonly RoundPoint[];
   readonly trend: TrendLine | null;
+  readonly unit: string;
 }): ReactNode {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
@@ -158,7 +161,7 @@ function PerfChart({
       <svg
         className="perf-svg"
         role="img"
-        aria-label="Acertos nas últimas 30 rodadas"
+        aria-label={`${unit === "acertos" ? "Acertos" : unit} nas últimas 30 rodadas`}
         viewBox={`0 0 ${String(W)} ${String(H)}`}
       >
         {yTicks.map((v) => (
@@ -199,7 +202,7 @@ function PerfChart({
             r={4}
             tabIndex={0}
             role="button"
-            aria-label={`${formatDate(r.at)} · ${String(Math.round(r.score))} acertos`}
+            aria-label={`${formatDate(r.at)} · ${String(Math.round(r.score))} ${unit}`}
             fill="var(--muted)"
             stroke="var(--surface)"
             strokeWidth={2}
@@ -239,7 +242,7 @@ function PerfChart({
             top: `${((yOf(activeRound.score) / H) * 100).toFixed(2)}%`,
           }}
         >
-          {`${formatDate(activeRound.at)} · ${String(Math.round(activeRound.score))} acertos`}
+          {`${formatDate(activeRound.at)} · ${String(Math.round(activeRound.score))} ${unit}`}
         </div>
       )}
     </div>
@@ -250,6 +253,7 @@ function PerfChart({
 export function PerformanceBlock({
   rounds,
   now,
+  unit = "acertos",
   subtitle,
   plateau = null,
   plateauHint,
@@ -285,12 +289,12 @@ export function PerformanceBlock({
           <div className="perf-tile">
             <span className="perf-tile-label">Melhor</span>
             <strong className="perf-tile-value">{bestAll}</strong>
-            <span className="perf-tile-unit">acertos</span>
+            <span className="perf-tile-unit">{unit}</span>
           </div>
           <div className="perf-tile">
             <span className="perf-tile-label">Média das últimas 10</span>
             <strong className="perf-tile-value">{mean10}</strong>
-            <span className="perf-tile-unit">acertos</span>
+            <span className="perf-tile-unit">{unit}</span>
           </div>
           <div className="perf-tile">
             <span className="perf-tile-label">Tendência (4 semanas)</span>
@@ -298,7 +302,7 @@ export function PerformanceBlock({
               {trend !== null ? formatSignedRate(trend.slope) : "—"}
             </strong>
             <span className="perf-tile-unit">
-              {trend !== null ? "acertos por semana" : "menos de 2 rodadas com 1 dia entre elas"}
+              {trend !== null ? `${unit} por semana` : "menos de 2 rodadas com 1 dia entre elas"}
             </span>
           </div>
         </div>
@@ -321,7 +325,7 @@ export function PerformanceBlock({
           <span>★ melhor</span>
         </div>
 
-        <PerfChart shown={shown} trend={trend} />
+        <PerfChart shown={shown} trend={trend} unit={unit} />
 
         {plateau !== null && (
           <Notice tone="info">

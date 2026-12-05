@@ -119,27 +119,116 @@ test("vim is hidden on touch screens", async ({ page }) => {
 });
 
 test("text typing fits a phone", async ({ page }) => {
-  // T12 AC-10: text typing stays visible on touch screens.
+  // T12 AC-10 & T87 AC-5: text typing stays visible on touch screens and fits 390x844 across config, round, result.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./");
   await openMenu(page);
   await pickItem(page, "Texto");
+
+  await expectNoHorizontalScroll(page, "text typing config");
+  await expectTouchTargets(
+    page.locator(".choice-card, .seg label, .switch, .group-tabs button, button"),
+    "text typing config",
+  );
+
+  await page
+    .getByRole("radiogroup", { name: "Terminar por" })
+    .getByRole("radio", { name: "Quantidade" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Palavras" })
+    .getByRole("radio", { name: "10", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Começar" }).click();
+
   const box = page.getByRole("textbox", { name: "Texto digitado" });
   await expect(box).toBeFocused();
   await expect(box).toHaveAttribute("autocapitalize", "off");
   await expect(box).toHaveAttribute("autocorrect", "off");
   await expect(box).toHaveAttribute("spellcheck", "false");
-  await expectNoHorizontalScroll(page, "text typing");
-  await expectTouchTargets(page.locator("label.op, select, button"), "text typing");
+  await expectNoHorizontalScroll(page, "text typing round");
   await expectInTopHalf(page, page.getByTestId("text-words"), "text typing words");
 
-  await page.getByRole("combobox", { name: "Modo" }).selectOption("words");
-  await page.getByRole("combobox", { name: "Tamanho" }).selectOption("10");
   const words = await page.getByTestId("text-words").locator("[data-word]").allTextContents();
   await box.focus();
   await page.keyboard.type(words.join(" "));
   await expect(page.getByTestId("text-accuracy")).toHaveText("100%");
   await expectNoHorizontalScroll(page, "text typing results");
   await expectTouchTargets(page.locator("button"), "text typing results");
+});
+
+test("code and weak-spots typing fit 390px in config, round and result", async ({ page }) => {
+  const now = Date.UTC(2026, 10, 22, 12);
+  const seeded = ["qu", "->"].flatMap((w, n) =>
+    Array.from({ length: 6 }, (_, k) => [
+      now - (n + 1) * 86_400_000 + k * 1000,
+      "typing.text",
+      "en-30s",
+      "word",
+      1,
+      360 - n * 70,
+      { seed: 500 + n * 100 + k, i: 0, w, iv: [360 - n * 70], bad: [] },
+    ]),
+  );
+  await page.clock.install({ time: now });
+  await page.addInitScript((json) => {
+    window.localStorage.setItem("popis.events.v1", json);
+  }, JSON.stringify(seeded));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await openMenu(page);
+  await pickItem(page, "Texto");
+
+  // Código via GroupTabs
+  await page
+    .getByRole("navigation", { name: "Digitação" })
+    .getByRole("button", { name: "Código" })
+    .click();
+  await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+  await expectNoHorizontalScroll(page, "code typing config");
+  await expectTouchTargets(
+    page.locator(".choice-card, .seg label, .switch, .group-tabs button, button"),
+    "code typing config",
+  );
+
+  await page.getByRole("button", { name: "Começar" }).click();
+  await expect(page.getByTestId("typing-code")).toBeVisible();
+  await expectNoHorizontalScroll(page, "code typing round");
+
+  const codeText = (await page.getByTestId("typing-code").textContent()) ?? "";
+  const lines = codeText.split("\n");
+  for (const [i, line] of lines.entries()) {
+    await page.keyboard.type(line.trimStart());
+    if (i < lines.length - 1) await page.keyboard.press("Enter");
+  }
+  await expect(page.getByTestId("result")).toBeVisible();
+  await expectNoHorizontalScroll(page, "code typing results");
+  await expectTouchTargets(page.locator("button"), "code typing results");
+
+  // Pontos fracos via Esc + GroupTabs
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("navigation", { name: "Digitação" })
+    .getByRole("button", { name: "Pontos fracos" })
+    .click();
+  await expect(page.getByTestId("weak-queue")).toBeVisible();
+  await expectNoHorizontalScroll(page, "weak typing config");
+  await expectTouchTargets(
+    page.locator(".choice-card, .seg label, .switch, .group-tabs button, button"),
+    "weak typing config",
+  );
+
+  await page.getByRole("button", { name: "Começar" }).click();
+  await expect(page.getByTestId("weak-words")).toBeVisible();
+  await expectNoHorizontalScroll(page, "weak typing round");
+
+  for (let b = 1; b <= 5; b++) {
+    await page.keyboard.type("a");
+    await page.clock.runFor(31_000);
+  }
+  await expect(page.getByTestId("result")).toBeVisible();
+  await expectNoHorizontalScroll(page, "weak typing results");
+  await expectTouchTargets(page.locator("button"), "weak typing results");
 });
 
 test("every mode fits a phone in config, game and results", async ({ page }) => {

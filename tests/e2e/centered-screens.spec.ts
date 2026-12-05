@@ -401,8 +401,15 @@ test("drill results screens are centered horizontally within main area with left
   await page.clock.install({ time: now });
 
   // 2. Texto
-  await openDesktopItem(page, "Texto");
-  await page.getByRole("combobox", { name: "Tamanho" }).selectOption("15");
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Menu" });
+  if ((await menu.getAttribute("aria-expanded")) === "false") await menu.click();
+  await pickItem(page, "Texto");
+  await page
+    .getByRole("radiogroup", { name: "Tempo" })
+    .getByRole("radio", { name: "15 s" })
+    .click();
+  await page.getByRole("button", { name: "Começar" }).click();
   await page.getByRole("textbox", { name: "Texto digitado" }).focus();
   await page.keyboard.type("a");
   await page.clock.runFor(16_000);

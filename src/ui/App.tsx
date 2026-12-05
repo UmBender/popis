@@ -66,7 +66,7 @@ import { loadPrefs, savePrefs, type ShellPrefs } from "./shell/prefs";
 import { modeOf, type ItemId } from "./shell/sections";
 import { isControl, Shell, type TreeState } from "./shell/Shell";
 import { TextTypingScreen } from "./TextTypingScreen";
-import { TypingScreen } from "./TypingScreen";
+import { TypingScreen, type TypingTabId } from "./TypingScreen";
 import { chooseVimDrill, VimScreen } from "./VimScreen";
 import { WeakTypingScreen } from "./WeakTypingScreen";
 import { GdbScreen, type GdbDrill } from "./GdbScreen";
@@ -239,6 +239,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [screen, setScreen] = useState<Screen>({ name: "menu" });
   // A typing or Vim round is being played: the tree hides.
   const [running, setRunning] = useState(false);
+  // Keep focus on the active Digitação tab after keyboard/click tab switching (T87 AC-6).
+  const [focusTypingTab, setFocusTypingTab] = useState(false);
   // Lesson to open when jumping to Aprender from a "Comandos" panel (T20 AC-5, T25 AC-6).
   const [learnLesson, setLearnLesson] = useState<string | null>(null);
   const [gdbLesson, setGdbLesson] = useState<string | null>(null);
@@ -339,6 +341,11 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     [prefs.open, updatePrefs],
   );
 
+  const handleRunning = useCallback((isRunning: boolean) => {
+    if (isRunning) setFocusTypingTab(false);
+    setRunning(isRunning);
+  }, []);
+
   const choose = (id: ItemId) => {
     const mode = modeOf(id);
     if (mode !== null) setSettings((s) => ({ ...s, mode }));
@@ -349,10 +356,21 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     if (id !== "shell-learn") setShellLesson(null);
     if (id !== "regex-learn") setRegexLesson(null);
     if (id !== "progress") setProgressFocus(null);
+    setFocusTypingTab(false);
     setItem(id);
     setHome(false);
     setAutoStart(false);
     updatePrefs({ item: id });
+    setRunning(false);
+    setScreen({ name: "menu" });
+  };
+
+  const selectTypingTab = (tab: TypingTabId) => {
+    setFocusTypingTab(true);
+    setItem(tab);
+    setHome(false);
+    setAutoStart(false);
+    updatePrefs({ item: tab });
     setRunning(false);
     setScreen({ name: "menu" });
   };
@@ -378,6 +396,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   };
 
   const goHome = () => {
+    setFocusTypingTab(false);
     setHome(true);
     setAutoStart(false);
     setRunning(false);
@@ -514,6 +533,13 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           onStart: () => {
             if (home) return;
             if (modeOf(item) === null) {
+              const startBtn = document.querySelector<HTMLButtonElement>(
+                '.screen.config button.start[type="submit"]:not(:disabled)',
+              );
+              if (startBtn !== null) {
+                startBtn.click();
+                return;
+              }
               document
                 .querySelector<HTMLElement>(
                   "[data-panel=area] textarea, [data-panel=area] input, [data-panel=area] [data-autofocus]",
@@ -708,11 +734,13 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             store={store}
             newSeed={newSeed}
             onBack={backToMode}
-            onRunning={setRunning}
+            onRunning={handleRunning}
             onProgress={() => {
               setProgressFocus("typing");
               choose("progress");
             }}
+            onSelectTab={selectTypingTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "text":
@@ -722,11 +750,13 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             store={store}
             newSeed={newSeed}
             onBack={backToMode}
-            onRunning={setRunning}
+            onRunning={handleRunning}
             onProgress={() => {
               setProgressFocus("text");
               choose("progress");
             }}
+            onSelectTab={selectTypingTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "typing-weak":
@@ -736,10 +766,12 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             store={store}
             newSeed={newSeed}
             onBack={backToMode}
-            onRunning={setRunning}
+            onRunning={handleRunning}
             onOpenText={() => {
               choose("text");
             }}
+            onSelectTab={selectTypingTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "ref-cpp":

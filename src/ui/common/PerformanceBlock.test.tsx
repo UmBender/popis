@@ -175,3 +175,37 @@ describe("T86 AC-1 & AC-4: PerformanceBlock", () => {
     );
   });
 });
+
+describe("T87 AC-1: PerformanceBlock custom unit", () => {
+  it("renders WPM in metrics, weekly trend, SVG aria-label and point tooltips", () => {
+    const rounds = makeRounds([42, 50, 58, 64], 3);
+    const now = rounds[rounds.length - 1]!.at;
+
+    render(
+      <PerformanceBlock
+        rounds={rounds}
+        now={now}
+        unit="WPM"
+        subtitle="Rodadas com esta mesma configuração."
+        testId="typing-summary"
+      />,
+    );
+
+    const card = screen.getByRole("region", { name: "Desempenho" });
+    expect(card.textContent).toContain("Rodadas com esta mesma configuração.");
+    expect(card.textContent).toContain("WPM");
+    expect(card.textContent).toContain("WPM por semana");
+    expect(card.textContent).not.toContain("acertos");
+
+    within(card).getByRole("img", { name: "WPM nas últimas 30 rodadas" });
+    const points = within(card).getAllByTestId("perf-point");
+    const expectedDate = new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+    }).format(rounds[0]!.at);
+    expect(points[0]?.getAttribute("aria-label")).toBe(`${expectedDate} · 42 WPM`);
+
+    fireEvent.mouseEnter(points[0]!);
+    expect(within(card).getByTestId("perf-tooltip").textContent).toBe(`${expectedDate} · 42 WPM`);
+  });
+});

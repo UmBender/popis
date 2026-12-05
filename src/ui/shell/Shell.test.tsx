@@ -230,9 +230,7 @@ describe("shell window", () => {
     setup();
     fireEvent.click(radio("Texto"));
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
-    fireEvent.change(screen.getByRole("textbox", { name: "Texto digitado" }), {
-      target: { value: "a" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
   });
 });
@@ -716,9 +714,9 @@ describe("shell edge cases", () => {
 
   it("Enter on a non-mode item focuses its area instead of starting a mode", () => {
     setup();
-    fireEvent.click(radio("Texto"));
+    fireEvent.click(radio("Movimento"));
     key("Enter");
-    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Texto digitado" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Teclas do Vim" }));
   });
 
   it("unrelated keys on the results screen keep the results visible", () => {

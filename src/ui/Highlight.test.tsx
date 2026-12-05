@@ -316,6 +316,7 @@ describe("Highlight typing", () => {
   function setup() {
     const store = memoryStore({ "popis.typing-settings": JSON.stringify(["cpp"]) });
     render(<TypingScreen clock={clock} store={store} newSeed={() => SEED} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const snippet = generateCodeSnippet(SEED, ["cpp"]);
     return { snippet, kinds: charKinds("cpp", snippet.text) };
   }

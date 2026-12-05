@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { loadEvents } from "../storage/events";
@@ -42,9 +42,26 @@ afterEach(() => {
 function setup(store: KeyValueStore = memoryStore(), seeds: readonly number[] = [SEED]) {
   let next = 0;
   const onBack = vi.fn();
+  const onRunning = vi.fn();
+  const onProgress = vi.fn();
+  const onSelectTab = vi.fn();
   const newSeed = () => seeds[Math.min(next++, seeds.length - 1)] ?? SEED;
-  render(<TextTypingScreen clock={clock} store={store} newSeed={newSeed} onBack={onBack} />);
-  return { store, onBack };
+  render(
+    <TextTypingScreen
+      clock={clock}
+      store={store}
+      newSeed={newSeed}
+      onBack={onBack}
+      onRunning={onRunning}
+      onProgress={onProgress}
+      onSelectTab={onSelectTab}
+    />,
+  );
+  return { store, onBack, onRunning, onProgress, onSelectTab };
+}
+
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
 }
 
 function storeWith(settings: TextSettings): KeyValueStore {
@@ -77,8 +94,17 @@ function type(text: string) {
   fireEvent.change(box(), { target: { value: text } });
 }
 
-function choose(name: string, value: string) {
-  fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
+function chooseSeg(group: string, label: string) {
+  fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: group })).getByRole("radio", { name: label }),
+  );
+}
+
+function segValue(group: string): string {
+  return within(screen.getByRole("radiogroup", { name: group })).getByRole<HTMLInputElement>(
+    "radio",
+    { checked: true },
+  ).value;
 }
 
 /** Moves both the injected clock and the timers forward. */
@@ -119,6 +145,7 @@ function result(over: Partial<TextResult>): TextResult {
 describe("text typing screen", () => {
   it("text typing screen shows the default text with the first word current", () => {
     setup();
+    startRound();
     expect(shownWords()).toEqual(initialWords(SEED, DEFAULT_TEXT_SETTINGS));
     expect(statusOf(0)).toBe("current");
     expect(statusOf(1)).toBe("pending");
@@ -133,13 +160,12 @@ describe("text typing screen", () => {
 
   it("text typing screen shows the options with the default values", () => {
     setup();
-    const value = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name }).value;
     expect([
-      value("Tipo"),
-      value("Idioma"),
-      value("Lista"),
-      value("Modo"),
-      value("Tamanho"),
+      segValue("Tipo"),
+      segValue("Idioma"),
+      segValue("Vocabulário"),
+      segValue("Terminar por"),
+      segValue("Tempo"),
     ]).toEqual(["words", "pt", "200", "time", "30"]);
     for (const name of ["Pontuação", "Números", "Acentos opcionais"]) {
       expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).checked).toBe(false);
@@ -148,6 +174,7 @@ describe("text typing screen", () => {
 
   it("text typing screen marks wrong letters and underlines a wrong word", () => {
     setup();
+    startRound();
     type("§");
     expect(marksOf(0)[0]).toBe("incorrect");
     type(" ");
@@ -157,6 +184,7 @@ describe("text typing screen", () => {
 
   it("text typing screen marks a right word as correct", () => {
     setup();
+    startRound();
     const first = initialWords(SEED, DEFAULT_TEXT_SETTINGS)[0] ?? "";
     type(`${first} `);
     expect(statusOf(0)).toBe("correct");
@@ -165,8 +193,9 @@ describe("text typing screen", () => {
 
   it("text typing screen ends a words test and shows the results", () => {
     const { store } = setup(memoryStore(), [SEED, 6, 7]);
-    choose("Modo", "words");
-    choose("Tamanho", "10");
+    chooseSeg("Terminar por", "Quantidade");
+    chooseSeg("Palavras", "10");
+    startRound();
     const words = initialWords(7, WORDS_10);
     expect(shownWords()).toEqual(words);
     expect(screen.getByTestId("text-progress").textContent).toBe("0/10");
@@ -195,13 +224,19 @@ describe("text typing screen", () => {
         finishedAt: timeMs,
       },
     ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
     const best = String(Math.round(wpm));
-    expect(screen.getByTestId("text-summary").textContent).toContain(`melhor ${best} WPM`);
-    expect(screen.getByTestId("text-summary").textContent).toContain(`média ${best} WPM`);
+    const summary = screen.getByTestId("text-summary").textContent ?? "";
+    expect(summary).toContain("Melhor");
+    expect(summary).toContain(best);
+    expect(summary).toContain("Média das últimas 10");
+    expect(summary).toContain("WPM");
   });
 
   it("text typing screen shows the progress of a words test", () => {
     setup(storeWith(WORDS_10));
+    startRound();
     const first = initialWords(SEED, WORDS_10)[0] ?? "";
     type(`${first} `);
     expect(screen.getByTestId("text-progress").textContent).toBe("1/10");
@@ -209,6 +244,7 @@ describe("text typing screen", () => {
 
   it("text typing screen counts the time down from the first key and ends a time test", () => {
     const { store } = setup();
+    startRound();
     advance(5000);
     expect(screen.getByTestId("text-progress").textContent).toBe("30 s");
     const first = initialWords(SEED, DEFAULT_TEXT_SETTINGS)[0] ?? "";
@@ -225,6 +261,7 @@ describe("text typing screen", () => {
 
   it("text typing screen keeps 40 words ahead in a time test", () => {
     setup();
+    startRound();
     const words = initialWords(SEED, DEFAULT_TEXT_SETTINGS);
     for (const word of words.slice(0, 3)) type(`${word} `);
     expect(wordEls().length).toBeGreaterThanOrEqual(3 + 40);
@@ -232,10 +269,13 @@ describe("text typing screen", () => {
     expect(statusOf(3)).toBe("current");
   });
 
-  it("Ctrl+Enter draws another text and Escape exits the round", () => {
+  it("Ctrl+Enter draws another text and Escape exits to config", () => {
     setup(memoryStore(), [SEED, 9]);
+    startRound();
     type("§");
     fireEvent.keyDown(box(), { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    startRound();
     expect(shownWords()).toEqual(initialWords(SEED, DEFAULT_TEXT_SETTINGS));
     expect(marksOf(0).every((m) => m === "pending")).toBe(true);
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
@@ -244,6 +284,7 @@ describe("text typing screen", () => {
 
   it("Backspace deletes a letter and Ctrl+Backspace the whole word", () => {
     setup();
+    startRound();
     type("§§§");
     const typed = () => marksOf(0).filter((m) => m !== "pending").length;
     expect(typed()).toBe(3);
@@ -255,14 +296,16 @@ describe("text typing screen", () => {
 
   it("Backspace on an empty word goes back to a wrong word", () => {
     setup();
+    startRound();
     type("§ ");
     expect(statusOf(1)).toBe("current");
     fireEvent.keyDown(box(), { key: "Backspace" });
     expect(statusOf(0)).toBe("current");
   });
 
-  it("Enter is ignored", () => {
+  it("Enter is ignored while typing", () => {
     setup();
+    startRound();
     expect(fireEvent.keyDown(box(), { key: "Enter" })).toBe(false);
     expect(statusOf(0)).toBe("current");
     expect(marksOf(0).every((m) => m === "pending")).toBe(true);
@@ -270,6 +313,7 @@ describe("text typing screen", () => {
 
   it("touch keyboard deletes arrive as Backspace and Ctrl+Backspace", () => {
     setup();
+    startRound();
     type("§§§");
     const typed = () => marksOf(0).filter((m) => m !== "pending").length;
     const del = (inputType: string) =>
@@ -286,6 +330,7 @@ describe("text typing screen", () => {
 
   it("text typing screen types a dead key's character when the composition ends", () => {
     setup();
+    startRound();
     fireEvent.input(box(), { target: { value: "§" }, isComposing: true });
     expect(marksOf(0).every((m) => m === "pending")).toBe(true);
     fireEvent.compositionEnd(box(), { target: { value: "§" } });
@@ -295,7 +340,8 @@ describe("text typing screen", () => {
 
   it("text typing screen focuses the hidden box when the words are clicked", () => {
     setup();
-    screen.getByRole("checkbox", { name: "Números" }).focus();
+    startRound();
+    box().blur();
     fireEvent.click(screen.getByTestId("text-words"));
     expect(document.activeElement).toBe(box());
   });
@@ -304,9 +350,10 @@ describe("text typing screen", () => {
 describe("text typing options", () => {
   it("text typing options are saved and draw a new text", () => {
     const { store } = setup(memoryStore(), [SEED, 6]);
-    choose("Idioma", "en");
+    chooseSeg("Idioma", "Inglês");
     const settings = { ...DEFAULT_TEXT_SETTINGS, language: "en" as const };
     expect(loadTextSettings(store)).toEqual(settings);
+    startRound();
     expect(shownWords()).toEqual(initialWords(6, settings));
   });
 
@@ -320,11 +367,12 @@ describe("text typing options", () => {
       seconds: 60,
     };
     setup(storeWith(settings));
-    expect(shownWords()).toEqual(initialWords(SEED, settings));
-    expect(screen.getByTestId("text-progress").textContent).toBe("60 s");
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Pontuação" }).checked).toBe(
       true,
     );
+    startRound();
+    expect(shownWords()).toEqual(initialWords(SEED, settings));
+    expect(screen.getByTestId("text-progress").textContent).toBe("60 s");
   });
 
   it("text typing options toggle each checkbox and list size", () => {
@@ -332,8 +380,8 @@ describe("text typing options", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Pontuação" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Números" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Acentos opcionais" }));
-    choose("Lista", "1000");
-    choose("Tamanho", "120");
+    chooseSeg("Vocabulário", "1000 mais comuns");
+    chooseSeg("Tempo", "2 min");
     expect(loadTextSettings(store)).toEqual({
       ...DEFAULT_TEXT_SETTINGS,
       punctuation: true,
@@ -346,35 +394,37 @@ describe("text typing options", () => {
 
   it("text typing options offer the sizes of the chosen mode", () => {
     setup();
-    const sizes = () =>
-      [...screen.getByRole("combobox", { name: "Tamanho" }).querySelectorAll("option")].map(
-        (o) => o.textContent,
-      );
-    expect(sizes()).toEqual(["15 s", "30 s", "60 s", "120 s"]);
-    choose("Modo", "words");
-    expect(sizes()).toEqual(["10", "25", "50", "100"]);
+    const radioLabels = (group: string) =>
+      within(screen.getByRole("radiogroup", { name: group }))
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent);
+    expect(radioLabels("Tempo")).toEqual(["15 s", "30 s", "1 min", "2 min"]);
+    chooseSeg("Terminar por", "Quantidade");
+    expect(screen.queryByRole("radiogroup", { name: "Tempo" })).toBeNull();
+    expect(radioLabels("Palavras")).toEqual(["10", "25", "50", "100"]);
   });
 
-  it("quote source shows a quote and disables the word options", () => {
+  it("quote source shows a quote and hides word-only options", () => {
     const { store } = setup(memoryStore(), [SEED, 6]);
-    choose("Tipo", "quote");
-    const words = pickQuote(6, "pt").text.split(" ");
-    expect(shownWords()).toEqual(words);
-    expect(screen.getByTestId("text-progress").textContent).toBe(`0/${String(words.length)}`);
-    for (const name of ["Lista", "Modo", "Tamanho"]) {
-      expect(screen.getByRole<HTMLSelectElement>("combobox", { name }).disabled).toBe(true);
-    }
-    for (const name of ["Pontuação", "Números"]) {
-      expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).disabled).toBe(true);
-    }
+    chooseSeg("Tipo", "Frase");
+    expect(screen.queryByRole("radiogroup", { name: "Vocabulário" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Pontuação" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Números" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Duração" })).toBeNull();
     expect(
       screen.getByRole<HTMLInputElement>("checkbox", { name: "Acentos opcionais" }).disabled,
     ).toBe(false);
     expect(loadTextSettings(store).source).toBe("quote");
+
+    startRound();
+    const words = pickQuote(6, "pt").text.split(" ");
+    expect(shownWords()).toEqual(words);
+    expect(screen.getByTestId("text-progress").textContent).toBe(`0/${String(words.length)}`);
   });
 
   it("accents optional accept words typed without diacritics", () => {
     setup(storeWith({ ...DEFAULT_TEXT_SETTINGS, lenientAccents: true }));
+    startRound();
     const words = initialWords(SEED, DEFAULT_TEXT_SETTINGS);
     for (const word of words.slice(0, 5)) type(`${stripAccents(word)} `);
     expect([0, 1, 2, 3, 4].map(statusOf)).toEqual(Array(5).fill("correct"));
@@ -387,8 +437,12 @@ describe("text typing results", () => {
     for (const wpm of [80, 60]) appendTextResult(store, result({ wpm }));
     appendTextResult(store, result({ wpm: 200, config: "other" }));
     setup(store);
-    expect(screen.getByTestId("text-summary").textContent).toContain("melhor 80 WPM");
-    expect(screen.getByTestId("text-summary").textContent).toContain("média 70 WPM");
+    const summary = screen.getByTestId("text-summary").textContent ?? "";
+    expect(summary).toContain("Melhor");
+    expect(summary).toContain("80");
+    expect(summary).toContain("Média das últimas 10");
+    expect(summary).toContain("70");
+    expect(summary).toContain("WPM");
   });
 
   it("text typing summary says when the config has no results", () => {
@@ -398,18 +452,23 @@ describe("text typing results", () => {
     );
   });
 
-  it("Jogar de novo draws another text and Voltar goes back", () => {
-    const { onBack } = setup(storeWith(WORDS_10), [SEED, 8]);
+  it("Jogar de novo draws another text on page 2 and Configurar returns to page 1", () => {
+    setup(storeWith(WORDS_10), [SEED, 8]);
+    startRound();
     typeAll(initialWords(SEED, WORDS_10));
     fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
     expect(screen.queryByTestId("text-wpm")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
     expect(shownWords()).toEqual(initialWords(8, WORDS_10));
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledOnce();
+
+    typeAll(initialWords(8, WORDS_10));
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
   });
 
   it("text typing results count a wrong word ended by space", () => {
     const { store } = setup(storeWith({ ...DEFAULT_TEXT_SETTINGS, source: "quote" }));
+    startRound();
     const words = pickQuote(SEED, "pt").text.split(" ");
     typeAll([...words.slice(0, -1), "§ "]);
     expect(screen.getByTestId("text-wpm")).toBeTruthy();
@@ -419,6 +478,7 @@ describe("text typing results", () => {
 
   it("ghost caret advances with the fake clock at the target pace", () => {
     setup(storeWith(WORDS_10));
+    startRound();
     const words = initialWords(SEED, WORDS_10);
     const area = screen.getByTestId("text-words");
     expect(area.querySelectorAll('[data-ghost="true"]')).toHaveLength(0);
@@ -439,12 +499,12 @@ describe("text typing results", () => {
     }
   });
 
-  it("pace goal select explains that a higher goal means an easier target", () => {
+  it("pace goal explains that a higher goal means an easier target", () => {
     setup(storeWith(WORDS_10));
-    const select = screen.getByRole("combobox", { name: "Meta no ritmo" });
-    const id = select.getAttribute("aria-describedby") ?? "";
-    expect(document.getElementById(id)?.textContent).toBe(
-      "% das palavras certas acima do alvo; maior = alvo mais fácil",
+    const paceGroup = screen.getByRole("group", { name: "Ritmo" });
+    expect(within(paceGroup).getByRole("radiogroup", { name: "Meta" })).toBeTruthy();
+    expect(paceGroup.textContent).toContain(
+      "Quanto das palavras certas você quer terminar antes do cursor fantasma. Meta maior deixa o alvo mais lento.",
     );
   });
 
@@ -455,7 +515,9 @@ describe("text typing results", () => {
     fireEvent.click(toggle);
     expect(toggle.checked).toBe(false);
     expect(loadTypingPace(store).enabled).toBe(false);
+    expect(screen.queryByRole("radiogroup", { name: "Meta" })).toBeNull();
 
+    startRound();
     const words = initialWords(SEED, WORDS_10);
     type(words[0]?.[0] ?? "a");
     advance(2000);
@@ -466,11 +528,10 @@ describe("text typing results", () => {
 
   it("result shows on-pace share and the next target", () => {
     const { store } = setup(storeWith(WORDS_10));
-    fireEvent.change(screen.getByRole("combobox", { name: "Meta no ritmo" }), {
-      target: { value: "0.8" },
-    });
+    chooseSeg("Meta", "80%");
     expect(loadTypingPace(store).goal).toBe(0.8);
 
+    startRound();
     const words = initialWords(SEED, WORDS_10);
     typeAll(words);
 
@@ -490,10 +551,95 @@ describe("text typing results", () => {
     const store = storeWith(WORDS_10);
     appendTextResult(store, result({ config: textConfigKey(WORDS_10), wpm: 50 }));
     setup(store);
+    startRound();
     expect(screen.getByTestId("pace-target").textContent).toBe("50 WPM");
 
     typeAll(initialWords(SEED, WORDS_10));
     // The round starts at 50; typed far above it, the target catches up (T52).
     expect(screen.getByTestId("text-pace-result").textContent).toMatch(/alvo 50 → \d+ WPM/);
+  });
+});
+
+describe("T87 AC-1..AC-6: TextTypingScreen two-page config and controls", () => {
+  it("renders centred config form with GroupTabs, lead, Conteúdo/Duração/Ritmo groups, StartButton and PerformanceBlock", () => {
+    const { onSelectTab } = setup();
+
+    const form = document.querySelector("form.screen.config.text-typing");
+    expect(form).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Digitação");
+    const nav = screen.getByRole("navigation", { name: "Digitação" });
+    expect(within(nav).getByRole("button", { name: "Texto" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(document.querySelector(".typing-lead")?.textContent).toBe(
+      "Digite palavras ou frases o mais rápido e certo que puder.",
+    );
+    expect(form!.querySelector(".typing-pairs .typing-col")).not.toBeNull();
+
+    const configCard = screen.getByRole("region", { name: "Configuração" });
+    expect(configCard.className).toContain("config-card");
+    expect(within(configCard).getByRole("group", { name: "Conteúdo" })).toBeTruthy();
+    expect(within(configCard).getByRole("group", { name: "Duração" })).toBeTruthy();
+    expect(within(configCard).getByRole("group", { name: "Ritmo" })).toBeTruthy();
+    expect(within(configCard).getByRole("button", { name: "Começar" })).toBeTruthy();
+
+    expect(screen.getByRole("region", { name: "Desempenho" }).className).toContain("perf-card");
+    expect(screen.getByTestId("text-summary")).toBeTruthy();
+
+    // AC-5: no bare checkboxes and no fieldsets.
+    const boxes = [...form!.querySelectorAll('input[type="checkbox"]')];
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const cb of boxes) {
+      expect(cb.closest(".choice-card, .switch")).not.toBeNull();
+    }
+    expect(form!.querySelectorAll("fieldset")).toHaveLength(0);
+
+    fireEvent.click(within(nav).getByRole("button", { name: "Código" }));
+    expect(onSelectTab).toHaveBeenCalledWith("typing");
+  });
+
+  it("opens page 2 via Enter, shows start hint, returns to page 1 on Esc before, during and after round", () => {
+    const { onRunning } = setup(storeWith(WORDS_10), [SEED, 8]);
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("navigation", { name: "Digitação" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Desempenho" })).toBeNull();
+    expect(document.activeElement).toBe(box());
+    expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
+
+    // Esc before first key returns to page 1.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    // Start, type whole round, Esc from Result restarts for next round and returns to page 1.
+    startRound();
+    const words = initialWords(SEED, WORDS_10);
+    type(words[0]?.[0] ?? "a");
+    expect(document.body.textContent).not.toContain("O tempo começa na primeira tecla");
+    typeAll([words[0]!.slice(1), ...words.slice(1)]);
+    expect(screen.getByTestId("result")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    startRound();
+    expect(shownWords()).toEqual(initialWords(8, WORDS_10));
+  });
+
+  it("Enter on the result screen starts the next text on page 2", () => {
+    setup(storeWith(WORDS_10), [SEED, 8]);
+    startRound();
+    typeAll(initialWords(SEED, WORDS_10));
+    expect(screen.getByTestId("result")).toBeTruthy();
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.queryByTestId("result")).toBeNull();
+    expect(shownWords()).toEqual(initialWords(8, WORDS_10));
+    expect(document.activeElement).toBe(box());
   });
 });

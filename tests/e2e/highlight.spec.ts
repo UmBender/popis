@@ -19,6 +19,7 @@ test("T70: pending code in Typing takes the colour of its syntax token", async (
   await page.goto("/");
   await pickItem(page, "Código");
   await page.getByRole("checkbox", { name: "Python" }).uncheck();
+  await page.getByRole("button", { name: "Começar" }).click();
   const code = page.getByTestId("typing-code");
 
   const pending = code.locator('.mark-pending[class*="syn-"]').first();

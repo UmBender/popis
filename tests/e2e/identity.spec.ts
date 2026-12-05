@@ -70,6 +70,7 @@ test("interface uses Inter and code uses Hack without ligatures from the app ori
   expect(body).toMatch(/^"?Inter"?(,|$)/);
 
   await pickItem(page, "Código");
+  await page.getByRole("button", { name: "Começar" }).click();
   const pre = page.locator("pre").filter({ visible: true }).first();
   await expect(pre).toBeVisible();
   const code = await pre.evaluate((el) => {

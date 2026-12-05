@@ -2,10 +2,10 @@ import {
   memo,
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
+  type FormEvent,
   type ReactNode,
 } from "react";
 import type { Clock } from "../core/clock";
@@ -27,12 +27,7 @@ import {
   textPaceKey,
   type TypingPaceStore,
 } from "../storage/typing-pace";
-import {
-  evaluatePaceRound,
-  ghostTextPosition,
-  PACE_GOAL_STEPS,
-  type PaceRoundSummary,
-} from "../typing/pace";
+import { evaluatePaceRound, ghostTextPosition, type PaceRoundSummary } from "../typing/pace";
 import {
   initialWords,
   parseTextSettings,
@@ -62,14 +57,24 @@ import {
 import { LIST_SIZES, TEXT_LANGUAGE_LABELS, TEXT_LANGUAGES } from "../typing/words";
 import { seconds } from "./format";
 import { matchTrainingKey } from "./keys";
-import { detectPlateau, weeklyRate } from "../stats/learning";
-import { RoundHistory } from "./shell/History";
-import { PanelTitle, useRunning } from "./shell/panel";
+import { Card } from "./common/Card";
+import { ChoiceCard, OptionGroup, Segmented, StartButton } from "./common/Form";
+import { GroupTabs } from "./common/GroupTabs";
+import { PerformanceBlock } from "./common/PerformanceBlock";
+import {
+  TYPING_TABS,
+  TypingPaceGroup,
+  useTwoPageKeys,
+  type TypingPhase,
+  type TypingTabId,
+} from "./TypingScreen";
+import { detectPlateau } from "../stats/learning";
+import { useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
 
-type Props = {
+export type TextTypingScreenProps = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
   /** Seed of each new text. */
@@ -79,7 +84,13 @@ type Props = {
   readonly onRunning?: (running: boolean) => void;
   /** Jump to this item's section in Evolução (T23 AC-5). */
   readonly onProgress?: () => void;
+  /** Switch to another tab in the Digitação group (T87 AC-6). */
+  readonly onSelectTab?: (tab: TypingTabId) => void;
+  /** Focus the active group tab on mount after keyboard tab navigation (T87 AC-6). */
+  readonly autoFocusTab?: boolean;
 };
+
+type Props = TextTypingScreenProps;
 
 /** One text being typed. `run` changes on every restart, to refocus the box. */
 type Run = {
@@ -101,7 +112,7 @@ function startRun(settings: TextSettings, seed: number, run: number): Run {
   return { settings, seed, state, trace: [], paceSummary: null, run };
 }
 
-/** Text typing test, judged word by word (ADR-T12-1). */
+/** Text typing test, judged word by word (ADR-T12-1, ADR-T87-1). */
 export function TextTypingScreen({
   clock,
   store,
@@ -109,7 +120,11 @@ export function TextTypingScreen({
   onBack,
   onRunning,
   onProgress,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<TypingPhase>("config");
   const [current, setCurrent] = useState<Run>(() =>
     startRun(loadTextSettings(store), newSeed(), 0),
   );
@@ -118,7 +133,6 @@ export function TextTypingScreen({
   // The latest run and pace settings, read by event handlers between renders.
   const latest = useRef(current);
   const paceRef = useRef(pace);
-  const goalHintId = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const area = useRef<HTMLDivElement>(null);
 
@@ -191,12 +205,12 @@ export function TextTypingScreen({
   const { settings, seed, state } = current;
   const finished = isWordsFinished(state);
   const timed = state.timeLimitMs !== null;
-  const running = state.startedAt !== null && !finished;
-  useRunning(onRunning, running);
+  const running = phase === "round" && state.startedAt !== null && !finished;
+  useRunning(onRunning, phase === "round");
 
   useEffect(() => {
-    box.current?.focus();
-  }, [current.run]);
+    if (phase === "round") box.current?.focus();
+  }, [phase, current.run]);
 
   // The clock only has to tick while something on screen depends on it.
   const [now, setNow] = useTimer(clock, running, (t) => {
@@ -213,8 +227,8 @@ export function TextTypingScreen({
 
   // Touch keyboards may send deletes without a Backspace keydown.
   useEffect(() => {
-    // The box is always rendered, so it is set once the effect runs.
-    const el = box.current as HTMLTextAreaElement;
+    const el = box.current;
+    if (phase !== "round" || el === null) return;
     const onBeforeInput = (e: InputEvent) => {
       if (e.inputType === "deleteContentBackward") {
         e.preventDefault();
@@ -228,7 +242,7 @@ export function TextTypingScreen({
     return () => {
       el.removeEventListener("beforeinput", onBeforeInput);
     };
-  }, [apply]);
+  }, [apply, phase, current.run]);
 
   // Keeps the current word on the second visible line.
   useLayoutEffect(() => {
@@ -242,11 +256,36 @@ export function TextTypingScreen({
     show(startRun(nextSettings, newSeed(), latest.current.run + 1));
   };
 
-  const exit = () => {
+  const exitToConfig = () => {
     const run = latest.current;
-    show(startRun(run.settings, run.seed, run.run));
+    if (isWordsFinished(run.state)) {
+      next();
+    } else {
+      show(startRun(run.settings, run.seed, run.run));
+    }
     box.current?.blur();
+    setPhase("config");
   };
+
+  const startRound = () => {
+    setPhase("round");
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exitToConfig,
+    onPlayAgain: () => {
+      next();
+    },
+  });
 
   /** Applies an option from the form, validated like stored settings. */
   const change = (patch: Readonly<Record<string, unknown>>) => {
@@ -268,7 +307,6 @@ export function TextTypingScreen({
   const historyMatched = results.filter((r) => r.config === configKey);
   const historyScores = historyMatched.map((r) => r.wpm);
   const historyPoints = historyMatched.map((r) => ({ at: r.finishedAt, score: r.wpm }));
-  const historyRate = weeklyRate(historyPoints, clock.wallTime());
   const historyPlateau = detectPlateau(historyPoints);
   const activeTarget = targetForConfig(pace, textPaceKey(settings), historyScores);
   const ghost =
@@ -287,155 +325,167 @@ export function TextTypingScreen({
     ? `${String(remainingS)} s`
     : `${String(finished ? state.words.length : state.current)}/${String(state.words.length)}`;
 
+  if (phase === "config") {
+    return (
+      <form className="screen config text-typing" onSubmit={submit}>
+        <GroupTabs
+          title="Digitação"
+          tabs={TYPING_TABS}
+          active="text"
+          onSelect={(tab) => {
+            onSelectTab?.(tab);
+          }}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted typing-lead">
+          Digite palavras ou frases o mais rápido e certo que puder.
+        </p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields typing-pairs" data-panel="options">
+            <OptionGroup legend="Conteúdo">
+              <Segmented
+                legend="Tipo"
+                name="text-source"
+                options={[
+                  { value: "words", label: "Palavras" },
+                  { value: "quote", label: "Frase" },
+                ]}
+                value={settings.source}
+                onChange={(source) => {
+                  change({ source });
+                }}
+              />
+              <Segmented
+                legend="Idioma"
+                name="text-language"
+                options={TEXT_LANGUAGES.map((l) => ({
+                  value: l,
+                  label: TEXT_LANGUAGE_LABELS[l],
+                }))}
+                value={settings.language}
+                onChange={(language) => {
+                  change({ language });
+                }}
+              />
+              {!quote && (
+                <Segmented
+                  legend="Vocabulário"
+                  name="text-list"
+                  options={LIST_SIZES.map((size) => ({
+                    value: String(size),
+                    label: `${String(size)} mais comuns`,
+                  }))}
+                  value={String(settings.listSize)}
+                  onChange={(v) => {
+                    change({ listSize: Number(v) });
+                  }}
+                />
+              )}
+              <div className="typing-picks">
+                {!quote && (
+                  <>
+                    <ChoiceCard
+                      label="Pontuação"
+                      example="casa, sim."
+                      checked={settings.punctuation}
+                      onChange={(punctuation) => {
+                        change({ punctuation });
+                      }}
+                    />
+                    <ChoiceCard
+                      label="Números"
+                      example="dia 42"
+                      checked={settings.numbers}
+                      onChange={(numbers) => {
+                        change({ numbers });
+                      }}
+                    />
+                  </>
+                )}
+                <ChoiceCard
+                  label="Acentos opcionais"
+                  example="voce = você"
+                  checked={settings.lenientAccents}
+                  onChange={(lenientAccents) => {
+                    change({ lenientAccents });
+                  }}
+                />
+              </div>
+            </OptionGroup>
+
+            <div className="typing-col">
+              {!quote && (
+                <OptionGroup legend="Duração">
+                  <Segmented
+                    legend="Terminar por"
+                    name="text-mode"
+                    options={[
+                      { value: "time", label: "Tempo" },
+                      { value: "words", label: "Quantidade" },
+                    ]}
+                    value={settings.mode}
+                    onChange={(mode) => {
+                      change({ mode });
+                    }}
+                  />
+                  {settings.mode === "time" ? (
+                    <Segmented
+                      legend="Tempo"
+                      name="text-seconds"
+                      options={TIME_OPTIONS.map((s) => ({
+                        value: String(s),
+                        label: s >= 60 ? `${String(s / 60)} min` : `${String(s)} s`,
+                      }))}
+                      value={String(settings.seconds)}
+                      onChange={(v) => {
+                        change({ seconds: Number(v) });
+                      }}
+                    />
+                  ) : (
+                    <Segmented
+                      legend="Palavras"
+                      name="text-words"
+                      options={WORD_COUNT_OPTIONS.map((n) => ({
+                        value: String(n),
+                        label: String(n),
+                      }))}
+                      value={String(settings.wordCount)}
+                      onChange={(v) => {
+                        change({ wordCount: Number(v) });
+                      }}
+                    />
+                  )}
+                </OptionGroup>
+              )}
+
+              <TypingPaceGroup
+                pace={pace}
+                name="text-pace-goal"
+                unitLabel="palavras"
+                onUpdate={updatePace}
+              />
+            </div>
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="WPM"
+          subtitle="Rodadas com esta mesma configuração."
+          plateau={historyPlateau}
+          onProgress={onProgress}
+          testId="text-summary"
+        />
+      </form>
+    );
+  }
+
   return (
     <div className="screen text-typing">
-      <PanelTitle title="Texto">Digite as palavras; o tempo começa na primeira tecla.</PanelTitle>
-
-      {!running && (
-        <div className="text-options" data-panel="options" role="group" aria-label="Opções">
-          <label htmlFor="text-source">Tipo</label>
-          <select
-            id="text-source"
-            value={settings.source}
-            onChange={(e) => {
-              change({ source: e.target.value });
-            }}
-          >
-            <option value="words">Palavras</option>
-            <option value="quote">Frase</option>
-          </select>
-          <label htmlFor="text-language">Idioma</label>
-          <select
-            id="text-language"
-            value={settings.language}
-            onChange={(e) => {
-              change({ language: e.target.value });
-            }}
-          >
-            {TEXT_LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {TEXT_LANGUAGE_LABELS[l]}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="text-list">Lista</label>
-          <select
-            id="text-list"
-            value={settings.listSize}
-            disabled={quote}
-            onChange={(e) => {
-              change({ listSize: Number(e.target.value) });
-            }}
-          >
-            {LIST_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="text-mode">Modo</label>
-          <select
-            id="text-mode"
-            value={settings.mode}
-            disabled={quote}
-            onChange={(e) => {
-              change({ mode: e.target.value });
-            }}
-          >
-            <option value="time">Tempo</option>
-            <option value="words">Palavras</option>
-          </select>
-          <label htmlFor="text-size">Tamanho</label>
-          {settings.mode === "time" ? (
-            <select
-              id="text-size"
-              value={settings.seconds}
-              disabled={quote}
-              onChange={(e) => {
-                change({ seconds: Number(e.target.value) });
-              }}
-            >
-              {TIME_OPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {`${String(s)} s`}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <select
-              id="text-size"
-              value={settings.wordCount}
-              disabled={quote}
-              onChange={(e) => {
-                change({ wordCount: Number(e.target.value) });
-              }}
-            >
-              {WORD_COUNT_OPTIONS.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          )}
-          <div className="text-flags">
-            <Flag
-              label="Pontuação"
-              checked={settings.punctuation}
-              disabled={quote}
-              onChange={(punctuation) => {
-                change({ punctuation });
-              }}
-            />
-            <Flag
-              label="Números"
-              checked={settings.numbers}
-              disabled={quote}
-              onChange={(numbers) => {
-                change({ numbers });
-              }}
-            />
-            <Flag
-              label="Acentos opcionais"
-              checked={settings.lenientAccents}
-              disabled={false}
-              onChange={(lenientAccents) => {
-                change({ lenientAccents });
-              }}
-            />
-            <Flag
-              label="Ritmo-alvo"
-              checked={pace.enabled}
-              disabled={false}
-              onChange={(enabled) => {
-                updatePace({ ...paceRef.current, enabled });
-              }}
-            />
-            {pace.enabled && (
-              <label className="pace-goal">
-                Meta no ritmo
-                <select
-                  aria-label="Meta no ritmo"
-                  aria-describedby={goalHintId}
-                  value={String(pace.goal)}
-                  onChange={(e) => {
-                    updatePace({ ...paceRef.current, goal: Number(e.target.value) });
-                  }}
-                >
-                  {PACE_GOAL_STEPS.map((step) => (
-                    <option key={step} value={String(step)}>
-                      {`${String(Math.round(step * 100))}%`}
-                    </option>
-                  ))}
-                </select>
-                <small id={goalHintId} className="pace-goal-hint">
-                  % das palavras certas acima do alvo; maior = alvo mais fácil
-                </small>
-              </label>
-            )}
-          </div>
-        </div>
-      )}
-
       <div className="text-area" data-panel="area">
         <RoundBar
           metrics={[
@@ -486,7 +536,7 @@ export function TextTypingScreen({
               const action = matchTrainingKey(e);
               if (action === "exit") {
                 e.preventDefault();
-                exit();
+                exitToConfig();
                 return;
               }
               if (action === "skip" || action === "restart") {
@@ -534,6 +584,10 @@ export function TextTypingScreen({
           </div>
         </div>
 
+        {!running && !finished && (
+          <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>
+        )}
+
         {finished && (
           <TextResults
             state={state}
@@ -543,53 +597,11 @@ export function TextTypingScreen({
             onNext={() => {
               next();
             }}
+            onConfigure={exitToConfig}
           />
         )}
       </div>
-
-      {!running && (
-        <RoundHistory
-          scores={historyScores}
-          unit="WPM"
-          weeklyRate={historyRate}
-          plateau={historyPlateau}
-          onProgress={onProgress}
-          testId="text-summary"
-        />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
-      </div>
     </div>
-  );
-}
-
-function Flag({
-  label,
-  checked,
-  disabled,
-  onChange,
-}: {
-  readonly label: string;
-  readonly checked: boolean;
-  readonly disabled: boolean;
-  readonly onChange: (checked: boolean) => void;
-}): ReactNode {
-  return (
-    <label className="op">
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => {
-          onChange(e.target.checked);
-        }}
-      />
-      {label}
-    </label>
   );
 }
 
@@ -664,12 +676,14 @@ function TextResults({
   seed,
   paceSummary,
   onNext,
+  onConfigure,
 }: {
   readonly state: WordsState;
   readonly settings: TextSettings;
   readonly seed: number;
   readonly paceSummary: PaceRoundSummary | null;
   readonly onNext: () => void;
+  readonly onConfigure: () => void;
 }): ReactNode {
   const stats = wordsStats(state);
   const chars = [stats.correct, stats.incorrect, stats.extra, stats.missed].map(String).join("/");
@@ -704,6 +718,11 @@ function TextResults({
         </>
       }
       onPlayAgain={onNext}
+      actions={
+        <button type="button" onClick={onConfigure}>
+          Configurar
+        </button>
+      }
     />
   );
 }

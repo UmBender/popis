@@ -1,0 +1,59 @@
+/* Group tabs bar styles (T87). */
+
+.group-tabs-header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.group-tabs-header h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+}
+
+.group-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--surface);
+  border: 2px solid var(--muted);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.group-tabs button {
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.group-tabs button + button {
+  border-left: 2px solid var(--muted);
+}
+
+.group-tabs button:hover {
+  background: var(--selection);
+  color: var(--selection-text);
+}
+
+.group-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.group-tabs button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -4px;
+}
+
+@media (pointer: coarse) {
+  .group-tabs button {
+    min-height: 44px;
+  }
+}
