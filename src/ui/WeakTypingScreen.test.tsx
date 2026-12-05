@@ -33,6 +33,10 @@ function advance(ms: number) {
   });
 }
 
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+}
+
 function seedWeakStore(store: KeyValueStore = memoryStore()): KeyValueStore {
   const events: TrainingEvent[] = [
     // "qu" is slowest: 6 occurrences with 340 ms median
@@ -93,6 +97,7 @@ describe("WeakTypingScreen", () => {
       />,
     );
 
+    startRound();
     expect(screen.getByTestId("weak-focus").textContent).toBe("qu");
     expect(screen.getByTestId("weak-block").textContent).toBe("1/5");
 
@@ -112,10 +117,10 @@ describe("WeakTypingScreen", () => {
     advance(500);
     expect(wordsEl.querySelector('[data-ghost="true"]')).not.toBeNull();
 
-    // T76 AC-1: the options leave the screen while the round runs; Escape brings them back.
-    expect(screen.queryByRole("checkbox", { name: "Ritmo-alvo" })).toBeNull();
+    // Esc exits page 2 back to page 1 where Ritmo-alvo lives.
     fireEvent.keyDown(box, { key: "Escape" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Ritmo-alvo" }));
+    startRound();
     expect(screen.getByTestId("weak-words").querySelector('[data-ghost="true"]')).toBeNull();
   });
 
@@ -131,6 +136,8 @@ describe("WeakTypingScreen", () => {
         onOpenText={() => {}}
       />,
     );
+
+    startRound();
 
     // Block 1: type first two words fast (100 ms/char < 200 ms target) so "qu" graduates -> "->" enters
     const box = screen.getByRole("textbox", { name: "Texto digitado" });
@@ -172,39 +179,52 @@ describe("WeakTypingScreen", () => {
     expect(weakEvs.some((e) => e.kc === "typing.ngram.qu")).toBe(true);
     expect(weakEvs.some((e) => e.kc === "typing.ngram.->")).toBe(true);
 
-    // Play again resets to block 1/5
+    // Play again resets to block 1/5 on page 2
     fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
     expect(screen.getByTestId("weak-block").textContent).toBe("1/5");
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
   });
 
-  it("no data shows the explanation and a link to Texto", () => {
+  it("no data shows the explanation, disabled Começar, and a link to Texto", () => {
     const store = memoryStore();
     let seed = 1;
     render(<App clock={clock} store={store} newSeed={() => ++seed} narrow={false} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Pontos fracos" }));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pontos fracos");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Digitação");
+    expect(
+      within(screen.getByRole("navigation", { name: "Digitação" }))
+        .getByRole("button", { name: "Pontos fracos" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Começar" }).disabled).toBe(true);
+
     const empty = screen.getByTestId("weak-empty");
     expect(empty.textContent).toContain("Texto");
 
     fireEvent.click(within(empty).getByRole("button", { name: /Texto/ }));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Texto");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Digitação");
+    expect(
+      within(screen.getByRole("navigation", { name: "Digitação" }))
+        .getByRole("button", { name: "Texto" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("supports keyboard editing, skip, restart, exit and composition", () => {
     const store = seedWeakStore();
     let seed = 10;
-    const onBack = vi.fn();
     render(
       <WeakTypingScreen
         clock={clock}
         store={store}
         newSeed={() => ++seed}
-        onBack={onBack}
+        onBack={() => {}}
         onOpenText={() => {}}
       />,
     );
 
+    startRound();
     const box = screen.getByRole("textbox", { name: "Texto digitado" });
     fireEvent.click(screen.getByTestId("weak-words"));
     fireEvent.change(box, { target: { value: "xy" } });
@@ -215,17 +235,17 @@ describe("WeakTypingScreen", () => {
     fireEvent.input(box, { target: { value: "´" }, isComposing: true });
     fireEvent.compositionEnd(box, { currentTarget: { value: "a" } });
     fireEvent.keyDown(box, { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    startRound();
+    expect(screen.getByTestId("weak-time").textContent).toBe("30 s");
+    const box2 = screen.getByRole("textbox", { name: "Texto digitado" });
+    fireEvent.change(box2, { target: { value: "a" } });
+    fireEvent.keyDown(box2, { key: "Enter", ctrlKey: true });
     expect(screen.getByTestId("weak-time").textContent).toBe("30 s");
 
-    fireEvent.change(box, { target: { value: "a" } });
-    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
-    expect(screen.getByTestId("weak-time").textContent).toBe("30 s");
-
-    fireEvent.keyDown(box, { key: "Enter", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(box2, { key: "Enter", ctrlKey: true, shiftKey: true });
     expect(screen.getByTestId("weak-block").textContent).toBe("1/5");
-
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("derives target WPM from text/code history, appends lookahead words, and formats missing medians", () => {
@@ -280,6 +300,8 @@ describe("WeakTypingScreen", () => {
       />,
     );
 
+    startRound();
+
     // Median of [50, 70] = 60 WPM
     expect(screen.getByTestId("weak-target").textContent).toBe("60 WPM");
 
@@ -302,5 +324,115 @@ describe("WeakTypingScreen", () => {
     }
     expect(screen.getByTestId("result").textContent).toContain("0 de 1 formado");
     expect(screen.getByTestId("weak-results-table").textContent).toContain("—");
+  });
+});
+
+describe("T87 AC-1..AC-6: WeakTypingScreen config, Seus pontos fracos and two-page flow", () => {
+  it("shows GroupTabs, Configuração and Seus pontos fracos (queue, times, Já formados) without extra storage keys", () => {
+    const raw = new Map<string, string>();
+    const store: KeyValueStore = {
+      getItem: (k) => raw.get(k) ?? null,
+      setItem: (k, v) => {
+        raw.set(k, v);
+      },
+    };
+    seedWeakStore(store);
+    const keysBefore = [...raw.keys()].sort();
+    const onSelectTab = vi.fn();
+
+    let seed = 10;
+    render(
+      <WeakTypingScreen
+        clock={clock}
+        store={store}
+        newSeed={() => ++seed}
+        onBack={() => {}}
+        onOpenText={() => {}}
+        onSelectTab={onSelectTab}
+      />,
+    );
+
+    const form = document.querySelector("form.screen.config.weak-typing");
+    expect(form).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Digitação");
+    expect(document.querySelector(".typing-lead")?.textContent).toBe(
+      "Blocos de 30 s focados nos pares de letras mais lentos e nas teclas com mais erro.",
+    );
+
+    const configCard = screen.getByRole("region", { name: "Configuração" });
+    expect(configCard.className).toContain("config-card");
+    const paceGroup = within(configCard).getByRole("group", { name: "Ritmo" });
+    expect(within(paceGroup).getByRole("checkbox", { name: "Ritmo-alvo" })).toBeTruthy();
+    expect(within(paceGroup).getByRole("radiogroup", { name: "Meta" })).toBeTruthy();
+    expect(within(configCard).getByRole("button", { name: "Começar" })).toBeTruthy();
+
+    expect(screen.queryByRole("region", { name: "Desempenho" })).toBeNull();
+    const weakCard = screen.getByRole("region", { name: "Seus pontos fracos" });
+    expect(weakCard.className).toContain("perf-card");
+    expect(weakCard.textContent).toContain(
+      "Escolhidos dos últimos 14 dias. O tempo é o intervalo típico entre as duas teclas.",
+    );
+    const queue = within(weakCard).getByTestId("weak-queue");
+    expect(queue.textContent).toContain("qu");
+    expect(queue.textContent).toContain("340 ms");
+    expect(queue.textContent).toContain("->");
+    expect(queue.textContent).toContain("290 ms");
+    expect(within(weakCard).getByTestId("weak-graduated").textContent).toBe(
+      "Já formados: nenhum ainda",
+    );
+
+    // AC-5: no bare checkboxes and no fieldsets.
+    for (const cb of form!.querySelectorAll('input[type="checkbox"]')) {
+      expect(cb.closest(".choice-card, .switch")).not.toBeNull();
+    }
+    expect(form!.querySelectorAll("fieldset")).toHaveLength(0);
+
+    // AC-4: no extra storage keys created.
+    expect([...raw.keys()].sort()).toEqual(keysBefore);
+
+    fireEvent.click(screen.getByRole("button", { name: "Texto" }));
+    expect(onSelectTab).toHaveBeenCalledWith("text");
+  });
+
+  it("updates Já formados after graduating a block and returning with Esc, and opens via Enter", () => {
+    const store = seedWeakStore();
+    const onRunning = vi.fn();
+    let seed = 10;
+    render(
+      <WeakTypingScreen
+        clock={clock}
+        store={store}
+        newSeed={() => ++seed}
+        onBack={() => {}}
+        onRunning={onRunning}
+        onOpenText={() => {}}
+      />,
+    );
+
+    // Enter on page 1 opens page 2.
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("navigation", { name: "Digitação" })).toBeNull();
+    expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
+
+    // Esc before first key returns to page 1.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    // Graduate block 1 ("qu") then Esc during block 2 -> Já formados lists "qu".
+    startRound();
+    const box = screen.getByRole("textbox", { name: "Texto digitado" });
+    const words = Array.from(screen.getByTestId("weak-words").querySelectorAll(".word"))
+      .slice(0, 3)
+      .map((w) => w.textContent ?? "");
+    for (const w of words) typeWord(box, w, 100);
+    advance(WEAK_BLOCK_MS + 100);
+    expect(screen.getByTestId("weak-block").textContent).toBe("2/5");
+
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Texto digitado" }), { key: "Escape" });
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByTestId("weak-graduated").textContent).toContain("Já formados:");
+    expect(screen.getByTestId("weak-graduated").textContent).toContain("qu");
   });
 });

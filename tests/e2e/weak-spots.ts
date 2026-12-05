@@ -50,7 +50,14 @@ export async function playWeakSpotsRound(page: Page, { realDelayMs = 0 } = {}) {
   await page.clock.pauseAt(now);
   await page.goto("/");
   await pickItem(page, "Pontos fracos");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pontos fracos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Digitação");
+  await expect(
+    page.getByRole("navigation", { name: "Digitação" }).getByRole("button", {
+      name: "Pontos fracos",
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("weak-queue")).toBeVisible();
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("weak-focus")).toHaveText("qu");
   await expect(
     page.getByTestId("weak-words").locator('[data-weak-match="true"]').first(),

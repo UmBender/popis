@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { loadEvents } from "../storage/events";
@@ -45,9 +45,26 @@ afterEach(() => {
 function setup(store: KeyValueStore = memoryStore(), seeds: readonly number[] = [SEED]) {
   let next = 0;
   const onBack = vi.fn();
+  const onRunning = vi.fn();
+  const onProgress = vi.fn();
+  const onSelectTab = vi.fn();
   const newSeed = () => seeds[Math.min(next++, seeds.length - 1)] ?? SEED;
-  render(<TypingScreen clock={clock} store={store} newSeed={newSeed} onBack={onBack} />);
-  return { store, onBack };
+  render(
+    <TypingScreen
+      clock={clock}
+      store={store}
+      newSeed={newSeed}
+      onBack={onBack}
+      onRunning={onRunning}
+      onProgress={onProgress}
+      onSelectTab={onSelectTab}
+    />,
+  );
+  return { store, onBack, onRunning, onProgress, onSelectTab };
+}
+
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
 }
 
 function box(): HTMLTextAreaElement {
@@ -94,6 +111,7 @@ function typeSnippet(snippet: Pick<Snippet, "text">, stepMs: number | readonly n
 describe("typing screen", () => {
   it("Código types generated code from the seed", () => {
     setup();
+    startRound();
     const snippet = generateCodeSnippet(SEED, LANGUAGES);
     expect(snippet.id).toBe(`gen:${snippet.language}:${String(SEED)}`);
     expect(code().getAttribute("data-snippet-id")).toBe(snippet.id);
@@ -107,20 +125,23 @@ describe("typing screen", () => {
   it("typing screen picks from the checked languages and remembers them", () => {
     const { store } = setup();
     fireEvent.click(screen.getByRole("checkbox", { name: "Python" }));
-    expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(SEED, ["cpp"]).id);
     expect(loadTypingLanguages(store)).toEqual(["cpp"]);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "C++" }).disabled).toBe(true);
+    startRound();
+    expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(SEED, ["cpp"]).id);
   });
 
   it("typing screen starts with the stored languages", () => {
     const store = memoryStore({ "popis.typing-settings": JSON.stringify(["python"]) });
     setup(store);
-    expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(SEED, ["python"]).id);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "C++" }).checked).toBe(false);
+    startRound();
+    expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(SEED, ["python"]).id);
   });
 
   it("typing screen marks a wrong key and Backspace fixes it", () => {
     setup();
+    startRound();
     const first = generateCodeSnippet(SEED, LANGUAGES).text[0] ?? "";
     typeChars(first === "~" ? "!" : "~");
     expect(charSpans()[0]?.dataset["mark"]).toBe("wrong");
@@ -132,6 +153,7 @@ describe("typing screen", () => {
 
   it("typing screen shows a wrong newline as a visible mark", () => {
     setup();
+    startRound();
     const snippet = generateCodeSnippet(SEED, LANGUAGES);
     const firstLine = snippet.text.split("\n")[0] ?? "";
     typeChars(`${firstLine}x`);
@@ -142,6 +164,7 @@ describe("typing screen", () => {
 
   it("typing screen shows the cursor on the next character", () => {
     setup();
+    startRound();
     typeChars(generateCodeSnippet(SEED, LANGUAGES).text[0] ?? "");
     expect(code().querySelectorAll(".cursor")).toHaveLength(1);
     expect(charSpans()[1]?.classList.contains("cursor")).toBe(true);
@@ -149,6 +172,7 @@ describe("typing screen", () => {
 
   it("typing screen indents new lines on Enter", () => {
     setup();
+    startRound();
     const snippet = generateCodeSnippet(SEED, LANGUAGES);
     const [line1 = "", line2 = ""] = snippet.text.split("\n");
     typeChars(line1);
@@ -161,6 +185,7 @@ describe("typing screen", () => {
 
   it("Tab does nothing and keeps the focus", () => {
     setup();
+    startRound();
     const tab = fireEvent.keyDown(box(), { key: "Tab" });
     expect(tab).toBe(false);
     expect(charSpans().every((s) => s.dataset["mark"] === "pending")).toBe(true);
@@ -170,6 +195,7 @@ describe("typing screen", () => {
     "typing the whole snippet shows the results and saves them",
     () => {
       const { store } = setup();
+      startRound();
       const snippet = generateCodeSnippet(SEED, LANGUAGES);
       typeSnippet(snippet);
 
@@ -200,27 +226,33 @@ describe("typing screen", () => {
   );
 
   it(
-    "Jogar de novo after the results picks a new snippet",
+    "Jogar de novo after the results picks a new snippet on page 2",
     () => {
       setup(memoryStore(), [SEED, 77]);
+      startRound();
       typeSnippet(generateCodeSnippet(SEED, LANGUAGES));
       fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
       expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(77, LANGUAGES).id);
       expect(screen.queryByTestId("wpm")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
     },
     WHOLE_SNIPPET_TIMEOUT_MS,
   );
 
-  it("Escape exits the round and resets the generated snippet", () => {
+  it("Escape exits the round to config and resets the generated snippet", () => {
     setup(memoryStore(), [SEED, 77]);
+    startRound();
     typeChars("x");
     fireEvent.keyDown(box(), { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    startRound();
     expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(SEED, LANGUAGES).id);
     expect(charSpans().every((s) => s.dataset["mark"] === "pending")).toBe(true);
   });
 
   it("Ctrl+Enter generates another snippet", () => {
     setup(memoryStore(), [SEED, 77]);
+    startRound();
     typeChars("x");
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
     expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(77, LANGUAGES).id);
@@ -232,11 +264,13 @@ describe("typing screen", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Python" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Python" }));
     expect(loadTypingLanguages(store)).toEqual(["cpp", "python"]);
+    startRound();
     expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(9, LANGUAGES).id);
   });
 
   it("typing screen types a dead key's character when the composition ends", () => {
     setup();
+    startRound();
     const first = generateCodeSnippet(SEED, LANGUAGES).text[0] ?? "";
     fireEvent.input(box(), { target: { value: first }, isComposing: true });
     expect(charSpans()[0]?.dataset["mark"]).toBe("pending");
@@ -247,34 +281,30 @@ describe("typing screen", () => {
 
   it("typing screen focuses the hidden box when the code is clicked", () => {
     setup();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Python" }));
-    screen.getByRole("checkbox", { name: "C++" }).focus();
+    startRound();
+    box().blur();
     fireEvent.click(code());
     expect(document.activeElement).toBe(box());
   });
 
   it("Backspace at the start does nothing", () => {
     setup();
+    startRound();
     fireEvent.keyDown(box(), { key: "Backspace" });
     expect(charSpans().every((s) => s.dataset["mark"] === "pending")).toBe(true);
   });
 
   it("Cmd+Enter also skips to another snippet", () => {
     setup(memoryStore(), [SEED, 77]);
+    startRound();
     typeChars("x");
     fireEvent.keyDown(box(), { key: "Enter", metaKey: true });
     expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(77, LANGUAGES).id);
     expect(charSpans().every((s) => s.dataset["mark"] === "pending")).toBe(true);
   });
 
-  it("Voltar calls onBack", () => {
-    const { onBack } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledOnce();
-  });
-
   it(
-    "old corpus results still load",
+    "old corpus results still load into PerformanceBlock",
     () => {
       const store = memoryStore();
       const base: TypingResult = {
@@ -291,15 +321,20 @@ describe("typing screen", () => {
       for (const wpm of [80.4, 49.6]) appendTypingResult(store, { ...base, wpm });
       setup(store);
       const summary = screen.getByTestId("typing-summary");
-      expect(summary.textContent).toContain("Últimas 10 rodadas");
-      expect(summary.textContent).toContain("melhor 80 WPM");
-      expect(summary.textContent).toContain("média 65 WPM");
+      expect(summary.textContent).toContain("Rodadas com esta mesma configuração.");
+      expect(summary.textContent).toContain("Melhor");
+      expect(summary.textContent).toContain("80");
+      expect(summary.textContent).toContain("Média das últimas 10");
+      expect(summary.textContent).toContain("65");
+      expect(summary.textContent).toContain("WPM");
 
+      startRound();
       const snippet = generateCodeSnippet(SEED, LANGUAGES);
       typeSnippet(snippet);
       const saved = loadTypingResults(store);
       expect(saved.map((r) => r.snippetId)).toEqual(["cpp-gcd", "cpp-gcd", snippet.id]);
 
+      fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
       fireEvent.click(screen.getByRole("checkbox", { name: "C++" }));
       if (snippet.language === "cpp") {
         expect(screen.getByTestId("typing-summary").textContent).toBe(
@@ -312,6 +347,7 @@ describe("typing screen", () => {
 
   it("ghost caret advances with the fake clock at the target pace", () => {
     setup();
+    startRound();
     const snippet = generateCodeSnippet(SEED, LANGUAGES);
     expect(code().querySelectorAll('[data-ghost="true"]')).toHaveLength(0);
 
@@ -325,12 +361,12 @@ describe("typing screen", () => {
     expect(charSpans()[expected]?.dataset["ghost"]).toBe("true");
   });
 
-  it("pace goal select explains that a higher goal means an easier target", () => {
+  it("pace goal explains that a higher goal means an easier target", () => {
     setup();
-    const select = screen.getByRole("combobox", { name: "Meta no ritmo" });
-    const id = select.getAttribute("aria-describedby") ?? "";
-    expect(document.getElementById(id)?.textContent).toBe(
-      "% das linhas certas acima do alvo; maior = alvo mais fácil",
+    const paceGroup = screen.getByRole("group", { name: "Ritmo" });
+    expect(within(paceGroup).getByRole("radiogroup", { name: "Meta" })).toBeTruthy();
+    expect(paceGroup.textContent).toContain(
+      "Quanto das linhas certas você quer terminar antes do cursor fantasma. Meta maior deixa o alvo mais lento.",
     );
   });
 
@@ -341,7 +377,9 @@ describe("typing screen", () => {
     fireEvent.click(toggle);
     expect(toggle.checked).toBe(false);
     expect(loadTypingPace(store).enabled).toBe(false);
+    expect(screen.queryByRole("radiogroup", { name: "Meta" })).toBeNull();
 
+    startRound();
     const snippet = generateCodeSnippet(SEED, LANGUAGES);
     typeChars(snippet.text[0] ?? "");
     advance(2000);
@@ -352,11 +390,11 @@ describe("typing screen", () => {
     "result shows on-pace share and the next target",
     () => {
       const { store } = setup();
-      fireEvent.change(screen.getByRole("combobox", { name: "Meta no ritmo" }), {
-        target: { value: "0.8" },
-      });
+      const metaGroup = screen.getByRole("radiogroup", { name: "Meta" });
+      fireEvent.click(within(metaGroup).getByRole("radio", { name: "80%" }));
       expect(loadTypingPace(store).goal).toBe(0.8);
 
+      startRound();
       const snippet = generateCodeSnippet(SEED, LANGUAGES);
       typeSnippet(snippet);
 
@@ -392,6 +430,7 @@ describe("typing screen", () => {
         finishedAt: 0,
       });
       setup(store);
+      startRound();
       expect(screen.getByTestId("pace-target").textContent).toBe("50 WPM");
 
       typeSnippet(generateCodeSnippet(SEED, LANGUAGES));
@@ -405,11 +444,12 @@ describe("typing screen", () => {
     "burst result shows the time of each repetition",
     () => {
       const { store } = setup(memoryStore(), [SEED, 77]);
-      const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "Rajada (5×)" });
+      const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "Rajada" });
       expect(toggle.checked).toBe(false);
       fireEvent.click(toggle);
       expect(toggle.checked).toBe(true);
 
+      startRound();
       const burst = generateBurst(77, LANGUAGES);
       expect(code().getAttribute("data-snippet-id")).toBe(burst.id);
       expect(code().textContent).toBe(burst.text);
@@ -443,7 +483,8 @@ describe("typing screen", () => {
     "burst result shows a dash when the first repetition takes zero ms",
     () => {
       setup(memoryStore(), [SEED, 77]);
-      fireEvent.click(screen.getByRole("checkbox", { name: "Rajada (5×)" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Rajada" }));
+      startRound();
       typeSnippet(generateBurst(77, LANGUAGES), 0);
       expect(screen.getByTestId("burst-ratio").textContent).toContain("—");
     },
@@ -457,9 +498,12 @@ describe("typing screen", () => {
       saveConfigTarget(store, codePaceKey(LANGUAGES), 60);
       setup(store, [SEED, 77]);
 
+      startRound();
       expect(screen.getByTestId("pace-target").textContent).toBe("60 WPM");
+      fireEvent.keyDown(box(), { key: "Escape" });
 
-      fireEvent.click(screen.getByRole("checkbox", { name: "Rajada (5×)" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Rajada" }));
+      startRound();
       expect(screen.getByTestId("pace-target").textContent).toBe("30 WPM");
 
       const burst = generateBurst(77, LANGUAGES);
@@ -468,6 +512,7 @@ describe("typing screen", () => {
       expect(code().querySelectorAll('[data-ghost="true"]')).toHaveLength(1);
       fireEvent.keyDown(box(), { key: "Escape" });
 
+      startRound();
       typeSnippet(burst, 100);
       const paceText = screen.getByTestId("typing-pace-result").textContent ?? "";
       const next = Number(/alvo 30 → (\d+) WPM/.exec(paceText)?.[1]);
@@ -475,8 +520,112 @@ describe("typing screen", () => {
       expect(loadTypingPace(store).targets[burstPaceKey(LANGUAGES)]).toBe(next);
       expect(loadTypingPace(store).targets[codePaceKey(LANGUAGES)]).toBe(60);
 
-      fireEvent.click(screen.getByRole("checkbox", { name: "Rajada (5×)" }));
+      fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Rajada" }));
+      startRound();
       expect(screen.getByTestId("pace-target").textContent).toBe("60 WPM");
+    },
+    WHOLE_SNIPPET_TIMEOUT_MS,
+  );
+});
+
+describe("T87 AC-1..AC-6: TypingScreen two-page config and controls", () => {
+  it("renders centred config form with GroupTabs, lead, OptionGroups, ChoiceCards, Switch, Segmented, StartButton and PerformanceBlock", () => {
+    const { onSelectTab } = setup();
+
+    const form = document.querySelector("form.screen.config.typing");
+    expect(form).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Digitação");
+    const nav = screen.getByRole("navigation", { name: "Digitação" });
+    expect(within(nav).getByRole("button", { name: "Código" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(document.querySelector(".typing-lead")?.textContent).toBe(
+      "Digite trechos de código de verdade.",
+    );
+
+    const configCard = screen.getByRole("region", { name: "Configuração" });
+    expect(configCard.className).toContain("config-card");
+    const langs = within(configCard).getByRole("group", { name: "Linguagens (pelo menos uma)" });
+    expect(within(langs).getByRole("checkbox", { name: "C++" })).toBeTruthy();
+    expect(within(langs).getByRole("checkbox", { name: "Python" })).toBeTruthy();
+
+    const rep = within(configCard).getByRole("group", { name: "Repetição" });
+    expect(within(rep).getByRole("checkbox", { name: "Rajada" })).toBeTruthy();
+    expect(rep.textContent).toContain("mesmo trecho 5×");
+
+    const pace = within(configCard).getByRole("group", { name: "Ritmo" });
+    expect(within(pace).getByRole("checkbox", { name: "Ritmo-alvo" })).toBeTruthy();
+    const meta = within(pace).getByRole("radiogroup", { name: "Meta" });
+    expect(within(meta).getAllByRole("radio")).toHaveLength(6);
+    expect(within(configCard).getByRole("button", { name: "Começar" })).toBeTruthy();
+
+    expect(screen.getByRole("region", { name: "Desempenho" }).className).toContain("perf-card");
+    expect(screen.getByTestId("typing-summary")).toBeTruthy();
+
+    // AC-5: no bare checkboxes and no fieldsets.
+    const boxes = [...form!.querySelectorAll('input[type="checkbox"]')];
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const cb of boxes) {
+      expect(cb.closest(".choice-card, .switch")).not.toBeNull();
+    }
+    expect(form!.querySelectorAll("fieldset")).toHaveLength(0);
+
+    fireEvent.click(within(nav).getByRole("button", { name: "Texto" }));
+    expect(onSelectTab).toHaveBeenCalledWith("text");
+  });
+
+  it("opens page 2 via Enter, hides config/tabs/performance, starts timer on first key, and returns on Esc before/during/after", () => {
+    const { onRunning } = setup(memoryStore(), [SEED, 77]);
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+
+    // Enter on page 1 opens page 2.
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("navigation", { name: "Digitação" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Desempenho" })).toBeNull();
+    expect(document.activeElement).toBe(box());
+    expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
+
+    // Timer does not tick before the first key.
+    advance(4000);
+    expect(screen.getByTestId("round-bar").textContent).toContain("0 s");
+
+    // Esc before the first key returns to page 1.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    // Re-enter page 2, type first char, hint disappears and timer advances.
+    startRound();
+    const firstChar = generateCodeSnippet(SEED, LANGUAGES).text.trimStart().charAt(0);
+    typeChars(firstChar);
+    expect(document.body.textContent).not.toContain("O tempo começa na primeira tecla");
+    advance(2000);
+    expect(screen.getByTestId("round-bar").textContent).toContain("2 s");
+
+    // Esc during round restores pending state and returns to page 1.
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+  });
+
+  it(
+    "Esc on the result screen restarts and returns to page 1",
+    () => {
+      const { onRunning } = setup(memoryStore(), [SEED, 77]);
+      startRound();
+      typeSnippet(generateCodeSnippet(SEED, LANGUAGES));
+      expect(screen.getByTestId("result")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Configurar" })).toBeTruthy();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(onRunning).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+      startRound();
+      expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(77, LANGUAGES).id);
     },
     WHOLE_SNIPPET_TIMEOUT_MS,
   );
@@ -486,27 +635,30 @@ describe("clean typing round (T76)", () => {
   const firstChar = () => generateCodeSnippet(SEED, LANGUAGES).text.trimStart().charAt(0);
   const panels = (name: string) => document.querySelectorAll(`[data-panel="${name}"]`);
 
-  it("typing screen hides languages, pace and history while the round runs", () => {
+  it("typing screen hides options, tabs and history on page 2", () => {
     setup();
     expect(panels("options")).toHaveLength(1);
-    typeChars(firstChar());
+    expect(panels("history")).toHaveLength(1);
+    startRound();
     expect(panels("options")).toHaveLength(0);
     expect(panels("history")).toHaveLength(0);
-    expect(screen.queryByRole("combobox", { name: "Meta no ritmo" })).toBeNull();
-    expect(screen.queryByTestId("pace-target")).toBeNull();
+    expect(panels("title")).toHaveLength(0);
+    expect(screen.queryByRole("radiogroup", { name: "Meta" })).toBeNull();
     expect(screen.getByTestId("typing-code")).toBeTruthy();
   });
 
   it("typing screen shows the options again after Escape", () => {
     setup();
+    startRound();
     typeChars(firstChar());
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(panels("options")).toHaveLength(1);
-    expect(screen.getByRole("combobox", { name: "Meta no ritmo" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Meta" })).toBeTruthy();
   });
 
-  it("typing round bar shows only time and hits", () => {
+  it("typing round bar shows only time and hits while running", () => {
     setup();
+    startRound();
     typeChars(firstChar());
     const bar = screen.getByTestId("round-bar");
     const labels = [...bar.querySelectorAll(".round-label")].map((l) => l.textContent);

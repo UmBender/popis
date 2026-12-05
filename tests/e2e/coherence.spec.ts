@@ -22,6 +22,7 @@ test("training keys work uniformly across calculation, typing, text and vim", as
 
   // Code typing
   await pickItem(page, "Código");
+  await page.getByRole("button", { name: "Começar" }).click();
   await page.keyboard.type("a");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
@@ -29,6 +30,7 @@ test("training keys work uniformly across calculation, typing, text and vim", as
 
   // Text typing
   await pickItem(page, "Texto");
+  await page.getByRole("button", { name: "Começar" }).click();
   await page.keyboard.type("a");
   await expect(page.getByRole("radiogroup", { name: "Treinos" })).toBeHidden();
   await page.keyboard.press("Escape");
@@ -68,7 +70,14 @@ test("every screen keeps panel order and unique h1", async ({ page }) => {
       (await r.locator("xpath=..").locator(".tree-name").textContent()) ?? ""
     ).trim();
     await pickItem(page, label);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(visible);
+    if (visible === "Código" || visible === "Texto" || visible === "Pontos fracos") {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Digitação");
+      await expect(
+        page.getByRole("navigation", { name: "Digitação" }).getByRole("button", { name: visible }),
+      ).toHaveAttribute("aria-pressed", "true");
+    } else {
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(visible);
+    }
     headings.add(label);
 
     const blocks = await page

@@ -160,22 +160,36 @@ describe("config screen", () => {
 });
 
 describe("typing entry", () => {
-  it("the Código item opens the typing screen and Voltar comes back", () => {
+  it("the Código item opens Configuração, Enter/Começar opens page 2 hiding tree, and Esc returns", () => {
     setup();
     fireEvent.click(screen.getByRole("radio", { name: "Código" }));
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.queryByTestId("typing-code")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.getByTestId("typing-code")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
   });
 });
 
 describe("text typing entry", () => {
-  it("the Texto item opens the text typing screen and Voltar comes back", () => {
+  it("the Texto item opens Configuração, Enter opens page 2 hiding tree, and Esc returns", () => {
     setup();
     fireEvent.click(screen.getByRole("radio", { name: "Texto" }));
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Texto digitado" })).toBeNull();
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
     expect(screen.getByRole("textbox", { name: "Texto digitado" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
   });
 });
 
@@ -1022,5 +1036,57 @@ describe("home screen", () => {
     expect(homeHeading()).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "popis" }));
     expect(homeHeading()).toBeTruthy();
+  });
+});
+
+describe("T87 AC-2 & AC-6: Digitação group tabs in App", () => {
+  it("switches between Texto, Código and Pontos fracos by click and keyboard arrows while preserving focus, and hides tabs on page 2", () => {
+    setup();
+    fireEvent.click(screen.getByRole("radio", { name: "Texto" }));
+
+    const activeLabel = () => {
+      const nav = screen.getByRole("navigation", { name: "Digitação" });
+      const active = nav.querySelector('button[aria-pressed="true"]');
+      return active?.textContent ?? null;
+    };
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Digitação");
+    expect(activeLabel()).toBe("Texto");
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Digitação" })).getByRole("button", {
+        name: "Código",
+      }),
+    );
+    expect(activeLabel()).toBe("Código");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Código" }).checked).toBe(true);
+
+    const codeTab = within(screen.getByRole("navigation", { name: "Digitação" })).getByRole(
+      "button",
+      { name: "Código" },
+    );
+    codeTab.focus();
+    fireEvent.keyDown(codeTab, { key: "ArrowRight" });
+    expect(activeLabel()).toBe("Pontos fracos");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Pontos fracos" }).checked).toBe(
+      true,
+    );
+    expect(document.activeElement).toBe(
+      within(screen.getByRole("navigation", { name: "Digitação" })).getByRole("button", {
+        name: "Pontos fracos",
+      }),
+    );
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
+    expect(activeLabel()).toBe("Texto");
+    expect(document.activeElement).toBe(
+      within(screen.getByRole("navigation", { name: "Digitação" })).getByRole("button", {
+        name: "Texto",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+    expect(screen.queryByRole("navigation", { name: "Digitação" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
   });
 });

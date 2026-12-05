@@ -136,6 +136,7 @@ describe("training log", () => {
   it("a finished code run records one event per line", { timeout: 20_000 }, () => {
     const store = memoryStore();
     render(<TypingScreen clock={clock} store={store} newSeed={() => 5} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const snippet = generateCodeSnippet(5, LANGUAGES);
     const box = screen.getByRole("textbox", { name: "Código digitado" });
     const lines = snippet.text.split("\n");
@@ -194,6 +195,7 @@ describe("training log", () => {
     const settings: TextSettings = { ...DEFAULT_TEXT_SETTINGS, mode: "words", wordCount: 10 };
     const store = memoryStore({ [TEXT_TYPING_SETTINGS_KEY]: JSON.stringify(settings) });
     render(<TextTypingScreen clock={clock} store={store} newSeed={() => 7} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const words = initialWords(7, settings);
     const box = screen.getByRole("textbox", { name: "Texto digitado" });
     words.forEach((word, i) => {

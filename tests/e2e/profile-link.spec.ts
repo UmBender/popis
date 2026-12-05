@@ -25,6 +25,7 @@ test("opening a profile link shows the stored typing target pace", async ({ page
   );
   expect(page.url()).not.toContain("perfil=");
   await pickItem(page, "Código");
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("pace-target")).toHaveText("87 WPM");
   expect(await page.evaluate(() => window.localStorage.getItem("popis.typing-pace"))).toBeNull();
 
@@ -32,5 +33,6 @@ test("opening a profile link shows the stored typing target pace", async ({ page
 
   await expect(page.getByTestId("profile-guest-banner")).toHaveCount(0);
   await pickItem(page, "Código");
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("pace-target")).not.toHaveText("87 WPM");
 });
