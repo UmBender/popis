@@ -46,6 +46,7 @@
 }
 
 .choice-card {
+  --choice-accent: var(--accent);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -60,6 +61,22 @@
   box-shadow: 0 3px 0 var(--selection);
   user-select: none;
   min-width: 0;
+}
+
+.choice-card[data-site="codeforces"] {
+  --choice-accent: var(--accent);
+}
+
+.choice-card[data-site="atcoder"] {
+  --choice-accent: var(--correct);
+}
+
+.choice-card[data-site="codechef"] {
+  --choice-accent: var(--warning);
+}
+
+.choice-card[data-site="leetcode"] {
+  --choice-accent: var(--site-leetcode);
 }
 
 .switch input[type="checkbox"] {
@@ -78,11 +95,36 @@
   cursor: pointer;
 }
 
+.choice-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .choice-card-title {
   display: flex;
   align-items: center;
   font-size: var(--text-md);
   font-weight: 600;
+  min-width: 0;
+}
+
+.choice-card[data-site] .choice-card-title {
+  color: var(--choice-accent);
+}
+
+.choice-card-count {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
 }
 
 .choice-card-title::before {
@@ -106,18 +148,22 @@
 }
 
 .choice-card:has(> input:checked) {
-  border-color: var(--accent);
+  border-color: var(--choice-accent);
 }
 
 .choice-card:has(> input:checked) .choice-card-title::before {
   content: "✓" / "";
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--choice-accent);
+  border-color: var(--choice-accent);
   color: var(--bg);
 }
 
 .choice-card:hover:not(:has(> input:disabled)) {
-  border-color: var(--accent);
+  border-color: var(--choice-accent);
+}
+
+.choice-card[data-site]:hover:not(:has(> input:disabled)) {
+  background: var(--selection);
 }
 
 .choice-card:active:not(:has(> input:disabled)) {

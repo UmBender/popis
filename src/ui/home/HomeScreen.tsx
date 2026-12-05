@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildAgenda, formatCountdown } from "../../contests/agenda";
-import { parseSnapshot, SITE_LABEL, type Contest } from "../../contests/model";
+import { parseSnapshot, type Contest } from "../../contests/model";
 import { loadContestsPrefs } from "../../contests/prefs";
 import type { Clock } from "../../core/clock";
 import { MODES, type Mode } from "../../modes";
@@ -10,6 +10,7 @@ import { loadAdaptiveSettings } from "../../storage/adaptive";
 import { loadAllEvents } from "../../storage/events";
 import { loadHistory, type KeyValueStore } from "../../storage/history";
 import { dueReviewCards, syncReviewDeck } from "../../storage/review";
+import { ContestCard } from "../common/ContestCard";
 import { skillLabel } from "../format";
 import { durationText, nextTraining, type NextTraining } from "./next";
 import { daysText, weekSummary, type WeekSummary } from "./summary";
@@ -204,23 +205,12 @@ function ContestsCard({
         <ul className="list">
           {listed.map(({ c, running }) => (
             <li key={`${c.site}-${c.id}`}>
-              <a
-                className="contest-card"
-                data-testid="home-contest"
-                data-site={c.site}
-                href={c.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className="row">
-                  <span className="site">{SITE_LABEL[c.site]}</span>
-                  <span className="left">{running ? "em andamento" : formatCountdown(c, now)}</span>
-                </span>
-                <span className="name" title={c.name}>
-                  {c.name}
-                </span>
-                <span className="when">{whenText(c.startMs)}</span>
-              </a>
+              <ContestCard
+                contest={c}
+                countdown={running ? "em andamento" : formatCountdown(c, now)}
+                when={whenText(c.startMs)}
+                testId="home-contest"
+              />
             </li>
           ))}
         </ul>

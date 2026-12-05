@@ -1,1 +1,166 @@
-/* ContestCard styles — populated in the behaviour step. */
+.contest-card {
+  display: grid;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  border-left: 5px solid var(--site);
+  color: var(--text);
+  text-decoration: none;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.contest-card[data-site="codeforces"] {
+  --site: var(--accent);
+}
+
+.contest-card[data-site="atcoder"] {
+  --site: var(--correct);
+}
+
+.contest-card[data-site="codechef"] {
+  --site: var(--warning);
+}
+
+.contest-card[data-site="leetcode"] {
+  --site: var(--site-leetcode);
+}
+
+.contest-card:not(.contest-card-rich):hover,
+.contest-card:not(.contest-card-rich):focus-visible {
+  background: var(--selection);
+}
+
+.contest-card:not(.contest-card-rich):hover span,
+.contest-card:not(.contest-card-rich):focus-visible span {
+  color: var(--selection-text);
+}
+
+.contest-card-rich {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+}
+
+.contest-card-rich:hover,
+.contest-card-rich:has(.name:focus-visible) {
+  background: var(--selection);
+}
+
+.contest-card-rich:hover .contest-card-info .when,
+.contest-card-rich:has(.name:focus-visible) .contest-card-info .when {
+  color: var(--selection-text);
+}
+
+.contest-card-info {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.contest-card .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+}
+
+.contest-card .site {
+  color: var(--site);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.contest-card .left {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.contest-card .name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.contest-card-wrap .name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+.contest-card-rich .name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+}
+
+.contest-card-rich .name:focus-visible {
+  outline: none;
+}
+
+.contest-card-rich .name:focus-visible::after {
+  outline: 2px solid var(--accent);
+}
+
+.contest-card .when {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.contest-card-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.contest-card-actions a,
+.contest-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background: var(--bg);
+  text-decoration: none;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.contest-card-actions a:hover,
+.contest-card-actions a:focus-visible,
+.contest-card-actions button:hover,
+.contest-card-actions button:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 48rem) {
+  .contest-card-rich {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .contest-card-actions a,
+  .contest-card-actions button {
+    min-height: 44px;
+  }
+}

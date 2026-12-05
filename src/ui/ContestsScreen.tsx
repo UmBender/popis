@@ -20,6 +20,8 @@ import {
 import { loadContestsPrefs, saveContestsPrefs } from "../contests/prefs";
 import type { Clock } from "../core/clock";
 import type { KeyValueStore } from "../storage/history";
+import { ContestCard } from "./common/ContestCard";
+import { ChoiceCard } from "./common/Form";
 import { PanelTitle } from "./shell/panel";
 
 export type ContestsScreenProps = {
@@ -96,49 +98,36 @@ function makeFormatters(timeZone?: string) {
   return { dayKey, dayLabel, clockTime };
 }
 
-type ContestRowProps = {
-  readonly contest: Contest;
-  readonly now: number;
-  readonly startTimeLabel: string;
-  readonly onDownloadOne: (contest: Contest) => void;
-};
-
-function ContestRow({ contest, now, startTimeLabel, onDownloadOne }: ContestRowProps): ReactNode {
+function renderContestItem(
+  contest: Contest,
+  now: number,
+  startTimeLabel: string,
+  onDownloadOne: (contest: Contest) => void,
+): ReactNode {
   return (
-    <li className="contest-row">
-      <div className="contest-main">
-        <span className="contest-site" data-site={contest.site}>
-          {SITE_LABEL[contest.site]}
-        </span>
-        <a className="contest-name" href={contest.url} target="_blank" rel="noopener noreferrer">
-          {contest.name}
-        </a>
-        <div className="contest-meta">
-          <span className="contest-time">{startTimeLabel}</span>
-          <span className="contest-duration">{formatDuration(contest.durationMs)}</span>
-          <span className="contest-countdown">{formatCountdown(contest, now)}</span>
-        </div>
-      </div>
-      <div className="contest-actions">
-        <a
-          className="contest-action"
-          href={googleCalendarUrl(contest)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Google Agenda
-        </a>
-        <button
-          type="button"
-          className="contest-action"
-          aria-label={`Baixar .ics de ${contest.name}`}
-          onClick={() => {
-            onDownloadOne(contest);
-          }}
-        >
-          .ics
-        </button>
-      </div>
+    <li key={`${contest.site}:${contest.id}`}>
+      <ContestCard
+        contest={contest}
+        countdown={formatCountdown(contest, now)}
+        when={`${startTimeLabel} · ${formatDuration(contest.durationMs)}`}
+        wrapName
+        actions={
+          <>
+            <a href={googleCalendarUrl(contest)} target="_blank" rel="noopener noreferrer">
+              Google Agenda
+            </a>
+            <button
+              type="button"
+              aria-label={`Baixar .ics de ${contest.name}`}
+              onClick={() => {
+                onDownloadOne(contest);
+              }}
+            >
+              .ics
+            </button>
+          </>
+        }
+      />
     </li>
   );
 }
@@ -201,6 +190,21 @@ export function ContestsScreen({
   };
 
   const enabledSet = useMemo(() => new Set(enabledSites), [enabledSites]);
+  const siteCounts = useMemo(() => {
+    if (state.kind !== "ready") return null;
+    const allAgenda = buildAgenda(state.snapshot.contests, now, fmt.dayKey);
+    const counts: Record<Site, number> = {
+      codeforces: 0,
+      atcoder: 0,
+      codechef: 0,
+      leetcode: 0,
+    };
+    for (const c of [...allAgenda.running, ...allAgenda.upcoming]) {
+      counts[c.site] += 1;
+    }
+    return counts;
+  }, [state, now, fmt]);
+
   const agenda = useMemo(() => {
     if (state.kind !== "ready") return null;
     const filtered = state.snapshot.contests.filter((c) => enabledSet.has(c.site));
@@ -226,46 +230,41 @@ export function ContestsScreen({
         Próximos contests de Codeforces, AtCoder, CodeChef e LeetCode no seu fuso horário.
       </PanelTitle>
 
-      <div className="contests-controls" data-panel="options">
+      <aside className="contests-side card" data-panel="options">
+        <div className="contests-side-cols">
+          <h2>Site</h2>
+          <h2>Nº de contests</h2>
+        </div>
         <div role="group" aria-label="Sites" className="contests-sites">
           {SITES.map((site) => (
-            <label key={site} className="op">
-              <input
-                type="checkbox"
-                checked={enabledSet.has(site)}
-                onChange={() => {
-                  toggleSite(site);
-                }}
-              />
-              <span className="contest-site" data-site={site}>
-                {SITE_LABEL[site]}
-              </span>
-            </label>
+            <ChoiceCard
+              key={site}
+              label={SITE_LABEL[site]}
+              site={site}
+              count={siteCounts?.[site]}
+              checked={enabledSet.has(site)}
+              onChange={() => {
+                toggleSite(site);
+              }}
+            />
           ))}
         </div>
         {state.kind === "ready" && (
           <>
-            <div className="contests-bar">
-              <span className="muted contests-updated">
-                {formatUpdatedAgo(state.snapshot.generatedAt, now)}
-              </span>
-              <button type="button" onClick={downloadAll} disabled={visibleContests.length === 0}>
-                Baixar .ics
-              </button>
-            </div>
-            {isStale(state.snapshot.generatedAt, now) && (
-              <p role="alert" className="contests-warning">
-                Os dados têm mais de 24 h e podem estar desatualizados.
-              </p>
-            )}
-            {state.snapshot.errors.map((err) => (
-              <p key={err.site} role="alert" className="contests-warning">
-                {`${SITE_LABEL[err.site]} indisponível na última atualização`}
-              </p>
-            ))}
+            <button
+              type="button"
+              className="contests-download"
+              onClick={downloadAll}
+              disabled={visibleContests.length === 0}
+            >
+              Baixar .ics
+            </button>
+            <p className="muted contests-updated">
+              {formatUpdatedAgo(state.snapshot.generatedAt, now)}
+            </p>
           </>
         )}
-      </div>
+      </aside>
 
       <div className="contests-area" data-panel="area">
         {state.kind === "loading" && <p className="muted">Carregando agenda...</p>}
@@ -281,59 +280,62 @@ export function ContestsScreen({
           </div>
         )}
 
-        {state.kind === "ready" && agenda !== null && (
+        {state.kind === "ready" && (
           <>
-            {agenda.running.length > 0 && (
-              <section className="contests-section" aria-labelledby="contests-running-title">
-                <h2 id="contests-running-title">Acontecendo agora</h2>
-                <ul className="contests-list">
-                  {agenda.running.map((c) => (
-                    <ContestRow
-                      key={`${c.site}:${c.id}`}
-                      contest={c}
-                      now={now}
-                      startTimeLabel={fmt.clockTime(c.startMs)}
-                      onDownloadOne={downloadOne}
-                    />
-                  ))}
-                </ul>
-              </section>
+            {isStale(state.snapshot.generatedAt, now) && (
+              <p role="alert" className="contests-warning">
+                Os dados têm mais de 24 h e podem estar desatualizados.
+              </p>
             )}
+            {state.snapshot.errors.map((err) => (
+              <p key={err.site} role="alert" className="contests-warning">
+                {`${SITE_LABEL[err.site]} indisponível na última atualização`}
+              </p>
+            ))}
 
-            <section className="contests-section" aria-labelledby="contests-upcoming-title">
-              <h2 id="contests-upcoming-title">Próximos 14 dias</h2>
-              {enabledSites.length === 0 ? (
-                <p className="muted">Nenhum site selecionado.</p>
-              ) : agenda.days.length === 0 ? (
-                <p className="muted">Nenhum contest nos próximos 14 dias.</p>
-              ) : (
-                agenda.days.map((group) => {
-                  const first = group.contests[0]!;
-                  const headingId = `contests-day-${group.day}-title`;
-                  return (
-                    <section
-                      key={group.day}
-                      className="contests-day"
-                      data-testid={`contests-day-${group.day}`}
-                      aria-labelledby={headingId}
-                    >
-                      <h3 id={headingId}>{fmt.dayLabel(first.startMs, now)}</h3>
-                      <ul className="contests-list">
-                        {group.contests.map((c) => (
-                          <ContestRow
-                            key={`${c.site}:${c.id}`}
-                            contest={c}
-                            now={now}
-                            startTimeLabel={fmt.clockTime(c.startMs)}
-                            onDownloadOne={downloadOne}
-                          />
-                        ))}
-                      </ul>
-                    </section>
-                  );
-                })
-              )}
-            </section>
+            {agenda !== null && (
+              <>
+                {agenda.running.length > 0 && (
+                  <section className="contests-section" aria-labelledby="contests-running-title">
+                    <h2 id="contests-running-title">Acontecendo agora</h2>
+                    <ul className="contests-list">
+                      {agenda.running.map((c) =>
+                        renderContestItem(c, now, fmt.clockTime(c.startMs), downloadOne),
+                      )}
+                    </ul>
+                  </section>
+                )}
+
+                <section className="contests-section" aria-labelledby="contests-upcoming-title">
+                  <h2 id="contests-upcoming-title">Próximos 14 dias</h2>
+                  {enabledSites.length === 0 ? (
+                    <p className="muted">Nenhum site selecionado.</p>
+                  ) : agenda.days.length === 0 ? (
+                    <p className="muted">Nenhum contest nos próximos 14 dias.</p>
+                  ) : (
+                    agenda.days.map((group) => {
+                      const first = group.contests[0]!;
+                      const headingId = `contests-day-${group.day}-title`;
+                      return (
+                        <section
+                          key={group.day}
+                          className="contests-day"
+                          data-testid={`contests-day-${group.day}`}
+                          aria-labelledby={headingId}
+                        >
+                          <h3 id={headingId}>{fmt.dayLabel(first.startMs, now)}</h3>
+                          <ul className="contests-list">
+                            {group.contests.map((c) =>
+                              renderContestItem(c, now, fmt.clockTime(c.startMs), downloadOne),
+                            )}
+                          </ul>
+                        </section>
+                      );
+                    })
+                  )}
+                </section>
+              </>
+            )}
           </>
         )}
       </div>
