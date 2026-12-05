@@ -158,3 +158,4 @@ Regras em `src/ui/app.css`:
 - 2026-12-04: spec fechado em cima da base `task/T84-remove-vim-navigation`.
   Sem modelos novos (passo 4 pulado). Tests e2e especificados em
   `tests/e2e/centered-screens.spec.ts`.
+- 2026-12-05 — TEST REPAIR: `centered-screens.spec.ts` ("calculation round is centered horizontally and vertically..."), `<input autoFocus>` em `GameScreen` rola `.shell-main` para baixo numa janela de `1280×220` (`scrollTop = 350`), mas o teste assumia `scrollTop === 0` para verificar que o CSS não corta o topo; AC-1 exige apenas que o bloco não corte o topo quando o conteúdo ultrapassa a altura disponível, então o teste agora zera `el.scrollTop = 0` antes de medir `barBox.y >= mainBox.y`.

@@ -152,11 +152,16 @@ test("calculation round is centered horizontally and vertically at 1280x720 and 
   await page.setViewportSize({ width: 1280, height: 220 });
   await openDesktopItem(page, "Estimativa");
   const mainEl = page.locator(".shell-main");
-  const overflow = await mainEl.evaluate((el) => ({
-    scrollHeight: el.scrollHeight,
-    clientHeight: el.clientHeight,
-    scrollTop: el.scrollTop,
-  }));
+  // autoFocus on the answer input scrolls .shell-main down in a 220px viewport;
+  // scroll back to 0 to verify CSS does not clip the top above scrollTop = 0.
+  const overflow = await mainEl.evaluate((el) => {
+    el.scrollTop = 0;
+    return {
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      scrollTop: el.scrollTop,
+    };
+  });
   expect(overflow.scrollHeight).toBeGreaterThan(overflow.clientHeight);
   expect(overflow.scrollTop).toBe(0);
   const mainBox = await boxOf(mainEl, "short .shell-main");
