@@ -274,6 +274,12 @@ describe("shell keyboard", () => {
     expect(screen.queryByTestId("prompt")).toBeNull();
   });
 
+  it("Enter on the mode panel starts the round", () => {
+    setup();
+    key("Enter");
+    expect(screen.getByTestId("prompt")).toBeTruthy();
+  });
+
   it("clicking a closed group opens it and closes the open one, and clicking the open group closes it", () => {
     setup();
     fireEvent.click(groupButton("Maratona", false));

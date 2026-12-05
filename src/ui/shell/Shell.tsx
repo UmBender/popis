@@ -87,18 +87,16 @@ export function Shell(props: Props): ReactNode {
     if (item !== null && groupOf(item).id !== openGroup) setOpenGroup(groupOf(item).id);
   }
 
-  /** Opens or closes a group, closing the other one first. */
-  const setGroup = (id: GroupId, wantOpen: boolean) => {
+  /** Toggles a group open or closed, closing any other open group first. */
+  const toggleGroup = (id: GroupId) => {
     const t = props.tree;
-    if (wantOpen) {
-      if (openGroup === id) return;
+    if (openGroup === id) {
+      t?.onFolder(id, false);
+      setOpenGroup(null);
+    } else {
       if (openGroup !== null) t?.onFolder(openGroup, false);
       t?.onFolder(id, true);
       setOpenGroup(id);
-    } else {
-      if (openGroup !== id) return;
-      t?.onFolder(id, false);
-      setOpenGroup(null);
     }
   };
 
@@ -122,9 +120,9 @@ export function Shell(props: Props): ReactNode {
   };
 
   // The latest values, read by the window's key listener.
-  const latest = useRef({ props, drawer, toggleMenu, closeDrawer, setGroup });
+  const latest = useRef({ props, drawer, closeDrawer });
   useEffect(() => {
-    latest.current = { props, drawer, toggleMenu, closeDrawer, setGroup };
+    latest.current = { props, drawer, closeDrawer };
   });
 
   useEffect(() => {
@@ -177,7 +175,7 @@ export function Shell(props: Props): ReactNode {
 
   const list =
     tree === null ? null : (
-      <Tree tree={tree} openGroup={openGroup} onGroup={setGroup} onPick={pick} />
+      <Tree tree={tree} openGroup={openGroup} onGroup={toggleGroup} onPick={pick} />
     );
 
   return (
@@ -269,7 +267,7 @@ function Tree({
 }: {
   readonly tree: TreeState;
   readonly openGroup: GroupId | null;
-  readonly onGroup: (id: GroupId, open: boolean) => void;
+  readonly onGroup: (id: GroupId) => void;
   readonly onPick: (id: ItemId) => void;
 }): ReactNode {
   return (
@@ -287,7 +285,7 @@ function Tree({
               className="folder"
               aria-expanded={open}
               onClick={() => {
-                onGroup(group.id, !open);
+                onGroup(group.id);
               }}
             >
               {`${open ? "▾" : "▸"} ${group.label}`}
