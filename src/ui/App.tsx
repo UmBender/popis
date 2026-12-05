@@ -51,7 +51,14 @@ import {
   type CalcReviewCard,
   type VimReviewCard,
 } from "../storage/review";
-import { loadVimSettings, saveVimSettings, type VimDrill } from "../storage/vim";
+import {
+  loadVimEditSettings,
+  loadVimSettings,
+  saveVimEditSettings,
+  saveVimSettings,
+  type VimDrill,
+} from "../storage/vim";
+import { isEditLevel } from "../vim/edit-levels";
 import { skillLabel } from "./format";
 import { Brand } from "./Brand";
 import { ROUND_EXIT_HINT, VIM_EXIT_HINT, type Hint } from "./keys";
@@ -67,6 +74,7 @@ import { modeOf, type ItemId } from "./shell/sections";
 import { isControl, Shell, type TreeState } from "./shell/Shell";
 import { TextTypingScreen } from "./TextTypingScreen";
 import { TypingScreen, type TypingTabId } from "./TypingScreen";
+import type { EditPracticeFocus } from "./vim/EditDrill";
 import { chooseVimDrill, VimScreen } from "./VimScreen";
 import { WeakTypingScreen } from "./WeakTypingScreen";
 import { GdbScreen, type GdbDrill } from "./GdbScreen";
@@ -248,6 +256,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [regexLesson, setRegexLesson] = useState<string | null>(null);
   // Section to focus when jumping to Evolução from an item's history (T23 AC-5).
   const [progressFocus, setProgressFocus] = useState<string | null>(null);
+  // Ephemeral lesson focus when opening Edição via Aprender -> Treinar (T92 AC-5).
+  const [editPractice, setEditPractice] = useState<EditPracticeFocus | null>(null);
   const isNarrow = useMedia("(max-width: 48rem)", narrow);
   const touch = useMedia("(hover: none) and (pointer: coarse)");
 
@@ -356,6 +366,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     if (id !== "shell-learn") setShellLesson(null);
     if (id !== "regex-learn") setRegexLesson(null);
     if (id !== "progress") setProgressFocus(null);
+    setEditPractice(null);
     setFocusTypingTab(false);
     setItem(id);
     setHome(false);
@@ -625,8 +636,11 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             setLearnLesson(lessonId ?? null);
             choose("vim-learn");
           }}
-          onPractice={(targetDrill) => {
+          onPractice={(targetDrill, focus) => {
             choose(targetDrill === "motion" ? "vim-motion" : "vim-edit");
+            if (targetDrill === "edit" && focus !== undefined) {
+              setEditPractice(focus);
+            }
           }}
           onProgress={(sectionId) => {
             setProgressFocus(sectionId);
@@ -634,6 +648,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           }}
           initialLesson={learnLesson}
           readOnly={touch}
+          editPractice={editPractice}
+          onExitEditPractice={() => {
+            setEditPractice(null);
+          }}
         />
       );
     }
@@ -804,6 +822,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
                 if (targetId === "vim-motion") {
                   const cur = loadVimSettings(store);
                   saveVimSettings(store, { ...cur, level: level as typeof cur.level });
+                } else if (targetId === "vim-edit" && isEditLevel(level)) {
+                  const cur = loadVimEditSettings(store);
+                  saveVimEditSettings(store, { ...cur, level });
                 } else if (targetId === "arithmetic") {
                   setSettings((prev) => ({
                     ...prev,

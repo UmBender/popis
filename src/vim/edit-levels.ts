@@ -60,30 +60,38 @@ export const EDIT_LEVEL_DETAILS: Readonly<Record<EditLevel, string>> = {
   7: "gerar 1…n, leituras com cin, inicializador, trocar colunas, incrementar índices",
 };
 
-export function kindsForEditLevel(_level: EditLevel): readonly EditKind[] {
-  throw new Error("todo");
+const LEVEL_BY_KIND = new Map<EditKind, EditLevel>(
+  EDIT_LEVELS.flatMap((level) => EDIT_LEVEL_KINDS[level].map((kind) => [kind, level] as const)),
+);
+
+export function kindsForEditLevel(level: EditLevel): readonly EditKind[] {
+  return EDIT_LEVEL_KINDS[level];
 }
 
-export function kindsBeforeEditLevel(_level: EditLevel): readonly EditKind[] {
-  throw new Error("todo");
+export function kindsBeforeEditLevel(level: EditLevel): readonly EditKind[] {
+  return EDIT_LEVELS.filter((l) => l < level).flatMap((l) => EDIT_LEVEL_KINDS[l]);
 }
 
-export function kindsUpToEditLevel(_level: EditLevel): readonly EditKind[] {
-  throw new Error("todo");
+export function kindsUpToEditLevel(level: EditLevel): readonly EditKind[] {
+  return EDIT_LEVELS.filter((l) => l <= level).flatMap((l) => EDIT_LEVEL_KINDS[l]);
 }
 
-export function editLevelOfKind(_kind: EditKind): EditLevel {
-  throw new Error("todo");
+export function editLevelOfKind(kind: EditKind): EditLevel {
+  const level = LEVEL_BY_KIND.get(kind);
+  if (level === undefined) throw new Error(`Unknown edit kind: ${kind}`);
+  return level;
 }
 
-export function isEditLevel(_value: unknown): _value is EditLevel {
-  throw new Error("todo");
+export function isEditLevel(value: unknown): value is EditLevel {
+  return EDIT_LEVELS.includes(value as EditLevel);
 }
 
-export function isEditSelection(_value: unknown): _value is EditSelection {
-  throw new Error("todo");
+export function isEditSelection(value: unknown): value is EditSelection {
+  return value === "all" || isEditLevel(value);
 }
 
-export function editSelectionLabel(_selection: EditSelection): string {
-  throw new Error("todo");
+export function editSelectionLabel(selection: EditSelection): string {
+  return selection === "all"
+    ? "Todos"
+    : `Nível ${String(selection)} · ${EDIT_LEVEL_NAMES[selection]}`;
 }

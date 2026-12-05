@@ -204,7 +204,7 @@ export function drillLevelCount(drill: AutoLevelDrill): number {
     case "vim-motion":
       return 7;
     case "vim-edit":
-      throw new Error("todo");
+      return 7;
     case "arithmetic":
       return ARITHMETIC_LEVELS.length;
     case "estimation":

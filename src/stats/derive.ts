@@ -1,4 +1,5 @@
 import type { Attempt } from "../session/engine";
+import type { EditSelection } from "../vim/edit-levels";
 import type { EditRound, EditRoundConfig } from "../vim/edit-round";
 import type { Round } from "../vim/round";
 import type { TrainingEvent } from "./event";
@@ -61,15 +62,22 @@ export function motionEvents(
   }));
 }
 
+/** Event `config` tag for a Vim edit round or stored result. */
+export function editEventConfig(level?: EditSelection): string {
+  if (level === undefined) return "edit";
+  return level === "all" ? "all" : `L${String(level)}`;
+}
+
 /** One event per edit of a Vim edit round. */
 export function editEvents(
   round: Pick<EditRound, "results"> & { readonly config?: Pick<EditRoundConfig, "level"> },
   at: number,
 ): TrainingEvent[] {
+  const config = editEventConfig(round.config?.level);
   return round.results.map((r) => ({
     at,
     drill: "vim.edit",
-    config: "edit",
+    config,
     kc: r.kind,
     ok: !r.skipped,
     timeMs: r.timeMs,

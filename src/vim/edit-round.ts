@@ -1,4 +1,4 @@
-import { generateEdit, type EditKind, type EditTarget } from "./drills/edit";
+import { generateEdit, generateEditForLevel, type EditKind, type EditTarget } from "./drills/edit";
 import type { EditSelection } from "./edit-levels";
 import { pressEditKey } from "./edit";
 import type { Key } from "./keys";
@@ -64,11 +64,11 @@ export type EditRoundStats = {
 const WORST_COUNT = 3;
 
 function showEdit(config: EditRoundConfig, index: number): Pick<EditRound, "target" | "vim"> {
-  if (config.kinds !== undefined) {
-    const target = generateEdit(config.seed, index, config.kinds);
-    return { target, vim: createState(target.lines, target.start) };
-  }
-  throw new Error("todo");
+  const target =
+    config.kinds !== undefined
+      ? generateEdit(config.seed, index, config.kinds)
+      : generateEditForLevel(config.seed, index, config.level ?? 1);
+  return { target, vim: createState(target.lines, target.start) };
 }
 
 export function startEditRound(config: EditRoundConfig): EditRound {

@@ -1,4 +1,4 @@
-import type { EditSelection } from "../vim/edit-levels";
+import { isEditSelection, type EditSelection } from "../vim/edit-levels";
 import { LEVELS, type Level } from "../vim/levels";
 import { PREVIEW_MODES, type PreviewMode } from "../vim/preview";
 import { ROUND_DURATIONS_S } from "../vim/round";
@@ -139,7 +139,13 @@ function isVimResult(value: unknown): value is VimResult {
 function isVimEditResult(value: unknown): value is VimEditResult {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
-  return r["version"] === 1 && r["kind"] === "edit" && hasNumbers(r);
+  const level = r["level"];
+  return (
+    r["version"] === 1 &&
+    r["kind"] === "edit" &&
+    (level === undefined || isEditSelection(level)) &&
+    hasNumbers(r)
+  );
 }
 
 /** Every valid result of both drills, in the order they were saved. */
@@ -185,7 +191,7 @@ export function parseVimEditSettings(value: unknown): VimEditSettings {
     durationS: isDuration(raw["durationS"])
       ? raw["durationS"]
       : DEFAULT_VIM_EDIT_SETTINGS.durationS,
-    level: DEFAULT_VIM_EDIT_SETTINGS.level,
+    level: isEditSelection(raw["level"]) ? raw["level"] : DEFAULT_VIM_EDIT_SETTINGS.level,
     ...(preview !== undefined ? { preview } : {}),
   };
 }
@@ -198,21 +204,14 @@ export function saveVimEditSettings(store: KeyValueStore, settings: VimEditSetti
   writeJson(store, VIM_EDIT_SETTINGS_KEY, settings);
 }
 
-/** Best count of edits and mean of the last 10 unassisted edit rounds of a level and duration. */
-export function vimEditSummary(
-  _results: readonly VimEditResult[],
-  _level: EditSelection,
-  _durationS: number,
-): VimSummary {
-  throw new Error("todo");
-}
-
-/** Best count of targets and mean of the last 10 unassisted rounds of a level and duration. */
-export function vimSummary(
-  results: readonly VimResult[],
-  level: Level,
-  durationS: number,
-): VimSummary {
+function summarizeByLevel<
+  T extends {
+    readonly level?: unknown;
+    readonly durationS: number;
+    readonly reached: number;
+    readonly assisted?: boolean;
+  },
+>(results: readonly T[], level: unknown, durationS: number): VimSummary {
   const counts = results
     .filter((r) => r.level === level && r.durationS === durationS && r.assisted !== true)
     .map((r) => r.reached);
@@ -222,6 +221,32 @@ export function vimSummary(
     best: Math.max(...counts),
     recentMean: recent.reduce((a, b) => a + b, 0) / recent.length,
   };
+}
+
+function countAssistedByLevel<
+  T extends { readonly level?: unknown; readonly durationS: number; readonly assisted?: boolean },
+>(results: readonly T[], level: unknown, durationS: number): number {
+  return results.filter(
+    (r) => r.level === level && r.durationS === durationS && r.assisted === true,
+  ).length;
+}
+
+/** Best count of edits and mean of the last 10 unassisted edit rounds of a level and duration. */
+export function vimEditSummary(
+  results: readonly VimEditResult[],
+  level: EditSelection,
+  durationS: number,
+): VimSummary {
+  return summarizeByLevel(results, level, durationS);
+}
+
+/** Best count of targets and mean of the last 10 unassisted rounds of a level and duration. */
+export function vimSummary(
+  results: readonly VimResult[],
+  level: Level,
+  durationS: number,
+): VimSummary {
+  return summarizeByLevel(results, level, durationS);
 }
 
 /** Auto for someone with no Vim results yet; off for someone who already has results (T21 AC-1). */
@@ -234,15 +259,13 @@ export function assistedRoundCount(
   level: Level,
   durationS: number,
 ): number {
-  return results.filter(
-    (r) => r.level === level && r.durationS === durationS && r.assisted === true,
-  ).length;
+  return countAssistedByLevel(results, level, durationS);
 }
 
 export function assistedEditRoundCount(
-  _results: readonly VimEditResult[],
-  _level: EditSelection,
-  _durationS: number,
+  results: readonly VimEditResult[],
+  level: EditSelection,
+  durationS: number,
 ): number {
-  throw new Error("todo");
+  return countAssistedByLevel(results, level, durationS);
 }

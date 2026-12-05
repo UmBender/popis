@@ -226,8 +226,17 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
       label: "Vim: Edição",
       configs: groupByConfig(
         input.vimEdit,
-        (r) => `vim-edit|${String(r.durationS)}s`,
-        (r) => `${String(r.durationS)} s`,
+        (r) =>
+          `vim-edit|${r.level === undefined ? "none" : r.level === "all" ? "all" : `L${String(r.level)}`}|${String(r.durationS)}s`,
+        (r) => {
+          const prefix =
+            r.level === undefined
+              ? "sem nível"
+              : r.level === "all"
+                ? "Todos"
+                : `Nível ${String(r.level)}`;
+          return `${prefix} · ${String(r.durationS)} s`;
+        },
         "edições/min",
         (r) => ({
           at: r.finishedAt,

@@ -217,7 +217,11 @@ function drillOfEvent(event: TrainingEvent): Mode | "vim-motion" | "vim-edit" {
 
 function isAutoLevelDrill(drill: string): drill is AutoLevelDrill {
   return (
-    drill === "vim-motion" || drill === "arithmetic" || drill === "estimation" || drill === "sums"
+    drill === "vim-motion" ||
+    drill === "vim-edit" ||
+    drill === "arithmetic" ||
+    drill === "estimation" ||
+    drill === "sums"
   );
 }
 

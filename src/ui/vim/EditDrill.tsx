@@ -2,6 +2,20 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import type { Clock } from "../../core/clock";
 import { charKindsByLine, type HighlightLang } from "../../highlight/tokenize";
 import { editEvents } from "../../stats/derive";
+import {
+  chooseNextLevel,
+  defaultLevelRatings,
+  INITIAL_ELO,
+  replayElo,
+  TARGET_ACCURACY_STEPS,
+} from "../../stats/elo";
+import { kcStats } from "../../stats/kc";
+import { recommendForDrill } from "../../stats/recommend";
+import {
+  loadAdaptiveSettings,
+  saveAdaptiveSettings,
+  type AdaptiveSettings,
+} from "../../storage/adaptive";
 import { CORPUS } from "../../typing/corpus";
 import { synClass } from "../Highlight";
 import { loadEvents, recordEvents } from "../../storage/events";
@@ -15,12 +29,19 @@ import {
   saveVimEditSettings,
   type VimEditSettings,
 } from "../../storage/vim";
-import { loadUnlocked } from "../../storage/vim-learn";
-import { lessonForHelpKey } from "../../vim/curriculum";
+import { ALL_LESSONS, lessonForHelpKey } from "../../vim/curriculum";
 import { diffText } from "../../vim/diff";
-import { ALL_EDIT_KINDS, EDIT_KIND_LABELS, EDIT_KINDS, type EditKind } from "../../vim/drills/edit";
-import { REGISTER_KINDS, type RegisterKind } from "../../vim/drills/register-edit";
+import { EDIT_KIND_LABELS, type EditKind } from "../../vim/drills/edit";
 import { EDIT_HELP } from "../../vim/edit-help";
+import {
+  EDIT_LEVEL_DETAILS,
+  EDIT_LEVEL_NAMES,
+  EDIT_LEVELS,
+  editSelectionLabel,
+  isEditLevel,
+  type EditLevel,
+  type EditSelection,
+} from "../../vim/edit-levels";
 import {
   editEfficiency,
   editIdleMs,
@@ -55,6 +76,7 @@ import type { VimState } from "../../vim/state";
 import { selectionRange } from "../../vim/visual";
 import { matchTrainingKey } from "../keys";
 import { detectPlateau, weeklyRate } from "../../stats/learning";
+import { Recommendations } from "../Recommendations";
 import { RoundHistory } from "../shell/History";
 import { PanelTitle, Reference, useRunning } from "../shell/panel";
 import { Result } from "../shell/Result";
@@ -87,16 +109,6 @@ type Props = {
   readonly onExitPractice?: () => void;
 };
 
-const EDIT_FAMILIES: readonly {
-  readonly title: string;
-  readonly kinds: readonly EditKind[];
-  readonly lockedGroup?: boolean;
-}[] = [
-  { title: "Edição", kinds: EDIT_KINDS.slice(0, 18) },
-  { title: "Visual e blocos", kinds: EDIT_KINDS.slice(18) },
-  { title: "Registradores e macros", kinds: REGISTER_KINDS, lockedGroup: true },
-];
-
 const TICK_MS = 100;
 
 /** One round being played. `run` changes on every new round, to refocus the box. */
@@ -104,6 +116,7 @@ type Run = {
   readonly settings: VimEditSettings;
   readonly round: EditRound;
   readonly run: number;
+  readonly focused: boolean;
 };
 
 type PreviewPlan = {
@@ -118,27 +131,19 @@ function initialPlan(solution: string): PreviewPlan {
   return { solution, keys: parseKeys(solution), matchedKeys: 0, peeked: false, dirty: false };
 }
 
-const isRegisterKind = (kind: EditKind): kind is RegisterKind =>
-  (REGISTER_KINDS as readonly string[]).includes(kind);
-
-/** The kinds a round can use: the register kinds only after their lesson is done. */
-function playable(kinds: readonly EditKind[], unlocked: readonly RegisterKind[]): EditKind[] {
-  const usable = kinds.filter((kind) => !isRegisterKind(kind) || unlocked.includes(kind));
-  return usable.length > 0 ? usable : [...EDIT_KINDS];
-}
-
 function newRun(
   settings: VimEditSettings,
-  unlocked: readonly RegisterKind[],
+  practiceFocus: EditPracticeFocus | null | undefined,
   seed: number,
   run: number,
 ): Run {
-  const round = startEditRound({
-    durationMs: settings.durationS * 1000,
-    seed,
-    kinds: playable(EDIT_KINDS, unlocked),
-  });
-  return { settings, round, run };
+  const focused = practiceFocus != null;
+  const round = startEditRound(
+    focused
+      ? { durationMs: settings.durationS * 1000, seed, kinds: practiceFocus.kinds }
+      : { durationMs: settings.durationS * 1000, seed, level: settings.level },
+  );
+  return { settings, round, run, focused };
 }
 
 /** The mode as the status bar of Vim shows it. */
@@ -164,15 +169,18 @@ export function EditDrill({
   onRunning,
   onLearn,
   onProgress,
+  practiceFocus,
+  onExitPractice,
 }: Props): ReactNode {
-  const [unlocked] = useState(() => loadUnlocked(store));
-  const [current, setCurrent] = useState<Run>(() => newRun(settings, unlocked, newSeed(), 0));
+  const [current, setCurrent] = useState<Run>(() => newRun(settings, practiceFocus, newSeed(), 0));
   const [results, setResults] = useState(() => loadVimEditResults(store));
   const [defaultPreview] = useState<PreviewMode>(() => defaultPreviewMode(store));
   const [now, setNow] = useState(() => clock.now());
   const [plan, setPlan] = useState<PreviewPlan>(() => initialPlan(current.round.target.reference));
   const [openLessonId, setOpenLessonId] = useState<string | null>(null);
-  // The latest run and plan, read by the event handlers between renders.
+  const [hoveredLevel, setHoveredLevel] = useState<EditSelection | null>(null);
+  const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
+  // The latest run, plan, seed generator and focus, read by event handlers between renders.
   const latest = useRef(current);
   const planRef = useRef(plan);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -180,6 +188,12 @@ export function EditDrill({
   const [storedSamples, setStoredSamples] = useState<readonly CommandSample[]>(() =>
     eventsToSamples(loadEvents(store), "vim.edit"),
   );
+
+  const updateAdaptive = (patch: Partial<AdaptiveSettings>) => {
+    const next: AdaptiveSettings = { ...adaptive, ...patch };
+    saveAdaptiveSettings(store, next);
+    setAdaptive(next);
+  };
 
   const updatePlan = useCallback((next: PreviewPlan) => {
     planRef.current = next;
@@ -225,13 +239,14 @@ export function EditDrill({
     (round: EditRound) => {
       const run = latest.current;
       if (round === run.round) return;
-      if (!isEditRoundFinished(run.round) && isEditRoundFinished(round)) {
+      if (!isEditRoundFinished(run.round) && isEditRoundFinished(round) && !run.focused) {
         const stats = editRoundStats(round);
         const split = assistedSplit(round.results);
         const at = clock.wallTime();
         appendVimEditResult(store, {
           version: 1,
           kind: "edit",
+          level: round.config.level,
           durationS: round.config.durationMs / 1000,
           seed: round.config.seed,
           reached: stats.reached,
@@ -241,12 +256,35 @@ export function EditDrill({
           assisted: split.anyAssisted,
         });
         recordEvents(store, editEvents(round, at), at);
+        const allEvents = loadEvents(store);
+        const curAdaptive = loadAdaptiveSettings(store);
+        let nextSettings = run.settings;
+        if (curAdaptive.autoLevel["vim-edit"] && isEditLevel(round.config.level)) {
+          const vimEv = allEvents.filter((e) => e.drill === "vim.edit");
+          const elo = replayElo(vimEv, at);
+          const vals = Object.values(elo.users).map((u) => u.rating);
+          const userRating =
+            vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : INITIAL_ELO;
+          const nextLevel = chooseNextLevel({
+            currentLevel: round.config.level,
+            userRating,
+            levelRatings: defaultLevelRatings(EDIT_LEVELS.length),
+            targetAccuracy: curAdaptive.targetAccuracy,
+          }) as EditLevel;
+          if (nextLevel !== run.settings.level) {
+            nextSettings = { ...run.settings, level: nextLevel };
+            saveVimEditSettings(store, nextSettings);
+            onSettings(nextSettings);
+          }
+        }
         setResults(loadVimEditResults(store));
-        setStoredSamples(eventsToSamples(loadEvents(store), "vim.edit"));
+        setStoredSamples(eventsToSamples(allEvents, "vim.edit"));
+        show({ ...run, settings: nextSettings, round });
+        return;
       }
       show({ ...run, round });
     },
-    [clock, show, store],
+    [clock, onSettings, show, store],
   );
 
   const { round } = current;
@@ -287,15 +325,26 @@ export function EditDrill({
     };
   }, [apply, clock, isPreviewVisible, running, updatePlan]);
 
-  const resetRun = (next: Run) => {
-    setOpenLessonId(null);
-    updatePlan(initialPlan(next.round.target.reference));
-    show(next);
-  };
+  const resetRun = useCallback(
+    (next: Run) => {
+      setOpenLessonId(null);
+      setHoveredLevel(null);
+      updatePlan(initialPlan(next.round.target.reference));
+      show(next);
+    },
+    [show, updatePlan],
+  );
+
+  const prevFocus = useRef(practiceFocus);
+  useEffect(() => {
+    if (prevFocus.current === practiceFocus) return;
+    prevFocus.current = practiceFocus;
+    resetRun(newRun(latest.current.settings, practiceFocus, newSeed(), latest.current.run + 1));
+  }, [practiceFocus, newSeed, resetRun]);
 
   const exit = () => {
     const run = latest.current;
-    resetRun(newRun(run.settings, unlocked, run.round.config.seed, run.run));
+    resetRun(newRun(run.settings, practiceFocus, run.round.config.seed, run.run));
     box.current?.blur();
   };
 
@@ -351,7 +400,7 @@ export function EditDrill({
   };
 
   const restart = (next = latest.current.settings) => {
-    resetRun(newRun(next, unlocked, newSeed(), latest.current.run + 1));
+    resetRun(newRun(next, practiceFocus, newSeed(), latest.current.run + 1));
   };
 
   /** Applies an option from the form, validated like stored settings. */
@@ -360,10 +409,6 @@ export function EditDrill({
     saveVimEditSettings(store, updated);
     onSettings(updated);
     restart(updated);
-  };
-
-  const toggleKind = (_kind: EditKind, _on: boolean) => {
-    // Replaced by level selector in T92 behaviour step.
   };
 
   const peek = () => {
@@ -408,7 +453,10 @@ export function EditDrill({
     [vim.lines, target.after],
   );
   const historyMatched = results.filter(
-    (r) => r.durationS === current.settings.durationS && !r.assisted,
+    (r) =>
+      r.level === current.settings.level &&
+      r.durationS === current.settings.durationS &&
+      !r.assisted,
   );
   const historyScores = historyMatched.map((r) => r.reached);
   const historyPoints = historyMatched.map((r) => ({
@@ -417,6 +465,28 @@ export function EditDrill({
   }));
   const historyRate = weeklyRate(historyPoints, clock.wallTime());
   const historyPlateau = detectPlateau(historyPoints);
+  const vimEditEvents = useMemo(
+    () => (results.length >= 0 ? loadEvents(store).filter((e) => e.drill === "vim.edit") : []),
+    [store, results.length],
+  );
+  const editRecs = useMemo(
+    () =>
+      recommendForDrill({
+        drillId: "vim-edit",
+        isVim: true,
+        plateau: historyPlateau,
+        events: vimEditEvents,
+        kcs: kcStats(vimEditEvents),
+        now: clock.wallTime(),
+        findLesson: (kc) =>
+          ALL_LESSONS.find(
+            (l) =>
+              l.practice.drill === "edit" && (l.practice.kinds as readonly string[]).includes(kc),
+          )?.id,
+        labelOfKc: (kc) => EDIT_KIND_LABELS[kc as EditKind] ?? kc,
+      }),
+    [historyPlateau, vimEditEvents, clock],
+  );
   const excludedAssisted = assistedEditRoundCount(
     results,
     current.settings.level,
@@ -427,7 +497,7 @@ export function EditDrill({
   );
   const reached = round.results.filter((r) => !r.skipped).length;
   const insert = vim.mode === "insert";
-  const hasLocked = REGISTER_KINDS.some((kind) => !unlocked.includes(kind));
+  const isAll = current.settings.level === "all";
 
   const previewVisible = !finished && isPreviewVisible(round, current.settings, plan, now);
   const previewBlocks = useMemo(
@@ -477,6 +547,88 @@ export function EditDrill({
 
       {!running && (
         <div className="vim-options-block" data-panel="options">
+          {practiceFocus != null ? (
+            <div className="vim-practice-focus" data-testid="vim-practice-focus">
+              <span>{`Praticando: ${practiceFocus.title}`}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onExitPractice?.();
+                }}
+              >
+                Voltar aos níveis
+              </button>
+            </div>
+          ) : (
+            <div className="seg-field">
+              <span className="seg-legend" id="vim-edit-level-label">
+                Nível
+              </span>
+              <div className="seg" role="radiogroup" aria-labelledby="vim-edit-level-label">
+                {EDIT_LEVELS.map((level) => (
+                  <label
+                    key={level}
+                    onMouseEnter={() => {
+                      setHoveredLevel(level);
+                    }}
+                    onMouseLeave={() => {
+                      setHoveredLevel((prev) => (prev === level ? null : prev));
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="vim-edit-level"
+                      value={String(level)}
+                      checked={current.settings.level === level}
+                      onFocus={() => {
+                        setHoveredLevel(level);
+                      }}
+                      onBlur={() => {
+                        setHoveredLevel((prev) => (prev === level ? null : prev));
+                      }}
+                      onChange={() => {
+                        change({ level });
+                      }}
+                    />
+                    {`${String(level)} · ${EDIT_LEVEL_NAMES[level]}`}
+                  </label>
+                ))}
+                <label
+                  onMouseEnter={() => {
+                    setHoveredLevel("all");
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredLevel((prev) => (prev === "all" ? null : prev));
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="vim-edit-level"
+                    value="all"
+                    checked={current.settings.level === "all"}
+                    onFocus={() => {
+                      setHoveredLevel("all");
+                    }}
+                    onBlur={() => {
+                      setHoveredLevel((prev) => (prev === "all" ? null : prev));
+                    }}
+                    onChange={() => {
+                      change({ level: "all" });
+                    }}
+                  />
+                  Todos
+                </label>
+              </div>
+              {hoveredLevel !== null && (
+                <p className="muted vim-level-tip" data-testid="vim-level-tip" role="status">
+                  {hoveredLevel === "all"
+                    ? "Todos os 36 tipos com a mesma chance (sem nível automático)."
+                    : `${EDIT_LEVEL_NAMES[hoveredLevel]}: ${EDIT_LEVEL_DETAILS[hoveredLevel]}`}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="vim-options" role="group" aria-label="Opções">
             <label htmlFor="vim-duration">Duração</label>
             <select
@@ -506,53 +658,44 @@ export function EditDrill({
                 </option>
               ))}
             </select>
-          </div>
-
-          <details className="vim-kinds-details" data-testid="vim-kinds-details">
-            <summary>Tipos de edição</summary>
-            {EDIT_FAMILIES.map((family) => (
-              <div key={family.title} className="vim-kind-family">
-                <h3>{family.title}</h3>
-                {family.lockedGroup && hasLocked && (
-                  <p className="muted" data-testid="vim-locked-notice">
-                    Alguns tipos são liberados em{" "}
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => {
-                        onLearn?.();
+            {practiceFocus == null && (
+              <>
+                <label className="op">
+                  <input
+                    type="checkbox"
+                    checked={!isAll && adaptive.autoLevel["vim-edit"]}
+                    disabled={isAll}
+                    onChange={(e) => {
+                      updateAdaptive({
+                        autoLevel: { ...adaptive.autoLevel, "vim-edit": e.target.checked },
+                      });
+                    }}
+                  />
+                  Nível automático
+                </label>
+                {!isAll && adaptive.autoLevel["vim-edit"] && (
+                  <>
+                    <label htmlFor="vim-edit-auto-target">Meta de acerto</label>
+                    <select
+                      id="vim-edit-auto-target"
+                      aria-label="Meta de acerto"
+                      value={String(adaptive.targetAccuracy)}
+                      onChange={(e) => {
+                        updateAdaptive({ targetAccuracy: Number(e.target.value) });
                       }}
                     >
-                      Aprender
-                    </button>
-                    .
-                  </p>
+                      {TARGET_ACCURACY_STEPS.map((step) => (
+                        <option key={step} value={String(step)}>
+                          {`${String(Math.round(step * 100))}%`}
+                        </option>
+                      ))}
+                    </select>
+                  </>
                 )}
-                <div className="vim-kinds">
-                  {family.kinds.map((kind) => {
-                    const locked = isRegisterKind(kind) && !unlocked.includes(kind);
-                    const on = !locked && ALL_EDIT_KINDS.includes(kind);
-                    const only = false;
-                    return (
-                      <span key={kind} className="vim-kind">
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            disabled={locked || only}
-                            onChange={(e) => {
-                              toggleKind(kind, e.target.checked);
-                            }}
-                          />
-                          {EDIT_KIND_LABELS[kind]}
-                        </label>
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </details>
+              </>
+            )}
+          </div>
+          <Recommendations items={editRecs} onLearn={onLearn} />
         </div>
       )}
 
@@ -811,8 +954,12 @@ function EditResults({
       }
       seed={
         <>
-          <span data-testid="vim-config">{`${String(settings.durationS)} s`}</span> · seed{" "}
-          <span data-testid="vim-seed">{round.config.seed}</span>
+          <span data-testid="vim-config">
+            {round.config.level !== undefined
+              ? `${editSelectionLabel(round.config.level)} · ${String(settings.durationS)} s`
+              : `${String(settings.durationS)} s`}
+          </span>{" "}
+          · seed <span data-testid="vim-seed">{round.config.seed}</span>
         </>
       }
       onPlayAgain={onNext}
