@@ -246,9 +246,10 @@ test("T89: clicking contest card links to contest while Google Agenda and .ics s
   await expect(card).toBeVisible();
 
   // Clicking non-anchor card text (.when) opens the contest via stretched .name::after link.
+  // force: true is required because .name::after intercepts pointer events over .when by design.
   const [contestPopup] = await Promise.all([
     page.waitForEvent("popup"),
-    card.locator(".when").click(),
+    card.locator(".when").click({ force: true }),
   ]);
   expect(contestPopup.url()).toBe("https://codeforces.com/contests/2292");
   await contestPopup.close();

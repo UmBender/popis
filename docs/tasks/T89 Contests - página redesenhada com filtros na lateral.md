@@ -191,3 +191,4 @@ Registrado em [[ADR-T89-1 Cartão de contest compartilhado e layout da agenda]].
   estender `ChoiceCard` com `site` e `count` opcionais em vez de duplicar cartão
   de filtro, e manter `Baixar .ics`, `atualizado há` e contagens visíveis apenas
   com `state.kind === "ready"`, preservando o comportamento da T38.
+- 2026-12-05 — TEST REPAIR: `T89: clicking contest card links to contest while Google Agenda and .ics stay independent`, `card.locator(".when").click()` failed Playwright's pointer-interception check because `.name::after` (`inset: 0`) covers `.when` by design; AC-3 requires the stretched link to cover the card so `{ force: true }` is needed to dispatch the click on `.when`.
