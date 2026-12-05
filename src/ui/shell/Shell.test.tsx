@@ -797,6 +797,11 @@ describe("shell edge cases", () => {
     duration.focus();
     key("Enter", duration);
     expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();
+    const select = document.createElement("select");
+    document.body.appendChild(select);
+    key("Enter", select);
+    select.remove();
+    expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();
     const editable = document.createElement("div");
     Object.defineProperty(editable, "isContentEditable", { value: true });
     document.body.appendChild(editable);

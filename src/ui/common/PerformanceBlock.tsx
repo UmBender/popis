@@ -56,48 +56,40 @@ function trendOver4Weeks(rounds: readonly RoundPoint[], now: number): TrendLine 
   const lastAt = Math.max(...recent.map((p) => p.at));
   if (lastAt - firstAt < DAY_MS) return null;
   const pts = recent.map((p) => [(p.at - firstAt) / WEEK_MS, p.score] as const);
-  const slope = theilSenSlope(pts);
-  if (slope === null) return null;
+  const slope = theilSenSlope(pts) as number;
   const intercept = quartiles(pts.map(([x, y]) => y - slope * x))[1];
   return { slope, intercept, firstAt, lastAt };
 }
 
-/** Performance summary card with metric tiles, 30-round SVG chart, plateau notice, recommendations and progress link. */
-export function PerformanceBlock({
-  rounds,
-  now,
-  subtitle,
-  plateau = null,
-  plateauHint,
-  recommendations = [],
+function PerfFooter({
+  recommendations,
   onProgress,
-  testId,
-}: PerformanceBlockProps): ReactNode {
+}: {
+  readonly recommendations: readonly Recommendation[];
+  readonly onProgress?: () => void;
+}): ReactNode {
+  return (
+    <>
+      <Recommendations items={recommendations} />
+      {onProgress !== undefined && (
+        <div className="perf-actions">
+          <button type="button" className="history-link" onClick={onProgress}>
+            Ver Evolução →
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function PerfChart({
+  shown,
+  trend,
+}: {
+  readonly shown: readonly RoundPoint[];
+  readonly trend: TrendLine | null;
+}): ReactNode {
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
-
-  if (rounds.length === 0) {
-    return (
-      <Card title="Desempenho" className="perf-card">
-        <p className="history muted" data-panel="history" data-testid={testId}>
-          {EMPTY_HISTORY}
-        </p>
-        <Recommendations items={recommendations} />
-        {onProgress !== undefined && (
-          <div className="perf-actions">
-            <button type="button" className="history-link" onClick={onProgress}>
-              Ver Evolução →
-            </button>
-          </div>
-        )}
-      </Card>
-    );
-  }
-
-  const shown = rounds.slice(-CHART_ROUNDS);
-  const bestAll = Math.round(Math.max(...rounds.map((r) => r.score)));
-  const last10 = rounds.slice(-10);
-  const mean10 = Math.round(last10.reduce((sum, r) => sum + r.score, 0) / last10.length);
-  const trend = trendOver4Weeks(rounds, now);
 
   const tMin = Math.min(...shown.map((r) => r.at));
   const tMax = Math.max(...shown.map((r) => r.at));
@@ -126,18 +118,22 @@ export function PerformanceBlock({
   const yTicks: number[] = [];
   for (let v = lo; v <= hi; v += step) yTicks.push(v);
 
-  const xTickIndices: readonly (readonly [number, "start" | "middle" | "end"])[] =
+  const xTicks: readonly (readonly [number, RoundPoint, "start" | "middle" | "end"])[] =
     shown.length === 1
-      ? [[0, "middle"]]
+      ? [[0, shown[0]!, "middle"]]
       : shown.length === 2
         ? [
-            [0, "start"],
-            [1, "end"],
+            [0, shown[0]!, "start"],
+            [1, shown[1]!, "end"],
           ]
         : [
-            [0, "start"],
-            [Math.floor((shown.length - 1) / 2), "middle"],
-            [shown.length - 1, "end"],
+            [0, shown[0]!, "start"],
+            [
+              Math.floor((shown.length - 1) / 2),
+              shown[Math.floor((shown.length - 1) / 2)]!,
+              "middle",
+            ],
+            [shown.length - 1, shown[shown.length - 1]!, "end"],
           ];
 
   const maPoints = shown
@@ -151,6 +147,132 @@ export function PerformanceBlock({
   const shownBest = Math.max(...shown.map((r) => r.score));
   const bestIdx = shown.findIndex((r) => r.score === shownBest);
   const activeRound = activeIdx !== null ? shown[activeIdx] : undefined;
+
+  return (
+    <div
+      className="perf-chart"
+      onMouseLeave={() => {
+        setActiveIdx(null);
+      }}
+    >
+      <svg
+        className="perf-svg"
+        role="img"
+        aria-label="Acertos nas últimas 30 rodadas"
+        viewBox={`0 0 ${String(W)} ${String(H)}`}
+      >
+        {yTicks.map((v) => (
+          <g key={v}>
+            <line x1={PAD_L} x2={W - PAD_R} y1={yOf(v)} y2={yOf(v)} stroke="var(--selection)" />
+            <text x={PAD_L - 8} y={yOf(v) + 4} textAnchor="end">
+              {v}
+            </text>
+          </g>
+        ))}
+
+        {xTicks.map(([idx, r, anchor]) => (
+          <text key={`${String(idx)}-${anchor}`} x={xOf(r.at)} y={H - 6} textAnchor={anchor}>
+            {formatDate(r.at)}
+          </text>
+        ))}
+
+        <polyline points={maPoints} fill="none" stroke="var(--accent)" strokeWidth={2} />
+
+        {hasTrendLine && (
+          <line
+            x1={xOf(trendStartAt)}
+            x2={xOf(trendEndAt)}
+            y1={yOf(trendY0)}
+            y2={yOf(trendY1)}
+            stroke="var(--warning)"
+            strokeWidth={2}
+            strokeDasharray="6 5"
+          />
+        )}
+
+        {shown.map((r, i) => (
+          <circle
+            key={`${String(r.at)}-${String(i)}`}
+            data-testid="perf-point"
+            cx={xOf(r.at)}
+            cy={yOf(r.score)}
+            r={4}
+            tabIndex={0}
+            role="button"
+            aria-label={`${formatDate(r.at)} · ${String(Math.round(r.score))} acertos`}
+            fill="var(--muted)"
+            stroke="var(--surface)"
+            strokeWidth={2}
+            onMouseEnter={() => {
+              setActiveIdx(i);
+            }}
+            onMouseLeave={() => {
+              setActiveIdx((cur) => (cur === i ? null : cur));
+            }}
+            onFocus={() => {
+              setActiveIdx(i);
+            }}
+            onBlur={() => {
+              setActiveIdx((cur) => (cur === i ? null : cur));
+            }}
+          />
+        ))}
+
+        {bestIdx >= 0 && shown[bestIdx] !== undefined && (
+          <text
+            x={xOf(shown[bestIdx].at)}
+            y={yOf(shownBest) - 8}
+            textAnchor="middle"
+            className="perf-best-mark"
+          >
+            {`★ ${String(Math.round(shownBest))}`}
+          </text>
+        )}
+      </svg>
+
+      {activeRound !== undefined && (
+        <div
+          className="perf-tip"
+          data-testid="perf-tooltip"
+          style={{
+            left: `${((xOf(activeRound.at) / W) * 100).toFixed(2)}%`,
+            top: `${((yOf(activeRound.score) / H) * 100).toFixed(2)}%`,
+          }}
+        >
+          {`${formatDate(activeRound.at)} · ${String(Math.round(activeRound.score))} acertos`}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Performance summary card with metric tiles, 30-round SVG chart, plateau notice, recommendations and progress link. */
+export function PerformanceBlock({
+  rounds,
+  now,
+  subtitle,
+  plateau = null,
+  plateauHint,
+  recommendations = [],
+  onProgress,
+  testId,
+}: PerformanceBlockProps): ReactNode {
+  if (rounds.length === 0) {
+    return (
+      <Card title="Desempenho" className="perf-card">
+        <p className="history muted" data-panel="history" data-testid={testId}>
+          {EMPTY_HISTORY}
+        </p>
+        <PerfFooter recommendations={recommendations} onProgress={onProgress} />
+      </Card>
+    );
+  }
+
+  const shown = rounds.slice(-CHART_ROUNDS);
+  const bestAll = Math.round(Math.max(...rounds.map((r) => r.score)));
+  const last10 = rounds.slice(-10);
+  const mean10 = Math.round(last10.reduce((sum, r) => sum + r.score, 0) / last10.length);
+  const trend = trendOver4Weeks(rounds, now);
 
   return (
     <Card title="Desempenho" className="perf-card">
@@ -199,104 +321,7 @@ export function PerformanceBlock({
           <span>★ melhor</span>
         </div>
 
-        <div
-          className="perf-chart"
-          onMouseLeave={() => {
-            setActiveIdx(null);
-          }}
-        >
-          <svg
-            className="perf-svg"
-            role="img"
-            aria-label="Acertos nas últimas 30 rodadas"
-            viewBox={`0 0 ${String(W)} ${String(H)}`}
-          >
-            {yTicks.map((v) => (
-              <g key={v}>
-                <line x1={PAD_L} x2={W - PAD_R} y1={yOf(v)} y2={yOf(v)} stroke="var(--selection)" />
-                <text x={PAD_L - 8} y={yOf(v) + 4} textAnchor="end">
-                  {v}
-                </text>
-              </g>
-            ))}
-
-            {xTickIndices.map(([idx, anchor]) => {
-              const r = shown[idx];
-              if (r === undefined) return null;
-              return (
-                <text key={`${String(idx)}-${anchor}`} x={xOf(r.at)} y={H - 6} textAnchor={anchor}>
-                  {formatDate(r.at)}
-                </text>
-              );
-            })}
-
-            <polyline points={maPoints} fill="none" stroke="var(--accent)" strokeWidth={2} />
-
-            {hasTrendLine && (
-              <line
-                x1={xOf(trendStartAt)}
-                x2={xOf(trendEndAt)}
-                y1={yOf(trendY0)}
-                y2={yOf(trendY1)}
-                stroke="var(--warning)"
-                strokeWidth={2}
-                strokeDasharray="6 5"
-              />
-            )}
-
-            {shown.map((r, i) => (
-              <circle
-                key={`${String(r.at)}-${String(i)}`}
-                data-testid="perf-point"
-                cx={xOf(r.at)}
-                cy={yOf(r.score)}
-                r={4}
-                tabIndex={0}
-                role="button"
-                aria-label={`${formatDate(r.at)} · ${String(Math.round(r.score))} acertos`}
-                fill="var(--muted)"
-                stroke="var(--surface)"
-                strokeWidth={2}
-                onMouseEnter={() => {
-                  setActiveIdx(i);
-                }}
-                onMouseLeave={() => {
-                  setActiveIdx((cur) => (cur === i ? null : cur));
-                }}
-                onFocus={() => {
-                  setActiveIdx(i);
-                }}
-                onBlur={() => {
-                  setActiveIdx((cur) => (cur === i ? null : cur));
-                }}
-              />
-            ))}
-
-            {bestIdx >= 0 && shown[bestIdx] !== undefined && (
-              <text
-                x={xOf(shown[bestIdx].at)}
-                y={yOf(shownBest) - 8}
-                textAnchor="middle"
-                className="perf-best-mark"
-              >
-                {`★ ${String(Math.round(shownBest))}`}
-              </text>
-            )}
-          </svg>
-
-          {activeRound !== undefined && (
-            <div
-              className="perf-tip"
-              data-testid="perf-tooltip"
-              style={{
-                left: `${((xOf(activeRound.at) / W) * 100).toFixed(2)}%`,
-                top: `${((yOf(activeRound.score) / H) * 100).toFixed(2)}%`,
-              }}
-            >
-              {`${formatDate(activeRound.at)} · ${String(Math.round(activeRound.score))} acertos`}
-            </div>
-          )}
-        </div>
+        <PerfChart shown={shown} trend={trend} />
 
         {plateau !== null && (
           <Notice tone="info">
@@ -306,15 +331,7 @@ export function PerformanceBlock({
           </Notice>
         )}
 
-        <Recommendations items={recommendations} />
-
-        {onProgress !== undefined && (
-          <div className="perf-actions">
-            <button type="button" className="history-link" onClick={onProgress}>
-              Ver Evolução →
-            </button>
-          </div>
-        )}
+        <PerfFooter recommendations={recommendations} onProgress={onProgress} />
       </div>
     </Card>
   );

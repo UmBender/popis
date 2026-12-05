@@ -362,6 +362,36 @@ export function ConfigScreen({
   );
 }
 
+const ARITHMETIC_PAIRS: readonly {
+  readonly legend: string;
+  readonly leftKey: RangeKey;
+  readonly rightKey: RangeKey;
+  readonly ops: readonly {
+    readonly op: Operation;
+    readonly label: string;
+    readonly example: string;
+  }[];
+}[] = [
+  {
+    legend: "Adição e subtração",
+    leftKey: "addLeft",
+    rightKey: "addRight",
+    ops: [
+      { op: "add", label: "Adição", example: "A + B = C" },
+      { op: "sub", label: "Subtração", example: "C − A = B" },
+    ],
+  },
+  {
+    legend: "Multiplicação e divisão",
+    leftKey: "mulLeft",
+    rightKey: "mulRight",
+    ops: [
+      { op: "mul", label: "Multiplicação", example: "A × B = C" },
+      { op: "div", label: "Divisão", example: "C ÷ A = B" },
+    ],
+  },
+];
+
 function ArithmeticFields({
   arithmetic,
   disabledRanges,
@@ -401,95 +431,61 @@ function ArithmeticFields({
     );
   };
 
-  const addActive = arithmetic.operations.includes("add") || arithmetic.operations.includes("sub");
-  const addErrors = addActive ? rangeErrorsFor([arithmetic.addLeft, arithmetic.addRight]) : [];
-
-  const mulActive = arithmetic.operations.includes("mul") || arithmetic.operations.includes("div");
-  const mulErrors = mulActive ? rangeErrorsFor([arithmetic.mulLeft, arithmetic.mulRight]) : [];
-  if (
-    arithmetic.operations.includes("div") &&
-    arithmetic.mulLeft.min <= 0 &&
-    arithmetic.mulLeft.max >= 0
-  ) {
-    mulErrors.push("division-by-zero");
-  }
+  const errorsForPair = (pair: (typeof ARITHMETIC_PAIRS)[number]): string[] => {
+    const active = pair.ops.some(({ op }) => arithmetic.operations.includes(op));
+    const errors = active
+      ? rangeErrorsFor([arithmetic[pair.leftKey], arithmetic[pair.rightKey]])
+      : [];
+    if (
+      pair.leftKey === "mulLeft" &&
+      arithmetic.operations.includes("div") &&
+      arithmetic.mulLeft.min <= 0 &&
+      arithmetic.mulLeft.max >= 0
+    ) {
+      errors.push("division-by-zero");
+    }
+    return errors;
+  };
 
   return (
     <>
       <div className="arith-pairs">
-        <div role="group" aria-label="Adição e subtração" className="arith-pair">
-          <span className="arith-pair-legend">Adição e subtração</span>
-          <div className="arith-ops">
-            <ChoiceCard
-              label="Adição"
-              example="A + B = C"
-              checked={arithmetic.operations.includes("add")}
-              onChange={(checked) => {
-                toggleOp("add", checked);
-              }}
-            />
-            <ChoiceCard
-              label="Subtração"
-              example="C − A = B"
-              checked={arithmetic.operations.includes("sub")}
-              onChange={(checked) => {
-                toggleOp("sub", checked);
-              }}
-            />
-          </div>
-          <div className="arith-range">
-            <b>A</b> de {bound("addLeft", "min", "Adição e subtração: A mínimo")} a{" "}
-            {bound("addLeft", "max", "Adição e subtração: A máximo")}
-          </div>
-          <div className="arith-range">
-            <b>B</b> de {bound("addRight", "min", "Adição e subtração: B mínimo")} a{" "}
-            {bound("addRight", "max", "Adição e subtração: B máximo")}
-          </div>
-          {addErrors.length > 0 && (
-            <ul role="alert" className="errors">
-              {addErrors.map((e) => (
-                <li key={e}>{ERROR_MESSAGES[e]}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div role="group" aria-label="Multiplicação e divisão" className="arith-pair">
-          <span className="arith-pair-legend">Multiplicação e divisão</span>
-          <div className="arith-ops">
-            <ChoiceCard
-              label="Multiplicação"
-              example="A × B = C"
-              checked={arithmetic.operations.includes("mul")}
-              onChange={(checked) => {
-                toggleOp("mul", checked);
-              }}
-            />
-            <ChoiceCard
-              label="Divisão"
-              example="C ÷ A = B"
-              checked={arithmetic.operations.includes("div")}
-              onChange={(checked) => {
-                toggleOp("div", checked);
-              }}
-            />
-          </div>
-          <div className="arith-range">
-            <b>A</b> de {bound("mulLeft", "min", "Multiplicação e divisão: A mínimo")} a{" "}
-            {bound("mulLeft", "max", "Multiplicação e divisão: A máximo")}
-          </div>
-          <div className="arith-range">
-            <b>B</b> de {bound("mulRight", "min", "Multiplicação e divisão: B mínimo")} a{" "}
-            {bound("mulRight", "max", "Multiplicação e divisão: B máximo")}
-          </div>
-          {mulErrors.length > 0 && (
-            <ul role="alert" className="errors">
-              {mulErrors.map((e) => (
-                <li key={e}>{ERROR_MESSAGES[e]}</li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {ARITHMETIC_PAIRS.map((pair) => {
+          const pairErrors = errorsForPair(pair);
+          return (
+            <div key={pair.legend} role="group" aria-label={pair.legend} className="arith-pair">
+              <span className="arith-pair-legend">{pair.legend}</span>
+              <div className="arith-ops">
+                {pair.ops.map(({ op, label, example }) => (
+                  <ChoiceCard
+                    key={op}
+                    label={label}
+                    example={example}
+                    checked={arithmetic.operations.includes(op)}
+                    onChange={(checked) => {
+                      toggleOp(op, checked);
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="arith-range">
+                <b>A</b> de {bound(pair.leftKey, "min", `${pair.legend}: A mínimo`)} a{" "}
+                {bound(pair.leftKey, "max", `${pair.legend}: A máximo`)}
+              </div>
+              <div className="arith-range">
+                <b>B</b> de {bound(pair.rightKey, "min", `${pair.legend}: B mínimo`)} a{" "}
+                {bound(pair.rightKey, "max", `${pair.legend}: B máximo`)}
+              </div>
+              {pairErrors.length > 0 && (
+                <ul role="alert" className="errors">
+                  {pairErrors.map((e) => (
+                    <li key={e}>{ERROR_MESSAGES[e]}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
       </div>
       <p className="arith-hint muted">
         A e B são sorteados dentro dos intervalos; C é o resultado.

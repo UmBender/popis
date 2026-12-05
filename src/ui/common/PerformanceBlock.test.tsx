@@ -115,6 +115,13 @@ describe("T86 AC-1 & AC-4: PerformanceBlock", () => {
     expect(within(card).getByTestId("perf-tooltip").textContent).toContain(
       `${String(rounds[34]!.score)} acertos`,
     );
+    fireEvent.blur(points[29]!);
+    expect(within(card).queryByTestId("perf-tooltip")).toBeNull();
+
+    fireEvent.mouseEnter(points[5]!);
+    expect(within(card).getByTestId("perf-tooltip")).toBeTruthy();
+    fireEvent.mouseLeave(svg.parentElement!);
+    expect(within(card).queryByTestId("perf-tooltip")).toBeNull();
 
     const status = within(card).getByRole("status");
     expect(status.textContent).toContain("Sem melhora nas últimas 10 rodadas");
@@ -153,5 +160,18 @@ describe("T86 AC-1 & AC-4: PerformanceBlock", () => {
     );
     expect(card.textContent).toContain("—");
     expect(card.textContent).toContain("menos de 2 rodadas com 1 dia entre elas");
+
+    // Single round and wide score span without plateauHint.
+    rerender(
+      <PerformanceBlock
+        rounds={[{ at: BASE, score: 100 }]}
+        now={BASE}
+        plateau={{ since: BASE, slope: 0 }}
+      />,
+    );
+    expect(within(card).getAllByTestId("perf-point")).toHaveLength(1);
+    expect(within(card).getByRole("status").textContent).toBe(
+      "Sem melhora nas últimas 10 rodadas.",
+    );
   });
 });

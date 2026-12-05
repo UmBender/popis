@@ -191,6 +191,30 @@ describe("T86 AC-3 & AC-4: Arithmetic pairs, texts, errors and autoLevel disabli
         settings={{
           ...DEFAULT_SETTINGS,
           mode: "arithmetic",
+          arithmetic: {
+            ...DEFAULT_SETTINGS.arithmetic,
+            operations: ["add", "mul"],
+            addLeft: { min: Number.NaN, max: 10 },
+            mulRight: { min: 2, max: 1_000_001 },
+          },
+        }}
+        reviewCount={0}
+        onChange={vi.fn()}
+        onStart={vi.fn()}
+        rounds={[]}
+        now={NOW}
+      />,
+    );
+    expect(within(addSub).getByRole("alert").textContent).toBe(
+      "As faixas aceitam só números inteiros.",
+    );
+    expect(within(mulDiv).getByRole("alert").textContent).toBe("As faixas vão de 0 a 1.000.000.");
+
+    rerender(
+      <ConfigScreen
+        settings={{
+          ...DEFAULT_SETTINGS,
+          mode: "arithmetic",
           arithmetic: { ...DEFAULT_SETTINGS.arithmetic, operations: [] },
         }}
         reviewCount={0}
