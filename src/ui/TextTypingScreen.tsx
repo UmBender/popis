@@ -62,6 +62,7 @@ import {
 import { LIST_SIZES, TEXT_LANGUAGE_LABELS, TEXT_LANGUAGES } from "../typing/words";
 import { seconds } from "./format";
 import { matchTrainingKey } from "./keys";
+import type { TypingTabId } from "./TypingScreen";
 import { detectPlateau, weeklyRate } from "../stats/learning";
 import { RoundHistory } from "./shell/History";
 import { PanelTitle, useRunning } from "./shell/panel";
@@ -69,7 +70,7 @@ import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
 
-type Props = {
+export type TextTypingScreenProps = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
   /** Seed of each new text. */
@@ -79,7 +80,13 @@ type Props = {
   readonly onRunning?: (running: boolean) => void;
   /** Jump to this item's section in Evolução (T23 AC-5). */
   readonly onProgress?: () => void;
+  /** Switch to another tab in the Digitação group (T87 AC-6). */
+  readonly onSelectTab?: (tab: TypingTabId) => void;
+  /** Focus the active group tab on mount after keyboard tab navigation (T87 AC-6). */
+  readonly autoFocusTab?: boolean;
 };
+
+type Props = TextTypingScreenProps;
 
 /** One text being typed. `run` changes on every restart, to refocus the box. */
 type Run = {
@@ -109,7 +116,11 @@ export function TextTypingScreen({
   onBack,
   onRunning,
   onProgress,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onSelectTab;
+  void autoFocusTab;
   const [current, setCurrent] = useState<Run>(() =>
     startRun(loadTextSettings(store), newSeed(), 0),
   );

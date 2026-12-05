@@ -51,13 +51,24 @@ import {
 import { seconds } from "./format";
 import { synClass } from "./Highlight";
 import { matchTrainingKey } from "./keys";
+import type { GroupTab } from "./common/GroupTabs";
 import { RoundHistory } from "./shell/History";
 import { PanelTitle, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
 
-type Props = {
+export type TypingTabId = "text" | "typing" | "typing-weak";
+
+export type TypingPhase = "config" | "round";
+
+export const TYPING_TABS: readonly GroupTab<TypingTabId>[] = [
+  { id: "text", label: "Texto" },
+  { id: "typing", label: "Código" },
+  { id: "typing-weak", label: "Pontos fracos" },
+];
+
+export type TypingScreenProps = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
   /** Seed of each new snippet. */
@@ -67,7 +78,13 @@ type Props = {
   readonly onRunning?: (running: boolean) => void;
   /** Jump to this item's section in Evolução (T23 AC-5). */
   readonly onProgress?: () => void;
+  /** Switch to another tab in the Digitação group (T87 AC-6). */
+  readonly onSelectTab?: (tab: TypingTabId) => void;
+  /** Focus the active group tab on mount after keyboard tab navigation (T87 AC-6). */
+  readonly autoFocusTab?: boolean;
 };
+
+type Props = TypingScreenProps;
 
 type ActiveSnippet = GeneratedSnippet | BurstSnippet;
 
@@ -126,7 +143,11 @@ export function TypingScreen({
   onBack,
   onRunning,
   onProgress,
+  onSelectTab,
+  autoFocusTab,
 }: Props): ReactNode {
+  void onSelectTab;
+  void autoFocusTab;
   const [current, setCurrent] = useState<Run>(() =>
     newRun(loadTypingLanguages(store), false, newSeed(), 0),
   );

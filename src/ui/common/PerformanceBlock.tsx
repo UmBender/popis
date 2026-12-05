@@ -18,6 +18,7 @@ import "./PerformanceBlock.css";
 export interface PerformanceBlockProps {
   readonly rounds: readonly RoundPoint[];
   readonly now: number;
+  readonly unit?: string;
   readonly subtitle?: string;
   readonly plateau?: Plateau | null;
   readonly plateauHint?: string;

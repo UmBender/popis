@@ -43,6 +43,7 @@ import {
   type WordStatus,
 } from "../typing/words-engine";
 import { matchTrainingKey } from "./keys";
+import type { TypingTabId } from "./TypingScreen";
 import { PanelTitle, useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
@@ -55,6 +56,8 @@ export type WeakTypingScreenProps = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onOpenText: () => void;
+  readonly onSelectTab?: (tab: TypingTabId) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 const INITIAL_LINES = 8;
@@ -144,7 +147,11 @@ export function WeakTypingScreen({
   onBack,
   onRunning,
   onOpenText,
+  onSelectTab,
+  autoFocusTab,
 }: WeakTypingScreenProps): ReactNode {
+  void onSelectTab;
+  void autoFocusTab;
   const [pace, setPace] = useState<TypingPaceStore>(() => loadTypingPace(store));
   const [current, setCurrent] = useState<ActiveRun | null>(() =>
     initRun(store, loadTypingPace(store), clock.wallTime(), newSeed, 0),
