@@ -532,14 +532,14 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           },
           onStart: () => {
             if (home) return;
-            const startBtn = document.querySelector<HTMLButtonElement>(
-              '.screen.config button.start[type="submit"]:not(:disabled)',
-            );
-            if (startBtn !== null) {
-              startBtn.click();
-              return;
-            }
             if (modeOf(item) === null) {
+              const startBtn = document.querySelector<HTMLButtonElement>(
+                '.screen.config button.start[type="submit"]:not(:disabled)',
+              );
+              if (startBtn !== null) {
+                startBtn.click();
+                return;
+              }
               document
                 .querySelector<HTMLElement>(
                   "[data-panel=area] textarea, [data-panel=area] input, [data-panel=area] [data-autofocus]",

@@ -435,4 +435,74 @@ describe("T87 AC-1..AC-6: WeakTypingScreen config, Seus pontos fracos and two-pa
     expect(screen.getByTestId("weak-graduated").textContent).toContain("Já formados:");
     expect(screen.getByTestId("weak-graduated").textContent).toContain("qu");
   });
+
+  it("Esc from finished weak round restarts and returns to page 1", () => {
+    const store = seedWeakStore();
+    const onRunning = vi.fn();
+    let seed = 10;
+    render(
+      <WeakTypingScreen
+        clock={clock}
+        store={store}
+        newSeed={() => ++seed}
+        onBack={() => {}}
+        onRunning={onRunning}
+        onOpenText={() => {}}
+      />,
+    );
+
+    startRound();
+    const box = screen.getByRole("textbox", { name: "Texto digitado" });
+    for (let b = 1; b <= WEAK_BLOCKS_PER_ROUND; b++) {
+      typeOneChar(box, "z", 50);
+      advance(WEAK_BLOCK_MS + 100);
+    }
+    expect(screen.getByTestId("result")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Configurar" })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+  });
+
+  it("lists multiple graduated n-grams separated by commas in Já formados", () => {
+    const store = seedWeakStore();
+    recordEvents(
+      store,
+      Array.from({ length: 6 }, (_, k) => ({
+        at: NOW - 3 * DAY_MS + k * 1000,
+        drill: "typing.text" as const,
+        config: "en-30s",
+        kc: "word",
+        ok: true,
+        timeMs: 250,
+        extra: { seed: 300 + k, i: 0, w: "pr", iv: [250], bad: [] },
+      })),
+      NOW,
+    );
+    let seed = 10;
+    render(
+      <WeakTypingScreen
+        clock={clock}
+        store={store}
+        newSeed={() => ++seed}
+        onBack={() => {}}
+        onOpenText={() => {}}
+      />,
+    );
+
+    startRound();
+    const box = screen.getByRole("textbox", { name: "Texto digitado" });
+    for (let b = 1; b <= 2; b++) {
+      const words = Array.from(screen.getByTestId("weak-words").querySelectorAll(".word"))
+        .slice(0, 3)
+        .map((w) => w.textContent ?? "");
+      for (const w of words) typeWord(box, w, 100);
+      advance(WEAK_BLOCK_MS + 100);
+    }
+    expect(screen.getByTestId("weak-block").textContent).toBe("3/5");
+
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(screen.getByTestId("weak-graduated").textContent).toBe("Já formados: qu, ->");
+  });
 });

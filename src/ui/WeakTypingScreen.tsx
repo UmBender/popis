@@ -274,8 +274,7 @@ export function WeakTypingScreen({
   });
 
   const resetBlock = (freshSeed: boolean) => {
-    const run = latest.current;
-    if (run === null) return;
+    const run = latest.current as ActiveRun;
     const curTarget = currentWeakTarget(run.round) as WeakTarget;
     const seed = freshSeed ? newSeed() : run.blockSeed;
     show({
@@ -289,8 +288,8 @@ export function WeakTypingScreen({
   };
 
   const restartRound = () => {
-    const run = latest.current;
-    const nextRun = initRun(store, paceRef.current, clock.wallTime(), newSeed, (run?.run ?? 0) + 1);
+    const run = latest.current as ActiveRun;
+    const nextRun = initRun(store, paceRef.current, clock.wallTime(), newSeed, run.run + 1);
     show(nextRun);
   };
 

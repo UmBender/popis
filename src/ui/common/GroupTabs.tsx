@@ -31,8 +31,7 @@ export function GroupTabs<T extends string = string>({
   }, [autoFocusActive, active, tabs]);
 
   const moveTo = (nextIndex: number) => {
-    const tab = tabs[nextIndex];
-    if (tab === undefined) return;
+    const tab = tabs[nextIndex]!;
     buttonRefs.current[nextIndex]?.focus();
     onSelect(tab.id);
   };
@@ -53,7 +52,6 @@ export function GroupTabs<T extends string = string>({
               onSelect(tab.id);
             }}
             onKeyDown={(e) => {
-              if (tabs.length === 0) return;
               switch (e.key) {
                 case "Enter":
                 case " ":

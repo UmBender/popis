@@ -630,4 +630,16 @@ describe("T87 AC-1..AC-6: TextTypingScreen two-page config and controls", () => 
     startRound();
     expect(shownWords()).toEqual(initialWords(8, WORDS_10));
   });
+
+  it("Enter on the result screen starts the next text on page 2", () => {
+    setup(storeWith(WORDS_10), [SEED, 8]);
+    startRound();
+    typeAll(initialWords(SEED, WORDS_10));
+    expect(screen.getByTestId("result")).toBeTruthy();
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.queryByTestId("result")).toBeNull();
+    expect(shownWords()).toEqual(initialWords(8, WORDS_10));
+    expect(document.activeElement).toBe(box());
+  });
 });

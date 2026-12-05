@@ -629,6 +629,22 @@ describe("T87 AC-1..AC-6: TypingScreen two-page config and controls", () => {
     },
     WHOLE_SNIPPET_TIMEOUT_MS,
   );
+
+  it(
+    "Enter on the result screen starts the next snippet on page 2",
+    () => {
+      setup(memoryStore(), [SEED, 77]);
+      startRound();
+      typeSnippet(generateCodeSnippet(SEED, LANGUAGES));
+      expect(screen.getByTestId("result")).toBeTruthy();
+
+      fireEvent.keyDown(document.body, { key: "Enter" });
+      expect(screen.queryByTestId("result")).toBeNull();
+      expect(code().getAttribute("data-snippet-id")).toBe(generateCodeSnippet(77, LANGUAGES).id);
+      expect(document.activeElement).toBe(box());
+    },
+    WHOLE_SNIPPET_TIMEOUT_MS,
+  );
 });
 
 describe("clean typing round (T76)", () => {
