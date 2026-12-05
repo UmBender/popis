@@ -3673,40 +3673,70 @@ th {
   }
 }
 
-/* Contest calendar (T38, ADR-T38-1). */
+/* Contest calendar (T38, T89, ADR-T38-1, ADR-T89-1). */
 .shell-main > .screen.contests {
-  max-width: 84ch;
+  max-width: 68.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
 }
 
-.contests-controls {
+.contests-side {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  border-radius: var(--radius);
+}
+
+.contests-side-cols {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
+.contests-side-cols h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .contests-sites {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.contests-sites .op {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.contests-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
+.contests-download {
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: calc(var(--radius) * 60);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-1);
+  cursor: pointer;
+}
+
+.contests-download:hover:not(:disabled),
+.contests-download:focus-visible:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.contests-download:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .contests-updated {
+  margin: 0;
   font-size: var(--text-sm);
+  text-align: center;
 }
 
 .contests-warning {
@@ -3735,7 +3765,8 @@ th {
 .contests-area {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .contests-section {
@@ -3771,121 +3802,42 @@ th {
   gap: var(--space-2);
 }
 
-.contest-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--selection);
-}
+@media (min-width: 48.0625rem) {
+  .shell-main > .screen.contests {
+    grid-template-columns: minmax(0, 1fr) 16.25rem;
+    grid-template-rows: auto 1fr;
+    gap: var(--space-3) var(--space-4);
+  }
 
-.contest-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  flex: 1 1 24rem;
-}
+  .shell-main > .screen.contests > [data-panel="title"] {
+    grid-column: 1 / -1;
+  }
 
-.contest-site {
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
+  .contests-area {
+    grid-column: 1;
+    grid-row: 2;
+  }
 
-.contest-site[data-site="codeforces"] {
-  color: var(--accent);
-}
+  .contests-side {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    position: sticky;
+    top: var(--space-3);
+  }
 
-.contest-site[data-site="atcoder"] {
-  color: var(--correct);
-}
-
-.contest-site[data-site="codechef"] {
-  color: var(--warning);
-}
-
-.contest-site[data-site="leetcode"] {
-  color: var(--site-leetcode);
-}
-
-.contest-name {
-  color: var(--text);
-  text-decoration: none;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.contest-name:hover,
-.contest-name:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.contest-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-
-.contest-time {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.contest-countdown {
-  color: var(--accent);
-}
-
-.contest-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.contest-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--selection);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.contest-action:hover,
-.contest-action:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
+  .contests-sites {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 48rem) {
-  .contests-sites {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .contests-side-cols {
+    padding-inline: 0;
   }
 
-  .contests-controls label.op,
-  .contests-controls button,
-  .contest-action {
+  .contests-side label,
+  .contests-side button {
     min-height: 44px;
-  }
-
-  .contest-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .contest-main {
-    flex-basis: auto;
   }
 }

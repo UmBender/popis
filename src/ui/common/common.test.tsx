@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { Contest } from "../../contests/model";
 import { Button } from "./Button";
 import { Card } from "./Card";
+import { ContestCard } from "./ContestCard";
 import { ChoiceCard, Segmented, Switch } from "./Form";
 import { Notice } from "./Notice";
 import { Table } from "./Table";
@@ -205,5 +208,117 @@ describe("T86 AC-2: ChoiceCard, Switch and Segmented", () => {
 
     fireEvent.click(within(group).getByRole("radio", { name: "30 s" }));
     expect(onChange).toHaveBeenCalledWith("30");
+  });
+});
+
+describe("T89 AC-2 & AC-3: ChoiceCard extensions and ContestCard", () => {
+  it("ChoiceCard renders optional site accent and count pill while keeping checkbox accessible", () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <ChoiceCard
+        label="Codeforces"
+        site="codeforces"
+        count={3}
+        checked={false}
+        onChange={onChange}
+        testId="site-cf"
+      />,
+    );
+
+    const card = screen.getByTestId("site-cf");
+    expect(card.getAttribute("data-site")).toBe("codeforces");
+    expect(container.querySelector(".choice-card-count")?.textContent).toBe("3");
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: "Codeforces" });
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith(true);
+
+    rerender(<ChoiceCard label="CodeChef" site="codechef" count={0} checked onChange={onChange} />);
+    expect(container.querySelector(".choice-card-count")?.textContent).toBe("0");
+
+    rerender(<ChoiceCard label="Adição" checked onChange={onChange} />);
+    expect(container.querySelector(".choice-card")?.getAttribute("data-site")).toBeNull();
+    expect(container.querySelector(".choice-card-count")).toBeNull();
+
+    const css = readFileSync("src/ui/common/Form.css", "utf8");
+    expect(css).toContain("--choice-accent");
+    expect(css).toContain(".choice-card-count");
+  });
+
+  it("ContestCard renders link card without actions and rich card with stretched link and overlaid actions", () => {
+    const contest: Contest = {
+      site: "atcoder",
+      id: "abc486",
+      name: "AtCoder Beginner Contest 486",
+      url: "https://atcoder.jp/contests/abc486",
+      startMs: 1_795_694_400_000,
+      durationMs: 6_000_000,
+    };
+
+    const { container, rerender } = render(
+      <ContestCard
+        contest={contest}
+        countdown="começa em 2 h"
+        when="26/11 14:00"
+        testId="home-contest"
+      />,
+    );
+
+    const linkCard = screen.getByTestId("home-contest");
+    expect(linkCard.tagName).toBe("A");
+    expect(linkCard.classList.contains("contest-card")).toBe(true);
+    expect(linkCard.classList.contains("contest-card-rich")).toBe(false);
+    expect(linkCard.getAttribute("data-site")).toBe("atcoder");
+    expect(linkCard.getAttribute("href")).toBe("https://atcoder.jp/contests/abc486");
+    expect(linkCard.getAttribute("target")).toBe("_blank");
+    expect(linkCard.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(linkCard.querySelector(".site")?.textContent).toBe("AtCoder");
+    expect(linkCard.querySelector(".left")?.textContent).toBe("começa em 2 h");
+    expect(linkCard.querySelector(".name")?.textContent).toBe("AtCoder Beginner Contest 486");
+    expect(linkCard.querySelector(".name")?.getAttribute("title")).toBe(
+      "AtCoder Beginner Contest 486",
+    );
+    expect(linkCard.querySelector(".when")?.textContent).toBe("26/11 14:00");
+    expect(container.querySelector(".contest-card-actions")).toBeNull();
+
+    const onAction = vi.fn();
+    rerender(
+      <ContestCard
+        contest={contest}
+        countdown="em andamento"
+        when="14:00 · 1 h 40 min"
+        wrapName
+        testId="agenda-contest"
+        actions={
+          <button type="button" onClick={onAction}>
+            .ics
+          </button>
+        }
+      />,
+    );
+
+    const richCard = screen.getByTestId("agenda-contest");
+    expect(richCard.tagName).toBe("DIV");
+    expect(richCard.classList.contains("contest-card")).toBe(true);
+    expect(richCard.classList.contains("contest-card-rich")).toBe(true);
+    expect(richCard.getAttribute("data-site")).toBe("atcoder");
+
+    const titleLink = within(richCard).getByRole("link", { name: "AtCoder Beginner Contest 486" });
+    expect(titleLink.classList.contains("name")).toBe(true);
+    expect(titleLink.getAttribute("href")).toBe("https://atcoder.jp/contests/abc486");
+    expect(titleLink.getAttribute("target")).toBe("_blank");
+    expect(titleLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    const actions = richCard.querySelector(".contest-card-actions");
+    expect(actions).not.toBeNull();
+    fireEvent.click(within(richCard).getByRole("button", { name: ".ics" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+
+    const css = readFileSync("src/ui/common/ContestCard.css", "utf8");
+    expect(css).toMatch(/\.contest-card-rich\s+\.name::after/);
+    expect(css).toContain("inset: 0");
+    expect(css).toContain(".contest-card-actions");
+    expect(css).toContain("z-index: 1");
+    expect(css).toContain("overflow-wrap: anywhere");
   });
 });

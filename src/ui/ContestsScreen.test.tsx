@@ -309,26 +309,192 @@ describe("ContestsScreen", () => {
     await renderScreen();
 
     const filterGroup = screen.getByRole("group", { name: "Sites" });
-    const filterSites = [...filterGroup.querySelectorAll(".contest-site")].map((el) =>
+    const filterSites = [...filterGroup.querySelectorAll(".choice-card[data-site]")].map((el) =>
       el.getAttribute("data-site"),
     );
     expect(filterSites).toEqual(["codeforces", "atcoder", "codechef", "leetcode"]);
 
-    const rowSites = [...document.querySelectorAll(".contest-row .contest-site")].map((el) =>
+    const cardSites = [...document.querySelectorAll(".contest-card[data-site]")].map((el) =>
       el.getAttribute("data-site"),
     );
-    expect(rowSites).toContain("codeforces");
-    expect(rowSites).toContain("atcoder");
-    expect(rowSites).toContain("leetcode");
+    expect(cardSites).toContain("codeforces");
+    expect(cardSites).toContain("atcoder");
+    expect(cardSites).toContain("leetcode");
 
-    const css = readFileSync("src/ui/app.css", "utf8");
-    expect(css).toMatch(
-      /\.contest-site\[data-site="codeforces"\]\s*\{\s*color:\s*var\(--accent\);/,
+    const formCss = readFileSync("src/ui/common/Form.css", "utf8");
+    expect(formCss).toMatch(
+      /\.choice-card\[data-site="codeforces"\]\s*\{\s*--choice-accent:\s*var\(--accent\);/,
     );
-    expect(css).toMatch(/\.contest-site\[data-site="atcoder"\]\s*\{\s*color:\s*var\(--correct\);/);
-    expect(css).toMatch(/\.contest-site\[data-site="codechef"\]\s*\{\s*color:\s*var\(--warning\);/);
-    expect(css).toMatch(
-      /\.contest-site\[data-site="leetcode"\]\s*\{\s*color:\s*var\(--site-leetcode\);/,
+    expect(formCss).toMatch(
+      /\.choice-card\[data-site="atcoder"\]\s*\{\s*--choice-accent:\s*var\(--correct\);/,
     );
+    expect(formCss).toMatch(
+      /\.choice-card\[data-site="codechef"\]\s*\{\s*--choice-accent:\s*var\(--warning\);/,
+    );
+    expect(formCss).toMatch(
+      /\.choice-card\[data-site="leetcode"\]\s*\{\s*--choice-accent:\s*var\(--site-leetcode\);/,
+    );
+
+    const cardCss = readFileSync("src/ui/common/ContestCard.css", "utf8");
+    expect(cardCss).toMatch(
+      /\.contest-card\[data-site="codeforces"\]\s*\{\s*--site:\s*var\(--accent\);/,
+    );
+    expect(cardCss).toMatch(
+      /\.contest-card\[data-site="atcoder"\]\s*\{\s*--site:\s*var\(--correct\);/,
+    );
+    expect(cardCss).toMatch(
+      /\.contest-card\[data-site="codechef"\]\s*\{\s*--site:\s*var\(--warning\);/,
+    );
+    expect(cardCss).toMatch(
+      /\.contest-card\[data-site="leetcode"\]\s*\{\s*--site:\s*var\(--site-leetcode\);/,
+    );
+  });
+
+  it("ContestsScreen renders site filters with ChoiceCard, site colors and accessible checkboxes", async () => {
+    await renderScreen();
+
+    expect(document.querySelectorAll("fieldset")).toHaveLength(0);
+    const filterGroup = screen.getByRole("group", { name: "Sites" });
+    const cards = [...filterGroup.querySelectorAll("label.choice-card")];
+    expect(cards).toHaveLength(4);
+    expect(filterGroup.querySelectorAll(".op")).toHaveLength(0);
+
+    for (const [site, label] of [
+      ["codeforces", "Codeforces"],
+      ["atcoder", "AtCoder"],
+      ["codechef", "CodeChef"],
+      ["leetcode", "LeetCode"],
+    ] as const) {
+      const box = within(filterGroup).getByRole<HTMLInputElement>("checkbox", { name: label });
+      expect(box.closest("label.choice-card")?.getAttribute("data-site")).toBe(site);
+      expect(box.checked).toBe(true);
+    }
+
+    fireEvent.click(within(filterGroup).getByRole("checkbox", { name: "Codeforces" }));
+    expect(
+      within(filterGroup).getByRole<HTMLInputElement>("checkbox", { name: "Codeforces" }).checked,
+    ).toBe(false);
+  });
+
+  it("ContestsScreen renders contests with ContestCard, wrapped long names, duration and overlaid action buttons", async () => {
+    const longName =
+      "ICPC 2026 Online Challenge 2 powered by Huawei (Mirror, Unrated, Teams Preferred)";
+    const longSnapshot: ContestsSnapshot = {
+      generatedAt: NOW - 10 * MINUTE_MS,
+      contests: [
+        {
+          site: "codeforces",
+          id: "challenge-2",
+          name: longName,
+          url: "https://codeforces.com/contests/9999",
+          startMs: NOW + 3 * HOUR_MS,
+          durationMs: 5 * HOUR_MS,
+        },
+      ],
+      errors: [],
+    };
+    const save = vi.fn();
+    await renderScreen({ snapshot: longSnapshot, save });
+
+    const card = document.querySelector<HTMLElement>(".contest-card.contest-card-rich");
+    expect(card).not.toBeNull();
+    expect(card?.getAttribute("data-site")).toBe("codeforces");
+    expect(card?.classList.contains("contest-card-wrap")).toBe(true);
+
+    const link = within(card!).getByRole("link", { name: longName });
+    expect(link.classList.contains("name")).toBe(true);
+    expect(link.getAttribute("href")).toBe("https://codeforces.com/contests/9999");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+
+    expect(within(card!).getByText("5 h")).toBeTruthy();
+    const actions = card!.querySelector<HTMLElement>(".contest-card-actions");
+    expect(actions).not.toBeNull();
+    expect(within(actions!).getByRole("link", { name: "Google Agenda" })).toBeTruthy();
+    fireEvent.click(within(actions!).getByRole("button", { name: `Baixar .ics de ${longName}` }));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("ContestsScreen places warnings above the list and download/updated controls in the sidebar below filters", async () => {
+    const staleWithError: ContestsSnapshot = {
+      ...SNAPSHOT,
+      generatedAt: NOW - 25 * HOUR_MS,
+      errors: [{ site: "atcoder", message: "HTTP 503" }],
+    };
+
+    await renderScreen({ snapshot: staleWithError });
+
+    const sidebar = document.querySelector<HTMLElement>(
+      '.contests-side.card[data-panel="options"]',
+    );
+    expect(sidebar).not.toBeNull();
+    const filterGroup = within(sidebar!).getByRole("group", { name: "Sites" });
+    const downloadBtn = within(sidebar!).getByRole("button", { name: "Baixar .ics" });
+    const updated = within(sidebar!).getByText(/atualizado há/);
+    expect((downloadBtn as HTMLButtonElement).disabled).toBe(false);
+    expect(within(sidebar!).queryAllByRole("alert")).toHaveLength(0);
+
+    // Order inside sidebar: filters -> download -> updated.
+    expect(
+      filterGroup.compareDocumentPosition(downloadBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      downloadBtn.compareDocumentPosition(updated) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Warnings sit above the contest list inside [data-panel="area"].
+    const area = document.querySelector<HTMLElement>('.contests-area[data-panel="area"]');
+    expect(area).not.toBeNull();
+    const alerts = within(area!).getAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    const firstSection = area!.querySelector(".contests-section")!;
+    for (const alert of alerts) {
+      expect(
+        alert.compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+
+    // Disabling all sites disables the sidebar download button.
+    for (const label of ["Codeforces", "AtCoder", "CodeChef", "LeetCode"]) {
+      fireEvent.click(within(sidebar!).getByRole("checkbox", { name: label }));
+    }
+    expect(
+      within(sidebar!).getByRole<HTMLButtonElement>("button", { name: "Baixar .ics" }).disabled,
+    ).toBe(true);
+  });
+
+  it("ContestsScreen shows running + 14-day contest counts per site under Site / Nº de contests header even when unchecked", async () => {
+    await renderScreen();
+
+    const sidebar = document.querySelector<HTMLElement>('.contests-side[data-panel="options"]');
+    expect(sidebar).not.toBeNull();
+    expect(within(sidebar!).getByText("Site")).toBeTruthy();
+    expect(within(sidebar!).getByText("Nº de contests")).toBeTruthy();
+
+    const countOf = (label: string) =>
+      within(sidebar!)
+        .getByRole("checkbox", { name: label })
+        .closest("label.choice-card")
+        ?.querySelector(".choice-card-count")?.textContent;
+
+    // SNAPSHOT has 1 running Codeforces, 1 upcoming AtCoder, 1 upcoming LeetCode, and CodeChef at +16d (excluded -> 0).
+    expect(countOf("Codeforces")).toBe("1");
+    expect(countOf("AtCoder")).toBe("1");
+    expect(countOf("CodeChef")).toBe("0");
+    expect(countOf("LeetCode")).toBe("1");
+
+    // Unchecking a site preserves its window count.
+    fireEvent.click(within(sidebar!).getByRole("checkbox", { name: "AtCoder" }));
+    expect(countOf("AtCoder")).toBe("1");
+
+    // When state.kind !== "ready", counts and sidebar download/updated controls are omitted.
+    cleanup();
+    const missingFetch = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response("Not Found", { status: 404 })),
+    );
+    await renderScreen({ fetchData: missingFetch });
+    expect(document.querySelectorAll(".choice-card-count")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Baixar .ics" })).toBeNull();
+    expect(screen.queryByText(/atualizado há/)).toBeNull();
   });
 });

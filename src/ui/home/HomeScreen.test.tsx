@@ -364,7 +364,7 @@ describe("HomeScreen (T88)", () => {
     expect(leetcode.querySelector(".site")?.textContent).toBe("LeetCode");
     expect(leetcode.querySelector(".left")?.textContent).toMatch(/^começa em /);
 
-    const css = readFileSync("src/ui/home/home.css", "utf8");
+    const css = readFileSync("src/ui/common/ContestCard.css", "utf8");
     expect(css).toMatch(
       /\.contest-card\[data-site="codeforces"\]\s*\{\s*--site:\s*var\(--accent\);/,
     );

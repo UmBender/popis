@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Site } from "../../contests/model";
 import { Button } from "./Button";
 import "./Form.css";
 
@@ -67,21 +68,25 @@ export interface ChoiceCardProps {
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
   readonly example?: string;
+  readonly site?: Site;
+  readonly count?: number;
   readonly disabled?: boolean;
   readonly testId?: string;
 }
 
-/** Checkable card wrapping an accessible checkbox with an optional example formula. */
+/** Checkable card wrapping an accessible checkbox with an optional example formula, site accent or count pill. */
 export function ChoiceCard({
   label,
   checked,
   onChange,
   example,
+  site,
+  count,
   disabled = false,
   testId,
 }: ChoiceCardProps): ReactNode {
   return (
-    <label className="choice-card" data-testid={testId}>
+    <label className="choice-card" data-site={site} data-testid={testId}>
       <input
         type="checkbox"
         aria-label={label}
@@ -91,7 +96,10 @@ export function ChoiceCard({
           onChange(e.target.checked);
         }}
       />
-      <strong className="choice-card-title">{label}</strong>
+      <span className="choice-card-head">
+        <strong className="choice-card-title">{label}</strong>
+        {count !== undefined && <span className="choice-card-count">{count}</span>}
+      </span>
       {example !== undefined && <code className="choice-card-example">{example}</code>}
     </label>
   );
