@@ -59,6 +59,7 @@ const TYPING_MINUTE_OPTIONS = Array.from(
 
 type ActiveRun = {
   readonly blockIndex: number;
+  readonly blockTitle: string;
   readonly session: RunningSession<JsonValue>;
   readonly mode: Mode;
   readonly completedCorrect: number;
@@ -177,6 +178,7 @@ export function DailyScreen({
       onRunning?.(true);
       setActive({
         blockIndex: i,
+        blockTitle: block.title,
         session,
         mode: resolved.mode,
         completedCorrect,
@@ -234,17 +236,13 @@ export function DailyScreen({
     );
     const answered = finished.log.filter((a) => a.outcome !== "timeout");
     const correct = answered.filter((a) => a.outcome === "correct").length;
-    const block = plan.blocks[run.blockIndex];
-    const completedBlocks =
-      block === undefined
-        ? run.completedBlocks
-        : [
-            ...run.completedBlocks,
-            {
-              title: block.title,
-              durationMin: Math.max(1, Math.round(finished.config.durationMs / 60_000)),
-            },
-          ];
+    const completedBlocks: readonly DailyCompletedBlock[] = [
+      ...run.completedBlocks,
+      {
+        title: run.blockTitle,
+        durationMin: Math.max(1, Math.round(finished.config.durationMs / 60_000)),
+      },
+    ];
     startBlockAt(
       run.blockIndex + 1,
       run.completedCorrect + correct,

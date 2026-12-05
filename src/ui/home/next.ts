@@ -59,10 +59,11 @@ export function nextTraining(input: {
       blocks: latestToday?.blocks ?? [],
     };
   }
+  const newline = first.reason.indexOf("\n");
   return {
     kind: "daily",
     title: first.title,
-    reason: first.reason.split("\n")[0] ?? "",
+    reason: newline === -1 ? first.reason : first.reason.slice(0, newline),
     minutes: plan.estimatedMinutes,
     blocks: plan.blocks.map((b) => ({
       title: b.title,
