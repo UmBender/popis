@@ -93,14 +93,22 @@ describe("VimScreen Learn mode", () => {
     // T18: the drill is a tree item, not a Treino choice.
     const store = openFromTree(memoryStore(), "Edição");
     fireEvent.click(screen.getByRole("radio", { name: "Aprender" }));
-    expect(screen.getByRole("heading", { name: "Aprender" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Vim" }))
+        .getByRole("button", { name: "Aprender" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(loadVimEditSettings(store).drill).toBe("learn");
   });
 
-  it("lists one lesson for each kind, none done at first", () => {
+  it("lists units in centered .screen.config with .unit-card and .lesson-card buttons", () => {
     setup();
+    expect(document.querySelector(".screen.config.vim")).not.toBeNull();
+    expect(document.querySelectorAll(".unit-card").length).toBe(UNITS.length);
     for (const kind of REGISTER_KINDS) {
       const button = screen.getByRole("button", { name: new RegExp(lessonFor(kind).title) });
+      expect(button.className).toContain("lesson-card");
       expect(button.textContent).not.toContain("feito");
     }
   });
@@ -198,9 +206,12 @@ describe("VimScreen Learn mode", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadUnlocked(store)).toEqual(["number-lines"]);
     expect(loadVimEditSettings(store).level).toBe(1);
-    expect(
-      screen.getByRole("button", { name: new RegExp(lessonFor("number-lines").title) }).textContent,
-    ).toContain("feito");
+    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    const doneBtn = screen.getByRole("button", {
+      name: new RegExp(lessonFor("number-lines").title),
+    });
+    expect(doneBtn.textContent).toContain("✓ feito");
+    expect(doneBtn.getAttribute("aria-label")).toBe(`${lessonFor("number-lines").title} — feito`);
   });
 
   it("the exercise can be done again with another approach and still ends the same", () => {
@@ -226,28 +237,28 @@ describe("VimScreen Learn mode", () => {
     });
   });
 
-  it("Lições goes back from a lesson to the list", () => {
+  it("Lições goes back from a lesson to the list and hides tabs and units while inside a lesson", () => {
     setup();
+    expect(screen.getByRole("navigation", { name: "Vim" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
     open("number-lines");
+    expect(screen.queryByRole("navigation", { name: "Vim" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 2, name: lessonFor("number-lines").title }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Vim" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
   });
 });
 
 describe("VimScreen Learn mode controls", () => {
-  it("Voltar leaves the screen", () => {
-    const onBack = vi.fn();
-    const store = memoryStore();
-    store.setItem(VIM_EDIT_SETTINGS_KEY, JSON.stringify({ drill: "learn" }));
-    render(<VimScreen clock={clock} store={store} newSeed={() => 21} onBack={onBack} />);
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledTimes(1);
-  });
-
   it("the tree goes from Aprender to the other drills and is saved", () => {
     const store = openFromTree(memoryStore(), "Aprender");
     fireEvent.click(screen.getByRole("radio", { name: "Edição" }));
-    expect(screen.getByTestId("vim-after")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Todos" })).toBeTruthy();
     expect(loadVimEditSettings(store).drill).toBe("edit");
     fireEvent.click(screen.getByRole("radio", { name: "Movimento" }));
     expect(loadVimEditSettings(store).drill).toBe("motion");
@@ -369,7 +380,8 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     completeLesson(store, UNITS[0]!.lessons[0]!.id);
     setup(store);
     // Enter on a button control does not intercept it.
-    fireEvent.keyDown(screen.getByRole("button", { name: "Voltar" }), { key: "Enter" });
+    const firstBtn = screen.getByRole("button", { name: new RegExp(UNITS[0]!.lessons[0]!.title) });
+    fireEvent.keyDown(firstBtn, { key: "Enter" });
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
     fireEvent.keyDown(window, { key: "Enter" });
     expect(screen.getByTestId("learn-explanation").textContent).toBe(
@@ -412,7 +424,12 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
-    expect(screen.getByRole("heading", { name: "Movimento" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Vim" }))
+        .getByRole("button", { name: "Movimento" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(loadVimSettings(store).level).toBe(2);
   });
 
@@ -429,7 +446,12 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     press(lesson.exercises[2].reference);
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
 
-    expect(screen.getByRole("heading", { level: 1, name: "Edição" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Vim" }))
+        .getByRole("button", { name: "Edição" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
     expect(screen.getByTestId("vim-practice-focus").textContent).toContain(
       `Praticando: ${lesson.title}`,
     );
@@ -439,6 +461,7 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
 
     expect(lesson.practice.drill).toBe("edit");
     if (lesson.practice.drill === "edit") {
+      fireEvent.click(screen.getByRole("button", { name: "Começar" }));
       const first = generateEdit(21, 0, lesson.practice.kinds);
       expect(screen.getByTestId("vim-after").dataset["reference"]).toBe(first.reference);
       press(first.reference);
@@ -451,23 +474,28 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     }
   });
 
-  it("aprender link in Motion and Edit commands panels opens the command lesson", () => {
+  it("command button in Motion and Edit commands panels opens the command lesson", () => {
     const store = openFromTree(memoryStore(), "Movimento");
-    const motionCmds = screen.getByRole("group", { name: "Comandos deste nível" });
-    const firstLink = within(motionCmds).getAllByRole("button", { name: "aprender" })[0]!;
-    fireEvent.click(firstLink);
-    expect(screen.getByRole("heading", { name: "Aprender" })).toBeTruthy();
+    const motionCmds = screen.getByRole<HTMLDetailsElement>("group", {
+      name: "Comandos deste nível",
+    });
+    fireEvent.click(motionCmds.querySelector("summary")!);
+    const firstLink = motionCmds.querySelector<HTMLButtonElement>("button.cmd");
+    expect(firstLink).not.toBeNull();
+    fireEvent.click(firstLink!);
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(
       curriculumLessonById("motion-hjkl")?.explanation,
     );
 
     // Now test from Edição panel.
     fireEvent.click(screen.getByRole("radio", { name: "Edição" }));
-    const editCmds = screen.getByRole("group", { name: "Comandos" });
-    const editLinks = within(editCmds).getAllByRole("button", { name: "aprender" });
+    const editCmds = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos" });
+    fireEvent.click(editCmds.querySelector("summary")!);
+    const editLinks = editCmds.querySelectorAll<HTMLButtonElement>("button.cmd");
     expect(editLinks.length).toBeGreaterThan(0);
     fireEvent.click(editLinks[0]!);
-    expect(screen.getByRole("heading", { name: "Aprender" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
     expect(loadVimEditSettings(store).drill).toBe("learn");
   });

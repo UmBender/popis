@@ -22,11 +22,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function setup(level: EditSelection = 4, seed = SEED) {
+function setup(level: EditSelection = 4, seed = SEED, start = true) {
   const store = memoryStore({
     [VIM_EDIT_SETTINGS_KEY]: JSON.stringify({ drill: "edit", durationS: 60, level }),
   });
   render(<VimScreen clock={manualClock()} store={store} newSeed={() => seed} onBack={vi.fn()} />);
+  if (start) fireEvent.click(screen.getByRole("button", { name: "Começar" }));
 }
 
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Teclas do Vim" });
@@ -97,10 +98,11 @@ describe("VimScreen visual mode", () => {
   });
 
   it("the commands panel explains each new command with an example", () => {
-    setup();
-    const panel = screen.getByRole("group", { name: "Comandos" });
+    setup(4, SEED, false);
+    const panel = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos" });
+    fireEvent.click(panel.querySelector("summary")!);
     for (const keys of ["v", "V", "<C-v>", "gv", "<C-v>I", "<C-v>$A", ">>", "J", ":s", ":%s"]) {
-      expect(within(panel).getByText(keys, { selector: "code" })).toBeTruthy();
+      expect(within(panel).getByText(keys, { selector: "kbd" })).toBeTruthy();
     }
     expect(panel.textContent).toContain("// ");
   });

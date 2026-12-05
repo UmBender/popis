@@ -532,10 +532,19 @@ describe("collapsible menu", () => {
 });
 
 const ORDER = ["title", "options", "area", "history", "reference"];
+const CODE_CONFIG_ORDER = ["title", "options", "reference", "history"];
+const CODE_CONFIG_ITEMS = new Set([
+  "vim-motion",
+  "vim-edit",
+  "gdb-commands",
+  "gdb-output",
+  "shell-commands",
+  "regex-practice",
+]);
 
 describe("panel order", () => {
   for (const item of ITEMS) {
-    it(`the ${item.id} panel keeps title, options, area, history, reference`, () => {
+    it(`the ${item.id} panel keeps expected panel order`, () => {
       setup();
       fireEvent.click(radio(item.ariaLabel ?? item.label));
       const blocks = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]")).map(
@@ -543,7 +552,8 @@ describe("panel order", () => {
       );
       expect(blocks[0]).toBe("title");
       expect(blocks).toContain("options");
-      const ranks = blocks.map((b) => ORDER.indexOf(b));
+      const order = CODE_CONFIG_ITEMS.has(item.id) ? CODE_CONFIG_ORDER : ORDER;
+      const ranks = blocks.map((b) => order.indexOf(b));
       expect(ranks.every((r) => r >= 0)).toBe(true);
       expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
       for (const ref of document.querySelectorAll<HTMLDetailsElement>("[data-panel=reference]")) {
@@ -714,9 +724,9 @@ describe("shell edge cases", () => {
 
   it("Enter on a non-mode item focuses its area instead of starting a mode", () => {
     setup();
-    fireEvent.click(radio("Movimento"));
+    fireEvent.click(radio("STL"));
     key("Enter");
-    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Teclas do Vim" }));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Saída do programa" }));
   });
 
   it("unrelated keys on the results screen keep the results visible", () => {
@@ -768,11 +778,12 @@ describe("shell edge cases", () => {
     expect(loadPrefs(store)).toEqual(DEFAULT_PREFS);
     expect(isField(null)).toBe(false);
     render(
-      <Reference id="orphan" title="Orphan">
+      <Reference id="orphan" title="Orphan" subtitle="3 comandos">
         body
       </Reference>,
     );
     const group = screen.getByRole<HTMLDetailsElement>("group", { name: "Orphan" });
+    expect(group.querySelector("summary")?.textContent).toContain("3 comandos");
     group.open = true;
     fireEvent(group, new Event("toggle"));
     expect(group.open).toBe(true);

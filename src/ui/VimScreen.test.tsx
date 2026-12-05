@@ -32,9 +32,26 @@ afterEach(() => {
 function setup(store: KeyValueStore = memoryStore(), seeds: readonly number[] = [SEED]) {
   let next = 0;
   const onBack = vi.fn();
+  const onLearn = vi.fn();
+  const onRunning = vi.fn();
+  const onProgress = vi.fn();
   const newSeed = () => seeds[Math.min(next++, seeds.length - 1)] ?? SEED;
-  render(<VimScreen clock={clock} store={store} newSeed={newSeed} onBack={onBack} />);
-  return { store, onBack };
+  render(
+    <VimScreen
+      clock={clock}
+      store={store}
+      newSeed={newSeed}
+      onBack={onBack}
+      onLearn={onLearn}
+      onRunning={onRunning}
+      onProgress={onProgress}
+    />,
+  );
+  return { store, onBack, onLearn, onRunning, onProgress };
+}
+
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
 }
 
 function storeAt(level: number, durationS = 60): KeyValueStore {
@@ -80,11 +97,49 @@ function result(over: Partial<VimResult> = {}): VimResult {
 }
 
 describe("VimScreen", () => {
-  it("shows the first target of the seed with the cursor at the start, focused", () => {
-    setup(storeAt(2));
+  it("renders page 1 config with GroupTabs, controls, collapsed reference between Config and Desempenho, and opens page 2 on Começar", () => {
+    const { onRunning, onProgress } = setup(storeAt(2));
+    const form = document.querySelector("form.screen.config.vim");
+    expect(form).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Vim" });
+    expect(
+      within(nav)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Aprender", "Movimento", "Edição"]);
+    expect(
+      within(nav).getByRole("button", { name: "Movimento" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    // Zero <select> and every checkbox inside .switch or .choice-card.
+    expect(document.querySelectorAll("select")).toHaveLength(0);
+    for (const cb of document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+      expect(cb.closest(".switch, .choice-card")).not.toBeNull();
+    }
+
+    // Order in DOM: Configuração -> Comandos deste nível -> Desempenho.
+    const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]")).map(
+      (el) => el.dataset["panel"],
+    );
+    expect(panels).toEqual(["title", "options", "reference", "history"]);
+    expect(screen.queryByTestId("vim-code")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver Evolução →" }));
+    expect(onProgress).toHaveBeenCalledWith("vim-motion");
+
+    startRound();
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("navigation", { name: "Vim" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Comandos deste nível" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Desempenho" })).toBeNull();
+
     const expected = generateTarget(SEED, 0, 2);
-    expect(screen.getByRole("heading", { level: 1, name: "Movimento" })).toBeTruthy();
     expect(document.activeElement).toBe(box());
+    expect(document.body.textContent).toContain(
+      "O tempo começa na primeira tecla · :q volta à configuração",
+    );
     expect(pos(cursor())).toEqual([expected.start.line, expected.start.col]);
     expect(pos(target())).toEqual([expected.target.line, expected.target.col]);
     expect(target().dataset["solution"]).toBe(expected.solution);
@@ -94,6 +149,7 @@ describe("VimScreen", () => {
 
   it("shows the mode and the pending keys in the status line", () => {
     setup(storeAt(5));
+    startRound();
     expect(screen.getByTestId("vim-status").textContent).toContain("NORMAL");
     press("2");
     expect(screen.getByTestId("vim-status").textContent).toContain("2");
@@ -105,6 +161,7 @@ describe("VimScreen", () => {
 
   it("shows a blocked key without moving the cursor", () => {
     setup(storeAt(1));
+    startRound();
     const before = pos(cursor());
     press("w");
     expect(screen.getByTestId("vim-blocked").textContent).toBe("bloqueado neste nível: w");
@@ -115,6 +172,7 @@ describe("VimScreen", () => {
 
   it("typing the solution reaches the target and shows the next one at once", () => {
     setup(storeAt(4));
+    startRound();
     const first = generateTarget(SEED, 0, 4);
     press(first.solution);
     const second = generateTarget(SEED, 1, 4);
@@ -128,6 +186,7 @@ describe("VimScreen", () => {
 
   it("the clock starts on the first key", () => {
     setup(storeAt(1));
+    startRound();
     expect(screen.getByTestId("vim-time").textContent).toBe("60 s");
     advance(5000);
     expect(screen.getByTestId("vim-time").textContent).toBe("60 s");
@@ -138,6 +197,7 @@ describe("VimScreen", () => {
 
   it("Ctrl+Enter skips the target", () => {
     setup(storeAt(2));
+    startRound();
     press("<Esc>");
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
     expect(target().dataset["solution"]).toBe(generateTarget(SEED, 1, 2).solution);
@@ -146,12 +206,14 @@ describe("VimScreen", () => {
 
   it("Meta+Enter skips the target too", () => {
     setup(storeAt(2));
+    startRound();
     fireEvent.keyDown(box(), { key: "Enter", metaKey: true });
     expect(screen.getByTestId("vim-code").dataset["targetIndex"]).toBe("1");
   });
 
   it("Ctrl+V, Ctrl+A and Ctrl+R do not reach the browser", () => {
     setup(storeAt(1));
+    startRound();
     for (const key of ["v", "a", "r"]) {
       expect(fireEvent.keyDown(box(), { key, ctrlKey: true })).toBe(false);
     }
@@ -159,6 +221,7 @@ describe("VimScreen", () => {
 
   it("a dead key typed through composition acts as the key itself", () => {
     setup(storeAt(3));
+    startRound();
     // The dead key itself is not prevented: the browser must compose it.
     expect(fireEvent.keyDown(box(), { key: "Dead" })).toBe(true);
     fireEvent.compositionEnd(box(), { target: { value: "$" } });
@@ -170,35 +233,70 @@ describe("VimScreen", () => {
 
   it("text typed without a key event is read as keys", () => {
     setup(storeAt(3));
+    startRound();
     const start = pos(cursor());
     fireEvent.change(box(), { target: { value: "$" } });
     expect(pos(cursor())[1]).not.toBe(start[1] ?? -1);
     expect(box().value).toBe("");
   });
 
-  it("lists the commands of the level with a sentence each", () => {
-    setup(storeAt(4));
-    const panel = screen.getByRole("group", { name: "Comandos deste nível" });
+  it("lists the commands of the level in collapsed Reference with clickable .cmd buttons", () => {
+    const { onLearn } = setup(storeAt(4));
+    const panel = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos deste nível" });
+    expect(panel.open).toBe(false);
+    fireEvent.click(panel.querySelector("summary")!);
     const text = panel.textContent ?? "";
     for (const keys of ["h", "w", "$", "f{c}", "t{c}", ";"]) expect(text).toContain(keys);
     expect(text).toContain("vírgula");
     expect(text).not.toContain("{n}G");
+    expect(within(panel).queryByRole("button", { name: "aprender" })).toBeNull();
+
+    const firstCmd = panel.querySelector<HTMLButtonElement>("button.cmd");
+    expect(firstCmd).not.toBeNull();
+    fireEvent.click(firstCmd!);
+    expect(onLearn).toHaveBeenCalledTimes(1);
   });
 
-  it("changing the level or the duration restarts the round and saves the choice", () => {
+  it("changing level via VimLevelPicker, duration via Segmented, and auto-level Switch saves choices", () => {
     const { store } = setup(storeAt(1));
-    fireEvent.change(screen.getByRole("combobox", { name: "Nível" }), { target: { value: "4" } });
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+    const level4 = within(levelGroup).getByRole("radio", { name: "4 · Caractere" });
+    fireEvent.mouseEnter(level4.closest("label") ?? level4);
+    expect(screen.getByTestId("vim-level-tip").getAttribute("role")).toBe("tooltip");
+    expect(screen.getByTestId("vim-level-tip").textContent).toContain("f{c}");
+    fireEvent.mouseLeave(level4.closest("label") ?? level4);
+    expect(screen.queryByTestId("vim-level-tip")).toBeNull();
+
+    fireEvent.focus(level4);
+    expect(screen.getByTestId("vim-level-tip")).toBeTruthy();
+    fireEvent.blur(level4);
+
+    fireEvent.click(level4);
     expect(loadVimSettings(store)).toEqual({ level: 4, durationS: 60 });
-    expect(target().dataset["solution"]).toBe(generateTarget(SEED, 0, 4).solution);
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "30" },
-    });
+
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "30 s",
+      }),
+    );
     expect(loadVimSettings(store)).toEqual({ level: 4, durationS: 30 });
+
+    const autoSwitch = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    fireEvent.click(autoSwitch);
+    expect(autoSwitch.checked).toBe(true);
+    expect(document.body.textContent).toContain("· agora no nível 4");
+    expect(screen.getByRole("radiogroup", { name: "Nível" }).className).toContain("off");
+    expect(screen.getByRole("radiogroup", { name: "Meta de acerto" })).toBeTruthy();
+    fireEvent.click(autoSwitch);
+
+    startRound();
+    expect(target().dataset["solution"]).toBe(generateTarget(SEED, 0, 4).solution);
     expect(screen.getByTestId("vim-time").textContent).toBe("30 s");
   });
 
   it("the round ends when the time is up and shows the results", () => {
     const { store } = setup(storeAt(1, 30));
+    startRound();
     press(generateTarget(SEED, 0, 1).solution);
     press(generateTarget(SEED, 1, 1).solution);
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
@@ -217,6 +315,7 @@ describe("VimScreen", () => {
 
   it("keys after the end of the round do nothing", () => {
     setup(storeAt(1, 30));
+    startRound();
     press("<Esc>");
     advance(31_000);
     press("jjj");
@@ -224,24 +323,26 @@ describe("VimScreen", () => {
     expect(screen.getByTestId("vim-reached").textContent).toBe("0");
   });
 
-  it("Jogar de novo starts a new round with a new seed", () => {
+  it("Jogar de novo keeps on page 2 with a new seed, while Configurar and Esc return to page 1", () => {
     setup(storeAt(1, 30), [SEED, SEED + 1]);
+    startRound();
     press("<Esc>");
     advance(31_000);
     fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
     expect(target().dataset["solution"]).toBe(generateTarget(SEED + 1, 0, 1).solution);
     expect(screen.getByTestId("vim-time").textContent).toBe("30 s");
     expect(document.activeElement).toBe(box());
-  });
 
-  it("Voltar goes back, before and after the round", () => {
-    const { onBack } = setup(storeAt(1, 30));
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledTimes(1);
     press("<Esc>");
     advance(31_000);
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    startRound();
+    press("<Esc>");
+    advance(31_000);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
   });
 
   it("the summary shows the best count and the last 10 for this level and duration", () => {
@@ -250,8 +351,12 @@ describe("VimScreen", () => {
     appendVimResult(store, result({ reached: 10 }));
     appendVimResult(store, result({ reached: 99, level: 2 }));
     setup(store);
-    expect(screen.getByTestId("vim-summary").textContent).toContain("melhor 20 alvos");
-    expect(screen.getByTestId("vim-summary").textContent).toContain("média 15 alvos");
+    const summary = screen.getByTestId("vim-summary").textContent ?? "";
+    expect(summary).toContain("Melhor");
+    expect(summary).toContain("20");
+    expect(summary).toContain("alvos");
+    expect(summary).toContain("Média das últimas 10");
+    expect(summary).toContain("15");
   });
 
   it("the summary says so when there are no results", () => {
@@ -263,6 +368,7 @@ describe("VimScreen", () => {
 
   it("clicking the code puts the focus back on the key box", () => {
     setup(storeAt(1));
+    startRound();
     box().blur();
     expect(document.activeElement).not.toBe(box());
     fireEvent.click(screen.getByTestId("vim-code"));
@@ -271,6 +377,7 @@ describe("VimScreen", () => {
 
   it("keys pressed during a composition are left to the browser", () => {
     setup(storeAt(3));
+    startRound();
     const before = pos(cursor());
     expect(fireEvent.keyDown(box(), { key: "$", isComposing: true })).toBe(true);
     expect(pos(cursor())).toEqual(before);
@@ -278,6 +385,7 @@ describe("VimScreen", () => {
 
   it("text of an input event during a composition waits for its end", () => {
     setup(storeAt(3));
+    startRound();
     const before = pos(cursor());
     fireEvent.input(box(), { target: { value: "$" }, isComposing: true });
     expect(pos(cursor())).toEqual(before);
@@ -286,6 +394,7 @@ describe("VimScreen", () => {
 
   it("the line after a skipped target says it was skipped", () => {
     setup(storeAt(2));
+    startRound();
     press("<Esc>");
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
     const first = generateTarget(SEED, 0, 2);
@@ -296,6 +405,7 @@ describe("VimScreen", () => {
 
   it("the results screen shows the worst targets with their best solution", () => {
     setup(storeAt(1, 30));
+    startRound();
     const first = generateTarget(SEED, 0, 1);
     press("<Esc><Esc>");
     press(first.solution);

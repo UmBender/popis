@@ -257,21 +257,33 @@ describe("adaptive training UI (T24 AC-2, AC-3, AC-4, AC-5, AC-6)", () => {
 
     // Vim Motion: skip one target + advance so Elo updates & auto-level steps down
     fireEvent.click(screen.getByRole("radio", { name: "Movimento" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Nível" }), {
-      target: { value: "4" },
-    });
-    fireEvent.change(screen.getByRole("combobox", { name: "Meta de acerto" }), {
-      target: { value: "0.9" },
-    });
+    const autoSwitch = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoSwitch.checked).toBe(true);
+    fireEvent.click(autoSwitch);
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Nível" })).getByRole("radio", {
+        name: /4 · Caractere/,
+      }),
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nível automático" }));
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Meta de acerto" })).getByRole("radio", {
+        name: "90%",
+      }),
+    );
     expect(loadAdaptiveSettings(store).targetAccuracy).toBe(0.9);
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "30" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "30 s",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const box = screen.getByRole("textbox", { name: "Teclas do Vim" });
     fireEvent.keyDown(box, { key: "l" });
     fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
     advance(31_000);
-    fireEvent.click(screen.getByRole("checkbox", { name: /Nível automático/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Nível automático" }));
     expect(loadAdaptiveSettings(store).autoLevel["vim-motion"]).toBe(false);
   });
 
@@ -310,7 +322,12 @@ describe("adaptive training UI (T24 AC-2, AC-3, AC-4, AC-5, AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Evolução" }));
     const learnBtn = screen.getByRole("button", { name: "Ver lição no Aprender" });
     fireEvent.click(learnBtn);
-    expect(screen.getByRole("heading", { level: 1, name: "Aprender" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Vim" }))
+        .getByRole("button", { name: "Aprender" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
 
     // Treino do dia: change Meta de acerto, open a block, then run guided workout
     fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));

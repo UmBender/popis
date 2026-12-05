@@ -194,12 +194,21 @@ describe("text typing entry", () => {
 });
 
 describe("vim entry", () => {
-  it("the Movimento item opens the Vim screen and Voltar comes back", () => {
+  it("the Movimento item opens Configuração, Começar opens page 2 hiding tree, and :q returns", () => {
     setup();
     fireEvent.click(screen.getByRole("radio", { name: "Movimento" }));
-    expect(screen.getByRole("textbox", { name: "Teclas do Vim" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Teclas do Vim" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+    const box = screen.getByRole("textbox", { name: "Teclas do Vim" });
+    expect(box).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
+
+    fireEvent.change(box, { target: { value: ":q" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
   });
 });
 
@@ -1088,5 +1097,80 @@ describe("T87 AC-2 & AC-6: Digitação group tabs in App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.queryByRole("navigation", { name: "Digitação" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
+  });
+});
+
+describe("T90 AC-1 & AC-5: Vim, GDB, Shell and Regex group tabs and two-page flow in App", () => {
+  it("switches Vim tabs with click and arrows while preserving focus and hiding tabs/tree on page 2", () => {
+    setup();
+    fireEvent.click(screen.getByRole("radio", { name: "Aprender" }));
+
+    const activeLabel = () =>
+      screen.getByRole("navigation", { name: "Vim" }).querySelector('button[aria-pressed="true"]')
+        ?.textContent ?? null;
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Vim");
+    expect(activeLabel()).toBe("Aprender");
+
+    const motionBtn = within(screen.getByRole("navigation", { name: "Vim" })).getByRole("button", {
+      name: "Movimento",
+    });
+    motionBtn.focus();
+    fireEvent.click(motionBtn);
+    expect(activeLabel()).toBe("Movimento");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Movimento" }).checked).toBe(true);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowRight" });
+    expect(activeLabel()).toBe("Edição");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Edição" }).checked).toBe(true);
+    expect(document.activeElement).toBe(
+      within(screen.getByRole("navigation", { name: "Vim" })).getByRole("button", {
+        name: "Edição",
+      }),
+    );
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(screen.queryByRole("navigation", { name: "Vim" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
+    const box = screen.getByRole("textbox", { name: "Teclas do Vim" });
+    fireEvent.change(box, { target: { value: ":q" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByRole("navigation", { name: "Vim" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+  });
+
+  it("opens GDB, Shell and Regex config pages, switches group tabs, starts page 2 and returns with Esc", () => {
+    setup();
+
+    for (const [radioName, groupTitle, tabNames, areaRoleName] of [
+      ["Comandos", "GDB", ["Aprender", "Comandos", "Saída"], "Comando gdb"],
+      ["Saída", "GDB", ["Aprender", "Comandos", "Saída"], "Saída do gdb"],
+      ["Comandos (Shell)", "Shell", ["Aprender", "Comandos"], "Comando bash"],
+      ["Prática", "Regex", ["Aprender", "Prática"], null],
+    ] as const) {
+      fireEvent.click(screen.getByRole("radio", { name: radioName }));
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(groupTitle);
+      const nav = screen.getByRole("navigation", { name: groupTitle });
+      expect(
+        within(nav)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual([...tabNames]);
+      expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+      expect(screen.queryByRole("navigation", { name: groupTitle })).toBeNull();
+      expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
+
+      if (areaRoleName !== null) {
+        const input = screen.getByRole("textbox", { name: areaRoleName });
+        fireEvent.keyDown(input, { key: "Escape" });
+      } else {
+        fireEvent.keyDown(window, { key: "Escape" });
+      }
+      expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+      expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+    }
   });
 });

@@ -97,6 +97,7 @@ describe("training log", () => {
       [VIM_SETTINGS_KEY]: JSON.stringify({ level: 1, durationS: 30 }),
     });
     render(<VimScreen clock={clock} store={store} newSeed={() => SEED} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const first = generateTarget(SEED, 0, 1);
     pressVim(first.solution);
     skipVim();
@@ -121,6 +122,7 @@ describe("training log", () => {
       }),
     });
     render(<VimScreen clock={clock} store={store} newSeed={() => SEED} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const first = generateEditForLevel(SEED, 0, 1);
     const second = generateEditForLevel(SEED, 1, 1);
     pressVim(first.reference);

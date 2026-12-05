@@ -31,7 +31,7 @@ function advance(ms: number) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore()) {
+function setup(store: KeyValueStore = memoryStore(), start = true) {
   const onLearn = vi.fn();
   const onRunning = vi.fn();
   render(
@@ -45,7 +45,12 @@ function setup(store: KeyValueStore = memoryStore()) {
       onLearn={onLearn}
     />,
   );
+  if (start) startRound();
   return { store, onLearn, onRunning };
+}
+
+function startRound() {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
 }
 
 const input = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Comando bash" });
@@ -122,18 +127,61 @@ describe("ShellScreen Commands mode (AC-5)", () => {
     expect(events[1]?.ok).toBe(false);
   });
 
+  it("renders page 1 config with GroupTabs, collapsed kinds with count and disabled last kind, collapsed reference, and opens page 2", () => {
+    const { store, onRunning } = setup(memoryStore(), false);
+    expect(document.querySelector("form.screen.config.shell-drill")).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Shell" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "Shell" }))
+        .getByRole("button", { name: "Comandos" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(document.querySelectorAll("select")).toHaveLength(0);
+    for (const cb of document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+      expect(cb.closest(".choice-card, .switch")).not.toBeNull();
+    }
+
+    const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]")).map(
+      (el) => el.dataset["panel"],
+    );
+    expect(panels).toEqual(["title", "options", "reference", "history"]);
+    expect(screen.queryByTestId("shell-terminal")).toBeNull();
+
+    const kindsDetails = screen.getByTestId<HTMLDetailsElement>("shell-kinds-details");
+    expect(kindsDetails.open).toBe(false);
+    expect(kindsDetails.querySelector("summary")?.textContent).toContain("9 de 9 marcados");
+    fireEvent.click(kindsDetails.querySelector("summary")!);
+
+    const cards = Array.from(
+      kindsDetails.querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
+    );
+    expect(cards).toHaveLength(9);
+    for (let i = 0; i < 8; i++) fireEvent.click(cards[i]!);
+    expect(kindsDetails.querySelector("summary")?.textContent).toContain("1 de 9 marcados");
+    expect(cards[8]?.disabled).toBe(true);
+    expect(loadShellSettings(store).kinds).toHaveLength(1);
+
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("navigation", { name: "Shell" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Configuração" })).toBeNull();
+    expect(document.activeElement).toBe(input());
+    expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
+  });
+
   it("supports kind toggles, skip, restart, Esc exit and opens from the app tree", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Comandos (Shell)" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Comandos" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Shell" })).toBeTruthy();
 
     fireEvent.click(screen.getByText("Tipos de comando"));
     const arquivosBox = screen.getByRole<HTMLInputElement>("checkbox", { name: /Arquivos/ });
     fireEvent.click(arquivosBox);
     expect(loadShellSettings(store).kinds).not.toContain("arquivos");
 
+    startRound();
     const box = input();
     fireEvent.change(box, { target: { value: "g" } });
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
@@ -143,12 +191,16 @@ describe("ShellScreen Commands mode (AC-5)", () => {
 
     fireEvent.keyDown(box, { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
   });
 
-  it("aprender links in Comandos reference panel jump to the command lesson", () => {
-    const { onLearn } = setup();
-    const ref = screen.getByRole("group", { name: "Comandos" });
-    const links = within(ref).getAllByRole("button", { name: "aprender" });
+  it("command buttons in Comandos reference panel jump to the command lesson", () => {
+    const { onLearn } = setup(memoryStore(), false);
+    const ref = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos" });
+    expect(ref.open).toBe(false);
+    fireEvent.click(ref.querySelector("summary")!);
+    expect(within(ref).queryByRole("button", { name: "aprender" })).toBeNull();
+    const links = ref.querySelectorAll<HTMLButtonElement>("button.cmd");
     expect(links.length).toBeGreaterThanOrEqual(20);
     fireEvent.click(links[0]!);
     expect(onLearn).toHaveBeenCalledTimes(1);
@@ -159,12 +211,15 @@ describe("ShellScreen Commands mode (AC-5)", () => {
     const store = memoryStore({
       [SHELL_KEY]: JSON.stringify({ durationS: 60, kinds: ["arquivos"] }),
     });
-    setup(store);
+    setup(store, false);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "30" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "30 s",
+      }),
+    );
     expect(loadShellSettings(store).durationS).toBe(30);
+    startRound();
 
     fireEvent.keyDown(input(), { key: "a" });
     fireEvent.keyDown(input(), { key: "Enter" });
@@ -199,6 +254,13 @@ describe("ShellScreen Commands mode (AC-5)", () => {
     fireEvent.keyDown(window, { key: "a" });
     expect(screen.getByTestId("result")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByTestId("result")).toBeNull();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+
+    startRound();
+    fireEvent.change(input(), { target: { value: "zzz" } });
+    advance(31_000);
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.getByTestId("shell-summary").textContent).toContain("Melhor");
   });
 });

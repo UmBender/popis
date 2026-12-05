@@ -79,8 +79,9 @@ function editStore(level: EditSelection = 1, durationS = 60, preview?: PreviewMo
   });
 }
 
-function renderVim(store: KeyValueStore, seed = SEED) {
+function renderVim(store: KeyValueStore, seed = SEED, start = true) {
   render(<VimScreen clock={clock} store={store} newSeed={() => seed} onBack={vi.fn()} />);
+  if (start) fireEvent.click(screen.getByRole("button", { name: "Começar" }));
   return store;
 }
 
@@ -114,22 +115,26 @@ function editResult(over: Partial<VimEditResult> = {}): VimEditResult {
 
 describe("VimScreen optimal preview — Motion (T21 AC-1..AC-6)", () => {
   it("defaults to Automática with no Vim results and Desligada when results exist, and saves choice", () => {
-    const fresh = renderVim(motionStore(4));
-    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Prévia do ótimo" });
-    expect(select.value).toBe("auto");
-    expect(screen.getByTestId("vim-preview")).toBeTruthy();
-
-    fireEvent.change(select, { target: { value: "stuck" } });
+    const fresh = renderVim(motionStore(4), SEED, false);
+    const previewGroup = screen.getByRole("radiogroup", { name: "Prévia da melhor solução" });
+    expect(
+      within(previewGroup).getByRole<HTMLInputElement>("radio", { name: "Automática" }).checked,
+    ).toBe(true);
+    fireEvent.click(within(previewGroup).getByRole("radio", { name: "Ao travar" }));
     expect(loadVimSettings(fresh).preview).toBe("stuck");
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.queryByTestId("vim-preview")).toBeNull();
   });
 
   it("defaults to Desligada when the store already has Vim results", () => {
     const store = motionStore(4);
     appendVimResult(store, motionResult());
-    renderVim(store);
-    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Prévia do ótimo" });
-    expect(select.value).toBe("off");
+    renderVim(store, SEED, false);
+    const previewGroup = screen.getByRole("radiogroup", { name: "Prévia da melhor solução" });
+    expect(
+      within(previewGroup).getByRole<HTMLInputElement>("radio", { name: "Desligada" }).checked,
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.queryByTestId("vim-preview")).toBeNull();
   });
 
@@ -278,11 +283,11 @@ describe("VimScreen optimal preview — Motion (T21 AC-1..AC-6)", () => {
     appendVimResult(store, motionResult({ seed: 1, reached: 10, assisted: false }));
     appendVimResult(store, motionResult({ seed: 2, reached: 40, assisted: true }));
     appendVimResult(store, motionResult({ seed: 3, reached: 50, assisted: true }));
-    renderVim(store);
+    renderVim(store, SEED, false);
     const summary = screen.getByTestId("vim-summary").textContent ?? "";
-    expect(summary).toContain("melhor 10 alvos");
-    expect(summary).toContain("média 10 alvos");
-    expect(summary).toContain("2 rodadas assistidas fora");
+    expect(summary).toContain("Melhor10alvos");
+    expect(summary).toContain("Média das últimas 1010alvos");
+    expect(screen.getByTestId("perf-note").textContent).toContain("2 rodadas assistidas");
   });
 
   it("clicking a command block opens its T20 lesson modal, pauses time, and resumes the round", () => {
@@ -318,17 +323,19 @@ describe("VimScreen optimal preview — Motion (T21 AC-1..AC-6)", () => {
 });
 
 describe("VimScreen optimal preview — Edit (T21 AC-1..AC-6)", () => {
-  it("offers Prévia do ótimo in Edit, defaults by history, supports Ctrl+P, recalculates, pauses on lesson and separates results", () => {
+  it("offers Prévia da melhor solução in Edit, defaults by history, supports Ctrl+P, recalculates, pauses on lesson and separates results", () => {
     let seed = SEED;
     while (generateEditForLevel(seed, 0, 2).kind !== "change-parens") seed++;
-    const fresh = renderVim(editStore(2, 30), seed);
-    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Prévia do ótimo" });
-    expect(select.value).toBe("auto");
-    expect(screen.getByTestId("vim-preview")).toBeTruthy();
+    const fresh = renderVim(editStore(2, 30), seed, false);
+    const previewGroup = screen.getByRole("radiogroup", { name: "Prévia da melhor solução" });
+    expect(
+      within(previewGroup).getByRole<HTMLInputElement>("radio", { name: "Automática" }).checked,
+    ).toBe(true);
 
-    // Switch to off and persist.
-    fireEvent.change(select, { target: { value: "off" } });
+    // Switch to off and persist, then start round.
+    fireEvent.click(within(previewGroup).getByRole("radio", { name: "Desligada" }));
     expect(loadVimEditSettings(fresh).preview).toBe("off");
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.queryByTestId("vim-preview")).toBeNull();
 
     // Ctrl+P reveals preview once on edit 0.
@@ -383,10 +390,10 @@ describe("VimScreen optimal preview — Edit (T21 AC-1..AC-6)", () => {
     const store = editStore(1, 60, "off");
     appendVimEditResult(store, editResult({ level: 1, seed: 1, reached: 5, assisted: false }));
     appendVimEditResult(store, editResult({ level: 1, seed: 2, reached: 30, assisted: true }));
-    renderVim(store);
+    renderVim(store, SEED, false);
     const summary = screen.getByTestId("vim-summary").textContent ?? "";
-    expect(summary).toContain("melhor 5 edições");
-    expect(summary).toContain("1 rodada assistida fora");
+    expect(summary).toContain("Melhor5edições");
+    expect(screen.getByTestId("perf-note").textContent).toContain("1 rodada assistida");
   });
 
   it("Edit recalculates dirty plan on Ctrl+P and on 5 s stuck idle", () => {

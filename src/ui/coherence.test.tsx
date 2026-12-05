@@ -130,6 +130,7 @@ describe("T19 AC-1: uniform training keys", () => {
 
     // Vim Motion
     fireEvent.click(radio("Movimento"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const motionBox = screen.getByRole("textbox", { name: "Teclas do Vim" });
     typeInto(motionBox, "l");
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
@@ -157,6 +158,7 @@ describe("T19 AC-1: uniform training keys", () => {
 
     // Vim Edit
     fireEvent.click(radio("Edição"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const editBox = screen.getByRole("textbox", { name: "Teclas do Vim" });
     typeInto(editBox, "l");
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
@@ -204,6 +206,7 @@ describe("T19 AC-1: uniform training keys", () => {
     expect(screen.queryByTestId("round-exit-hint")).toBeNull();
 
     fireEvent.click(radio("Movimento"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), "l");
     expect(screen.queryByTestId("shell-status")).toBeNull();
     expect(screen.getByTestId("round-exit-hint").textContent?.replace(/\s+/g, " ").trim()).toBe(
@@ -219,17 +222,32 @@ describe("T19 AC-1: uniform training keys", () => {
 });
 
 describe("T19 AC-2: unique h1 titles", () => {
-  const GROUPED_TYPING = new Set(["typing", "text", "typing-weak"]);
+  const GROUP_TITLE_BY_ITEM: Readonly<Record<string, string>> = {
+    typing: "Digitação",
+    text: "Digitação",
+    "typing-weak": "Digitação",
+    "vim-learn": "Vim",
+    "vim-motion": "Vim",
+    "vim-edit": "Vim",
+    "gdb-learn": "GDB",
+    "gdb-commands": "GDB",
+    "gdb-output": "GDB",
+    "shell-learn": "Shell",
+    "shell-commands": "Shell",
+    "regex-learn": "Regex",
+    "regex-practice": "Regex",
+  };
 
-  it("every tree item renders a unique h1 matching its label (or Digitação + active tab for grouped typing)", () => {
+  it("every tree item renders a unique h1 matching its label (or group title + active tab for grouped items)", () => {
     setup();
     const seen = new Set<string>();
     for (const item of ITEMS) {
       fireEvent.click(radio(item.ariaLabel ?? item.label));
       const h1 = screen.getByRole("heading", { level: 1 });
-      if (GROUPED_TYPING.has(item.id)) {
-        expect(h1.textContent).toBe("Digitação");
-        const nav = screen.getByRole("navigation", { name: "Digitação" });
+      const groupTitle = GROUP_TITLE_BY_ITEM[item.id];
+      if (groupTitle !== undefined) {
+        expect(h1.textContent).toBe(groupTitle);
+        const nav = screen.getByRole("navigation", { name: groupTitle });
         const activeTab = nav.querySelector('button[aria-pressed="true"]');
         expect(activeTab?.textContent).toBe(item.label);
         seen.add(`${folderOf(item.id).id}/${activeTab?.textContent ?? ""}`);
@@ -262,10 +280,14 @@ describe("T19 AC-3: shared RoundBar", () => {
     fireEvent.keyDown(window, { key: "Escape" });
 
     fireEvent.click(radio("Movimento"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.getByTestId("round-bar").textContent).toContain("tempo");
     expect(screen.getByTestId("round-bar").textContent).toContain("acertos");
+    typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), ":q");
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Teclas do Vim" }), { key: "Enter" });
 
     fireEvent.click(radio("Edição"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(screen.getByTestId("round-bar").textContent).toContain("tempo");
     expect(screen.getByTestId("round-bar").textContent).toContain("acertos");
   });
@@ -287,14 +309,17 @@ describe("T19 AC-4: shared Result component", () => {
 
     // Vim Motion
     fireEvent.click(radio("Movimento"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), "l");
     advance(61_000);
     expect(screen.getByTestId("result")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Jogar de novo" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Próximo" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
 
     // Vim Edit
     fireEvent.click(radio("Edição"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), "l");
     advance(61_000);
     expect(screen.getByTestId("result")).toBeTruthy();
@@ -341,7 +366,17 @@ describe("T19 AC-5: shared History component", () => {
   it("every training item uses the shared History component and empty message", () => {
     setup();
     const empty = "Nenhuma rodada nesta configuração. Enter começa a primeira.";
-    for (const label of ["Aritmética", "Código", "Texto", "Movimento", "Edição"]) {
+    for (const label of [
+      "Aritmética",
+      "Código",
+      "Texto",
+      "Movimento",
+      "Edição",
+      "Comandos",
+      "Saída",
+      "Comandos (Shell)",
+      "Prática",
+    ]) {
       fireEvent.click(radio(label));
       const history = document.querySelector("[data-panel=history]");
       expect(history?.textContent).toBe(empty);
@@ -376,21 +411,27 @@ describe("T19 AC-7: compact Vim Edit", () => {
     setup();
     fireEvent.click(radio("Edição"));
 
-    expect(document.querySelector(".vim-buffers")).not.toBeNull();
     expect(screen.queryByTestId("vim-kinds-details")).toBeNull();
     expect(screen.queryByTestId("vim-locked-notice")).toBeNull();
 
     const group = screen.getByRole("radiogroup", { name: "Nível" });
-    expect(group.className).toContain("seg");
+    expect(group.className).toContain("levels");
     const radios = within(group).getAllByRole<HTMLInputElement>("radio");
     expect(radios).toHaveLength(8);
     expect(radios[0]?.checked).toBe(true);
     expect(radios.every((r) => !r.disabled)).toBe(true);
 
-    const commands = screen.getByRole("group", { name: "Comandos" });
-    const link = within(commands).getAllByRole("button", { name: "aprender" })[0]!;
-    fireEvent.click(link);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Aprender");
+    const commands = screen.getByRole<HTMLDetailsElement>("group", { name: "Comandos" });
+    fireEvent.click(commands.querySelector("summary")!);
+    const cmdBtn = commands.querySelector("button.cmd") as HTMLButtonElement;
+    expect(cmdBtn).not.toBeNull();
+    fireEvent.click(cmdBtn);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Vim");
+    expect(
+      within(screen.getByRole("navigation", { name: "Vim" }))
+        .getByRole("button", { name: "Aprender" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 });
 
@@ -402,10 +443,14 @@ describe("T19 AC-8: cumulative Vim Motion commands", () => {
     setup(store);
     fireEvent.click(radio("Movimento"));
 
+    const commands = screen.getByRole<HTMLDetailsElement>("group", {
+      name: "Comandos deste nível",
+    });
+    fireEvent.click(commands.querySelector("summary")!);
     const earlier = screen.getByTestId<HTMLDetailsElement>("vim-earlier-commands");
     expect(earlier.tagName).toBe("DETAILS");
     expect(earlier.open).toBe(false);
-    expect(earlier.querySelector("summary")?.textContent).toContain("já valem");
+    expect(earlier.querySelector("summary")?.textContent).toContain("Já valem");
     expect(earlier.textContent).toContain("h");
     expect(earlier.textContent).toContain("w");
   });
@@ -448,6 +493,7 @@ describe("T19 edge cases", () => {
 
     // Vim Motion cmdline: Backspace, Escape, and unknown command + Enter
     fireEvent.click(radio("Movimento"));
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const motionBox = screen.getByRole("textbox", { name: "Teclas do Vim" });
     typeInto(motionBox, ":w");
     fireEvent.keyDown(motionBox, { key: "Backspace" });
