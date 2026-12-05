@@ -130,7 +130,6 @@ describe("GdbScreen Commands mode (AC-5)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Comandos" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/gdb/comandos");
     expect(screen.getByRole("heading", { level: 1, name: "Comandos" })).toBeTruthy();
 
     // Open kind selector and uncheck one kind; setting persists to popis.gdb.

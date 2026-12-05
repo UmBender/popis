@@ -123,20 +123,20 @@ const ROUND_ITEMS: readonly {
   /** Test id of the cause buttons: the round starts on a line plus a cause pick. */
   readonly choices?: string;
 }[] = [
-  { radio: "Aritmética", exit: "Esc sair" },
-  { radio: "Código", exit: "Esc sair" },
-  { radio: "Texto", exit: "Esc sair" },
-  { radio: "Pontos fracos", exit: "Esc sair" },
-  { radio: "Movimento", exit: ":q sair" },
-  { radio: "Edição", exit: ":q sair" },
-  { radio: "Comandos", exit: "Esc sair" },
-  { radio: "Saída", exit: "Esc sair" },
-  { radio: "Comandos (Shell)", exit: "Esc sair" },
-  { radio: "Prática", exit: "Esc sair" },
-  { radio: "Ler o erro", exit: "Esc sair", choices: "compile-choices" },
-  { radio: "Caça ao WA", exit: "Esc sair", choices: "wa-choices" },
-  { radio: "STL", exit: "Esc sair" },
-  { radio: "Placar", exit: "Esc sair" },
+  { radio: "Aritmética", exit: "Esc para sair" },
+  { radio: "Código", exit: "Esc para sair" },
+  { radio: "Texto", exit: "Esc para sair" },
+  { radio: "Pontos fracos", exit: "Esc para sair" },
+  { radio: "Movimento", exit: ":q para sair" },
+  { radio: "Edição", exit: ":q para sair" },
+  { radio: "Comandos", exit: "Esc para sair" },
+  { radio: "Saída", exit: "Esc para sair" },
+  { radio: "Comandos (Shell)", exit: "Esc para sair" },
+  { radio: "Prática", exit: "Esc para sair" },
+  { radio: "Ler o erro", exit: "Esc para sair", choices: "compile-choices" },
+  { radio: "Caça ao WA", exit: "Esc para sair", choices: "wa-choices" },
+  { radio: "STL", exit: "Esc para sair" },
+  { radio: "Placar", exit: "Esc para sair" },
 ];
 
 /** Two weak n-grams in the last days, so Pontos fracos has a round to start (as in weak-spots.ts). */
@@ -176,27 +176,26 @@ test("round screens show only question, field, options, time, hits and the exit 
       .then(() => true)
       .catch(() => false);
     if (hasStart) await start.click();
-    const status = page.getByTestId("shell-status");
+    const hint = page.getByTestId("round-exit-hint");
     if (item.choices !== undefined) {
       await page.getByRole("button", { name: "Linha 1", exact: true }).click();
       await page.getByTestId(item.choices).getByRole("button").first().click();
-      await expect(status, item.radio).toContainText("JOGANDO");
+      await expect(hint, item.radio).toBeVisible();
     } else {
       // Regex Prática may open on a "ler" item (random seed): it starts on a line checkbox, not on typing.
       await expect(async () => {
-        if (!((await status.textContent()) ?? "").includes("JOGANDO")) {
+        if ((await hint.count()) === 0) {
           const line = page.getByTestId("regex-line").first().getByRole("checkbox");
           if ((await line.count()) > 0) await line.check();
           else await page.keyboard.type("x");
         }
-        await expect(status).toContainText("JOGANDO", { timeout: 500 });
+        await expect(hint).toBeVisible({ timeout: 500 });
       }, item.radio).toPass({ timeout: 8000 });
     }
 
-    const hints = await status
-      .locator(".status-hint")
-      .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()));
-    expect(hints, item.radio).toEqual([item.exit]);
+    await expect(page.getByTestId("shell-status"), item.radio).toHaveCount(0);
+    const hintText = ((await hint.textContent()) ?? "").replace(/\s+/g, " ").trim();
+    expect(hintText, item.radio).toBe(item.exit);
 
     for (const panel of ["options", "history", "reference"]) {
       await expect(page.locator(`[data-panel="${panel}"]:visible`), item.radio).toHaveCount(0);

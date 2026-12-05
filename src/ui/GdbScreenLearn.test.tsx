@@ -42,7 +42,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     render(<App clock={clock} store={store} newSeed={() => 11} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/gdb/aprender");
+    expect(screen.getByRole("heading", { level: 1, name: "Aprender" })).toBeTruthy();
 
     const unit1 = GDB_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
@@ -117,7 +117,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/gdb/comandos");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Comandos" }).checked).toBe(true);
     expect(loadGdbSettings(store).kinds).toEqual(lesson.practiceKinds);
   });
 
@@ -137,7 +137,9 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     expect(learnBtn?.textContent).toBe("aprender");
     fireEvent.click(learnBtn!);
 
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/gdb/aprender");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (GDB)" }).checked).toBe(
+      true,
+    );
     expect(screen.getByRole("heading", { level: 2, name: targetLesson.title })).toBeTruthy();
   });
 
@@ -231,7 +233,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/gdb/saída");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Saída" }).checked).toBe(true);
     expect(loadGdbOutSettings(store).kinds).toEqual(lesson.practiceOutputKinds);
 
     // Open an examine output lesson (u14-endian) to verify non-print `>` prompt prefix.

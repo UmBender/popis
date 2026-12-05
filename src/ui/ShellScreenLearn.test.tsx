@@ -47,7 +47,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     render(<App clock={clock} store={store} newSeed={() => 17} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Shell)" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/shell/aprender");
+    expect(screen.getByRole("heading", { level: 1, name: "Aprender" })).toBeTruthy();
 
     const unit1 = SHELL_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
@@ -120,7 +120,9 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/shell/comandos");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Comandos (Shell)" }).checked).toBe(
+      true,
+    );
     expect(loadShellSettings(store).kinds).toEqual(lesson.practiceKinds);
   });
 
@@ -138,7 +140,9 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(item).toBeTruthy();
     fireEvent.click(item!.querySelector("button")!);
 
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/shell/aprender");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (Shell)" }).checked).toBe(
+      true,
+    );
     expect(screen.getByRole("heading", { level: 2, name: targetLesson.title })).toBeTruthy();
 
     // Pause, resume, let finish, replay, restart example.

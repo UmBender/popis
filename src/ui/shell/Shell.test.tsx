@@ -70,7 +70,6 @@ const checkedItem = () =>
     .getAllByRole<HTMLInputElement>("radio")
     .find((r) => r.checked)
     ?.getAttribute("aria-label");
-const path = () => screen.getByTestId("shell-path").textContent;
 /** The group button, closed (▸) or open (▾). */
 const groupButton = (label: string, open: boolean) =>
   screen.getByRole("button", { name: `${open ? "▾" : "▸"} ${label}` });
@@ -104,10 +103,7 @@ function renderShell(over: Partial<TreeState>) {
   };
   return render(
     <Shell
-      path={[]}
       right={null}
-      mode="NORMAL"
-      hints={[]}
       tree={tree}
       narrow={false}
       onHome={() => undefined}
@@ -118,7 +114,6 @@ function renderShell(over: Partial<TreeState>) {
     </Shell>,
   );
 }
-const status = () => screen.getByTestId("shell-status").textContent ?? "";
 const menuButton = () => screen.getByRole("button", { name: "Menu" });
 const start = () => {
   fireEvent.click(screen.getByRole("button", { name: "Começar" }));
@@ -173,17 +168,18 @@ describe("shell window", () => {
     expect(radio("Primos").checked).toBe(false);
   });
 
-  it("the path bar shows popis, the folder and the item", () => {
-    setup();
-    expect(path()).toBe("popis/cálculo/aritmética");
-    fireEvent.click(radio("Primos"));
-    expect(path()).toBe("popis/cálculo/primos");
-  });
-
-  it("the path bar holds the brand on the menu", () => {
+  it("top bar shows menu button, popis link and brand without path segments or status bar", () => {
     setup();
     const bar = screen.getByTestId("shell-bar");
+    expect(within(bar).getByRole("button", { name: "Menu" })).toBeTruthy();
+    expect(within(bar).getByRole("link", { name: "popis" })).toBeTruthy();
     expect(within(bar).getByTestId("brand-acronym")).toBeTruthy();
+    expect(screen.queryByTestId("shell-path")).toBeNull();
+    expect(screen.queryByTestId("shell-status")).toBeNull();
+    expect(screen.queryByTestId("round-exit-hint")).toBeNull();
+    fireEvent.click(radio("Primos"));
+    expect(screen.queryByTestId("shell-path")).toBeNull();
+    expect(bar.textContent).not.toContain("popis/cálculo");
   });
 
   it("the tree is a radio group of folders with the active item checked", () => {
@@ -194,10 +190,15 @@ describe("shell window", () => {
     expect(within(tree).getAllByRole("radio")).toHaveLength(ITEMS.length);
   });
 
-  it("each tree item shows its shortcut beside it", () => {
-    setup();
-    expect(radio("Fatoração").closest("label")?.textContent).toContain("3");
-    expect(radio("Revisar").closest("label")?.textContent).toContain("8");
+  it("no tree item shows a shortcut number", () => {
+    setup(reviewStore());
+    const tree = screen.getByRole("radiogroup", { name: "Treinos" });
+    for (const r of within(tree).getAllByRole("radio")) {
+      const label = r.closest("label");
+      expect(label?.querySelector("kbd")).toBeNull();
+    }
+    expect(radio("Fatoração").closest("label")?.textContent).toBe("Fatoração");
+    expect(radio("Revisar").closest("label")?.textContent).toBe("Revisar3");
   });
 
   it("the Revisar item shows how many questions there are to review", () => {
@@ -205,31 +206,24 @@ describe("shell window", () => {
     expect(screen.getByTestId("tree-review-count").textContent).toBe("3");
   });
 
-  it("the status line shows NORMAL and the shortcuts as segments without dots", () => {
-    setup();
-    expect(status()).toContain("NORMAL");
-    expect(status()).toContain("j/k mover");
-    expect(status()).toContain("Enter começar");
-    expect(status()).toContain("? atalhos");
-    expect(status()).not.toContain("·");
-  });
-
-  it("the game hides the tree and the status line says JOGANDO", () => {
+  it("the game hides the tree and shows the discrete Esc exit hint", () => {
     setup();
     start();
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
-    expect(status()).toContain("JOGANDO");
-    expect(status()).toContain("Esc sair");
-    expect(path()).toBe("popis/cálculo/aritmética");
+    expect(screen.queryByTestId("shell-status")).toBeNull();
+    expect(screen.queryByTestId("shell-path")).toBeNull();
+    const hint = screen.getByTestId("round-exit-hint").textContent?.replace(/\s+/g, " ").trim();
+    expect(hint).toBe("Esc para sair");
   });
 
-  it("the results path ends in resultado and the status line says RESULTADO", () => {
+  it("the results screen hides the exit hint and status bar", () => {
     setup(onePlusOne(30));
     start();
     advance(31_000);
-    expect(path()).toBe("popis/cálculo/aritmética/resultado");
-    expect(status()).toContain("RESULTADO");
-    expect(status()).toContain("r revisar erros");
+    expect(screen.getByTestId("results-solved")).toBeTruthy();
+    expect(screen.queryByTestId("shell-path")).toBeNull();
+    expect(screen.queryByTestId("shell-status")).toBeNull();
+    expect(screen.queryByTestId("round-exit-hint")).toBeNull();
   });
 
   it("text typing hides the tree while a round runs", () => {
@@ -244,47 +238,40 @@ describe("shell window", () => {
 });
 
 describe("shell keyboard", () => {
-  it("j and k move through the items", () => {
+  it("removed menu keys (j, k, h, l, arrows, digits, m, ?) do nothing", () => {
     setup();
-    key("j");
-    expect(checkedItem()).toBe("Álgebra");
-    key("k");
+    for (const k of [
+      "j",
+      "k",
+      "h",
+      "l",
+      "ArrowDown",
+      "ArrowUp",
+      "ArrowLeft",
+      "ArrowRight",
+      "1",
+      "2",
+      "3",
+      "7",
+      "9",
+      "m",
+      "?",
+    ]) {
+      key(k);
+    }
     expect(checkedItem()).toBe("Aritmética");
+    expect(openGroups()).toEqual(["Cálculo"]);
+    expect(menuButton().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByRole("dialog", { name: "Atalhos" })).toBeNull();
   });
 
-  it("the arrow keys move like j and k", () => {
+  it("Enter on a focused tree radio picks the item without starting", () => {
     setup();
-    key("ArrowDown");
-    key("ArrowDown");
+    const target = radio("Fatoração");
+    target.focus();
+    key("Enter", target);
     expect(checkedItem()).toBe("Fatoração");
-    key("ArrowUp");
-    expect(checkedItem()).toBe("Álgebra");
-  });
-
-  it("a digit jumps to the item with that shortcut", () => {
-    setup();
-    key("7");
-    expect(checkedItem()).toBe("Primos");
-  });
-
-  it("h closes the group of the item and l opens it", () => {
-    setup();
-    expect(groupButton("Cálculo", true).getAttribute("aria-expanded")).toBe("true");
-    key("h");
-    expect(groupButton("Cálculo", false).getAttribute("aria-expanded")).toBe("false");
-    expect(radio("Álgebra")).toBeTruthy();
-    key("l");
-    expect(groupButton("Cálculo", true).getAttribute("aria-expanded")).toBe("true");
-  });
-
-  it("j moves past a closed group to the next item and opens its group", () => {
-    setup();
-    key("7");
-    key("h");
-    key("j");
-    expect(checkedItem()).toBe("Código");
-    expect(groupButton("Código", true)).toBeTruthy();
-    expect(groupButton("Cálculo", false)).toBeTruthy();
+    expect(screen.queryByTestId("prompt")).toBeNull();
   });
 
   it("clicking a closed group opens it and closes the open one, and clicking the open group closes it", () => {
@@ -298,43 +285,18 @@ describe("shell keyboard", () => {
     expect(checkedItem()).toBe("Aritmética");
   });
 
-  it("j, j and Enter start the third item", () => {
-    setup();
-    key("j");
-    key("j");
-    key("Enter");
-    expect(screen.getByTestId("prompt")).toBeTruthy();
-    expect(path()).toBe("popis/cálculo/fatoração");
-  });
-
   it("keys typed in a text field are not captured", () => {
     setup();
     const field = screen.getByRole("spinbutton", { name: "Adição: mínimo à esquerda" });
-    key("j", field);
-    key("m", field);
+    key("Enter", field);
+    expect(screen.queryByTestId("prompt")).toBeNull();
     expect(checkedItem()).toBe("Aritmética");
     expect(menuButton().getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("the menu keys are not captured during a game", () => {
-    setup();
-    start();
-    key("7");
-    expect(screen.getByTestId("prompt")).toBeTruthy();
-  });
-
-  it("? opens the shortcuts help and Esc closes it", () => {
-    setup();
-    key("?");
-    const help = screen.getByRole("dialog", { name: "Atalhos" });
-    expect(help.textContent).toContain("j/k");
-    key("Escape");
-    expect(screen.queryByRole("dialog", { name: "Atalhos" })).toBeNull();
-  });
-
   it("Esc on a screen item goes back to the last mode", () => {
     setup();
-    key("3");
+    fireEvent.click(radio("Fatoração"));
     fireEvent.click(radio("Dados"));
     key("Escape");
     expect(checkedItem()).toBe("Fatoração");
@@ -348,12 +310,16 @@ describe("shell keyboard", () => {
     expect(screen.getByRole("button", { name: "Começar" })).toBeTruthy();
   });
 
-  it("r on the results opens Revisar", () => {
+  it("r on the results does nothing and Revisar erros button opens Revisar", () => {
     setup(onePlusOne(30));
     start();
     advance(31_000);
     key("r");
+    expect(screen.getByTestId("results-solved")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "Revisar" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Revisar erros" }));
     expect(checkedItem()).toBe("Revisar");
+    expect(screen.getByRole("heading", { level: 1, name: "Revisar" })).toBeTruthy();
   });
 
   it("Enter on the results page plays again", () => {
@@ -447,42 +413,12 @@ describe("grouped menu", () => {
     expect(bodyOf("Código", false).querySelectorAll(".group-topic")).toHaveLength(5);
   });
 
-  // T79 AC-3: one group open at a time, by click or keyboard.
-  it("a digit opens the group of its item and closes the other", () => {
-    setup();
-    key("9");
-    expect(checkedItem()).toBe("Dados");
-    expect(openGroups()).toEqual(["Hoje"]);
-    key("1");
-    expect(checkedItem()).toBe("Aritmética");
-    expect(openGroups()).toEqual(["Cálculo"]);
-  });
-
+  // T79 AC-3: one group open at a time, by click.
   it("clicking an item of another group opens that group", () => {
     setup();
     fireEvent.click(radio("Placar"));
     expect(checkedItem()).toBe("Placar");
     expect(openGroups()).toEqual(["Maratona"]);
-  });
-
-  it("l opens the group of the item and closes the other group", () => {
-    setup();
-    fireEvent.click(groupButton("Agenda", false));
-    expect(openGroups()).toEqual(["Agenda"]);
-    key("l");
-    expect(openGroups()).toEqual(["Cálculo"]);
-  });
-
-  it("l on an open group and h on a group that is not open change nothing", () => {
-    const onFolder = vi.fn();
-    renderShell({ item: "primes", onFolder });
-    key("l");
-    expect(onFolder).not.toHaveBeenCalled();
-    fireEvent.click(groupButton("Agenda", false));
-    onFolder.mockClear();
-    key("h");
-    expect(onFolder).not.toHaveBeenCalled();
-    expect(openGroups()).toEqual(["Agenda"]);
   });
 
   it("each group change calls onFolder with the group id and whether it opens", () => {
@@ -493,27 +429,11 @@ describe("grouped menu", () => {
     expect(onFolder).toHaveBeenLastCalledWith("agenda", true);
     fireEvent.click(groupButton("Agenda", true));
     expect(onFolder).toHaveBeenLastCalledWith("agenda", false);
-    key("l");
-    expect(onFolder).toHaveBeenLastCalledWith("calculo", true);
-    key("h");
-    expect(onFolder).toHaveBeenLastCalledWith("calculo", false);
   });
 
   it("the Shell ignores tree closed and opens the group of the item", () => {
     renderShell({ item: "vim-learn", closed: ["vim", "codigo"] });
     expect(openGroups()).toEqual(["Código"]);
-  });
-
-  it("j and k on touch screens skip the items hidden on touch across groups", () => {
-    const fromRegex = vi.fn();
-    const view = renderShell({ item: "regex-practice", touch: true, onChoose: fromRegex });
-    key("j");
-    expect(fromRegex).toHaveBeenLastCalledWith("compile-read");
-    view.unmount();
-    const fromPrimes = vi.fn();
-    renderShell({ item: "primes", touch: true, onChoose: fromPrimes });
-    key("j");
-    expect(fromPrimes).toHaveBeenLastCalledWith("text");
   });
 });
 
@@ -530,9 +450,9 @@ describe("collapsible menu", () => {
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
   });
 
-  it("m collapses the tree and the state is saved", () => {
+  it("clicking ☰ collapses the tree and the state is saved", () => {
     const { store, view } = setup();
-    key("m");
+    fireEvent.click(menuButton());
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
     view.unmount();
     setup(store);
@@ -555,7 +475,7 @@ describe("collapsible menu", () => {
     fireEvent.click(menuButton());
     fireEvent.click(radio("Primos"));
     expect(screen.queryByRole("dialog", { name: "Treinos" })).toBeNull();
-    expect(path()).toBe("popis/cálculo/primos");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Primos");
     expect(document.activeElement).toBe(menuButton());
   });
 
@@ -588,23 +508,22 @@ describe("collapsible menu", () => {
     expect(screen.queryByRole("dialog", { name: "Treinos" })).toBeNull();
   });
 
-  it("Tab inside the open drawer stays inside it", () => {
+  it("Tab inside the open drawer stays inside it and visits unchecked items", () => {
     setup(memoryStore(), true);
     fireEvent.click(menuButton());
     const drawer = screen.getByRole("dialog", { name: "Treinos" });
-    const stops = within(drawer).getAllByRole("button");
-    const last = stops.at(-1);
-    if (last === undefined) throw new Error("no button in the drawer");
-    last.focus();
-    key("Tab", last);
-    expect(drawer.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).not.toBe(last);
-    const first = stops[0];
-    if (first === undefined) throw new Error("no button in the drawer");
+    for (const r of within(drawer).getAllByRole("radio")) {
+      expect(r.hasAttribute("name")).toBe(false);
+    }
+    fireEvent.click(within(drawer).getByRole("button", { name: "▸ Agenda" }));
+    const contests = within(drawer).getByRole("radio", { name: "Contests" });
+    expect(contests.checked).toBe(false);
+    const first = within(drawer).getByRole("button", { name: "▸ Hoje" });
     first.focus();
     key("Tab", first, { shiftKey: true });
-    expect(drawer.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).not.toBe(first);
+    expect(document.activeElement).toBe(contests);
+    key("Tab", contests);
+    expect(document.activeElement).toBe(first);
   });
 });
 
@@ -748,7 +667,7 @@ describe("Dados and tokens", () => {
     expect(screen.queryByRole("button", { name: "Exportar dados" })).toBeNull();
     fireEvent.click(radio("Dados"));
     expect(screen.getByRole("button", { name: "Exportar dados" })).toBeTruthy();
-    expect(path()).toBe("popis/hoje/dados");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dados");
   });
 
   it("app.css defines the text, space and rail tokens of Shell", () => {
@@ -775,23 +694,16 @@ describe("Dados and tokens", () => {
 });
 
 describe("shell edge cases", () => {
-  it("j and k move focus along with the selection when a tree radio has focus", () => {
-    setup();
-    const first = radio("Aritmética");
-    first.focus();
-    key("j", first);
-    expect(checkedItem()).toBe("Álgebra");
-    expect(document.activeElement).toBe(radio("Álgebra"));
-  });
-
-  it("the shortcuts help closes with its button and ignores other keys", () => {
-    setup();
-    key("?");
-    const dialog = screen.getByRole("dialog", { name: "Atalhos" });
-    key("a", dialog);
-    expect(screen.getByRole("dialog", { name: "Atalhos" })).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: /Fechar/ }));
-    expect(screen.queryByRole("dialog", { name: "Atalhos" })).toBeNull();
+  it("shell UI text never mentions removed navigation shortcuts", () => {
+    const forbidden =
+      /j\/k|h\/l|1–9|\? atalhos|m menu|r revisar erros|\bNORMAL\b|\bJOGANDO\b|\bRESULTADO\b/;
+    const { view } = setup(onePlusOne(30));
+    expect(document.body.textContent ?? "").not.toMatch(forbidden);
+    start();
+    expect(document.body.textContent ?? "").not.toMatch(forbidden);
+    advance(31_000);
+    expect(document.body.textContent ?? "").not.toMatch(forbidden);
+    view.unmount();
   });
 
   it("Enter on a non-mode item focuses its area instead of starting a mode", () => {
@@ -868,13 +780,6 @@ describe("shell edge cases", () => {
       ]),
     });
     setup(store);
-    key("k");
-    expect(checkedItem()).toBe("Evolução");
-    key("k");
-    key("j", document.body, { ctrlKey: true });
-    expect(checkedItem()).toBe("Dados");
-    key("j");
-    expect(checkedItem()).toBe("Evolução");
     key("Escape");
     key("a");
     menuButton().focus();
@@ -882,14 +787,14 @@ describe("shell edge cases", () => {
     expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();
     const duration = screen.getByRole("combobox", { name: "Duração" });
     duration.focus();
-    key("j", duration);
-    expect(checkedItem()).toBe("Aritmética");
+    key("Enter", duration);
+    expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();
     const editable = document.createElement("div");
     Object.defineProperty(editable, "isContentEditable", { value: true });
     document.body.appendChild(editable);
-    key("j", editable);
+    key("Enter", editable);
     editable.remove();
-    expect(checkedItem()).toBe("Aritmética");
+    expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();
     fireEvent.click(radio("Revisar"));
     key("Enter");
     expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();

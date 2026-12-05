@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Attempt } from "../session/engine";
 import { ResultsScreen } from "./ResultsScreen";
@@ -14,7 +14,7 @@ const LOG: readonly Attempt[] = [
   { problem, outcome: "timeout", timeMs: 500, corrections: 0 },
 ];
 
-function setup(corrections?: number) {
+function setup(corrections?: number, onReview?: () => void) {
   render(
     <ResultsScreen
       log={LOG}
@@ -25,6 +25,7 @@ function setup(corrections?: number) {
       corrections={corrections}
       onPlayAgain={vi.fn()}
       onConfigure={vi.fn()}
+      onReview={onReview}
     />,
   );
 }
@@ -46,5 +47,36 @@ describe("results verdict queue", () => {
         .getAllByRole("listitem")
         .map((m) => m.textContent),
     ).toEqual(["WA", "AC", "SK"]);
+  });
+
+  it("results screen renders Revisar erros button and calls onReview", () => {
+    const onReview = vi.fn();
+    const view = render(
+      <ResultsScreen
+        log={LOG}
+        mode="arithmetic"
+        seed={7}
+        durationMs={30_000}
+        best={1}
+        onPlayAgain={vi.fn()}
+        onConfigure={vi.fn()}
+        onReview={onReview}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Revisar erros" }));
+    expect(onReview).toHaveBeenCalledTimes(1);
+
+    view.rerender(
+      <ResultsScreen
+        log={LOG}
+        mode="arithmetic"
+        seed={7}
+        durationMs={30_000}
+        best={1}
+        onPlayAgain={vi.fn()}
+        onConfigure={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Revisar erros" })).toBeNull();
   });
 });

@@ -56,7 +56,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     render(<App clock={clock} store={store} newSeed={() => 17} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Regex)" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/regex/aprender");
+    expect(screen.getByRole("heading", { level: 1, name: "Aprender" })).toBeTruthy();
 
     const unit1 = REGEX_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
@@ -98,7 +98,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
 
     // Clicking Treinar switches to Prática.
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/regex/prática");
+    expect(screen.getByRole("heading", { level: 1, name: "Prática" })).toBeTruthy();
   });
 
   it("Enter on a focused lesson button is left to the button and does not open the next lesson", () => {

@@ -24,7 +24,6 @@ test("T40: play a Ler o erro round on desktop and mobile", async ({ page }) => {
   await page.goto("./");
 
   await chooseItem(page, "Ler o erro");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/maratona/ler o erro");
   await expect(page.getByRole("heading", { level: 1, name: "Ler o erro" })).toBeVisible();
   await expect(page.getByTestId("compile-code")).toBeVisible();
   await expect(page.getByTestId("compile-output")).toBeVisible();

@@ -85,23 +85,26 @@ describe("GuideScreen (AC-2)", () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 7} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Guia" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/maratona/guia");
+    expect(screen.getByRole("heading", { level: 1, name: "Guia" })).toBeTruthy();
 
     const estimativaLinks = screen.getAllByRole("button", { name: "Estimativa" });
     fireEvent.click(estimativaLinks[0] as HTMLElement);
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/cálculo/estimativa");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Estimativa");
+    expect(screen.getByRole("heading", { level: 1, name: "Estimativa" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("radio", { name: "Guia" }));
     fireEvent.click(screen.getByRole("button", { name: "Shell: .bashrc" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/shell/aprender");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (Shell)" }).checked).toBe(
+      true,
+    );
     expect(
       screen.getByRole("heading", { level: 2, name: /Atalhos e funções no ~\/\.bashrc/ }),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("radio", { name: "Guia" }));
     fireEvent.click(screen.getByRole("button", { name: "GDB: sinais" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/gdb/aprender");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Aprender (GDB)" }).checked).toBe(
+      true,
+    );
     expect(screen.getByTestId("learn-explanation").textContent).toContain("SIGSEGV");
   });
 

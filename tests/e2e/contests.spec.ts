@@ -74,7 +74,6 @@ test("T38: open Contests from the Agenda folder, filter sites and download .ics"
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "Contests");
 
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/agenda/contests");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contests");
   await expect(page.getByText("atualizado há 20 min")).toBeVisible();
   await expect(page.getByText("CodeChef indisponível na última atualização")).toBeVisible();

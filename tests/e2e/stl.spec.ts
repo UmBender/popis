@@ -24,7 +24,6 @@ test("T42: open STL in Maratona, submit an answer and finish a 120 s round", asy
   await page.goto("./");
 
   await chooseItem(page, "STL");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/maratona/stl");
   await expect(page.getByRole("heading", { level: 1, name: "STL" })).toBeVisible();
   await expect(page.getByTestId("stl-code")).toBeVisible();
   await expect(page.getByTestId("stl-time")).toHaveText("120 s");

@@ -14,7 +14,6 @@ async function expectNoHorizontalScroll(page: Page, where: string) {
 async function openGuide(page: Page, mobile: boolean) {
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "Guia");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/maratona/guia");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guia");
 }
 
@@ -41,7 +40,6 @@ test("T44: open Guia from Maratona, persist checks, reset with Nova prova and fo
 
   await page.reload();
   await openGuide(page, mobile);
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/maratona/guia");
   await expect(page.getByRole("checkbox").first()).toBeChecked();
   await expect(page.getByRole("checkbox").nth(1)).toBeChecked();
 
@@ -54,11 +52,10 @@ test("T44: open Guia from Maratona, persist checks, reset with Nova prova and fo
   await expect(page.getByRole("checkbox").first()).not.toBeChecked();
 
   await page.getByRole("button", { name: "Estimativa" }).first().click();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/cálculo/estimativa");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Estimativa");
 
   await openGuide(page, mobile);
   await page.getByRole("button", { name: "Shell: .bashrc" }).click();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/shell/aprender");
   await expect(
     page.getByRole("heading", { level: 2, name: /Atalhos e funções no ~\/\.bashrc/ }),
   ).toBeVisible();
@@ -79,7 +76,6 @@ test("T44: print sheet hides shell and buttons, renders empty square checkboxes 
 
   await page.emulateMedia({ media: "print" });
   await expect(page.getByTestId("shell-bar")).toBeHidden();
-  await expect(page.getByTestId("shell-status")).toBeHidden();
   await expect(page.getByRole("button", { name: "Nova prova" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Imprimir" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Shell: .bashrc" })).toBeHidden();

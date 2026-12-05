@@ -24,7 +24,7 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
   await page.goto("./");
 
   await chooseItem(page, "Aprender (GDB)");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/gdb/aprender");
+  await expect(page.getByRole("heading", { level: 1, name: "Aprender" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb learn list");
 
@@ -68,7 +68,7 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
 
   // Jump to Comandos via Treinar.
   await page.getByRole("button", { name: "Treinar" }).click();
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/gdb/comandos");
+  await expect(page.getByRole("heading", { level: 1, name: "Comandos" })).toBeVisible();
   await expect(page.getByTestId("gdb-code")).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb commands");
 
@@ -90,7 +90,6 @@ test("T26: play a Saída round on desktop and mobile", async ({ page }) => {
   await page.goto("./");
 
   await chooseItem(page, "Saída");
-  await expect(page.getByTestId("shell-path")).toHaveText("popis/gdb/saída");
   await expect(page.getByRole("heading", { level: 1, name: "Saída" })).toBeVisible();
   await expect(page.getByTestId("gdb-out-code")).toBeVisible();
   await expect(page.getByTestId("gdb-out-command")).toBeVisible();

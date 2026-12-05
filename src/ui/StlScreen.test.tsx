@@ -117,7 +117,6 @@ describe("StlScreen (AC-5)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "STL" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/maratona/stl");
     expect(screen.getByRole("heading", { level: 1, name: "STL" })).toBeTruthy();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Nível" }), { target: { value: "4" } });

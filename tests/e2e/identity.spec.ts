@@ -37,7 +37,7 @@ test("reload shows the home and one enter starts the daily plan", async ({ page 
 
   await page.keyboard.press("Enter");
   await expect(home).toBeHidden();
-  await expect(page.getByTestId("shell-path")).toHaveText(/treino do dia$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Treino do dia" })).toBeVisible();
   await expect(page.getByTestId("daily-progress")).toHaveText(/^Bloco 1 de \d+: /);
 });
 

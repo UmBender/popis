@@ -56,7 +56,6 @@ function advance(ms: number) {
 }
 
 const radio = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
-const status = () => screen.getByTestId("shell-status").textContent ?? "";
 
 function typeInto(box: HTMLElement, text: string) {
   fireEvent.change(box, { target: { value: text } });
@@ -186,7 +185,7 @@ describe("T19 AC-1: uniform training keys", () => {
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
   });
 
-  it("status line and help use the shared keys table without loose hints", () => {
+  it("round exit hint replaces status bar and help dialog", () => {
     setup();
     for (const label of ["Código", "Texto", "Movimento", "Edição"]) {
       fireEvent.click(radio(label));
@@ -195,24 +194,25 @@ describe("T19 AC-1: uniform training keys", () => {
 
     fireEvent.click(radio("Aritmética"));
     fireEvent.click(screen.getByRole("button", { name: "Começar" }));
-    expect(status()).not.toContain("Ctrl+Enter");
-    expect(status()).not.toContain("Ctrl+Shift+Enter");
-    expect(status()).toContain("Esc");
+    expect(screen.queryByTestId("shell-status")).toBeNull();
+    expect(screen.getByTestId("round-exit-hint").textContent?.replace(/\s+/g, " ").trim()).toBe(
+      "Esc para sair",
+    );
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Resposta" }), { key: "Escape" });
+    expect(screen.queryByTestId("round-exit-hint")).toBeNull();
 
     fireEvent.click(radio("Movimento"));
     typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), "l");
-    expect(status()).toContain(":q");
-    expect(status()).not.toContain("Ctrl+Enter");
-    expect(status()).not.toContain("Ctrl+Shift+Enter");
+    expect(screen.queryByTestId("shell-status")).toBeNull();
+    expect(screen.getByTestId("round-exit-hint").textContent?.replace(/\s+/g, " ").trim()).toBe(
+      ":q para sair",
+    );
     typeInto(screen.getByRole("textbox", { name: "Teclas do Vim" }), ":q");
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Teclas do Vim" }), { key: "Enter" });
+    expect(screen.queryByTestId("round-exit-hint")).toBeNull();
 
     fireEvent.keyDown(document.body, { key: "?" });
-    const help = screen.getByRole("dialog", { name: "Atalhos" }).textContent ?? "";
-    expect(help).toContain("Ctrl+Enter");
-    expect(help).toContain("Ctrl+Shift+Enter");
-    expect(help).toContain(":q");
+    expect(screen.queryByRole("dialog", { name: "Atalhos" })).toBeNull();
   });
 });
 

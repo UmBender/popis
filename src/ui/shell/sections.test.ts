@@ -1,41 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MODE_IDS } from "../../modes";
-import {
-  folderOf,
-  GROUPS,
-  groupOf,
-  ITEMS,
-  itemById,
-  itemByShortcut,
-  SECTIONS,
-  type ItemId,
-} from "./sections";
+import * as sections from "./sections";
+import { folderOf, GROUPS, groupOf, ITEMS, itemById, SECTIONS, type ItemId } from "./sections";
 
-// T18 AC-2: one table holds the tree: folders, items, order and shortcuts.
-// T79 AC-1: the folders sit in six groups; the shortcuts 1-9 do not change.
-
-/** The shortcuts of before T79, digit by digit. */
-const SHORTCUTS: readonly ItemId[] = [
-  "arithmetic",
-  "algebra",
-  "factoring",
-  "sums",
-  "division",
-  "estimation",
-  "primes",
-  "review",
-  "data",
-];
-
-function expectShortcuts(): void {
-  expect(ITEMS.filter((i) => i.shortcut !== null).map((i) => [i.shortcut, i.id])).toEqual(
-    expect.arrayContaining(SHORTCUTS.map((id, n) => [n + 1, id])),
-  );
-  expect(ITEMS.filter((i) => i.shortcut !== null)).toHaveLength(9);
-  SHORTCUTS.forEach((id, n) => {
-    expect(itemByShortcut(n + 1)?.id).toBe(id);
-  });
-}
+// T18 AC-2: one table holds the tree: folders, items and order.
+// T79 AC-1: the folders sit in six groups.
+// T84 AC-1: items carry no numeric shortcuts.
 
 /** Every screen that is not a mode of MODES. */
 const SCREENS: readonly ItemId[] = [
@@ -100,78 +70,72 @@ describe("sections", () => {
     const ref = SECTIONS[refIdx];
     expect(ref?.id).toBe("referencia");
     expect(ref?.label).toBe("Referência");
-    expect(ref?.items.map((i) => [i.id, i.label, i.touch, i.shortcut])).toEqual([
-      ["ref-cpp", "C++", true, null],
-      ["ref-py", "Python", true, null],
-      ["ref-kactl", "KACTL", true, null],
+    expect(ref?.items.map((i) => [i.id, i.label, i.touch])).toEqual([
+      ["ref-cpp", "C++", true],
+      ["ref-py", "Python", true],
+      ["ref-kactl", "KACTL", true],
     ]);
-    expectShortcuts();
   });
 
-  it("Agenda folder closes the tree with Contests on touch screens and keeps shortcuts 1-9", () => {
+  it("Agenda folder closes the tree with Contests on touch screens", () => {
     const last = SECTIONS[SECTIONS.length - 1];
     expect(last?.id).toBe("agenda");
     expect(last?.label).toBe("Agenda");
-    expect(last?.items.map((i) => [i.id, i.label, i.touch, i.shortcut])).toEqual([
-      ["contests", "Contests", true, null],
+    expect(last?.items.map((i) => [i.id, i.label, i.touch])).toEqual([
+      ["contests", "Contests", true],
     ]);
-    expectShortcuts();
   });
 
-  it("Maratona folder places Caça ao WA right after Ler o erro, then STL, Placar and Guia, and keeps shortcuts 1-9", () => {
+  it("Maratona folder places Caça ao WA right after Ler o erro, then STL, Placar and Guia", () => {
     const regexIdx = SECTIONS.findIndex((f) => f.id === "regex");
     const maratonaIdx = SECTIONS.findIndex((f) => f.id === "maratona");
     expect(maratonaIdx).toBe(regexIdx + 1);
     const maratona = SECTIONS[maratonaIdx];
     expect(maratona?.label).toBe("Maratona");
-    expect(maratona?.items.map((i) => [i.id, i.label, i.touch, i.shortcut])).toEqual([
-      ["compile-read", "Ler o erro", true, null],
-      ["wa-hunt", "Caça ao WA", true, null],
-      ["stl", "STL", true, null],
-      ["icpc", "Placar", true, null],
-      ["guide", "Guia", true, null],
+    expect(maratona?.items.map((i) => [i.id, i.label, i.touch])).toEqual([
+      ["compile-read", "Ler o erro", true],
+      ["wa-hunt", "Caça ao WA", true],
+      ["stl", "STL", true],
+      ["icpc", "Placar", true],
+      ["guide", "Guia", true],
     ]);
-    expectShortcuts();
   });
 
-  it("GDB folder follows Vim and keeps shortcuts 1-9", () => {
+  it("GDB folder follows Vim", () => {
     const vimIdx = SECTIONS.findIndex((f) => f.id === "vim");
     const gdbIdx = SECTIONS.findIndex((f) => f.id === "gdb");
     expect(gdbIdx).toBe(vimIdx + 1);
     const gdb = SECTIONS[gdbIdx];
     expect(gdb?.label).toBe("GDB");
-    expect(gdb?.items.map((i) => [i.id, i.label, i.touch, i.shortcut])).toEqual([
-      ["gdb-learn", "Aprender", true, null],
-      ["gdb-commands", "Comandos", true, null],
-      ["gdb-output", "Saída", true, null],
+    expect(gdb?.items.map((i) => [i.id, i.label, i.touch])).toEqual([
+      ["gdb-learn", "Aprender", true],
+      ["gdb-commands", "Comandos", true],
+      ["gdb-output", "Saída", true],
     ]);
-    expectShortcuts();
   });
 
-  it("Shell folder follows GDB, stays visible on touch and keeps shortcuts 1-9", () => {
+  it("Shell folder follows GDB and stays visible on touch", () => {
     const gdbIdx = SECTIONS.findIndex((f) => f.id === "gdb");
     const shellIdx = SECTIONS.findIndex((f) => f.id === "shell");
     expect(shellIdx).toBe(gdbIdx + 1);
     const shell = SECTIONS[shellIdx];
     expect(shell?.label).toBe("Shell");
-    expect(shell?.items.map((i) => [i.id, i.label, i.ariaLabel, i.touch, i.shortcut])).toEqual([
-      ["shell-learn", "Aprender", "Aprender (Shell)", true, null],
-      ["shell-commands", "Comandos", "Comandos (Shell)", true, null],
+    expect(shell?.items.map((i) => [i.id, i.label, i.ariaLabel, i.touch])).toEqual([
+      ["shell-learn", "Aprender", "Aprender (Shell)", true],
+      ["shell-commands", "Comandos", "Comandos (Shell)", true],
     ]);
-    expectShortcuts();
   });
 
-  it("Regex folder follows Shell, stays visible on touch screens and keeps shortcuts 1-9", () => {
+  it("Regex folder follows Shell and stays visible on touch screens", () => {
     const shellIdx = SECTIONS.findIndex((f) => f.id === "shell");
     const regexIdx = SECTIONS.findIndex((f) => f.id === "regex");
     expect(regexIdx).toBe(shellIdx + 1);
     const regex = SECTIONS[regexIdx];
     expect(regex?.label).toBe("Regex");
-    expect(regex?.items.map((i) => [i.id, i.label, i.ariaLabel, i.touch, i.shortcut])).toEqual([
-      ["regex-learn", "Aprender", "Aprender (Regex)", true, null],
-      ["regex-practice", "Prática", undefined, true, null],
+    expect(regex?.items.map((i) => [i.id, i.label, i.ariaLabel, i.touch])).toEqual([
+      ["regex-learn", "Aprender", "Aprender (Regex)", true],
+      ["regex-practice", "Prática", undefined, true],
     ]);
-    expectShortcuts();
   });
 
   it("sections hold every mode and every screen exactly once", () => {
@@ -185,13 +149,12 @@ describe("sections", () => {
     expect(ids).toHaveLength(MODE_IDS.length + SCREENS.length);
   });
 
-  it("sections place Treino do dia at the top and keep shortcuts 1 to 9 for the modes and tools", () => {
+  it("sections keep items without numeric shortcuts", () => {
     expect(ITEMS[0]?.id).toBe("daily");
-    expect(ITEMS[0]?.shortcut).toBeNull();
-    expectShortcuts();
-    expect(itemByShortcut(3)?.id).toBe("factoring");
-    expect(itemByShortcut(8)?.id).toBe("review");
-    expect(itemByShortcut(10)).toBeUndefined();
+    expect("itemByShortcut" in sections).toBe(false);
+    for (const item of ITEMS) {
+      expect("shortcut" in item).toBe(false);
+    }
   });
 
   it("sections keep Aprender visible on touch screens and hide typing, weak points, motion and edit", () => {

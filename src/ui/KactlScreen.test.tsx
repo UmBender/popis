@@ -407,24 +407,23 @@ describe("KactlScreen in the app", () => {
   it("app opens KACTL from the hash", () => {
     history.replaceState(null, "", "/#kactl/graph/floydwarshall");
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/kactl");
+    expect(screen.getByRole("heading", { level: 1, name: "KACTL" })).toBeTruthy();
     expect(article("FloydWarshall")).toBeTruthy();
   });
 
   it("app switches to KACTL when the hash changes and back to C++", () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
-    expect(screen.getByTestId("shell-path").textContent).not.toContain("kactl");
+    expect(screen.queryByRole("heading", { level: 1, name: "KACTL" })).toBeNull();
     go("#kactl/geometry");
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/kactl");
+    expect(screen.getByRole("heading", { level: 1, name: "KACTL" })).toBeTruthy();
     expect(h2()).toBe("Geometria");
     go("#cpp/sort");
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/c++");
+    expect(screen.getByRole("heading", { level: 1, name: "C++" })).toBeTruthy();
   });
 
   it("tree item opens the KACTL topics", () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
     fireEvent.click(screen.getByRole("radio", { name: "KACTL" }));
-    expect(screen.getByTestId("shell-path").textContent).toBe("popis/referência/kactl");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("KACTL");
     expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
   });
