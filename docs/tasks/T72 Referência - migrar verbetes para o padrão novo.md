@@ -1,7 +1,7 @@
 ---
 id: T72
 title: Referência - migrar verbetes para o padrão novo
-status: in-progress
+status: review
 wave: 0
 branch: task/T72-reference-migration
 depends_on: [T62]
@@ -72,14 +72,38 @@ nenhuma decisão de arquitetura nova.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T72): specify the reference migration`
-- [ ] test fix — `test(T72): build the bare card case from a stripped entry`
-- [ ] tests — `test(T72): add failing tests for the new entry standard`
-- [ ] behaviour — um commit por seção, `feat(T72): migrate <seção>`
-- [ ] quality — `chore(T72): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T72): record reference migration log`
+- [x] spec — `docs(T72): specify the reference migration`
+- [x] test fix — `test(T72): build the bare card case from a stripped entry`
+- [x] tests — `test(T72): add failing tests for the new entry standard`
+- [x] behaviour — um commit por seção, `feat(T72): migrate <seção>`
+- [x] quality — sem commit: nada mudou (ver *Log*)
+- [x] docs — `docs(T72): record reference migration log`
 
 ## Log
 
 - 2026-12-04: spec escrito. `models` não tem o que produzir (o modelo é o
   da T62).
+- 2026-12-04: 236 verbetes migrados (151 de C++, 85 de Python), um commit
+  por arquivo de seção. Os textos foram escritos sem revisão humana.
+- 2026-12-04: teste `card without the new fields shows none of them`
+  corrigido em commit próprio: dependia de o `vector` não ter os campos
+  novos. Agora monta o cartão sem eles; as asserções são as mesmas.
+- 2026-12-04: ajustes apontados pelo oráculo: `assert` precisou de
+  `#include <cassert>` (emendado no commit de `extras`, antes de qualquer
+  merge); `threading_stack_size` caiu para 10000 níveis, porque o PyPy
+  8.0.0 daqui estourava com 50000 numa thread mesmo com pilha e limite
+  maiores; `float_precision` soma num laço, porque o `sum` do CPython 3.12+
+  compensa o erro e o do PyPy não. O commit de `recursion` saiu depois do
+  ajuste.
+- 2026-12-04: três explicações de Python que não batiam com a saída foram
+  corrigidas em commits `fix` (`product`, `recursion_pypy_cost`,
+  `modify_while_iterating`), e a redação de `ceil_div` foi ajustada. A
+  conferência entre `explain` e saída é manual, sem teste.
+- 2026-12-04: o pacote JS passou de 1622 kB para 1786 kB (gzip 490 → 543 kB).
+- 2026-12-04: gates: `npm run check` verde (298 arquivos, 5826 testes);
+  `npm run coverage` sem `ERROR` (limiares inalterados);
+  `npm run test:e2e` 91/91; `npm run test:fuzz` 328/328;
+  `ref:oracle -- cpp` 340/340 e `-- py` 197/197, 0 diferenças.
+- Para o dono conferir: os textos de `when` e `explain` no app. A T97 pode
+  reorganizar esses campos.
+
