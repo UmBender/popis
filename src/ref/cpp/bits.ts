@@ -20,6 +20,24 @@ cout << __builtin_popcount(x) << ' ' << __builtin_popcountll(y) << '\n';`,
     tags: ["contar bits", "bits ligados", "máscara"],
     pair: "py/int_bit_count",
     link: `${REF}numeric/popcount`,
+    when: "Use para contar os bits ligados de uma máscara, como o tamanho de um subconjunto.",
+    examples: [
+      {
+        title: "Subconjuntos de tamanho k",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int n = 4, k = 2;
+  for (int m = 0; m < 1 << n; m++)
+    if (__builtin_popcount(m) == k) cout << bitset<4>(m) << ' ';
+  cout << '\n';
+  cout << __builtin_popcountll(~0ULL) << ' ' << __builtin_popcount(-1) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O filtro mantém as máscaras com exatamente 2 bits, as 6 combinações de 4. A versão ll conta os 64 bits, e -1 convertido para unsigned tem todos os 32 ligados.",
   },
   {
     id: "clz",
@@ -34,6 +52,26 @@ cout << 63 - __builtin_clzll(1LL << 40) << '\n';`,
     ],
     tags: ["zeros à esquerda", "bit mais alto", "log2", "leading zeros"],
     link: `${REF}numeric/countl_zero`,
+    when: "Use para achar o bit mais alto de um número.",
+    examples: [
+      {
+        title: "Maior potência de 2 que não passa de x",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  for (unsigned x : {1u, 5u, 1000u}) {
+    int alto = 31 - __builtin_clz(x);
+    cout << x << ':' << alto << ',' << (1u << alto) << ' ';
+  }
+  cout << '\n';
+  long long y = 1000000000000LL;
+  cout << 64 - __builtin_clzll(y) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "31 menos os zeros à esquerda é o índice do bit mais alto: 0, 2 e 9, ou seja, 1, 4 e 512. Para 10^12, 64 menos os zeros dá os 40 bits necessários. Com x igual a 0 o resultado é indefinido.",
   },
   {
     id: "ctz",
@@ -49,6 +87,24 @@ cout << (x & -x) << '\n';`,
     ],
     tags: ["zeros à direita", "bit mais baixo", "trailing zeros", "lowbit"],
     link: `${REF}numeric/countr_zero`,
+    when: "Use para achar o bit ligado mais baixo e percorrer só os bits ligados.",
+    examples: [
+      {
+        title: "Visitar os elementos de uma máscara",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  unsigned m = 0b10110100;
+  for (unsigned r = m; r; r &= r - 1) cout << __builtin_ctz(r) << ' ';
+  cout << '\n';
+  for (int x : {8, 12, 7}) cout << (x & -x) << ' ';
+  cout << __builtin_ctzll(1LL << 45) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "ctz dá o índice do bit mais baixo, e r &= r - 1 o apaga, então o laço roda uma vez por bit: 2, 4, 5 e 7. Já x & -x devolve o valor desse bit: 8, 4 e 1.",
   },
   {
     id: "lg",
@@ -63,6 +119,32 @@ cout << __lg(1LL << 50) << '\n';`,
     ],
     tags: ["log2", "logaritmo", "sparse table", "bit mais alto"],
     link: `${REF}numeric/bit_width`,
+    when: "Use para o piso do logaritmo em base 2, como no nível de uma sparse table.",
+    examples: [
+      {
+        title: "Mínimo de intervalo com sparse table",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> v = {9, 4, 7, 1, 8, 3, 6};
+  vector<vector<int>> t = {v};
+  for (int k = 1; (1 << k) <= (int)v.size(); k++) {
+    t.emplace_back(v.size() - (1 << k) + 1);
+    for (int i = 0; i + (1 << k) <= (int)v.size(); i++)
+      t[k][i] = min(t[k - 1][i], t[k - 1][i + (1 << (k - 1))]);
+  }
+  vector<pair<int, int>> consultas = {{0, 2}, {1, 6}, {4, 4}, {4, 6}};
+  for (auto [l, r] : consultas) {
+    int k = __lg(r - l + 1);
+    cout << min(t[k][l], t[k][r - (1 << k) + 1]) << ' ';
+  }
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada nível guarda o mínimo de blocos de tamanho 2^k. __lg do comprimento escolhe dois blocos que cobrem o intervalo, com sobreposição, e a resposta sai em O(1): 4, 1, 8 e 3.",
   },
   {
     id: "bit_width",
@@ -79,6 +161,25 @@ cout << bit_ceil(5u) << ' ' << has_single_bit(64u) << '\n';`,
     since: "C++20",
     pair: "py/bit_length",
     link: `${REF}numeric/bit_width`,
+    when: "Use em C++20 para saber quantos bits um número ocupa e arredondar para potências de 2.",
+    examples: [
+      {
+        title: "Tamanho de uma segment tree",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  for (unsigned n : {1u, 5u, 8u, 1000u}) {
+    unsigned folhas = bit_ceil(n);
+    cout << n << ':' << folhas << ',' << bit_width(folhas) << ' ';
+  }
+  cout << '\n';
+  cout << bit_width(255u) << ' ' << bit_width(256u) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "bit_ceil dá a primeira potência de 2 que comporta n folhas, e bit_width dessa potência é o número de níveis da árvore. 255 cabe em 8 bits, e 256 já precisa de 9.",
   },
   {
     id: "submasks",
@@ -94,6 +195,28 @@ cout << '\n';`,
     ],
     tags: ["submáscara", "subconjuntos", "dp de bitmask", "máscara"],
     link: `${REF}language/operator_arithmetic`,
+    when: "Use em DP sobre subconjuntos, quando cada máscara depende de todas as suas partes.",
+    examples: [
+      {
+        title: "Dividir itens em grupos com peso limitado",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> w = {4, 8, 1, 4, 2, 1};
+  int n = w.size(), cap = 10;
+  vector<int> peso(1 << n, 0), g(1 << n, 99);
+  for (int m = 1; m < 1 << n; m++) peso[m] = peso[m & (m - 1)] + w[__builtin_ctz(m)];
+  g[0] = 0;
+  for (int m = 1; m < 1 << n; m++)
+    for (int s = m; s; s = (s - 1) & m)
+      if (peso[s] <= cap) g[m] = min(g[m], g[m ^ s] + 1);
+  cout << g[(1 << n) - 1] << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Para cada máscara, o laço testa cada submáscara como o último grupo. Somando todas as máscaras são 3^n passos. Os pesos totalizam 20, e dois grupos de 10 bastam.",
   },
   {
     id: "bit_ops",
@@ -110,6 +233,28 @@ cout << m << ' ' << ((m >> 3) & 1) << ' ' << (m & ~(1 << 3)) << '\n';`,
     ],
     tags: ["bitmask", "máscara", "ligar bit", "testar bit"],
     link: `${REF}language/operator_arithmetic`,
+    when: "Use para guardar um conjunto pequeno num inteiro e alterar seus elementos.",
+    examples: [
+      {
+        title: "Quais letras apareceram um número ímpar de vezes",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  string s = "abacabad";
+  int m = 0;
+  for (char c : s) m ^= 1 << (c - 'a');
+  for (int i = 0; i < 26; i++)
+    if (m >> i & 1) cout << char('a' + i);
+  cout << ' ' << __builtin_popcount(m) << '\n';
+  m |= 1 << 25;
+  m &= ~(1 << 2);
+  cout << (m >> 25 & 1) << (m >> 2 & 1) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O XOR inverte o bit da letra a cada aparição, então sobram só as de contagem ímpar: c e d. Depois o OU liga o bit do z e o E com a negação desliga o do c.",
   },
   {
     id: "std_popcount",
@@ -126,6 +271,24 @@ cout << popcount(a) << ' ' << popcount(b) << '\n';`,
     tags: ["popcount", "std::popcount", "contar bits", "c++20", "bit"],
     since: "C++20",
     link: `${REF}numeric/popcount`,
+    when: "Use em C++20 como a forma padrão e portável de contar bits.",
+    examples: [
+      {
+        title: "Distância de Hamming entre números",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<uint32_t> v = {0b0000, 0b1011, 0b1111, 0b0100};
+  for (size_t i = 1; i < v.size(); i++) cout << popcount(v[i] ^ v[i - 1]) << ' ';
+  cout << '\n';
+  int x = 13;
+  cout << popcount(static_cast<unsigned>(x)) << ' ' << popcount(uint8_t{255}) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O XOR deixa ligados só os bits que diferem, e popcount os conta: 3, 1 e 3. A função só aceita tipos sem sinal, por isso a conversão do int.",
   },
   {
     id: "countl_zero",
@@ -141,6 +304,24 @@ cout << countl_zero(1ULL << 40) << ' ' << countl_one(~0u) << '\n';`,
     tags: ["countl_zero", "countl_one", "clz", "zeros à esquerda", "c++20", "bit"],
     since: "C++20",
     link: `${REF}numeric/countl_zero`,
+    when: "Use em C++20 para contar zeros ou uns no topo, com resultado definido também para zero.",
+    examples: [
+      {
+        title: "Prefixo comum de dois endereços",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  uint32_t a = 0xC0A80101, b = 0xC0A801C8;
+  cout << countl_zero(a ^ b) << '\n';
+  uint32_t mascara = 0xFFFFFF00;
+  cout << countl_one(mascara) << '\n';
+  cout << countl_zero(uint16_t{1}) << ' ' << countl_zero(uint64_t{0}) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Os zeros no topo do XOR são os bits iniciais iguais: 24. A máscara tem 24 uns no começo. O resultado depende da largura do tipo, 15 para o 1 em 16 bits e 64 para o zero em 64.",
   },
   {
     id: "countr_zero",
@@ -156,6 +337,25 @@ cout << countr_zero(1ULL << 40) << ' ' << countr_one(0b111u) << '\n';`,
     tags: ["countr_zero", "countr_one", "ctz", "zeros à direita", "c++20", "bit"],
     since: "C++20",
     link: `${REF}numeric/countr_zero`,
+    when: "Use em C++20 para achar o expoente de 2 de um número ou o primeiro bit ligado.",
+    examples: [
+      {
+        title: "Separar a parte ímpar",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  for (unsigned x : {40u, 7u, 96u}) {
+    int k = countr_zero(x);
+    cout << x << "=2^" << k << '*' << (x >> k) << ' ';
+  }
+  cout << '\n';
+  cout << countr_one(0b1011u) << ' ' << countr_zero(uint8_t{0}) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Os zeros no fim são o expoente da maior potência de 2 que divide x, e o deslocamento deixa a parte ímpar. 0b1011 termina em dois uns, e para zero o resultado é a largura do tipo, 8.",
   },
   {
     id: "bit_ceil_floor",
@@ -171,6 +371,27 @@ cout << bit_floor(5u) << ' ' << bit_floor(8u) << ' ' << bit_floor(0u) << '\n';`,
     tags: ["bit_ceil", "bit_floor", "potência de 2", "segtree", "c++20", "bit"],
     since: "C++20",
     link: `${REF}numeric/bit_ceil`,
+    when: "Use em C++20 para arredondar um tamanho a uma potência de 2.",
+    examples: [
+      {
+        title: "Decompor n em blocos de potência de 2",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  unsigned n = 45;
+  cout << bit_ceil(n) << ':';
+  while (n) {
+    unsigned b = bit_floor(n);
+    cout << ' ' << b;
+    n -= b;
+  }
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "bit_ceil(45) é 64. A cada volta, bit_floor pega a maior potência que ainda cabe, e a soma 32 + 8 + 4 + 1 reconstrói 45, exatamente os bits ligados do número.",
   },
   {
     id: "has_single_bit",
@@ -186,6 +407,23 @@ cout << '\n';`,
     tags: ["has_single_bit", "potência de 2", "um bit", "c++20", "bit"],
     since: "C++20",
     link: `${REF}numeric/has_single_bit`,
+    when: "Use em C++20 para testar se um número é potência de 2.",
+    examples: [
+      {
+        title: "Posições de paridade num código de Hamming",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  string saida;
+  for (unsigned pos = 1; pos <= 12; pos++) saida += has_single_bit(pos) ? 'p' : 'd';
+  cout << saida << '\n';
+  cout << has_single_bit(1ULL << 63) << has_single_bit(0u) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Só as posições 1, 2, 4 e 8 são potências de 2 e recebem p. Funciona até o bit 63, e o zero não conta como potência.",
   },
   {
     id: "rotl_rotr",
@@ -201,5 +439,24 @@ cout << bitset<8>(rotl(x, 2)) << ' ' << bitset<8>(rotr(x, 2)) << '\n';`,
     tags: ["rotl", "rotr", "rotação de bits", "circular", "c++20", "bit"],
     since: "C++20",
     link: `${REF}numeric/rotl`,
+    when: "Use em C++20 para girar bits sem perder os que saem por uma ponta.",
+    examples: [
+      {
+        title: "Menor rotação de um byte",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  uint8_t x = 0b01100000, menor = x;
+  for (int k = 1; k < 8; k++) menor = min(menor, rotl(x, k));
+  cout << int(menor) << '\n';
+  uint32_t h = 0x80000001;
+  cout << rotl(h, 1) << ' ' << rotr(h, 1) << '\n';
+  cout << (rotl(h, -1) == rotr(h, 1)) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "As 8 rotações são testadas e a menor junta os dois uns no fim, valendo 3. Em 32 bits o bit que sai de um lado volta do outro, e um deslocamento negativo gira no sentido contrário.",
   },
 ];

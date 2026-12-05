@@ -27,6 +27,29 @@ cout << v.size() << ' ' << v[0] << ' ' << v[1] << '\n';`,
     tags: ["vetor", "array dinâmico", "push_back", "reserve", "assign"],
     pair: "py/list",
     link: `${REF}container/vector`,
+    when: "Use como contêiner padrão para qualquer sequência que cresce no fim ou é acessada por índice.",
+    examples: [
+      {
+        title: "Ler, ordenar e tirar repetidos",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int n;
+  cin >> n;
+  vector<int> v(n);
+  for (int& x : v) cin >> x;
+  sort(v.begin(), v.end());
+  v.erase(unique(v.begin(), v.end()), v.end());
+  v.insert(v.begin(), 0);
+  for (int x : v) cout << x << ' ';
+  cout << '\n' << v.size() << ' ' << v.back() << '\n';
+}`,
+        input: "6\n5 2 5 9 2 5\n",
+      },
+    ],
+    explain:
+      "O unique junta os iguais vizinhos no começo e o erase corta a sobra, restando 2 5 9. O insert no início desloca todos os elementos (O(n)), por isso a lista final é 0 2 5 9, com 4 elementos.",
   },
   {
     id: "vector_2d",
@@ -44,6 +67,36 @@ cout << g.size() << ' ' << g[0].size() << ' ' << g[1][2] << '\n';`,
     tags: ["matriz", "grid", "2d", "lista de adjacência", "grafo"],
     pair: "py/flat_list_2d",
     link: `${REF}container/vector`,
+    when: "Use para grades, tabelas de DP e listas de adjacência com dimensões lidas da entrada.",
+    examples: [
+      {
+        title: "Contar vizinhos livres numa grade",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int n, m;
+  cin >> n >> m;
+  vector<string> g(n);
+  for (string& s : g) cin >> s;
+  vector<vector<int>> viz(n, vector<int>(m, 0));
+  int di[] = {-1, 1, 0, 0}, dj[] = {0, 0, -1, 1};
+  for (int i = 0; i < n; i++)
+    for (int j = 0; j < m; j++)
+      for (int d = 0; d < 4; d++) {
+        int a = i + di[d], b = j + dj[d];
+        if (a >= 0 && a < n && b >= 0 && b < m && g[a][b] == '.') viz[i][j]++;
+      }
+  for (auto& linha : viz) {
+    for (int x : linha) cout << x;
+    cout << '\n';
+  }
+}`,
+        input: "2 3\n..#\n.#.\n",
+      },
+    ],
+    explain:
+      "Cada célula soma os 4 vizinhos que estão dentro da grade e são '.'. O teste de limites vem antes do acesso, e a tabela viz sai com as mesmas 2 linhas e 3 colunas da grade.",
   },
   {
     id: "array",
@@ -65,6 +118,27 @@ cout << a.size() << ' ' << (a == b) << '\n';`,
     tags: ["array fixo", "estático", "chave de map"],
     since: "C++11",
     link: `${REF}container/array`,
+    when: "Use quando o tamanho é fixo e pequeno e você quer copiar, comparar ou usar o bloco como chave.",
+    examples: [
+      {
+        title: "Estados como chave de um set",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  set<array<int, 3>> vistos;
+  array<int, 3> estado = {3, 1, 2};
+  for (int i = 0; i < 7; i++) {
+    vistos.insert(estado);
+    rotate(estado.begin(), estado.begin() + 1, estado.end());
+  }
+  cout << vistos.size() << '\n';
+  for (const auto& a : vistos) cout << a[0] << a[1] << a[2] << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O array já tem operator<, então entra num set sem comparador próprio. Rotacionar 3 elementos só produz 3 estados distintos, listados em ordem lexicográfica: 123, 231 e 312.",
   },
   {
     id: "deque",
@@ -87,6 +161,29 @@ cout << d.front() << ' ' << d.back() << ' ' << d[1] << '\n';`,
     tags: ["fila dupla", "bfs 0-1", "duas pontas"],
     pair: "py/deque",
     link: `${REF}container/deque`,
+    when: "Use quando precisa inserir e remover nas duas pontas e ainda acessar por índice.",
+    examples: [
+      {
+        title: "Máximo de cada janela de tamanho k",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> v = {1, 3, -1, -3, 5, 3, 6, 7};
+  int k = 3;
+  deque<int> d;
+  for (int i = 0; i < (int)v.size(); i++) {
+    while (!d.empty() && v[d.back()] <= v[i]) d.pop_back();
+    d.push_back(i);
+    if (d.front() <= i - k) d.pop_front();
+    if (i >= k - 1) cout << v[d.front()] << ' ';
+  }
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O deque guarda índices com valores decrescentes: quem é menor que o novo sai por trás, quem saiu da janela sai pela frente. A frente é sempre o máximo, e cada índice entra e sai uma vez, O(n) no total.",
   },
   {
     id: "stack",
@@ -108,6 +205,33 @@ cout << s.top() << ' ' << s.size() << '\n';`,
     tags: ["pilha", "lifo"],
     pair: "py/stack_list",
     link: `${REF}container/stack`,
+    when: "Use quando o último que entrou é o primeiro a ser resolvido: parênteses, próximo maior, DFS sem recursão.",
+    examples: [
+      {
+        title: "Parênteses balanceados",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+bool valida(const string& s) {
+  stack<char> p;
+  for (char c : s) {
+    if (c == '(' || c == '[') {
+      p.push(c);
+      continue;
+    }
+    if (p.empty() || p.top() != (c == ')' ? '(' : '[')) return false;
+    p.pop();
+  }
+  return p.empty();
+}
+
+int main() {
+  for (string s : {"([])", "([)]", "(("}) cout << s << ' ' << valida(s) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada fechamento precisa casar com a abertura no topo. A primeira string é válida (1); a segunda fecha na ordem errada e a terceira deixa a pilha cheia, e as duas imprimem 0.",
   },
   {
     id: "queue",
@@ -130,6 +254,36 @@ cout << q.front() << '\n';`,
     tags: ["fila", "fifo", "bfs"],
     pair: "py/queue_deque",
     link: `${REF}container/queue`,
+    when: "Use para processar na ordem de chegada, em especial na BFS.",
+    examples: [
+      {
+        title: "BFS com distâncias num grafo",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int n = 5;
+  vector<vector<int>> adj = {{1, 2}, {0, 3}, {0, 3}, {1, 2, 4}, {3}};
+  vector<int> d(n, -1);
+  queue<int> q;
+  d[0] = 0;
+  q.push(0);
+  while (!q.empty()) {
+    int u = q.front();
+    q.pop();
+    for (int v : adj[u])
+      if (d[v] < 0) {
+        d[v] = d[u] + 1;
+        q.push(v);
+      }
+  }
+  for (int x : d) cout << x << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A fila devolve os vértices em ordem de distância, então a primeira visita já é o menor caminho. O vértice 3 está a 2 arestas e o 4 a 3.",
   },
   {
     id: "priority_queue",
@@ -152,6 +306,30 @@ cout << pq.top() << ' ' << pq.size() << '\n';`,
     tags: ["heap", "fila de prioridade", "máximo", "dijkstra"],
     pair: "py/heapq_max_tuples",
     link: `${REF}container/priority_queue`,
+    when: "Use quando precisa tirar sempre o maior (ou o melhor) de um conjunto que muda.",
+    examples: [
+      {
+        title: "Juntar as duas maiores pedras até sobrar uma",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> pedras = {2, 7, 4, 1, 8, 1};
+  priority_queue<int> pq(pedras.begin(), pedras.end());
+  while (pq.size() > 1) {
+    int a = pq.top();
+    pq.pop();
+    int b = pq.top();
+    pq.pop();
+    cout << a << '-' << b << ' ';
+    if (a > b) pq.push(a - b);
+  }
+  cout << "| " << (pq.empty() ? 0 : pq.top()) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O construtor com dois iteradores monta o heap em O(n). A cada volta saem os dois maiores (8-7, 4-2, 2-1, 1-1) e a diferença volta, quando não é zero; no fim sobra 1.",
   },
   {
     id: "priority_queue_min",
@@ -170,6 +348,36 @@ cout << d << ' ' << u << '\n';`,
     tags: ["heap de mínimo", "min heap", "greater", "dijkstra"],
     pair: "py/heapq_min",
     link: `${REF}container/priority_queue`,
+    when: "Use quando o próximo a sair deve ser o menor, como no Dijkstra.",
+    examples: [
+      {
+        title: "Dijkstra com pares (distância, vértice)",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<vector<pair<int, int>>> adj = {{{1, 4}, {2, 1}}, {{3, 1}}, {{1, 2}, {3, 5}}, {}};
+  vector<long long> d(4, LLONG_MAX);
+  priority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<>> pq;
+  d[0] = 0;
+  pq.push({0, 0});
+  while (!pq.empty()) {
+    auto [du, u] = pq.top();
+    pq.pop();
+    if (du > d[u]) continue;
+    for (auto [v, w] : adj[u])
+      if (du + w < d[v]) {
+        d[v] = du + w;
+        pq.push({d[v], v});
+      }
+  }
+  for (long long x : d) cout << x << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Com greater<> o topo é o par de menor distância. Quando uma distância melhora, um novo par é empurrado e o antigo é ignorado pelo if; o vértice 1 termina com 3, pelo caminho que passa pelo 2.",
   },
   {
     id: "set",
@@ -192,6 +400,29 @@ cout << s.size() << ' ' << *s.begin() << ' ' << m.count(2) << '\n';`,
     tags: ["conjunto", "ordenado", "multiset", "árvore"],
     pair: "py/set",
     link: `${REF}container/set`,
+    when: "Use quando precisa manter elementos em ordem enquanto insere e apaga, e consultar vizinhos.",
+    examples: [
+      {
+        title: "Vizinho mais próximo já inserido",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  set<int> s = {-1000, 1000};
+  for (int x : {50, 10, 30, 31}) {
+    auto it = s.lower_bound(x);
+    int depois = *it, antes = *prev(it);
+    cout << x << ": " << min(x - antes, depois - x) << '\n';
+    s.insert(x);
+  }
+  multiset<int> m(s.begin(), s.end());
+  m.insert(30);
+  cout << m.count(30) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O lower_bound acha o primeiro elemento maior ou igual e prev dá o anterior; os sentinelas -1000 e 1000 evitam testar as bordas. A distância do 31 é 1, e o multiset guarda as duas cópias de 30.",
   },
   {
     id: "map",
@@ -212,6 +443,26 @@ cout << m.count("z") << ' ' << m.size() << '\n';`,
     ],
     tags: ["dicionário", "chave valor", "árvore", "ordenado"],
     link: `${REF}container/map`,
+    when: "Use para associar valores a chaves quando você também precisa delas em ordem.",
+    examples: [
+      {
+        title: "Frequência de palavras em ordem alfabética",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  map<string, int> freq;
+  string w;
+  while (cin >> w) freq[w]++;
+  for (const auto& [palavra, n] : freq) cout << palavra << ' ' << n << '\n';
+  auto it = freq.upper_bound("c");
+  cout << it->first << '\n';
+}`,
+        input: "uva banana uva figo banana uva\n",
+      },
+    ],
+    explain:
+      'O freq[w]++ cria a chave com 0 na primeira vez. O percurso sai em ordem alfabética, e upper_bound("c") aponta a primeira chave depois de "c", que é figo.',
   },
   {
     id: "unordered_map",
@@ -235,6 +486,38 @@ cout << m.count(5) << ' ' << m.count(6) << '\n';`,
     tags: ["hash", "anti-hash", "tabela hash", "splitmix64", "dicionário"],
     pair: "py/dict_antihash",
     link: `${REF}container/unordered_map`,
+    when: "Use quando só precisa buscar por chave, sem ordem, e o O(log n) do map está caro.",
+    examples: [
+      {
+        title: "Pares com soma alvo em O(n)",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+struct H {
+  size_t operator()(uint64_t x) const {
+    static const uint64_t s = chrono::steady_clock::now().time_since_epoch().count();
+    x += s + 0x9e3779b97f4a7c15;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111eb;
+    return x ^ (x >> 31);
+  }
+};
+
+int main() {
+  vector<long long> v = {3, 5, 2, 5, 3, 4};
+  long long alvo = 8, pares = 0;
+  unordered_map<long long, int, H> visto;
+  visto.reserve(v.size());
+  for (long long x : v) {
+    if (auto it = visto.find(alvo - x); it != visto.end()) pares += it->second;
+    visto[x]++;
+  }
+  cout << pares << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Para cada x, o mapa diz quantos complementos já apareceram, o que conta cada par uma vez: 4 pares somam 8. O hash soma um valor do relógio, mas a resposta não depende da ordem interna do mapa.",
   },
   {
     id: "bitset",
@@ -254,6 +537,27 @@ cout << (b << 2) << ' ' << b.to_ulong() << '\n';`,
     ],
     tags: ["bits", "máscara", "subset sum", "dp"],
     link: `${REF}utility/bitset`,
+    when: "Use para conjuntos de booleanos de tamanho fixo em que operações em bloco aceleram a DP.",
+    examples: [
+      {
+        title: "Somas possíveis de um subconjunto",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> pesos = {3, 5, 11};
+  bitset<100> pode;
+  pode[0] = 1;
+  for (int p : pesos) pode |= pode << p;
+  cout << pode.count() << '\n';
+  for (int s = 0; s < 100; s++)
+    if (pode[s]) cout << s << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O shift soma o peso p a todas as somas de uma vez, e o OU mantém as antigas. Com 3 pesos saem 8 subconjuntos, todos com somas diferentes, de 0 a 19.",
   },
   {
     id: "pair_tuple",
@@ -271,6 +575,24 @@ cout << p.first << v[0].second << get<1>(t) << '\n';`,
     ],
     tags: ["par", "tupla", "get", "ordenar pares"],
     link: `${REF}utility/pair`,
+    when: "Use para agrupar dois ou mais valores sem declarar um struct, sobretudo quando precisa ordená-los.",
+    examples: [
+      {
+        title: "Classificação por pontos e depois por tempo",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<tuple<int, int, string>> times = {
+      {-3, 200, "beta"}, {-5, 410, "alfa"}, {-3, 150, "gama"}};
+  sort(times.begin(), times.end());
+  for (const auto& [menosPontos, tempo, nome] : times)
+    cout << nome << ' ' << -menosPontos << ' ' << tempo << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A tupla é comparada campo a campo. Guardar os pontos negativos coloca quem fez mais na frente, e o empate em 3 pontos é decidido pelo menor tempo: gama antes de beta.",
   },
   {
     id: "structured_bindings",
@@ -287,6 +609,34 @@ cout << m[2] << ' ' << mn << ' ' << mx << '\n';`,
     tags: ["auto", "desempacotar", "binding", "c++17"],
     since: "C++17",
     link: `${REF}language/structured_binding`,
+    when: "Use para dar nomes aos campos de pares, tuplas e structs em vez de first e second.",
+    examples: [
+      {
+        title: "Percorrer arestas e atualizar um mapa",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+struct Aresta {
+  int u, v, peso;
+};
+
+int main() {
+  vector<Aresta> es = {{1, 2, 5}, {2, 3, 7}, {1, 3, 2}};
+  map<int, int> grau;
+  int total = 0;
+  for (const auto& [u, v, w] : es) {
+    grau[u]++;
+    grau[v]++;
+    total += w;
+  }
+  for (auto& [vertice, g] : grau) g *= 10;
+  for (const auto& [vertice, g] : grau) cout << vertice << ':' << g << ' ';
+  cout << total << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A ligação desmonta o struct na ordem dos campos. Com auto& a variável g é o próprio valor do mapa, então a multiplicação fica gravada: cada vértice tem grau 2 e imprime 20, e a soma dos pesos é 14.",
   },
   {
     id: "node_extract_merge",
@@ -305,6 +655,28 @@ cout << a.size() << ' ' << b.size() << ' ' << m[10] << '\n';`,
     tags: ["extract", "merge", "node handle", "small to large", "set", "map", "c++17"],
     since: "C++17",
     link: `${REF}container/set/merge`,
+    when: "Use para juntar sets ou mapas movendo os nós, ou para trocar a chave de um item sem copiar o valor.",
+    examples: [
+      {
+        title: "Juntar o conjunto menor no maior",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  set<int> a = {1, 2}, b = {2, 3, 4, 5};
+  if (a.size() < b.size()) swap(a, b);
+  a.merge(b);
+  cout << a.size() << ' ' << b.size() << ' ' << *b.begin() << '\n';
+  auto no = a.extract(5);
+  no.value() = 50;
+  a.insert(move(no));
+  for (int x : a) cout << x << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Depois do swap, a é o maior e recebe os nós de b. O 2 já existia e fica para trás em b, por isso b termina com um elemento. O extract tira o nó do 5, que volta com o valor 50 sem nova alocação.",
   },
   {
     id: "contains_erase_if",
@@ -322,6 +694,24 @@ cout << s.contains(2) << ' ' << v.size() << '\n';`,
     tags: ["contains", "erase_if", "erase", "remove_if", "c++20"],
     since: "C++20",
     link: `${REF}container/vector/erase2`,
+    when: "Use em C++20 para testar presença e para apagar por condição sem o par erase e remove_if.",
+    examples: [
+      {
+        title: "Filtrar um mapa e um vetor",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  map<string, int> estoque = {{"uva", 0}, {"figo", 3}, {"caju", 0}};
+  auto n = erase_if(estoque, [](const auto& p) { return p.second == 0; });
+  cout << n << ' ' << estoque.contains("uva") << ' ' << estoque.contains("figo") << '\n';
+  vector<int> v = {7, 1, 7, 3};
+  cout << erase(v, 7) << ' ' << v.size() << '\n';
+}`,
+      },
+    ],
+    explain:
+      "erase_if apaga as entradas que satisfazem a condição e devolve quantas foram: 2. Por isso contains é falso para uva e verdadeiro para figo. A função erase(v, 7) remove os dois 7 e deixa 2 elementos.",
   },
   {
     id: "try_emplace",
@@ -339,6 +729,26 @@ cout << ok1 << ' ' << ok2 << ' ' << it1->second << ' ' << it2->second << '\n';`,
     tags: ["try_emplace", "insert_or_assign", "map", "unordered_map", "c++17"],
     since: "C++17",
     link: `${REF}container/map/try_emplace`,
+    when: "Use para inserir só quando a chave não existe, sem construir o valor à toa.",
+    examples: [
+      {
+        title: "Guardar a primeira posição de cada letra",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  string s = "abacaba";
+  map<char, int> primeira, ultima;
+  for (int i = 0; i < (int)s.size(); i++) {
+    primeira.try_emplace(s[i], i);
+    ultima.insert_or_assign(s[i], i);
+  }
+  for (auto [c, i] : primeira) cout << c << ' ' << i << ' ' << ultima[c] << '\n';
+}`,
+      },
+    ],
+    explain:
+      "try_emplace ignora a chave repetida, então guarda a primeira posição. insert_or_assign sobrescreve sempre e acaba com a última: a letra a vai de 0 a 6.",
   },
   {
     id: "unordered_reserve",
@@ -356,6 +766,26 @@ cout << m[7] << ' ' << (m.bucket_count() >= (1u << 10)) << '\n';`,
     ],
     tags: ["reserve", "max_load_factor", "unordered_map", "buckets", "rehash", "desempenho"],
     link: `${REF}container/unordered_map/reserve`,
+    when: "Use quando já sabe quantas chaves vão entrar num unordered_map e quer evitar rehash no meio.",
+    examples: [
+      {
+        title: "Os buckets não mudam depois do reserve",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  unordered_map<int, int> m;
+  m.max_load_factor(0.25f);
+  m.reserve(1000);
+  size_t antes = m.bucket_count();
+  for (int i = 0; i < 1000; i++) m[i] = i;
+  cout << (m.bucket_count() == antes) << '\n';
+  cout << (antes >= 4000) << ' ' << (m.load_factor() <= 0.25f) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O reserve(1000) com fator 0,25 pede pelo menos 4000 buckets de uma vez. Nenhuma das 1000 inserções provoca rehash, e o fator de carga fica dentro do limite: as três condições imprimem 1.",
   },
   {
     id: "multiset_erase_one",
@@ -372,6 +802,28 @@ cout << m.count(2) << ' ' << m.size() << '\n';`,
     ],
     tags: ["multiset", "erase", "uma cópia", "find", "remover um"],
     link: `${REF}container/multiset/erase`,
+    when: "Use quando o multiset representa uma coleção com repetidos e só uma unidade deve sair.",
+    examples: [
+      {
+        title: "Janela deslizante com mínimo e máximo",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> v = {4, 4, 2, 8, 4};
+  int k = 3;
+  multiset<int> janela;
+  for (int i = 0; i < (int)v.size(); i++) {
+    janela.insert(v[i]);
+    if (i >= k) janela.erase(janela.find(v[i - k]));
+    if (i >= k - 1) cout << *janela.begin() << '-' << *janela.rbegin() << ' ';
+  }
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Quando um elemento sai da janela, erase com o iterador do find remove só uma cópia. Se apagasse pelo valor, o outro 4 também sumiria. Cada janela imprime mínimo e máximo: 2-4, 2-8, 2-8.",
   },
   {
     id: "list_splice",
@@ -389,6 +841,28 @@ cout << ' ' << b.size() << '\n';`,
     ],
     tags: ["list", "splice", "lista ligada", "mover nós", "o(1)"],
     link: `${REF}container/list/splice`,
+    when: "Use quando precisa mover blocos inteiros entre sequências em O(1), mantendo os iteradores válidos.",
+    examples: [
+      {
+        title: "Mover um item para o começo (como num cache LRU)",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  list<int> l = {1, 2, 3, 4};
+  auto it = next(l.begin(), 2);
+  l.splice(l.begin(), l, it);
+  for (int x : l) cout << x;
+  cout << ' ' << *it << '\n';
+  list<int> outra = {8, 9};
+  l.splice(l.end(), outra);
+  for (int x : l) cout << x;
+  cout << ' ' << outra.empty() << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O nó do 3 só muda de lugar, então o iterador it continua apontando para ele: 3124. O segundo splice leva a lista inteira para o fim e deixa a outra vazia.",
   },
   {
     id: "complex_point",
@@ -407,6 +881,28 @@ cout << fixed << setprecision(1) << abs(a) << ' ' << imag(r) << ' ' << cross << 
     tags: ["complex", "geometria", "ponto 2d", "polar", "conj", "produto vetorial", "rotação"],
     since: "C++20",
     link: `${REF}numeric/complex`,
+    when: "Use em geometria simples, quando somar, rotacionar e medir pontos com operadores poupa um struct.",
+    examples: [
+      {
+        title: "Perímetro e área de um polígono",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+using pt = complex<double>;
+
+int main() {
+  vector<pt> p = {{0, 0}, {4, 0}, {4, 3}};
+  double perimetro = 0, area2 = 0;
+  for (int i = 0; i < (int)p.size(); i++) {
+    pt a = p[i], b = p[(i + 1) % p.size()];
+    perimetro += abs(b - a);
+    area2 += imag(conj(a) * b);
+  }
+  cout << fixed << setprecision(1) << perimetro << ' ' << abs(area2) / 2 << '\n';
+}`,
+      },
+    ],
+    explain:
+      "abs(b - a) é o comprimento de cada lado e imag(conj(a) * b) é o produto vetorial, cuja soma dá o dobro da área. O triângulo 3-4-5 tem perímetro 12.0 e área 6.0.",
   },
   {
     id: "exchange",
@@ -425,6 +921,25 @@ cout << old << ' ' << x << ' ' << a << ' ' << b << '\n';`,
     tags: ["exchange", "trocar", "valor antigo", "utility", "c++14"],
     since: "C++14",
     link: `${REF}utility/exchange`,
+    when: "Use para trocar um valor e aproveitar o antigo na mesma expressão.",
+    examples: [
+      {
+        title: "Imprimir separadores sem vírgula sobrando",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  const char* sep = "";
+  for (int x : {10, 20, 30}) cout << exchange(sep, ", ") << x;
+  cout << '\n';
+  vector<int> fila = {1, 2};
+  vector<int> lote = exchange(fila, {});
+  cout << lote.size() << ' ' << fila.size() << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Na primeira volta exchange devolve a string vazia e deixa a vírgula guardada para as próximas. No vetor, o conteúdo antigo vai para lote e fila fica vazia, numa linha só.",
   },
   {
     id: "tie_tuple_cmp",
@@ -444,6 +959,31 @@ cout << lt << ' ' << u << ' ' << v << '\n';`,
     tags: ["tie", "tuple", "lexicográfica", "comparador", "ignore", "operator<"],
     since: "C++11",
     link: `${REF}utility/tuple/tie`,
+    when: "Use para escrever comparadores com vários critérios sem uma cadeia de ifs.",
+    examples: [
+      {
+        title: "operator< com critérios em direções diferentes",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+struct Aluno {
+  string nome;
+  int nota, idade;
+  bool operator<(const Aluno& o) const {
+    return tie(o.nota, idade, nome) < tie(nota, o.idade, o.nome);
+  }
+};
+
+int main() {
+  vector<Aluno> v = {{"bia", 8, 20}, {"ana", 9, 22}, {"caio", 8, 19}};
+  sort(v.begin(), v.end());
+  for (const auto& a : v) cout << a.nome << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Trocar os lados de nota (o.nota à esquerda) inverte só esse critério: nota maior vem antes. Entre os dois com nota 8, o mais novo vem primeiro, e a ordem é ana, caio, bia.",
   },
   {
     id: "ssize",
@@ -462,6 +1002,28 @@ cout << '\n';`,
     tags: ["ssize", "tamanho com sinal", "size_t", "underflow", "c++20"],
     since: "C++20",
     link: `${REF}iterator/size`,
+    when: "Use em contas e laços que subtraem do tamanho de um contêiner.",
+    examples: [
+      {
+        title: "Pares vizinhos, mesmo com vetor vazio",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int crescentes(const vector<int>& v) {
+  int n = 0;
+  for (int i = 0; i + 1 < ssize(v); i++) n += v[i] < v[i + 1];
+  return n;
+}
+
+int main() {
+  cout << crescentes({}) << ' ' << crescentes({1, 3, 2, 5}) << '\n';
+  vector<int> v = {1, 2};
+  cout << (ssize(v) - 3) << ' ' << (-1 < ssize(v)) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "ssize devolve um inteiro com sinal, então a conta 2 - 3 dá -1 e a comparação com -1 funciona. O vetor vazio não entra no laço e conta 0 pares; o outro tem 2 pares crescentes.",
   },
   {
     id: "ctad",
@@ -478,6 +1040,25 @@ cout << p.first << ' ' << v.size() << ' ' << pq.top() << '\n';`,
     tags: ["ctad", "dedução", "template", "pair", "vector", "c++17"],
     since: "C++17",
     link: `${REF}language/class_template_argument_deduction`,
+    when: "Use quando os argumentos do construtor já deixam claro o tipo do template.",
+    examples: [
+      {
+        title: "Contêineres sem repetir os tipos",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector nomes{string("b"), string("a")};
+  pair p{nomes[0], 7LL};
+  array a{3, 1, 2};
+  priority_queue pq{greater<>{}, vector{5, 2, 8}};
+  sort(a.begin(), a.end());
+  cout << p.first << p.second << ' ' << a[0] << a.size() << ' ' << pq.top() << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O compilador deduz vector<string>, pair<string, long long> e array<int, 3> a partir dos valores. O comparador greater<> faz a fila entregar o menor, 2.",
   },
   {
     id: "span",
@@ -495,5 +1076,30 @@ cout << sum(span(v).subspan(1, 3)) << ' ' << sum(arr) << '\n';`,
     tags: ["span", "fatia", "subvetor", "sem cópia", "c++20"],
     since: "C++20",
     link: `${REF}container/span`,
+    when: "Use em funções que só leem ou alteram um trecho contíguo, venha ele de vector, array ou vetor C.",
+    examples: [
+      {
+        title: "Alterar um trecho sem copiar",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+void dobra(span<int> s) {
+  for (int& x : s) x *= 2;
+}
+
+int main() {
+  vector<int> v = {1, 2, 3, 4, 5};
+  dobra(span(v).first(2));
+  dobra(span(v).last(1));
+  for (int x : v) cout << x << ' ';
+  cout << '\n';
+  array<int, 3> a = {7, 8, 9};
+  dobra(a);
+  cout << a[0] + a[1] + a[2] << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A span aponta para a memória original, então as mudanças aparecem no vetor: os dois primeiros e o último dobram. O array inteiro se converte sozinho em span e passa a somar 48.",
   },
 ];

@@ -1,5 +1,7 @@
 import type { EntryDraft } from "../model";
 
+const c = String.raw;
+
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
@@ -22,6 +24,24 @@ print(s)`,
     ],
     tags: ["pypy", "cpython", "jit", "velocidade", "tle", "memória"],
     link: `${REF}glossary.html#term-CPython`,
+    when: "Consulte na hora de escolher o interpretador no envio: laços puros ou bibliotecas nativas.",
+    examples: [
+      {
+        title: "Crivo em laços puros",
+        code: c`n = 200000
+primo = bytearray([1]) * n
+primo[0] = primo[1] = 0
+i = 2
+while i * i < n:
+    if primo[i]:
+        for j in range(i * i, n, i):
+            primo[j] = 0
+    i += 1
+print(sum(primo))`,
+      },
+    ],
+    explain:
+      "O resultado é igual nos dois interpretadores: 17984 primos abaixo de 200000. A diferença está no tempo, porque o JIT do PyPy compila o laço interno, enquanto o CPython interpreta cada volta.",
   },
   {
     id: "local_scope_main",
@@ -40,6 +60,26 @@ main()`,
     ],
     tags: ["main", "escopo local", "global", "otimização", "load_fast"],
     link: `${REF}reference/executionmodel.html#resolution-of-names`,
+    when: "Use em toda solução em Python com laços pesados.",
+    examples: [
+      {
+        title: "Solução inteira dentro de main",
+        code: c`import sys
+
+def main():
+    n = int(sys.stdin.readline())
+    a, b, mod = 0, 1, 10 ** 9 + 7
+    for _ in range(n):
+        a, b = b, (a + b) % mod
+    print(a)
+
+if __name__ == "__main__":
+    main()`,
+        input: "90\n",
+      },
+    ],
+    explain:
+      "Dentro de uma função os nomes são variáveis locais, acessadas por índice, e o laço fica bem mais rápido que no nível do módulo. A resposta é o 90º Fibonacci módulo 10^9 + 7.",
   },
   {
     id: "avoid_str_plus",
@@ -57,6 +97,24 @@ print("".join(parts))`,
     tags: ["concatenar", "string", "join", "quadrático", "tle"],
     pair: "cpp/string_append",
     link: `${REF}library/stdtypes.html#str.join`,
+    when: "Use quando uma string é construída aos poucos num laço grande.",
+    examples: [
+      {
+        title: "Codificar corridas de caracteres",
+        code: c`s = "aaabccccd"
+partes = []
+i = 0
+while i < len(s):
+    j = i
+    while j < len(s) and s[j] == s[i]:
+        j += 1
+    partes.append(f"{s[i]}{j - i}")
+    i = j
+print("".join(partes), len(partes))`,
+      },
+    ],
+    explain:
+      "Os pedaços vão para uma lista e são unidos uma única vez, em tempo linear. Com += a cada passo, a string poderia ser copiada várias vezes, em especial no PyPy.",
   },
   {
     id: "preallocate_list",
@@ -76,6 +134,23 @@ print(dp)`,
     tags: ["lista", "inicializar", "pré-alocar", "dp", "preencher"],
     pair: "cpp/fill",
     link: `${REF}library/stdtypes.html#common-sequence-operations`,
+    when: "Use quando o tamanho final é conhecido, como numa tabela de DP.",
+    examples: [
+      {
+        title: "Troco mínimo",
+        code: c`moedas, alvo = [1, 5, 11], 15
+INF = 10 ** 9
+dp = [INF] * (alvo + 1)
+dp[0] = 0
+for v in range(1, alvo + 1):
+    for m in moedas:
+        if m <= v and dp[v - m] + 1 < dp[v]:
+            dp[v] = dp[v - m] + 1
+print(dp[alvo], dp[10], dp[11])`,
+      },
+    ],
+    explain:
+      "A lista é criada no tamanho certo com um valor infinito e preenchida por índice, sem append. Para 15 bastam 3 moedas de 5, enquanto o guloso pegaria 11 e quatro de 1.",
   },
   {
     id: "array_module",
@@ -92,6 +167,27 @@ print(a.itemsize, list(a))`,
     ],
     tags: ["array", "memória", "mle", "compacto", "int32"],
     link: `${REF}library/array.html#array.array`,
+    when: "Use quando há milhões de inteiros do mesmo tipo e a memória aperta.",
+    examples: [
+      {
+        title: "Contagem compacta",
+        code: c`from array import array
+
+freq = array("l", [0]) * 10
+x = 1
+for _ in range(1000):
+    x = (x * 7 + 3) % 1009
+    freq[x % 10] += 1
+print(sum(freq), len(freq))
+b = array("b", [127])
+try:
+    b[0] = 128
+except OverflowError:
+    print("estourou")`,
+      },
+    ],
+    explain:
+      "O array guarda os números crus, sem um objeto por elemento. O tipo é fixo: um byte com sinal vai até 127, e passar disso levanta OverflowError.",
   },
   {
     id: "flat_list_2d",
@@ -109,6 +205,27 @@ print(g[5], len(g))`,
     tags: ["matriz", "grid", "2d", "lista plana", "dp", "mle"],
     pair: "cpp/vector_2d",
     link: `${REF}library/stdtypes.html#lists`,
+    when: "Use para grades grandes, em que uma lista de listas custa caro em memória e acesso.",
+    examples: [
+      {
+        title: "BFS numa grade achatada",
+        code: c`n, m = 3, 4
+g = "..#." ".##." "...."
+dist = [-1] * (n * m)
+dist[0] = 0
+fila = [0]
+for u in fila:
+    i, j = divmod(u, m)
+    for a, b in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+        v = a * m + b
+        if 0 <= a < n and 0 <= b < m and g[v] == "." and dist[v] < 0:
+            dist[v] = dist[u] + 1
+            fila.append(v)
+print(dist[3], dist[n * m - 1])`,
+      },
+    ],
+    explain:
+      "A célula (i, j) vira o índice i * m + j, e divmod faz o caminho de volta. O teste dos limites usa as coordenadas, não o índice. O canto superior direito fica a 7 passos, dando a volta pela parede.",
   },
   {
     id: "list_comprehension",
@@ -125,6 +242,19 @@ print(evens, s)`,
     ],
     tags: ["comprehension", "gerador", "laço", "memória", "sum"],
     link: `${REF}tutorial/datastructures.html#list-comprehensions`,
+    when: "Use para filtrar e transformar sequências de forma curta e mais rápida que um laço com append.",
+    examples: [
+      {
+        title: "Grade, achatamento e soma preguiçosa",
+        code: c`g = [[i * j for j in range(4)] for i in range(3)]
+print(g[2])
+plano = [x for linha in g for x in linha if x % 2 == 0]
+print(plano)
+print(sum(x * x for x in range(1000) if x % 3 == 0))`,
+      },
+    ],
+    explain:
+      "Na comprehension dupla os for são lidos na ordem de laços aninhados. A expressão geradora dentro do sum não monta lista nenhuma, e soma os valores à medida que são produzidos.",
   },
   {
     id: "bitpack_int",
@@ -141,6 +271,25 @@ print(packed >> 20, packed & MASK)`,
     ],
     tags: ["tupla", "empacotar", "bitpack", "dijkstra", "memória", "pypy"],
     link: `${REF}reference/expressions.html#shifting-operations`,
+    when: "Use para guardar um estado de vários campos pequenos num só inteiro, mais leve que uma tupla.",
+    examples: [
+      {
+        title: "Fila de prioridade com chave empacotada",
+        code: c`import heapq
+
+B = 20
+MASK = (1 << B) - 1
+h = []
+for dist, v in [(7, 3), (2, 9), (7, 1), (4, 5)]:
+    heapq.heappush(h, (dist << B) | v)
+while h:
+    x = heapq.heappop(h)
+    print(x >> B, x & MASK, end="; ")
+print()`,
+      },
+    ],
+    explain:
+      "Com a distância nos bits altos, comparar os inteiros ordena primeiro por ela e depois pelo vértice. O deslocamento recupera a distância e a máscara, o vértice.",
   },
   {
     id: "perf_counter_cutoff",
@@ -160,5 +309,25 @@ print(it > 0)`,
     tags: ["tempo", "relógio", "timer", "heurística", "perf_counter"],
     pair: "cpp/time_cutoff",
     link: `${REF}library/time.html#time.perf_counter`,
+    when: "Use em buscas aleatórias que precisam responder antes do limite de tempo.",
+    examples: [
+      {
+        title: "Procurar uma divisão equilibrada até o tempo acabar",
+        code: c`import random
+import time
+
+random.seed(1)
+w = [31, 27, 22, 19, 15, 11, 8, 6, 5, 3]
+total = sum(w)
+melhor = total
+t0 = time.perf_counter()
+while time.perf_counter() - t0 < 0.2:
+    s = sum(x for x in w if random.random() < 0.5)
+    melhor = min(melhor, abs(total - 2 * s))
+print(total, melhor)`,
+      },
+    ],
+    explain:
+      "perf_counter é um relógio monotônico, próprio para medir intervalos. Em 0,2 s há tentativas de sobra para achar a melhor das 1024 divisões, cuja diferença é 1.",
   },
 ];

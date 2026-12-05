@@ -19,6 +19,27 @@ cout << s << '\n';`,
     ],
     tags: ["otimizar", "o3", "avx2", "pragma", "velocidade"],
     link: `${REF}preprocessor/impl`,
+    when: "Use quando o juiz compila com pouca otimização e um laço simples está no limite.",
+    examples: [
+      {
+        title: "Laço quente com pragmas no topo",
+        code: c`#pragma GCC optimize("O3,unroll-loops")
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  const int n = 4096;
+  static int a[n];
+  for (int i = 0; i < n; i++) a[i] = i % 7;
+  long long s = 0;
+  for (int rep = 0; rep < 1000; rep++)
+    for (int i = 0; i < n; i++) s += a[i];
+  cout << s << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A pragma antes dos includes pede O3 e desenrolamento de laços para o arquivo todo. A soma não muda, só o tempo para calculá-la.",
   },
   {
     id: "assert",
@@ -35,6 +56,28 @@ cout << "passou\n";`,
     ],
     tags: ["verificar", "debug", "rte", "invariante"],
     link: `${REF}error/assert`,
+    when: "Use para checar invariantes enquanto depura, e para provocar um erro de execução de propósito.",
+    examples: [
+      {
+        title: "Conferir pré e pós-condições",
+        code: c`#include <bits/stdc++.h>
+#include <cassert>
+using namespace std;
+
+int busca(const vector<int>& v, int x) {
+  assert(is_sorted(v.begin(), v.end()));
+  int i = lower_bound(v.begin(), v.end(), x) - v.begin();
+  assert(i == (int)v.size() || v[i] >= x);
+  return i;
+}
+
+int main() {
+  cout << busca({1, 4, 9}, 5) << ' ' << busca({1, 4, 9}, 100) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada assert aborta o programa se a condição for falsa. Aqui todas valem e saem só as posições 2 e 3. Compilando com -DNDEBUG as checagens somem.",
   },
   {
     id: "glibcxx_debug",
@@ -49,6 +92,30 @@ cout << v.size() << '\n';`,
     ],
     tags: ["debug", "depuração", "fora do limite", "sanitizer"],
     link: `${REF}container/vector/operator_at`,
+    when: "Use ao depurar localmente um erro de índice ou iterador que não aparece.",
+    examples: [
+      {
+        title: "Acesso checado com a biblioteca em modo debug",
+        code: c`#define _GLIBCXX_DEBUG
+#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> v = {5, 1, 4};
+  sort(v.begin(), v.end());
+  int s = 0;
+  for (size_t i = 0; i < v.size(); i++) s += v[i];
+  cout << v[0] << ' ' << s << '\n';
+  try {
+    cout << v.at(3) << '\n';
+  } catch (const out_of_range&) {
+    cout << "fora\n";
+  }
+}`,
+      },
+    ],
+    explain:
+      "Com a macro antes dos includes, v[i] fora do tamanho e iteradores inválidos abortam com uma mensagem, em vez de passar em silêncio. O código correto roda igual; o at lança exceção mesmo sem o modo debug.",
   },
   {
     id: "regex",
@@ -66,6 +133,28 @@ if (regex_match(s, m, r)) cout << m[1] << '\n';`,
     tags: ["expressão regular", "padrão", "regex_match"],
     since: "C++11",
     link: `${REF}regex`,
+    when: "Use para validar ou extrair formatos quando a entrada é pequena e escrever o parser daria mais trabalho.",
+    examples: [
+      {
+        title: "Extrair pares chave=valor",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  string s = "w=10; h=25; nome=x; d=7";
+  regex r("([a-z]+)=([0-9]+)");
+  int soma = 0;
+  for (sregex_iterator it(s.begin(), s.end(), r), fim; it != fim; ++it) {
+    cout << (*it)[1] << ' ';
+    soma += stoi((*it)[2]);
+  }
+  cout << soma << '\n';
+  cout << regex_replace(s, regex("[0-9]+"), "#") << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O sregex_iterator percorre todas as ocorrências, e os grupos entre parênteses separam chave e valor. nome=x não casa porque o valor não é numérico, e a soma é 42.",
   },
   {
     id: "lambda_rec",
@@ -84,6 +173,29 @@ cout << cnt << '\n';`,
     since: "C++14",
     pair: "py/iterative_dfs_stack",
     link: `${REF}language/lambda`,
+    when: "Use para escrever uma busca recursiva dentro do main, com acesso às variáveis locais.",
+    examples: [
+      {
+        title: "Tamanho de cada subárvore",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<vector<int>> filhos = {{1, 2}, {3, 4}, {}, {}, {}};
+  vector<int> tam(filhos.size());
+  auto dfs = [&](auto&& self, int u) -> int {
+    tam[u] = 1;
+    for (int v : filhos[u]) tam[u] += self(self, v);
+    return tam[u];
+  };
+  cout << dfs(dfs, 0) << '\n';
+  for (int t : tam) cout << t << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A lambda recebe a si mesma no parâmetro self, porque seu nome ainda não existe dentro do corpo. O tipo de retorno precisa ser declarado. A raiz tem 5 vértices e o filho 1 tem 3.",
   },
   {
     id: "views_iota",
@@ -97,6 +209,25 @@ cout << '\n';`,
     tags: ["intervalo", "range", "for", "c++20"],
     since: "C++20",
     link: `${REF}ranges/iota_view`,
+    when: "Use em C++20 para laços sobre intervalos de inteiros e para encadear filtros sem vetores temporários.",
+    examples: [
+      {
+        title: "Quadrados ímpares, um de cada vez",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  auto q = views::iota(1) | views::transform([](int x) { return x * x; }) |
+           views::filter([](int x) { return x % 2; }) | views::take(4);
+  for (int x : q) cout << x << ' ';
+  cout << '\n';
+  for (int i : views::iota(0, 5) | views::reverse) cout << i;
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "As views são preguiçosas: iota sem fim gera números só enquanto take ainda pede. Saem os quatro primeiros quadrados ímpares, e reverse percorre o intervalo de 4 a 0.",
   },
   {
     id: "views_enumerate",
@@ -111,6 +242,26 @@ cout << '\n';`,
     judge: true,
     pair: "py/zip_enumerate",
     link: `${REF}ranges/enumerate_view`,
+    when: "Use em juiz com C++23 quando o laço precisa do índice e do elemento.",
+    examples: [
+      {
+        title: "Alterar usando o índice",
+        code: c`#include <iostream>
+#include <ranges>
+#include <vector>
+
+int main() {
+  std::vector<int> v = {10, 20, 30};
+  for (auto [i, x] : std::views::enumerate(v)) x += i;
+  for (int x : v) std::cout << x << ' ';
+  std::cout << '\n';
+  for (auto [i, c] : std::views::enumerate(std::string_view("ab"))) std::cout << c << i + 1;
+  std::cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada passo entrega o índice e uma referência ao elemento, então a soma altera o vetor, sem precisar de auto&. Os valores viram 10 21 32.",
   },
   {
     id: "dbg_macro",
@@ -126,6 +277,27 @@ cout << ans << '\n';`,
     ],
     tags: ["dbg", "debug", "cerr", "macro", "depuração", "local"],
     link: `${REF}io/cerr`,
+    when: "Use para depurar imprimindo nome e valor sem sujar a saída que o juiz lê.",
+    examples: [
+      {
+        title: "Rastrear um laço pelo cerr",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+#define dbg(x) cerr << #x << " = " << (x) << '\n'
+
+int main() {
+  int a = 48, b = 18;
+  while (b) {
+    dbg(a % b);
+    a %= b;
+    swap(a, b);
+  }
+  cout << a << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O #x vira o texto da própria expressão, e a macro escreve no cerr. Na saída padrão aparece só o mdc, 6; as linhas de depuração vão para o outro canal.",
   },
   {
     id: "fsanitize",
@@ -141,6 +313,27 @@ cout << ok << '\n';`,
     ],
     tags: ["fsanitize", "asan", "ubsan", "sanitizer", "debug", "depuração", "ub"],
     link: `${REF}language/ub`,
+    when: "Use localmente para achar acesso fora do vetor, estouro com sinal e uso de memória liberada.",
+    examples: [
+      {
+        title: "Programa correto sob os sanitizers",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<int> v(5);
+  iota(v.begin(), v.end(), 1);
+  long long p = 1;
+  for (size_t i = 0; i < v.size(); i++) p *= v[i];
+  int* bloco = new int[3]{1, 2, 3};
+  int s = bloco[0] + bloco[2];
+  delete[] bloco;
+  cout << p << ' ' << s << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Com as flags, o executável para e aponta a linha se um índice passar do fim, se um int estourar ou se bloco for lido depois do delete. Um programa sem esses erros imprime o mesmo, só mais devagar.",
   },
   {
     id: "pretty_function",
@@ -156,6 +349,31 @@ tipo(3.14);`,
     tags: ["__pretty_function__", "tipo", "dedução", "auto", "debug", "depuração"],
     since: "C++20",
     link: `${REF}language/function`,
+    when: "Use para descobrir que tipo um template ou um auto deduziu.",
+    examples: [
+      {
+        title: "O que o auto virou",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+template <class T>
+void tipo() {
+  string s = __PRETTY_FUNCTION__;
+  size_t a = s.find("T = ") + 4;
+  cout << s.substr(a, s.rfind(']') - a) << '\n';
+}
+
+int main() {
+  auto x = 1u + 1;
+  auto y = 'a' + 1;
+  tipo<decltype(x)>();
+  tipo<decltype(y)>();
+  tipo<decltype(1LL * x)>();
+}`,
+      },
+    ],
+    explain:
+      "O GCC inclui os argumentos de template no nome da função, e o código recorta só o tipo. Somar unsigned com int dá unsigned int, char com int dá int, e multiplicar por 1LL dá long long int.",
   },
   {
     id: "views_zip",
@@ -172,5 +390,26 @@ cout << '\n';`,
     since: "C++23",
     judge: true,
     link: `${REF}ranges/zip_view`,
+    when: "Use em juiz com C++23 para percorrer várias sequências em paralelo.",
+    examples: [
+      {
+        title: "Produto escalar e ajuste de preços",
+        code: c`#include <iostream>
+#include <ranges>
+#include <vector>
+
+int main() {
+  std::vector<int> qtd = {2, 1, 5}, preco = {10, 40, 3, 99};
+  int total = 0;
+  for (auto [q, p] : std::views::zip(qtd, preco)) total += q * p;
+  std::cout << total << '\n';
+  for (auto [q, p] : std::views::zip(qtd, preco)) p += q;
+  for (int p : preco) std::cout << p << ' ';
+  std::cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O zip para na sequência mais curta, então o quarto preço é ignorado e fica como estava. Os elementos são referências, e a segunda volta altera o vetor original.",
   },
 ];

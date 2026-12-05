@@ -1,5 +1,7 @@
 import type { EntryDraft } from "../model";
 
+const c = String.raw;
+
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
@@ -21,6 +23,21 @@ print(y.bit_length())`,
     tags: ["bigint", "inteiro grande", "precisão arbitrária", "overflow", "int"],
     pair: "cpp/int128",
     link: `${REF}library/stdtypes.html#numeric-types-int-float-complex`,
+    when: "Use quando a resposta tem dezenas ou milhares de dígitos.",
+    examples: [
+      {
+        title: "Fatorial grande e seus dígitos",
+        code: c`import math
+
+f = math.factorial(30)
+print(f)
+s = str(f)
+print(len(s), sum(map(int, s)), len(s) - len(s.rstrip("0")))
+print(2 ** 100 % 97)`,
+      },
+    ],
+    explain:
+      "O int cresce o quanto for preciso, sem estourar. 30! tem 33 dígitos e termina em 7 zeros, contados comparando com a string sem eles.",
   },
   {
     id: "floor_div_mod",
@@ -37,6 +54,21 @@ print(divmod(-7, 3))`,
     tags: ["divisão inteira", "resto", "módulo negativo", "piso", "divmod"],
     pair: "cpp/mod_negative",
     link: `${REF}reference/expressions.html#binary-arithmetic-operations`,
+    when: "Consulte quando houver divisão ou resto com negativos, em especial ao portar código de C++.",
+    examples: [
+      {
+        title: "Relógio e coordenadas negativas",
+        code: c`for m in [-1, -90, 1500]:
+    h, mi = divmod(m % 1440, 60)
+    print(f"{h:02d}:{mi:02d}", end=" ")
+print()
+for x in [-5, -1, 0, 5]:
+    print(x // 4, x % 4, int(x / 4), end="; ")
+print()`,
+      },
+    ],
+    explain:
+      "Com divisor positivo o resto nunca é negativo, então -1 minuto vira 23:59. A divisão // arredonda para baixo, enquanto int(x / 4) trunca em direção a zero, como no C++.",
   },
   {
     id: "ceil_div",
@@ -52,6 +84,29 @@ print(-(-(-7) // 2))`,
     tags: ["teto", "ceil", "arredondar para cima", "divisão inteira"],
     pair: "cpp/ceil_div",
     link: `${REF}reference/expressions.html#binary-arithmetic-operations`,
+    when: "Use para contar blocos, páginas ou viagens necessárias.",
+    examples: [
+      {
+        title: "Menor capacidade que entrega em d dias",
+        code: c`def dias(pacotes, cap):
+    d, carga = 1, 0
+    for p in pacotes:
+        if carga + p > cap:
+            d, carga = d + 1, 0
+        carga += p
+    return d
+
+print(-(-23 // 5), (23 + 4) // 5)
+w = [3, 2, 2, 4, 1, 4]
+lo, hi = max(w), sum(w)
+while lo < hi:
+    m = (lo + hi) // 2
+    lo, hi = (lo, m) if dias(w, m) <= 3 else (m + 1, hi)
+print(lo, -(-sum(w) // 3))`,
+      },
+    ],
+    explain:
+      "As duas formas dão o teto 5 sem usar float. Na busca, o teto da soma pelos dias é só um limite inferior, porque os pacotes não se dividem; aqui a capacidade mínima, 6, chega a ele.",
   },
   {
     id: "pow_mod",
@@ -68,6 +123,25 @@ print(pow(3, MOD - 1, MOD))`,
     tags: ["potência modular", "binpow", "exponenciação rápida", "mod"],
     pair: "cpp/powmod",
     link: `${REF}library/functions.html#pow`,
+    when: "Use para potências com resto, sem calcular o número gigante.",
+    examples: [
+      {
+        title: "Hash de prefixos de uma string",
+        code: c`B, M = 131, (1 << 61) - 1
+s = "abcabc"
+h = [0]
+for ch in s:
+    h.append((h[-1] * B + ord(ch)) % M)
+
+def trecho(l, r):
+    return (h[r] - h[l] * pow(B, r - l, M)) % M
+
+print(trecho(0, 3) == trecho(3, 6), trecho(0, 3) == trecho(1, 4))
+print(pow(7, 10 ** 18, 10))`,
+      },
+    ],
+    explain:
+      "Subtrair o prefixo deslocado por B elevado ao comprimento isola o hash do trecho: os dois abc são iguais. Com três argumentos, até o expoente 10^18 é imediato, e o último dígito é 1.",
   },
   {
     id: "pow_modinv",
@@ -85,6 +159,23 @@ print(inv2, (2 * inv2) % MOD, pow(3, -1, 10))`,
     since: "Python 3.8",
     pair: "cpp/modinv",
     link: `${REF}library/functions.html#pow`,
+    when: "Use para dividir sob um módulo, quando o divisor é coprimo com ele.",
+    examples: [
+      {
+        title: "Valor esperado como fração modular",
+        code: c`M = 998244353
+p = 0
+for face in range(1, 7):
+    p = (p + face * pow(6, -1, M)) % M
+print(p, p * 2 % M)
+try:
+    pow(4, -1, 10)
+except ValueError:
+    print("sem inverso")`,
+      },
+    ],
+    explain:
+      "Somar cada face vezes o inverso de 6 representa a fração 7/2 no módulo, e dobrar recupera o 7. Quando o divisor e o módulo têm fator comum, pow levanta ValueError.",
   },
   {
     id: "math_gcd",
@@ -102,6 +193,24 @@ print(math.gcd(-4, 6), math.gcd(0, 0))`,
     since: "Python 3.9",
     pair: "cpp/gcd",
     link: `${REF}library/math.html#math.gcd`,
+    when: "Use para reduzir frações e vetores e para o mdc de listas.",
+    examples: [
+      {
+        title: "Pontos de grade sobre um segmento",
+        code: c`import math
+
+def pontos(x1, y1, x2, y2):
+    return math.gcd(x2 - x1, y2 - y1) + 1
+
+print(pontos(0, 0, 6, 4), pontos(2, 2, 2, -3))
+dx, dy = -8, 12
+g = math.gcd(dx, dy)
+print(g, dx // g, dy // g)
+print(math.gcd(*[84, 126, 210]))`,
+      },
+    ],
+    explain:
+      "O segmento passa por mdc(dx, dy) + 1 pontos inteiros. O resultado do gcd nunca é negativo, então a divisão mantém os sinais, e o asterisco aplica a função à lista toda.",
   },
   {
     id: "math_lcm",
@@ -119,6 +228,28 @@ print(math.lcm(0, 5))`,
     since: "Python 3.9",
     pair: "cpp/lcm",
     link: `${REF}library/math.html#math.lcm`,
+    when: "Use para o primeiro instante em que vários ciclos coincidem.",
+    examples: [
+      {
+        title: "Período de uma permutação",
+        code: c`import math
+
+p = [1, 2, 0, 4, 3, 5]
+visto = [False] * len(p)
+ciclos = []
+for i in range(len(p)):
+    n = 0
+    while not visto[i]:
+        visto[i] = True
+        i = p[i]
+        n += 1
+    if n:
+        ciclos.append(n)
+print(ciclos, math.lcm(*ciclos))`,
+      },
+    ],
+    explain:
+      "A permutação volta à identidade quando todos os ciclos fecham juntos, no mmc dos tamanhos 3, 2 e 1, que é 6.",
   },
   {
     id: "math_isqrt",
@@ -137,6 +268,24 @@ print(r * r <= x < (r + 1) * (r + 1), math.isqrt(17))`,
     since: "Python 3.8",
     pair: "cpp/isqrt",
     link: `${REF}library/math.html#math.isqrt`,
+    when: "Use para raiz inteira exata de números de qualquer tamanho.",
+    examples: [
+      {
+        title: "Divisores até a raiz",
+        code: c`import math
+
+n = 360
+d = set()
+for i in range(1, math.isqrt(n) + 1):
+    if n % i == 0:
+        d |= {i, n // i}
+print(len(d), sorted(d)[:6])
+q = (10 ** 20 + 3) ** 2
+print(math.isqrt(q) ** 2 == q, int(q ** 0.5) ** 2 == q)`,
+      },
+    ],
+    explain:
+      "Cada divisor até a raiz traz o seu par, 24 no total para 360. Para um quadrado enorme, isqrt acerta, enquanto a raiz em float perde precisão.",
   },
   {
     id: "math_comb",
@@ -153,6 +302,22 @@ print(math.perm(5, 2), math.factorial(5))`,
     tags: ["binomial", "combinatória", "comb", "perm", "fatorial", "math"],
     since: "Python 3.8",
     link: `${REF}library/math.html#math.comb`,
+    when: "Use para coeficientes binomiais e arranjos exatos.",
+    examples: [
+      {
+        title: "Caminhos numa grade passando por um ponto",
+        code: c`import math
+
+def caminhos(dx, dy):
+    return math.comb(dx + dy, dx)
+
+print(caminhos(4, 3), caminhos(2, 1) * caminhos(2, 2))
+print([math.comb(5, k) for k in range(7)])
+print(math.comb(100, 50) % (10 ** 9 + 7) > 0, math.perm(4))`,
+      },
+    ],
+    explain:
+      "Um caminho é a escolha de quais passos vão na horizontal: 35 no total, 18 deles pelo ponto (2, 1). Para k maior que n o resultado é 0, e perm com um argumento é o fatorial.",
   },
   {
     id: "fraction",
@@ -169,6 +334,21 @@ print(a, a.numerator, a.denominator, b == Fraction(3, 10))`,
     ],
     tags: ["fração", "racional", "exato", "geometria", "fractions"],
     link: `${REF}library/fractions.html#fractions.Fraction`,
+    when: "Use quando precisa de respostas racionais exatas.",
+    examples: [
+      {
+        title: "Série harmônica exata",
+        code: c`from fractions import Fraction
+
+h = sum(Fraction(1, k) for k in range(1, 7))
+print(h, h > 2, float(h))
+x = Fraction(6, -8)
+print(x, x.denominator)
+print(Fraction(0.5), Fraction("3.14").limit_denominator(10))`,
+      },
+    ],
+    explain:
+      "Toda operação mantém a fração reduzida, com o sinal no numerador. A soma até 1/6 é 49/20, e limit_denominator acha a melhor aproximação com denominador pequeno.",
   },
   {
     id: "decimal",
@@ -185,6 +365,21 @@ print(Decimal(2).sqrt())`,
     ],
     tags: ["decimal", "precisão", "alta precisão", "arredondamento"],
     link: `${REF}library/decimal.html`,
+    when: "Use quando precisa de muitas casas decimais ou de arredondamento exato em base 10.",
+    examples: [
+      {
+        title: "Dígitos de uma divisão e arredondamento",
+        code: c`from decimal import Decimal, getcontext, ROUND_HALF_UP
+
+getcontext().prec = 40
+print(Decimal(1) / Decimal(7))
+v = Decimal("2.675")
+print(v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), round(2.675, 2))
+print(Decimal(10 ** 30 + 1).sqrt())`,
+      },
+    ],
+    explain:
+      "A precisão do contexto vale para os resultados das operações. Criado a partir de string, 2.675 é exato e arredonda para 2.68; o float correspondente é um pouco menor e dá 2.67.",
   },
   {
     id: "float_precision",
@@ -201,6 +396,24 @@ print(math.isclose(0.1 + 0.2, 0.3), float("inf") > 10**300)`,
     tags: ["ponto flutuante", "real", "precisão", "inf", "double", "float"],
     pair: "cpp/long_double",
     link: `${REF}tutorial/floatingpoint.html`,
+    when: "Consulte antes de comparar reais ou de converter inteiros grandes para float.",
+    examples: [
+      {
+        title: "Onde o float perde inteiros",
+        code: c`import math
+
+n = 2 ** 53
+print(float(n) + 1 == float(n), n + 1 == n)
+v = [0.1] * 10
+s = 0.0
+for x in v:
+    s += x
+print(s, math.fsum(v))
+print(int(math.sqrt((10 ** 16 + 1) ** 2)) - 10 ** 16)`,
+      },
+    ],
+    explain:
+      "Acima de 2^53 o float não distingue inteiros vizinhos, mas o int sim. Somar num laço acumula erro e fsum o compensa; o sum também passou a compensar no CPython 3.12, mas não no PyPy. A raiz em float de um quadrado grande perde a unidade final.",
   },
   {
     id: "int_base_bin_hex",
@@ -216,6 +429,20 @@ print(bin(13), hex(255), format(13, "06b"))`,
     tags: ["base", "binário", "hexadecimal", "converter", "parse"],
     pair: "cpp/stoi_stoll",
     link: `${REF}library/functions.html#int`,
+    when: "Use para converter entre bases na leitura e na impressão.",
+    examples: [
+      {
+        title: "Palíndromo em duas bases",
+        code: c`for n in range(1, 40):
+    b = format(n, "b")
+    if b == b[::-1] and str(n) == str(n)[::-1] and n > 9:
+        print(n, b, end="; ")
+print()
+print(int("0x1F", 16), int("777", 8), f"{255:08b}", f"{255:X}")`,
+      },
+    ],
+    explain:
+      'format com "b" dá o binário sem prefixo, pronto para comparar ao contrário. O único número de dois dígitos abaixo de 40 palíndromo nas duas bases é 33.',
   },
   {
     id: "bit_length",
@@ -231,6 +458,25 @@ print(bin(13), hex(255), format(13, "06b"))`,
     tags: ["bits", "log2", "bit_width", "potência de 2"],
     pair: "cpp/bit_width",
     link: `${REF}library/stdtypes.html#int.bit_length`,
+    when: "Use para o número de bits ou o piso do logaritmo em base 2 sem float.",
+    examples: [
+      {
+        title: "Potência de 2 e nível de sparse table",
+        code: c`v = [9, 4, 7, 1, 8, 3, 6]
+t = [v]
+k = 1
+while 1 << k <= len(v):
+    a = t[-1]
+    t.append([min(a[i], a[i + (1 << (k - 1))]) for i in range(len(v) - (1 << k) + 1)])
+    k += 1
+l, r = 1, 6
+j = (r - l + 1).bit_length() - 1
+print(min(t[j][l], t[j][r - (1 << j) + 1]))
+print([1 << (n - 1).bit_length() for n in [1, 5, 8, 9]])`,
+      },
+    ],
+    explain:
+      "bit_length menos 1 é o piso do log2, que escolhe o nível da consulta de mínimo. Aplicado a n - 1, dá a menor potência de 2 maior ou igual a n: 1, 8, 8 e 16.",
   },
   {
     id: "int_bit_count",
@@ -247,5 +493,19 @@ print(bin(13), hex(255), format(13, "06b"))`,
     judge: true,
     pair: "cpp/popcount",
     link: `${REF}library/stdtypes.html#int.bit_length`,
+    when: "Use em juiz com Python 3.10 ou mais novo para contar bits ligados.",
+    examples: [
+      {
+        title: "Subconjuntos por tamanho e distância de Hamming",
+        code: c`conta = [0] * 5
+for m in range(16):
+    conta[m.bit_count()] += 1
+print(conta)
+a, b = 0b110101, 0b100110
+print((a ^ b).bit_count(), (-7).bit_count())`,
+      },
+    ],
+    explain:
+      "As 16 máscaras de 4 bits se distribuem como os binomiais. O XOR marca os bits diferentes, 3 neste par, e para negativos a contagem é a do valor absoluto.",
   },
 ];

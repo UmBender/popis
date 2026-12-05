@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
+import * as langs from "../ref/langs";
 import { entriesOf, sectionsOf } from "../ref/langs";
+import type { Entry } from "../ref/model";
 import { memoryStore } from "../storage/history";
 import { App } from "./App";
 import { RefScreen } from "./RefScreen";
@@ -294,6 +296,16 @@ describe("RefScreen T62", () => {
   });
 
   it("card without the new fields shows none of them", () => {
+    // Every shipped entry has the new fields since T72, so the bare card is built here.
+    const bare = CPP.map((e) => {
+      if (e.id !== "vector") return e;
+      const copy: Record<string, unknown> = { ...e };
+      delete copy.when;
+      delete copy.examples;
+      delete copy.explain;
+      return copy as Entry;
+    });
+    vi.spyOn(langs, "entriesOf").mockReturnValue(bare);
     render(<RefScreen lang="cpp" />);
     const card = entry(titleOf("vector"));
     expect(within(card).queryByTestId("ref-when")).toBeNull();
