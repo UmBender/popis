@@ -102,6 +102,14 @@ export const PY_OUTPUTS: Readonly<Record<string, string>> = {
 
 /** The output of each complete example, in order, for the entries that have examples. */
 export const PY_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
+  stdin_readline: ["55\n5\n500000500000\n"],
+  stdin_buffer_split: ["1 3 1 1\n"],
+  token_iter: ["alfa 3 9\nbeta 1 7\n"],
+  map_int: ["[6, 15]\n[5, 7, 9]\n"],
+  print_sep_end: ["#..\n.#.\n..#\n1 + 2 + 3 + 4 = 10\nabc\n"],
+  stdout_write_join: ["8\n8\n8\n"],
+  print_unpack: ["1 2\n3 4\n1,3\n2,4\na b\n('a', 1) | ('b', 2)\n"],
+  interactive_flush: ["? 50\n? 25\n? 38\n? 32\n? 35\n? 37\n? 36\n! 37\n7\n"],
   class_init_repr: [
     "[Edge(to=1, w=5), Edge(to=2, w=1)]\n->1(5) ->2(1)\nEdge(to=1, w=5) ->2(1)\n",
     "[1, 2] []\n",
