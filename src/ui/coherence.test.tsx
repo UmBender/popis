@@ -343,12 +343,12 @@ describe("T19 AC-6: uniform controls", () => {
     }
   });
 
-  it("arithmetic ranges keep each parenthesized interval together", () => {
+  it("arithmetic ranges keep each interval together", () => {
     setup();
-    const groups = document.querySelectorAll(".range-group");
-    expect(groups.length).toBeGreaterThanOrEqual(4);
+    const groups = document.querySelectorAll(".arith-range");
+    expect(groups).toHaveLength(4);
     const css = readFileSync("src/ui/app.css", "utf8");
-    expect(css).toContain(".range-group");
+    expect(css).toContain(".arith-range");
     expect(css).toContain("white-space: nowrap");
   });
 });
@@ -444,7 +444,7 @@ describe("T19 edge cases", () => {
 });
 
 const COMMON_DIR = "src/ui/common";
-const COMMON_COMPONENTS = ["Button", "Card", "Form", "Notice", "Table"];
+const COMMON_COMPONENTS = ["Button", "Card", "Form", "Notice", "PerformanceBlock", "Table"];
 
 function commonCssFiles(): string[] {
   if (!existsSync(COMMON_DIR)) return [];
@@ -618,7 +618,7 @@ describe("T78 AC-1: shared form components", () => {
     const formImport = /import \{([^}]*)\} from "\.\/common\/Form"/;
     const configNames = formImport.exec(config)?.[1] ?? "";
     const dailyNames = formImport.exec(daily)?.[1] ?? "";
-    for (const name of ["Field", "OptionGroup", "StartButton"]) {
+    for (const name of ["ChoiceCard", "OptionGroup", "Segmented", "StartButton", "Switch"]) {
       expect(configNames).toContain(name);
       expect(config).toContain(`<${name}`);
     }

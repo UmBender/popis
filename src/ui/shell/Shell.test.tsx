@@ -293,7 +293,7 @@ describe("shell keyboard", () => {
 
   it("keys typed in a text field are not captured", () => {
     setup();
-    const field = screen.getByRole("spinbutton", { name: "Adição: mínimo à esquerda" });
+    const field = screen.getByRole("spinbutton", { name: "Adição e subtração: A mínimo" });
     key("Enter", field);
     expect(screen.queryByTestId("prompt")).toBeNull();
     expect(checkedItem()).toBe("Aritmética");
@@ -588,11 +588,13 @@ describe("panel order", () => {
     });
     setup(store);
     const history = screen.getByTestId("mode-history");
-    expect(history.textContent).toContain("Últimas 10 rodadas");
-    // The last ten scores, 30 40 10 20 … 80, on eight bar heights.
-    expect(screen.getByTestId("mode-spark").textContent).toBe("▃▄▁▂▃▄▅▆▇█");
-    expect(history.textContent).toContain("melhor 80");
-    expect(history.textContent).toContain("média 43");
+    expect(history.textContent).toContain("Melhor");
+    expect(history.textContent).toContain("80");
+    expect(history.textContent).toContain("Média das últimas 10");
+    expect(history.textContent).toContain("43");
+    const chart = within(history).getByRole("img", { name: "Acertos nas últimas 30 rodadas" });
+    expect(chart.getAttribute("viewBox")).toBe("0 0 800 280");
+    expect(within(history).getAllByTestId("perf-point")).toHaveLength(12);
   });
 
   it("an empty history invites the first round", () => {
@@ -791,7 +793,7 @@ describe("shell edge cases", () => {
     menuButton().focus();
     key("Enter", menuButton());
     expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();
-    const duration = screen.getByRole("combobox", { name: "Duração" });
+    const duration = screen.getByRole("radio", { name: "2 min" });
     duration.focus();
     key("Enter", duration);
     expect(screen.queryByRole("textbox", { name: "Resposta" })).toBeNull();
