@@ -19,6 +19,11 @@ const MAX_DAILY_SESSIONS = 200;
 
 export type DailyMode = "interleaved" | "blocked";
 
+export type DailyCompletedBlock = {
+  readonly title: string;
+  readonly durationMin: number;
+};
+
 export type DailySessionRecord = {
   readonly finishedAt: number;
   readonly week: string;
@@ -26,6 +31,7 @@ export type DailySessionRecord = {
   readonly accuracy: number;
   readonly hitsPerMin: number;
   readonly itemsCompleted: number;
+  readonly blocks?: readonly DailyCompletedBlock[];
 };
 
 export type DailyTypingSettings = {

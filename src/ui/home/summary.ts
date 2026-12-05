@@ -1,8 +1,16 @@
 import type { TrainingEvent } from "../../stats/event";
 
+export type WeekDayMark = {
+  readonly day: string;
+  readonly label: string;
+  readonly active: boolean;
+};
+
 export type WeekSummary = {
   /** Days with training among the last seven, 0..7. */
   readonly activeDays: number;
+  /** The seven days ending at `now`, oldest first. */
+  readonly days: readonly WeekDayMark[];
   /** Labels of up to three weakest skills. */
   readonly weakest: readonly string[];
   /** Change in accuracy against the previous week, in whole points. */
@@ -35,6 +43,7 @@ export function weekSummary(input: {
   readonly now: number;
   readonly dayKey: (ms: number) => string;
   readonly labelOfKc: (kc: string) => string;
+  readonly weekdayLabel?: (ms: number) => string;
 }): WeekSummary {
   const { events, now, dayKey, labelOfKc } = input;
   const past = events.filter((e) => e.at <= now);
@@ -67,7 +76,7 @@ export function weekSummary(input: {
       ? null
       : Math.round((100 * deltas.reduce((a, b) => a + b, 0)) / deltas.length) || 0;
 
-  return { activeDays, weakest, trend };
+  return { activeDays, days: [], weakest, trend };
 }
 
 export function trendText(trend: number | null): string {
