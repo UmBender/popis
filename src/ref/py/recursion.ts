@@ -201,6 +201,6 @@ print(dp[cap])`,
       },
     ],
     explain:
-      "A tabela é preenchida por laços, sem nenhuma chamada recursiva, o formato que o JIT otimiza melhor. Percorrer a capacidade de cima para baixo usa cada item no máximo uma vez, e o melhor valor é 15.",
+      "A tabela é preenchida por laços, sem nenhuma chamada recursiva, o formato que o JIT otimiza melhor. Percorrer a capacidade de cima para baixo usa cada item no máximo uma vez, e o melhor valor é 13.",
   },
 ];

@@ -70,7 +70,7 @@ print(len(somas), somas.count(10))`,
       },
     ],
     explain:
-      "repeat=2 equivale a dois laços sobre a mesma sequência, com o da direita variando mais rápido. Com o asterisco, cada lista vira um nível: 8 combinações, 3 delas somando 10.",
+      "repeat=2 equivale a dois laços sobre a mesma sequência, com o da direita variando mais rápido. Com o asterisco, cada lista vira um nível: 8 combinações, e só uma delas soma 10.",
   },
   {
     id: "permutations",
