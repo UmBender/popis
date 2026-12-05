@@ -185,6 +185,9 @@ describe("edit round", () => {
   it("startEditRound with level uses generateEditForLevel deterministically", () => {
     const levelRound = startEditRound({ durationMs: 60_000, seed: SEED, level: 3 });
     expect(levelRound.target).toEqual(generateEditForLevel(SEED, 0, 3));
+    expect(startEditRound({ durationMs: 60_000, seed: SEED }).target).toEqual(
+      generateEditForLevel(SEED, 0, 1),
+    );
     const afterSkip = skipEdit(levelRound, 1000);
     expect(afterSkip.target).toEqual(generateEditForLevel(SEED, 1, 3));
 

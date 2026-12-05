@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { DAY_MS } from "../stats/summary";
 import { DEFAULT_ADAPTIVE_SETTINGS, loadAdaptiveSettings } from "../storage/adaptive";
+import { recordEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import {
   appendVimEditResult,
@@ -193,6 +194,12 @@ describe("VimScreen edit drill", () => {
     fireEvent.focus(level5);
     expect(screen.getByTestId("vim-level-tip").textContent).toContain(EDIT_LEVEL_DETAILS[5]);
     fireEvent.blur(level5);
+    expect(screen.queryByTestId("vim-level-tip")).toBeNull();
+
+    const allRadio = within(group).getByRole("radio", { name: "Todos" });
+    fireEvent.mouseEnter(allRadio.closest("label") ?? allRadio);
+    expect(screen.getByTestId("vim-level-tip").textContent).toContain("36");
+    fireEvent.mouseLeave(allRadio.closest("label") ?? allRadio);
     expect(screen.queryByTestId("vim-level-tip")).toBeNull();
   });
 
@@ -502,5 +509,48 @@ describe("VimScreen edit drill", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
     expect(screen.getByTestId("vim-summary").textContent).toContain("melhor 1 edições");
     expect(screen.getByTestId("vim-summary").textContent).toContain("média 1 edições");
+  });
+
+  it("shows recommendations for stalled edit kinds and opens vim-edit daily blocks at the recommended level", () => {
+    const now = clock.wallTime();
+    const store = storeWith(6, 60, "off");
+    const events = Array.from({ length: 22 }, (_, i) => ({
+      at: now - (22 - i) * DAY_MS,
+      drill: "vim.edit" as const,
+      config: "L1",
+      kc: "delete-word",
+      ok: i % 3 === 0,
+      timeMs: 3200,
+      extra: { seed: 1, i, keys: 4, min: 2, sol: "dw", skipped: i % 3 !== 0, snippet: "cpp-1" },
+    }));
+    recordEvents(store, events, now);
+
+    const onLearn = vi.fn();
+    const view = render(
+      <VimScreen
+        clock={clock}
+        store={store}
+        newSeed={() => SEED}
+        onBack={vi.fn()}
+        onLearn={onLearn}
+      />,
+    );
+    expect(screen.getByTestId("recommendations").textContent).toContain(
+      EDIT_KIND_LABELS["delete-word"],
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ver lição no Aprender" }));
+    expect(onLearn).toHaveBeenCalled();
+    view.unmount();
+
+    render(<App clock={clock} store={store} newSeed={() => SEED} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));
+    const dailyList = screen.getByTestId("daily-blocks");
+    const blocks = within(dailyList).getAllByRole("listitem");
+    const editBlock = blocks.find((li) => (li.textContent ?? "").includes("delete-word"));
+    expect(editBlock).toBeDefined();
+    fireEvent.click(within(editBlock!).getByRole("button", { name: "Abrir treino" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Edição" })).toBeTruthy();
+    expect(loadVimEditSettings(store).level).toBeGreaterThanOrEqual(1);
+    expect(loadVimEditSettings(store).level).toBeLessThanOrEqual(7);
   });
 });

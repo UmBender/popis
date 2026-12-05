@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../../core/clock";
 import { charKindsByLine, type HighlightLang } from "../../highlight/tokenize";
+import type { TrainingEvent } from "../../stats/event";
 import { editEvents } from "../../stats/derive";
 import {
   chooseNextLevel,
@@ -156,6 +157,8 @@ export function modeLabel(vim: VimState): string {
   return "NORMAL";
 }
 
+const EDIT_SELECTIONS: readonly EditSelection[] = [...EDIT_LEVELS, "all"];
+
 const percent = (fraction: number): string => `${String(Math.round(fraction * 100))}%`;
 
 /** The Vim edit drill (ADR-T14-1): make the buffer equal to the after. */
@@ -185,9 +188,10 @@ export function EditDrill({
   const planRef = useRef(plan);
   const box = useRef<HTMLTextAreaElement>(null);
 
-  const [storedSamples, setStoredSamples] = useState<readonly CommandSample[]>(() =>
-    eventsToSamples(loadEvents(store), "vim.edit"),
+  const [vimEditEvents, setVimEditEvents] = useState<readonly TrainingEvent[]>(() =>
+    loadEvents(store).filter((e) => e.drill === "vim.edit"),
   );
+  const storedSamples = useMemo(() => eventsToSamples(vimEditEvents, "vim.edit"), [vimEditEvents]);
 
   const updateAdaptive = (patch: Partial<AdaptiveSettings>) => {
     const next: AdaptiveSettings = { ...adaptive, ...patch };
@@ -256,11 +260,10 @@ export function EditDrill({
           assisted: split.anyAssisted,
         });
         recordEvents(store, editEvents(round, at), at);
-        const allEvents = loadEvents(store);
+        const vimEv = loadEvents(store).filter((e) => e.drill === "vim.edit");
         const curAdaptive = loadAdaptiveSettings(store);
         let nextSettings = run.settings;
         if (curAdaptive.autoLevel["vim-edit"] && isEditLevel(round.config.level)) {
-          const vimEv = allEvents.filter((e) => e.drill === "vim.edit");
           const elo = replayElo(vimEv, at);
           const vals = Object.values(elo.users).map((u) => u.rating);
           const userRating =
@@ -278,7 +281,7 @@ export function EditDrill({
           }
         }
         setResults(loadVimEditResults(store));
-        setStoredSamples(eventsToSamples(allEvents, "vim.edit"));
+        setVimEditEvents(vimEv);
         show({ ...run, settings: nextSettings, round });
         return;
       }
@@ -465,10 +468,6 @@ export function EditDrill({
   }));
   const historyRate = weeklyRate(historyPoints, clock.wallTime());
   const historyPlateau = detectPlateau(historyPoints);
-  const vimEditEvents = useMemo(
-    () => (results.length >= 0 ? loadEvents(store).filter((e) => e.drill === "vim.edit") : []),
-    [store, results.length],
-  );
   const editRecs = useMemo(
     () =>
       recommendForDrill({
@@ -565,59 +564,34 @@ export function EditDrill({
                 Nível
               </span>
               <div className="seg" role="radiogroup" aria-labelledby="vim-edit-level-label">
-                {EDIT_LEVELS.map((level) => (
+                {EDIT_SELECTIONS.map((sel) => (
                   <label
-                    key={level}
+                    key={sel}
                     onMouseEnter={() => {
-                      setHoveredLevel(level);
+                      setHoveredLevel(sel);
                     }}
                     onMouseLeave={() => {
-                      setHoveredLevel((prev) => (prev === level ? null : prev));
+                      setHoveredLevel((prev) => (prev === sel ? null : prev));
                     }}
                   >
                     <input
                       type="radio"
                       name="vim-edit-level"
-                      value={String(level)}
-                      checked={current.settings.level === level}
+                      value={String(sel)}
+                      checked={current.settings.level === sel}
                       onFocus={() => {
-                        setHoveredLevel(level);
+                        setHoveredLevel(sel);
                       }}
                       onBlur={() => {
-                        setHoveredLevel((prev) => (prev === level ? null : prev));
+                        setHoveredLevel((prev) => (prev === sel ? null : prev));
                       }}
                       onChange={() => {
-                        change({ level });
+                        change({ level: sel });
                       }}
                     />
-                    {`${String(level)} · ${EDIT_LEVEL_NAMES[level]}`}
+                    {sel === "all" ? "Todos" : `${String(sel)} · ${EDIT_LEVEL_NAMES[sel]}`}
                   </label>
                 ))}
-                <label
-                  onMouseEnter={() => {
-                    setHoveredLevel("all");
-                  }}
-                  onMouseLeave={() => {
-                    setHoveredLevel((prev) => (prev === "all" ? null : prev));
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="vim-edit-level"
-                    value="all"
-                    checked={current.settings.level === "all"}
-                    onFocus={() => {
-                      setHoveredLevel("all");
-                    }}
-                    onBlur={() => {
-                      setHoveredLevel((prev) => (prev === "all" ? null : prev));
-                    }}
-                    onChange={() => {
-                      change({ level: "all" });
-                    }}
-                  />
-                  Todos
-                </label>
               </div>
               {hoveredLevel !== null && (
                 <p className="muted vim-level-tip" data-testid="vim-level-tip" role="status">

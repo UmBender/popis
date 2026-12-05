@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_EDIT_KINDS, generateEditForLevel } from "./drills/edit";
+import { ALL_EDIT_KINDS, generateEditForLevel, type EditKind } from "./drills/edit";
 import {
   EDIT_LEVEL_DETAILS,
   EDIT_LEVEL_KINDS,
@@ -52,6 +52,7 @@ describe("edit-levels (AC-1, AC-2, AC-3, AC-9)", () => {
     expect(editSelectionLabel(1)).toContain("1");
     expect(editSelectionLabel(1)).toContain(EDIT_LEVEL_NAMES[1]);
     expect(editSelectionLabel("all")).toBe("Todos");
+    expect(() => editLevelOfKind("bogus" as EditKind)).toThrow("Unknown edit kind");
   });
 
   it("generateEditForLevel draws level 1 exclusively, ~50% current level for 2..7, and is deterministic", () => {
