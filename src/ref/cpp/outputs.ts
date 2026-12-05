@@ -305,6 +305,11 @@ export const CPP_EXAMPLE_OUTPUTS: Readonly<Record<string, readonly string[]>> = 
   lcm_overflow: [
     "10: 2520\n20: 232792560\n30: 2329089562800\n40: 5342931457063200\npassou em i = 43\n",
   ],
+  mt19937: ["1 0\n4123659995\n"],
+  uniform_int_distribution: ["7 1\n4\n"],
+  uniform_real_distribution: ["1\n3.1\n"],
+  shuffle: ["0 250\n"],
+  time_cutoff: ["147 1\n"],
   rope: ["bXYcdef XYc abcdef\nXYcabcdef 9\n", "abcdefgh abfgh a--bfgh \ncdeabfgh\n"],
   auto_ref_capture: ["ana? bo? \n10 20\n12\n6 8\n"],
   std_function: ["12 5\n7 12\n120\n"],
