@@ -70,6 +70,7 @@ test("the menu opens, collapses and picks items by click and Tab with Enter and 
   await expect(tree).toBeVisible();
 
   // Tab walks from the group button to each radio inside the open group; Enter picks without starting.
+  await page.getByRole("button", { name: "▸ Cálculo" }).click();
   const calcBtn = page.getByRole("button", { name: "▾ Cálculo" });
   await calcBtn.focus();
   await page.keyboard.press("Tab");

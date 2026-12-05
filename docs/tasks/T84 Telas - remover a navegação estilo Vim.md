@@ -247,3 +247,4 @@ Arquivos alterados em produção (ADR-T84-1):
     duplicação nas 14 telas de rodada e seguindo `docs/proposals/telas/b/treino.html`.
   - `UNATTENDED CHOICE:` `header.shell-bar` mantém `<span className="shell-right">{right}</span>`
     (com `Brand` no menu) conforme os testes existentes de `Brand`.
+- 2026-12-04 — TEST REPAIR: `tests/e2e/menu.spec.ts` (`the menu opens, collapses and picks items by click and Tab with Enter and Space`), após `page.reload()` em `/` o app abre na tela inicial com todos os grupos recolhidos (`▸ Cálculo`), então o teste precisa abrir `▸ Cálculo` antes de focar `▾ Cálculo` para testar o `Tab` nos itens (AC-1).
