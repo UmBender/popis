@@ -20,6 +20,30 @@ cout << gcd(-4LL, 6LL) << '\n';`,
     since: "C++17",
     pair: "py/math_gcd",
     link: `${REF}numeric/gcd`,
+    when: "Use para simplificar frações, achar o maior bloco comum ou testar se dois números são coprimos.",
+    examples: [
+      {
+        title: "Somar frações e manter o resultado reduzido",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  long long num = 0, den = 1;
+  vector<pair<int, int>> f = {{1, 6}, {1, 3}, {3, 4}};
+  for (auto [a, b] : f) {
+    num = num * b + a * den;
+    den *= b;
+    long long g = gcd(num, den);
+    num /= g, den /= g;
+  }
+  cout << num << '/' << den << '\n';
+  vector<int> v = {84, 126, 210};
+  cout << accumulate(v.begin(), v.end(), 0, [](int a, int b) { return gcd(a, b); }) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Dividir pelo mdc a cada passo mantém numerador e denominador pequenos: a soma é 5/4. Como gcd(0, x) = x, começar o accumulate em 0 dá o mdc do vetor, 42.",
   },
   {
     id: "lcm",
@@ -37,6 +61,25 @@ cout << a / gcd(a, b) * b << '\n';`,
     since: "C++17",
     pair: "py/math_lcm",
     link: `${REF}numeric/lcm`,
+    when: "Use para saber quando ciclos de períodos diferentes voltam a coincidir.",
+    examples: [
+      {
+        title: "Próximo encontro de três luzes",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<long long> periodos = {12, 18, 40};
+  long long t = 1;
+  for (long long p : periodos) t = lcm(t, p);
+  cout << t << '\n';
+  for (long long p : periodos) cout << t / p << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O mmc acumulado de todos os períodos é o primeiro instante em que todas coincidem, 360. Dividindo por cada período sai o número de ciclos que cada luz completou.",
   },
   {
     id: "powmod",
@@ -55,6 +98,32 @@ cout << pw(2, 10, 1000) << ' ' << pw(3, 1000000006, 1000000007) << '\n';`,
     tags: ["exponenciação rápida", "binpow", "modpow", "mod"],
     pair: "py/pow_mod",
     link: `${REF}language/operator_arithmetic`,
+    when: "Use para calcular potências enormes com resto, em contagens e em hashing.",
+    examples: [
+      {
+        title: "Resposta de uma contagem módulo 10^9 + 7",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+const long long M = 1000000007;
+
+long long pw(long long b, long long e) {
+  long long r = 1;
+  for (b %= M; e > 0; e >>= 1, b = b * b % M)
+    if (e & 1) r = r * b % M;
+  return r;
+}
+
+int main() {
+  cout << pw(2, 10) << '\n';
+  long long n = 1000000000000LL;
+  long long cadeias = (pw(2, n) - 2 + M) % M;
+  cout << (cadeias >= 0 && cadeias < M) << ' ' << pw(10, 9) << ' ' << pw(10, 10) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A cada bit do expoente a base é elevada ao quadrado, então mesmo 10^12 leva cerca de 40 passos. 10^9 ainda é menor que o módulo, e 10^10 já volta reduzido.",
   },
   {
     id: "modinv",
@@ -74,6 +143,34 @@ cout << inv2 << ' ' << 2 * inv2 % P << '\n';`,
     tags: ["divisão modular", "fermat", "mod", "inverso"],
     pair: "py/pow_modinv",
     link: `${REF}language/operator_arithmetic`,
+    when: "Use para dividir sob um módulo primo, como em coeficientes binomiais.",
+    examples: [
+      {
+        title: "Binomiais com fatoriais e inversos",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+const long long P = 1000000007;
+
+long long pw(long long b, long long e) {
+  long long r = 1;
+  for (; e; e >>= 1, b = b * b % P)
+    if (e & 1) r = r * b % P;
+  return r;
+}
+
+int main() {
+  vector<long long> f(101, 1);
+  for (int i = 1; i <= 100; i++) f[i] = f[i - 1] * i % P;
+  auto C = [&](int n, int k) {
+    return f[n] * pw(f[k] * f[n - k] % P, P - 2) % P;
+  };
+  cout << C(5, 2) << ' ' << C(50, 3) << ' ' << C(100, 50) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Pelo teorema de Fermat, x elevado a P - 2 é o inverso de x, então multiplicar por ele equivale a dividir pelo denominador. Os dois primeiros valores são exatos, 10 e 19600, e o último sai reduzido pelo módulo.",
   },
   {
     id: "mod_negative",
@@ -90,6 +187,31 @@ cout << ((a % m) + m) % m << '\n';`,
     tags: ["resto", "módulo negativo", "mod"],
     pair: "py/floor_div_mod",
     link: `${REF}language/operator_arithmetic`,
+    when: "Use sempre que uma subtração pode deixar o valor negativo antes do resto.",
+    examples: [
+      {
+        title: "Posição numa roda e diferença modular",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+long long mod(long long a, long long m) {
+  return ((a % m) + m) % m;
+}
+
+int main() {
+  int pos = 0;
+  for (int passo : {3, -5, -10, 7}) {
+    pos = mod(pos + passo, 8);
+    cout << pos << ' ';
+  }
+  cout << '\n';
+  long long M = 1000000007;
+  cout << (5 - 9) % M << ' ' << mod(5 - 9, M) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "O % do C++ mantém o sinal do dividendo. Somar m e tirar o resto de novo leva o valor para 0 a m - 1: a roda de 8 posições nunca fica negativa, e -4 vira 1000000003.",
   },
   {
     id: "isqrt",
@@ -108,6 +230,32 @@ cout << r << ' ' << (long long)sqrt((double)x) << '\n';`,
     tags: ["raiz quadrada", "sqrt", "quadrado perfeito", "isqrt"],
     pair: "py/math_isqrt",
     link: `${REF}numeric/math/sqrt`,
+    when: "Use quando precisa da raiz inteira exata de números até 10^18.",
+    examples: [
+      {
+        title: "Quais números são quadrados perfeitos",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+long long raiz(long long x) {
+  long long r = sqrtl(x);
+  while (r > 0 && r * r > x) r--;
+  while ((r + 1) * (r + 1) <= x) r++;
+  return r;
+}
+
+int main() {
+  long long q = 999999937LL * 999999937LL;
+  for (long long x : {q - 1, q, q + 1, 0LL, 50LL}) {
+    long long r = raiz(x);
+    cout << r << (r * r == x ? "! " : " ");
+  }
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A estimativa em ponto flutuante pode errar por uma unidade, e os dois laços corrigem. Só q e 0 são quadrados perfeitos, marcados com !; q - 1 tem raiz uma unidade menor.",
   },
   {
     id: "ceil_div",
@@ -124,6 +272,33 @@ cout << -7 / 2 << ' ' << (long long)ceil(7 / 2) << '\n';`,
     tags: ["arredondar para cima", "teto", "ceil", "divisão"],
     pair: "py/ceil_div",
     link: `${REF}language/operator_arithmetic`,
+    when: "Use para saber quantos blocos são necessários para cobrir uma quantidade.",
+    examples: [
+      {
+        title: "Resposta binária sobre o tempo de produção",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+long long teto(long long a, long long b) {
+  return (a + b - 1) / b;
+}
+
+int main() {
+  cout << teto(10, 3) << ' ' << teto(9, 3) << ' ' << teto(0, 3) << '\n';
+  vector<long long> pilhas = {3, 6, 7, 11};
+  long long lo = 1, hi = 11;
+  while (lo < hi) {
+    long long k = (lo + hi) / 2, horas = 0;
+    for (long long p : pilhas) horas += teto(p, k);
+    if (horas <= 8) hi = k;
+    else lo = k + 1;
+  }
+  cout << lo << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Somar b - 1 antes de dividir arredonda para cima sem usar double: 4, 3 e 0. Na busca binária, cada pilha exige o teto de p / k horas, e a menor velocidade que cabe em 8 horas é 4.",
   },
   {
     id: "pi",
@@ -136,6 +311,27 @@ cout << acos(-1.0) << '\n';`,
     tags: ["pi", "geometria", "constante"],
     since: "C++20",
     link: `${REF}numeric/constants`,
+    when: "Use em geometria sempre que precisar de π com toda a precisão do double.",
+    examples: [
+      {
+        title: "Graus, radianos e vértices de um polígono",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  auto rad = [](double g) { return g * numbers::pi / 180; };
+  cout << fixed << setprecision(3);
+  cout << sin(rad(30)) << ' ' << cos(rad(60)) << '\n';
+  for (int i = 0; i < 4; i++) {
+    double a = 2 * numbers::pi * i / 4 + numbers::pi / 4;
+    cout << '(' << sqrt(2) * cos(a) << ',' << sqrt(2) * sin(a) << ") ";
+  }
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "As funções trigonométricas usam radianos, por isso a conversão: seno de 30 e cosseno de 60 graus valem 0.500. Girando 90 graus a partir de 45 saem os quatro cantos do quadrado de lado 2.",
   },
   {
     id: "atan2_hypot",
@@ -150,6 +346,26 @@ cout << atan2(1.0, 1.0) << ' ' << hypot(3.0, 4.0) << '\n';`,
     ],
     tags: ["ângulo", "geometria", "distância"],
     link: `${REF}numeric/math/atan2`,
+    when: "Use para obter o ângulo de um vetor em qualquer quadrante e o comprimento dele.",
+    examples: [
+      {
+        title: "Ordenar pontos pelo ângulo",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  vector<pair<int, int>> p = {{0, -2}, {-3, 0}, {1, 1}, {0, 4}};
+  sort(p.begin(), p.end(), [](auto a, auto b) {
+    return atan2(a.second, a.first) < atan2(b.second, b.first);
+  });
+  cout << fixed << setprecision(2);
+  for (auto [x, y] : p)
+    cout << x << ',' << y << ' ' << atan2(y, x) << ' ' << hypot(x, y) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "atan2 recebe y antes de x e devolve um ângulo entre -π e π, usando o sinal dos dois para escolher o quadrante. A ordem vai de -90 graus (-1.57) até 180 (3.14).",
   },
   {
     id: "midpoint",
@@ -165,6 +381,29 @@ cout << midpoint(l, r) << ' ' << midpoint(1, 2) << ' ' << midpoint(2, 1) << '\n'
     tags: ["midpoint", "ponto médio", "busca binária", "sem overflow", "c++20"],
     since: "C++20",
     link: `${REF}numeric/midpoint`,
+    when: "Use em C++20 para a média de dois limites que podem estourar ao serem somados.",
+    examples: [
+      {
+        title: "Busca binária perto do limite do int",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int lo = 2000000000, hi = INT_MAX, passos = 0;
+  int alvo = 2100000123;
+  while (lo < hi) {
+    int m = midpoint(lo, hi);
+    if (m >= alvo) hi = m;
+    else lo = m + 1;
+    passos++;
+  }
+  cout << lo << ' ' << (passos <= 31) << '\n';
+  cout << midpoint(-7, 2) << ' ' << midpoint(2, -7) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "A soma lo + hi passaria de INT_MAX, mas midpoint calcula a média sem estourar e a busca acha o alvo. Quando a média não é inteira, o arredondamento é em direção ao primeiro argumento.",
   },
   {
     id: "clamp",
@@ -180,6 +419,27 @@ cout << clamp(99, 0, 10) << '\n';`,
     tags: ["clamp", "limitar", "intervalo", "min max", "c++17"],
     since: "C++17",
     link: `${REF}algorithm/clamp`,
+    when: "Use para prender um valor dentro de um intervalo sem escrever dois ifs.",
+    examples: [
+      {
+        title: "Cursor que não sai da grade",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  int x = 0, y = 0;
+  string moves = "LLUURRRRRDDDDD";
+  for (char c : moves) {
+    x = clamp(x + (c == 'R') - (c == 'L'), 0, 3);
+    y = clamp(y + (c == 'D') - (c == 'U'), 0, 3);
+  }
+  cout << x << ' ' << y << '\n';
+  cout << clamp(2.5, 0.0, 1.0) << ' ' << clamp<long long>(-5, 0, 10) << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Cada movimento é aplicado e depois preso entre 0 e 3, então os passos para fora são ignorados e o cursor termina no canto (3, 3). Os três argumentos precisam ter o mesmo tipo.",
   },
   {
     id: "gcd_vs_builtin_gcd",
@@ -195,6 +455,29 @@ cout << gcd(12, 18LL) << '\n';`,
     tags: ["__gcd", "gcd", "mdc", "negativo", "extensão gcc"],
     since: "C++17",
     link: `${REF}numeric/gcd`,
+    when: "Consulte quando houver valores negativos ou tipos misturados e for preciso escolher entre as duas funções.",
+    examples: [
+      {
+        title: "Inclinação normalizada de retas",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+  set<pair<int, int>> inclinacoes;
+  vector<pair<int, int>> vetores = {{2, 4}, {-1, -2}, {3, -6}, {-2, 4}, {0, 5}, {0, -1}};
+  for (auto [dx, dy] : vetores) {
+    int g = gcd(dx, dy);
+    dx /= g, dy /= g;
+    if (dx < 0 || (dx == 0 && dy < 0)) dx = -dx, dy = -dy;
+    inclinacoes.insert({dx, dy});
+  }
+  for (auto [a, b] : inclinacoes) cout << a << ',' << b << ' ';
+  cout << '\n';
+}`,
+      },
+    ],
+    explain:
+      "Como gcd nunca é negativo, dividir por ele preserva os sinais, e um único ajuste escolhe o sentido. Os seis vetores se reduzem a três retas: 0,1, 1,-2 e 1,2.",
   },
   {
     id: "lcm_overflow",
@@ -212,5 +495,34 @@ cout << estoura << ' ' << lcm(12LL, 18LL) << '\n';`,
     tags: ["lcm", "overflow", "mmc", "estouro", "limite"],
     since: "C++17",
     link: `${REF}numeric/lcm`,
+    when: "Use quando o mmc de vários números pode passar do limite do problema.",
+    examples: [
+      {
+        title: "mmc saturado num teto",
+        code: c`#include <bits/stdc++.h>
+using namespace std;
+
+long long mmcLimitado(long long a, long long b, long long lim) {
+  long long q = a / gcd(a, b);
+  if (q > lim / b) return lim + 1;
+  return q * b;
+}
+
+int main() {
+  const long long lim = 1000000000000000000LL;
+  long long t = 1;
+  for (int i = 1; i <= 60; i++) {
+    t = mmcLimitado(t, i, lim);
+    if (t > lim) {
+      cout << "passou em i = " << i << '\n';
+      break;
+    }
+    if (i % 10 == 0) cout << i << ": " << t << '\n';
+  }
+}`,
+      },
+    ],
+    explain:
+      "A divisão vem antes da multiplicação, e comparar q com lim / b detecta o estouro sem causá-lo. O mmc de 1 a 40 ainda cabe, e pouco depois passa de 10^18.",
   },
 ];
