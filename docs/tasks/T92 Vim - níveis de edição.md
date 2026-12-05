@@ -1,7 +1,7 @@
 ---
 id: T92
 title: Vim - níveis de edição
-status: in-progress
+status: review
 wave: 0
 branch: task/T92-vim-edit-levels
 depends_on: []
@@ -180,12 +180,12 @@ tipos.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T92): …`
-- [ ] tests — `test(T92): …`
-- [ ] models — `feat(T92): …`
-- [ ] behaviour — `feat(T92): …`
-- [ ] quality — `chore(T92): …`
-- [ ] docs — `docs(T92): …`
+- [x] spec — `docs(T92): specify vim edit levels, weighted draw, and save format`
+- [x] tests — `test(T92): add and adapt failing tests for vim edit levels` (e `test(T92): repair Highlight, ProgressScreen and coherence tests for edit levels`)
+- [x] models — `feat(T92): add vim edit level models and signatures`
+- [x] behaviour — `feat(T92): implement vim edit levels, weighted draw, auto-level and focused practice`
+- [x] quality — `chore(T92): refactor EditDrill and reach 100% coverage on T92 files`
+- [x] docs — `docs(T92): mark subtasks done, update log and set review`
 
 ## Log
 
@@ -197,3 +197,5 @@ tipos.
 - 2026-12-05 — TEST REPAIR: `src/ui/Highlight.test.tsx` (`VimScreen edit highlights both buffers in the snippet language`) usava `generateEdit(SEED, 0, EDIT_KINDS)` em vez de `generateEditForLevel(SEED, 0, 1)` após troca para níveis (AC-1, AC-2).
 - 2026-12-05 — TEST REPAIR: `src/ui/progress/ProgressScreen.test.tsx` (`App navigates to Evolução from every drill history link`) gravava `VimEditResult` sem `level`, ficando fora do resumo de nível 1 que exibe o botão `Evolução` (AC-7).
 - 2026-12-05 — TEST REPAIR: `src/ui/coherence.test.tsx` (`T19 AC-7: compact Vim Edit`) ainda verificava `vim-kinds-details` e `vim-locked-notice` removidos; adaptado para verificar o seletor compacto de 8 opções (`radiogroup` `Nível`), ausência de bloqueio e link `aprender` (AC-1, AC-4).
+- 2026-12-05: implementados os 7 níveis disjuntos (`src/vim/edit-levels.ts`), sorteio ponderado 50%/50% e modo `Todos` (`src/vim/drills/edit.ts`, `src/vim/edit-round.ts`), formato salvo com `level` e migração silenciosa de `kinds` legado (`src/storage/vim.ts`, `src/storage/migrate.ts`, `src/storage/backup.ts`), nível automático `vim-edit` (`src/stats/elo.ts`, `src/storage/adaptive.ts`, `src/stats/recommend.ts`), agrupamento na Evolução com suporte a rodadas antigas `sem nível` (`src/stats/derive.ts`, `src/stats/progress.ts`) e seletor de nível com tooltip e treino focado efêmero em `EditDrill.tsx`, `LearnDrill.tsx`, `VimScreen.tsx` e `App.tsx`. `npm run check` (304 arquivos, 5905 testes), `npm run coverage` e `npm run test:e2e` (110 testes) verdes.
+- Manual checks: conferir visualmente o seletor de níveis e tooltip no hover/foco, "Praticar" a partir de uma lição de edição (aviso "Praticando: <lição>" e botão "Voltar aos níveis") e rodadas antigas em Evolução como "sem nível".
