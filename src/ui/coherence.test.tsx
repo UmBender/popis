@@ -468,6 +468,7 @@ const COMMON_DIR = "src/ui/common";
 const COMMON_COMPONENTS = [
   "Button",
   "Card",
+  "ContestCard",
   "Form",
   "GroupTabs",
   "Notice",
