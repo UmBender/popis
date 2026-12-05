@@ -62,6 +62,10 @@
   min-width: 0;
 }
 
+.switch input[type="checkbox"] {
+  z-index: 1;
+}
+
 .choice-card input[type="checkbox"],
 .switch input[type="checkbox"],
 .seg input[type="radio"] {

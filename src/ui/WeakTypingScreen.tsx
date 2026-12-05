@@ -1,10 +1,12 @@
 import {
+  Fragment,
   memo,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  type FormEvent,
   type ReactNode,
 } from "react";
 import type { Clock } from "../core/clock";
@@ -43,8 +45,17 @@ import {
   type WordStatus,
 } from "../typing/words-engine";
 import { matchTrainingKey } from "./keys";
-import type { TypingTabId } from "./TypingScreen";
-import { PanelTitle, useRunning } from "./shell/panel";
+import { Card } from "./common/Card";
+import { StartButton } from "./common/Form";
+import { GroupTabs } from "./common/GroupTabs";
+import {
+  TYPING_TABS,
+  TypingPaceGroup,
+  useTwoPageKeys,
+  type TypingPhase,
+  type TypingTabId,
+} from "./TypingScreen";
+import { useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
@@ -139,7 +150,7 @@ function highlightMask(letters: readonly string[], needle: readonly string[]): b
   return mask;
 }
 
-/** Weak-spots typing drill: 5 × 30s blocks targeting slowest n-grams and error chars (ADR-T30-1). */
+/** Weak-spots typing drill: 5 × 30s blocks targeting slowest n-grams and error chars (ADR-T30-1, ADR-T87-1). */
 export function WeakTypingScreen({
   clock,
   store,
@@ -150,8 +161,8 @@ export function WeakTypingScreen({
   onSelectTab,
   autoFocusTab,
 }: WeakTypingScreenProps): ReactNode {
-  void onSelectTab;
-  void autoFocusTab;
+  void onBack;
+  const [phase, setPhase] = useState<TypingPhase>("config");
   const [pace, setPace] = useState<TypingPaceStore>(() => loadTypingPace(store));
   const [current, setCurrent] = useState<ActiveRun | null>(() =>
     initRun(store, loadTypingPace(store), clock.wallTime(), newSeed, 0),
@@ -231,8 +242,12 @@ export function WeakTypingScreen({
     [clock, newSeed, show, store],
   );
 
-  const running = current !== null && !current.round.finished && current.state.startedAt !== null;
-  useRunning(onRunning, running);
+  const running =
+    phase === "round" &&
+    current !== null &&
+    !current.round.finished &&
+    current.state.startedAt !== null;
+  useRunning(onRunning, phase === "round" && current !== null);
 
   const [now, setNow] = useTimer(clock, running, (t) => {
     const cur = latest.current as ActiveRun;
@@ -248,8 +263,8 @@ export function WeakTypingScreen({
   );
 
   useEffect(() => {
-    box.current?.focus();
-  }, [current?.run]);
+    if (phase === "round") box.current?.focus();
+  }, [phase, current?.run]);
 
   useLayoutEffect(() => {
     const word = area.current?.querySelector<HTMLElement>(".word-current");
@@ -258,28 +273,133 @@ export function WeakTypingScreen({
     }
   });
 
-  if (current === null) {
+  const resetBlock = (freshSeed: boolean) => {
+    const run = latest.current;
+    if (run === null) return;
+    const curTarget = currentWeakTarget(run.round) as WeakTarget;
+    const seed = freshSeed ? newSeed() : run.blockSeed;
+    show({
+      ...run,
+      blockSeed: seed,
+      linesGenerated: INITIAL_LINES,
+      state: makeBlockState(curTarget.ngram, seed),
+      trace: [],
+      run: run.run + 1,
+    });
+  };
+
+  const restartRound = () => {
+    const run = latest.current;
+    const nextRun = initRun(store, paceRef.current, clock.wallTime(), newSeed, (run?.run ?? 0) + 1);
+    show(nextRun);
+  };
+
+  const exitToConfig = () => {
+    const run = latest.current;
+    if (run !== null && run.round.finished) {
+      restartRound();
+    } else {
+      resetBlock(false);
+    }
+    box.current?.blur();
+    setPhase("config");
+  };
+
+  const startRound = () => {
+    if (latest.current !== null) setPhase("round");
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: current !== null,
+    finished: current?.round.finished ?? false,
+    onStart: startRound,
+    onExit: exitToConfig,
+    onPlayAgain: restartRound,
+  });
+
+  if (phase === "config" || current === null) {
     return (
-      <div className="screen weak-typing">
-        <PanelTitle title="Pontos fracos">
-          Blocos de 30 s focados nos pares mais lentos e teclas com mais erro.
-        </PanelTitle>
-        <div className="weak-empty" data-panel="options" data-testid="weak-empty">
-          <p>
-            Ainda não há dados suficientes nos últimos 14 dias para escolher seus pontos fracos.
-            Faça algumas rodadas em Texto ou Código para registrar seus intervalos por par de
-            caracteres.
-          </p>
-          <div className="actions">
-            <button type="button" className="primary" onClick={onOpenText}>
-              Ir para Texto
-            </button>
-            <button type="button" onClick={onBack}>
-              Voltar
-            </button>
+      <form className="screen config weak-typing" onSubmit={submit}>
+        <GroupTabs
+          title="Digitação"
+          tabs={TYPING_TABS}
+          active="typing-weak"
+          onSelect={(tab) => {
+            onSelectTab?.(tab);
+          }}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted typing-lead">
+          Blocos de 30 s focados nos pares de letras mais lentos e nas teclas com mais erro.
+        </p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <TypingPaceGroup
+              pace={pace}
+              name="weak-pace-goal"
+              unitLabel="palavras"
+              onUpdate={updatePace}
+            />
           </div>
-        </div>
-      </div>
+
+          <StartButton disabled={current === null} />
+        </Card>
+
+        <Card title="Seus pontos fracos" className="perf-card">
+          {current === null ? (
+            <div className="weak-empty" data-testid="weak-empty">
+              <p>
+                Ainda não há dados suficientes nos últimos 14 dias para escolher seus pontos fracos.
+                Faça algumas rodadas em Texto ou Código para registrar seus intervalos por par de
+                caracteres.
+              </p>
+              <div className="actions">
+                <button type="button" className="primary" onClick={onOpenText}>
+                  Ir para Texto
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="perf-body" data-panel="history">
+              <p className="perf-subtitle muted">
+                Escolhidos dos últimos 14 dias. O tempo é o intervalo típico entre as duas teclas.
+              </p>
+              <div
+                className="weak-queue"
+                data-testid="weak-queue"
+                aria-label="Fila de pontos fracos"
+              >
+                {current.round.queue.map((t) => (
+                  <span key={`q-${t.ngram}`} className="weak-chip">
+                    <code>{t.ngram}</code>
+                    {t.beforeMedianMs !== null && (
+                      <span className="muted">{` ${formatMs(t.beforeMedianMs)}`}</span>
+                    )}
+                  </span>
+                ))}
+              </div>
+              <p className="perf-subtitle muted" data-testid="weak-graduated">
+                {"Já formados: "}
+                {current.round.graduated.length === 0
+                  ? "nenhum ainda"
+                  : current.round.graduated.map((ng, idx) => (
+                      <Fragment key={ng}>
+                        {idx > 0 && ", "}
+                        <code>{ng}</code>
+                      </Fragment>
+                    ))}
+              </p>
+            </div>
+          )}
+        </Card>
+      </form>
     );
   }
 
@@ -300,30 +420,6 @@ export function WeakTypingScreen({
       : Math.max(0, state.startedAt + WEAK_BLOCK_MS - Math.max(now, state.startedAt)) / 1000,
   );
 
-  const resetBlock = (freshSeed: boolean) => {
-    const run = latest.current as ActiveRun;
-    const curTarget = currentWeakTarget(run.round) as WeakTarget;
-    const seed = freshSeed ? newSeed() : run.blockSeed;
-    show({
-      ...run,
-      blockSeed: seed,
-      linesGenerated: INITIAL_LINES,
-      state: makeBlockState(curTarget.ngram, seed),
-      trace: [],
-      run: run.run + 1,
-    });
-  };
-
-  const restartRound = () => {
-    const nextRun = initRun(store, paceRef.current, clock.wallTime(), newSeed, current.run + 1);
-    show(nextRun);
-  };
-
-  const exit = () => {
-    resetBlock(false);
-    box.current?.blur();
-  };
-
   const typed = (text: string) => {
     for (const ch of text.replace(/[\r\n]/g, "").normalize("NFC")) {
       const cur = latest.current as ActiveRun;
@@ -336,43 +432,6 @@ export function WeakTypingScreen({
 
   return (
     <div className="screen weak-typing">
-      <PanelTitle title="Pontos fracos">
-        Blocos de 30 s focados nos pares mais lentos e teclas com mais erro.
-      </PanelTitle>
-
-      {!running && (
-        <div className="weak-options" data-panel="options" role="group" aria-label="Opções">
-          <div className="weak-queue" data-testid="weak-queue" aria-label="Fila de pontos fracos">
-            {round.graduated.map((ng) => (
-              <span key={`g-${ng}`} className="weak-chip weak-chip-graduated">
-                <code>{ng}</code>
-              </span>
-            ))}
-            {round.queue.map((t, idx) => (
-              <span
-                key={`q-${t.ngram}`}
-                className={`weak-chip${idx === 0 && !finished ? " weak-chip-active" : ""}`}
-              >
-                <code>{t.ngram}</code>
-                {t.beforeMedianMs !== null && (
-                  <span className="muted">{` ${formatMs(t.beforeMedianMs)}`}</span>
-                )}
-              </span>
-            ))}
-          </div>
-          <label className="op">
-            <input
-              type="checkbox"
-              checked={pace.enabled}
-              onChange={(e) => {
-                updatePace({ ...paceRef.current, enabled: e.target.checked });
-              }}
-            />
-            Ritmo-alvo
-          </label>
-        </div>
-      )}
-
       <div className="text-area" data-panel="area">
         <RoundBar
           metrics={[
@@ -444,7 +503,7 @@ export function WeakTypingScreen({
                 const action = matchTrainingKey(e);
                 if (action === "exit") {
                   e.preventDefault();
-                  exit();
+                  exitToConfig();
                   return;
                 }
                 if (action === "skip") {
@@ -495,6 +554,10 @@ export function WeakTypingScreen({
           </div>
         )}
 
+        {!running && !finished && (
+          <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>
+        )}
+
         {finished && (
           <Result
             headline={
@@ -540,14 +603,13 @@ export function WeakTypingScreen({
               </>
             }
             onPlayAgain={restartRound}
+            actions={
+              <button type="button" onClick={exitToConfig}>
+                Configurar
+              </button>
+            }
           />
         )}
-      </div>
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );

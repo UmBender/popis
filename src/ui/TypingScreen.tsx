@@ -1,8 +1,8 @@
-import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, useMemo, type FormEvent, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import { charKinds, type TokenKind } from "../highlight/tokenize";
 import { codeEvents, codePaceUnits, traceCode, type KeyTrace } from "../stats/keytrace";
-import { detectPlateau, weeklyRate } from "../stats/learning";
+import { detectPlateau } from "../stats/learning";
 import { recordEvents } from "../storage/events";
 import type { KeyValueStore } from "../storage/history";
 import {
@@ -51,11 +51,14 @@ import {
 import { seconds } from "./format";
 import { synClass } from "./Highlight";
 import { matchTrainingKey } from "./keys";
-import type { GroupTab } from "./common/GroupTabs";
-import { RoundHistory } from "./shell/History";
-import { PanelTitle, useRunning } from "./shell/panel";
+import { Card } from "./common/Card";
+import { ChoiceCard, OptionGroup, Segmented, StartButton, Switch } from "./common/Form";
+import { GroupTabs, type GroupTab } from "./common/GroupTabs";
+import { PerformanceBlock } from "./common/PerformanceBlock";
+import { useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
+import { isControl, isField } from "./shell/Shell";
 import { useTimer } from "./useTimer";
 
 export type TypingTabId = "text" | "typing" | "typing-weak";
@@ -135,7 +138,105 @@ function newRun(languages: readonly Language[], burst: boolean, seed: number, ru
   };
 }
 
-/** Code typing test with generated snippets and Rajada bursts (ADR-T10-1, ADR-T31-1). */
+const LANGUAGE_EXAMPLES: Readonly<Record<Language, string>> = {
+  cpp: "for (int i…",
+  python: "for x in…",
+};
+
+/** Keyboard handler shared by the two-page typing screens (T87 AC-2). */
+export function useTwoPageKeys({
+  phase,
+  canStart,
+  finished,
+  onStart,
+  onExit,
+  onPlayAgain,
+}: {
+  readonly phase: TypingPhase;
+  readonly canStart: boolean;
+  readonly finished: boolean;
+  readonly onStart: () => void;
+  readonly onExit: () => void;
+  readonly onPlayAgain?: () => void;
+}): void {
+  const latest = useRef({ phase, canStart, finished, onStart, onExit, onPlayAgain });
+  useEffect(() => {
+    latest.current = { phase, canStart, finished, onStart, onExit, onPlayAgain };
+  });
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const cur = latest.current;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (cur.phase === "config") {
+        if (e.key === "Enter" && cur.canStart && !isField(e.target) && !isControl(e.target)) {
+          e.preventDefault();
+          cur.onStart();
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        cur.onExit();
+      } else if (
+        e.key === "Enter" &&
+        cur.finished &&
+        cur.onPlayAgain !== undefined &&
+        !isField(e.target) &&
+        !isControl(e.target)
+      ) {
+        e.preventDefault();
+        cur.onPlayAgain();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+}
+
+/** Shared Ritmo option group for TypingScreen, TextTypingScreen and WeakTypingScreen (T87 AC-3). */
+export function TypingPaceGroup({
+  pace,
+  name,
+  unitLabel,
+  onUpdate,
+}: {
+  readonly pace: TypingPaceStore;
+  readonly name: string;
+  readonly unitLabel: "linhas" | "palavras";
+  readonly onUpdate: (next: TypingPaceStore) => void;
+}): ReactNode {
+  return (
+    <OptionGroup legend="Ritmo">
+      <Switch
+        label="Ritmo-alvo"
+        hint="Um cursor fantasma anda na velocidade alvo para você acompanhar. O alvo se ajusta depois de cada rodada."
+        checked={pace.enabled}
+        onChange={(enabled) => {
+          onUpdate({ ...pace, enabled });
+        }}
+      />
+      {pace.enabled && (
+        <Segmented
+          legend="Meta"
+          name={name}
+          options={PACE_GOAL_STEPS.map((step) => ({
+            value: String(step),
+            label: `${String(Math.round(step * 100))}%`,
+          }))}
+          value={String(pace.goal)}
+          onChange={(v) => {
+            onUpdate({ ...pace, goal: Number(v) });
+          }}
+          hint={`Quanto das ${unitLabel} certas você quer terminar antes do cursor fantasma. Meta maior deixa o alvo mais lento.`}
+        />
+      )}
+    </OptionGroup>
+  );
+}
+
+/** Code typing test with generated snippets and Rajada bursts (ADR-T10-1, ADR-T31-1, ADR-T87-1). */
 export function TypingScreen({
   clock,
   store,
@@ -146,8 +247,8 @@ export function TypingScreen({
   onSelectTab,
   autoFocusTab,
 }: Props): ReactNode {
-  void onSelectTab;
-  void autoFocusTab;
+  void onBack;
+  const [phase, setPhase] = useState<TypingPhase>("config");
   const [current, setCurrent] = useState<Run>(() =>
     newRun(loadTypingLanguages(store), false, newSeed(), 0),
   );
@@ -156,12 +257,11 @@ export function TypingScreen({
   // The latest run and pace settings, read by event handlers between renders.
   const latest = useRef(current);
   const paceRef = useRef(pace);
-  const goalHintId = useId();
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    box.current?.focus();
-  }, [current.run]);
+    if (phase === "round") box.current?.focus();
+  }, [phase, current.run]);
 
   const show = (next: Run) => {
     latest.current = next;
@@ -228,16 +328,30 @@ export function TypingScreen({
     show(newRun(languages, burst, newSeed(), latest.current.run + 1));
   };
 
-  const exit = () => {
+  const exitToConfig = () => {
     const run = latest.current;
-    show({
-      ...run,
-      typing: startTyping(run.snippet.text),
-      trace: [],
-      paceSummary: null,
-      burstResult: null,
-    });
+    if (isFinished(run.typing)) {
+      next();
+    } else {
+      show({
+        ...run,
+        typing: startTyping(run.snippet.text),
+        trace: [],
+        paceSummary: null,
+        burstResult: null,
+      });
+    }
     box.current?.blur();
+    setPhase("config");
+  };
+
+  const startRound = () => {
+    setPhase("round");
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
   };
 
   const toggle = (language: Language) => {
@@ -259,7 +373,7 @@ export function TypingScreen({
 
   const { snippet, typing, languages, burst, seed } = current;
   const finished = isFinished(typing);
-  const running = typing.typed.length > 0 && !finished;
+  const running = phase === "round" && typing.typed.length > 0 && !finished;
   const markCodes = marks(typing)
     .map((m) => MARK_CODES[m])
     .join("");
@@ -270,7 +384,17 @@ export function TypingScreen({
         .join(""),
     [snippet.language, snippet.text],
   );
-  useRunning(onRunning, running);
+  useRunning(onRunning, phase === "round");
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exitToConfig,
+    onPlayAgain: () => {
+      next();
+    },
+  });
 
   const [now, setNow] = useTimer(clock, running);
 
@@ -281,7 +405,6 @@ export function TypingScreen({
   const historyMatched = matchingResults(results, languages, burst);
   const historyScores = historyMatched.map((r) => r.wpm);
   const historyPoints = historyMatched.map((r) => ({ at: r.finishedAt, score: r.wpm }));
-  const historyRate = weeklyRate(historyPoints, clock.wallTime());
   const historyPlateau = detectPlateau(historyPoints);
   const activeTarget = targetForConfig(pace, paceKeyFor(languages, burst), historyScores);
   const ghostPos =
@@ -289,76 +412,76 @@ export function TypingScreen({
       ? ghostCodePosition(snippet.text, Math.max(0, now - typing.startedAt), activeTarget)
       : -1;
 
+  if (phase === "config") {
+    return (
+      <form className="screen config typing" onSubmit={submit}>
+        <GroupTabs
+          title="Digitação"
+          tabs={TYPING_TABS}
+          active="typing"
+          onSelect={(tab) => {
+            onSelectTab?.(tab);
+          }}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted typing-lead">Digite trechos de código de verdade.</p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <OptionGroup legend="Linguagens (pelo menos uma)">
+              <div className="typing-picks">
+                {LANGUAGES.map((language) => (
+                  <ChoiceCard
+                    key={language}
+                    label={LANGUAGE_LABELS[language]}
+                    example={LANGUAGE_EXAMPLES[language]}
+                    checked={languages.includes(language)}
+                    disabled={languages.length === 1 && languages.includes(language)}
+                    onChange={() => {
+                      toggle(language);
+                    }}
+                  />
+                ))}
+              </div>
+            </OptionGroup>
+
+            <OptionGroup legend="Repetição">
+              <div className="typing-picks">
+                <ChoiceCard
+                  label="Rajada"
+                  example="mesmo trecho 5×"
+                  checked={burst}
+                  onChange={toggleBurst}
+                />
+              </div>
+            </OptionGroup>
+
+            <TypingPaceGroup
+              pace={pace}
+              name="code-pace-goal"
+              unitLabel="linhas"
+              onUpdate={updatePace}
+            />
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="WPM"
+          subtitle="Rodadas com esta mesma configuração."
+          plateau={historyPlateau}
+          onProgress={onProgress}
+          testId="typing-summary"
+        />
+      </form>
+    );
+  }
+
   return (
     <div className="screen typing">
-      <PanelTitle title="Código">
-        Digite o trecho de código; o tempo começa na primeira tecla.
-      </PanelTitle>
-
-      {!running && (
-        <div className="typing-options" data-panel="options">
-          <div className="options-row" role="group" aria-label="Linguagens">
-            {LANGUAGES.map((language) => (
-              <label key={language} className="op">
-                <input
-                  type="checkbox"
-                  checked={languages.includes(language)}
-                  disabled={languages.length === 1 && languages.includes(language)}
-                  onChange={() => {
-                    toggle(language);
-                  }}
-                />
-                {LANGUAGE_LABELS[language]}
-              </label>
-            ))}
-            <label className="op">
-              <input
-                type="checkbox"
-                checked={burst}
-                onChange={(e) => {
-                  toggleBurst(e.target.checked);
-                }}
-              />
-              Rajada (5×)
-            </label>
-          </div>
-          <div className="options-row" role="group" aria-label="Ritmo-alvo">
-            <label className="op">
-              <input
-                type="checkbox"
-                checked={pace.enabled}
-                onChange={(e) => {
-                  updatePace({ ...paceRef.current, enabled: e.target.checked });
-                }}
-              />
-              Ritmo-alvo
-            </label>
-            {pace.enabled && (
-              <label className="pace-goal">
-                Meta no ritmo
-                <select
-                  aria-label="Meta no ritmo"
-                  aria-describedby={goalHintId}
-                  value={String(pace.goal)}
-                  onChange={(e) => {
-                    updatePace({ ...paceRef.current, goal: Number(e.target.value) });
-                  }}
-                >
-                  {PACE_GOAL_STEPS.map((step) => (
-                    <option key={step} value={String(step)}>
-                      {`${String(Math.round(step * 100))}%`}
-                    </option>
-                  ))}
-                </select>
-                <small id={goalHintId} className="pace-goal-hint">
-                  % das linhas certas acima do alvo; maior = alvo mais fácil
-                </small>
-              </label>
-            )}
-          </div>
-        </div>
-      )}
-
       <div className="typing-area" data-panel="area">
         <RoundBar
           metrics={[
@@ -394,7 +517,7 @@ export function TypingScreen({
             const action = matchTrainingKey(e);
             if (action === "exit") {
               e.preventDefault();
-              exit();
+              exitToConfig();
               return;
             }
             if (action === "skip" || action === "restart") {
@@ -437,6 +560,10 @@ export function TypingScreen({
           ))}
         </pre>
 
+        {!running && !finished && (
+          <p className="muted typing-round-hint">O tempo começa na primeira tecla</p>
+        )}
+
         {finished && (
           <TypingResults
             typing={typing}
@@ -445,25 +572,9 @@ export function TypingScreen({
             paceSummary={current.paceSummary}
             burstResult={current.burstResult}
             onNext={next}
+            onConfigure={exitToConfig}
           />
         )}
-      </div>
-
-      {!running && (
-        <RoundHistory
-          scores={historyScores}
-          unit="WPM"
-          weeklyRate={historyRate}
-          plateau={historyPlateau}
-          onProgress={onProgress}
-          testId="typing-summary"
-        />
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );
@@ -554,6 +665,7 @@ function TypingResults({
   paceSummary,
   burstResult,
   onNext,
+  onConfigure,
 }: {
   readonly typing: TypingState;
   readonly snippet: ActiveSnippet;
@@ -561,6 +673,7 @@ function TypingResults({
   readonly paceSummary: PaceRoundSummary | null;
   readonly burstResult: BurstSummary | null;
   readonly onNext: () => void;
+  readonly onConfigure: () => void;
 }): ReactNode {
   const stats = typingStats(typing);
   return (
@@ -611,6 +724,11 @@ function TypingResults({
       onPlayAgain={() => {
         onNext();
       }}
+      actions={
+        <button type="button" onClick={onConfigure}>
+          Configurar
+        </button>
+      }
     />
   );
 }
