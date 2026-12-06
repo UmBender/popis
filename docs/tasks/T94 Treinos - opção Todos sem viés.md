@@ -23,15 +23,13 @@ quem quer que jogue.
 
 ## Spec (rascunho; o passo de spec nomeia os testes)
 
-- **AC-1**: Vim Movimento, GDB Saída, STL, Fatoração, Aritmética,
-  Estimativa e Somatórios têm a escolha **Todos**, livre para qualquer um e
-  desligada por padrão. Com a mesma seed e duração, dois perfis quaisquer
-  recebem as mesmas questões.
+- **AC-1**: Vim Movimento, STL, Fatoração, Aritmética, Estimativa e
+  Somatórios têm a escolha **Todos**, livre para qualquer um e desligada por
+  padrão. Com a mesma seed e duração, dois perfis quaisquer recebem as mesmas
+  questões.
 - **AC-2**: no Vim Movimento, cada alvo sorteia um nível de 2 a 7 com a
   mesma chance e exige um comando dele; as teclas de todos os níveis valem.
-- **AC-3**: no STL, os 19 modelos têm a mesma chance. No GDB Saída, os
-  níveis 1–3 e os 9 tipos têm a mesma chance, quaisquer que sejam os tipos
-  marcados.
+- **AC-3**: no STL, os 19 modelos têm a mesma chance.
 - **AC-4**: Fatoração usa os 6 níveis; Estimativa e Somatórios, todos os
   tipos; cada um com a mesma chance. Aritmética usa o padrão do app
   (`DEFAULT_ARITHMETIC`: quatro operações, soma 2–100 + 2–100,
@@ -50,12 +48,11 @@ quem quer que jogue.
 
 - A opção é o botão **Todos**, como o da Edição do Vim (T92, AC-9). Onde o
   nível é uma lista (`select`), entra como a última opção dela.
-- Entram sete treinos: Vim Movimento, GDB Saída, STL, Fatoração,
-  Aritmética, Estimativa e Somatórios (a Edição do Vim já ganha na T92).
-  Nos que já têm uma configuração equivalente, **Todos** só a fixa.
-- Sorteio por item mais fino: no STL, os 19 modelos com a mesma chance; no
-  GDB Saída, níveis 1–3 e os 9 tipos por igual, ignorando as caixas
-  marcadas.
+- Entram seis treinos: Vim Movimento, STL, Fatoração, Aritmética, Estimativa
+  e Somatórios (a Edição do Vim já ganha na T92; GDB Comandos, GDB Saída,
+  Shell e Regex ganham em T95, T98, T99 e T100). Nos que já têm uma
+  configuração equivalente, **Todos** só a fixa.
+- Sorteio por item mais fino: no STL, os 19 modelos com a mesma chance.
 - Vim Movimento: cada alvo sorteia um nível de 2 a 7 com a mesma chance e
   exige um comando dele; as teclas de todos os níveis valem. O nível 1 fica
   fora do sorteio.
@@ -83,11 +80,10 @@ quem quer que jogue.
 
 ## Files owned
 
-- `src/vim/`, `src/gdb/`, `src/stl/`, `src/gen/`, `src/stats/`,
-  `src/storage/`, `src/ui/VimScreen.tsx`, `src/ui/vim/`,
-  `src/ui/GdbScreen.tsx`, `src/ui/gdb/OutputDrill.tsx`,
-  `src/ui/StlScreen.tsx`, `src/ui/ConfigScreen.tsx`, `src/ui/App.tsx`,
-  `src/ui/DailyScreen.tsx`, `src/ui/progress/`, `tests/`
+- `src/vim/`, `src/stl/`, `src/gen/`, `src/stats/`, `src/storage/`,
+  `src/ui/VimScreen.tsx`, `src/ui/vim/`, `src/ui/StlScreen.tsx`,
+  `src/ui/ConfigScreen.tsx`, `src/ui/App.tsx`, `src/ui/DailyScreen.tsx`,
+  `src/ui/progress/`, `tests/`
 
 ## Subtasks (one commit each)
 
@@ -102,3 +98,5 @@ quem quer que jogue.
 
 - 2026-12-04: nota criada no refinamento da T90; falta refinar.
 - 2026-12-04: refinada com o dono; decisões e spec registrados.
+- 2026-12-06: GDB Saída movido para a T98 (junto com os novos 6 níveis); T94
+  fica com os seis treinos restantes.
