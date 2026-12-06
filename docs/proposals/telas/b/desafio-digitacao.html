@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · preview de Desafio em Digitação (T93)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        max-width: 880px;
+        padding-top: 0;
+        gap: 16px;
+      }
+      header.top {
+        padding-block: 8px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+      }
+      .card {
+        padding: 16px 24px;
+        gap: 14px;
+      }
+      .card h2 {
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 600;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+      }
+
+      /* Barra de navegação do protótipo (não entra no app) */
+      .proto-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--selection);
+        font-size: 14px;
+      }
+      .proto-bar strong {
+        color: var(--muted);
+        margin-right: 4px;
+        font-weight: 500;
+      }
+      .proto-bar button {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--selection);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .proto-bar button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--bg);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+
+      /* Cabeçalho do grupo Digitação (padrão T87) */
+      .group {
+        display: grid;
+        gap: 8px;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: var(--surface);
+        border: 2px solid var(--muted);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .tabs button {
+        background: none;
+        border: 0;
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        padding: 6px 8px;
+        cursor: pointer;
+      }
+      .tabs button + button {
+        border-left: 2px solid var(--muted);
+      }
+      .tabs button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+
+      /* Controles da configuração (padrão T86/T87) */
+      .pairs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      fieldset {
+        margin: 0;
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+      }
+      legend {
+        padding: 0 6px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .picks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .picks .pick:only-child {
+        grid-column: 1 / -1;
+      }
+      .pick {
+        position: relative;
+        display: block;
+        border: 2px solid var(--muted);
+        border-radius: 10px;
+        padding: 4px 10px;
+        cursor: pointer;
+        line-height: 1.4;
+        background: var(--bg);
+        box-shadow: 0 3px 0 var(--selection);
+        user-select: none;
+      }
+      .pick strong {
+        display: flex;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .pick strong::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-right: 6px;
+        flex: none;
+        border: 1px solid var(--muted);
+        border-radius: 3px;
+        font-size: 9px;
+        line-height: 10px;
+        text-align: center;
+      }
+      .pick code {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .pick:has(:checked) {
+        border-color: var(--accent);
+      }
+      .pick:has(:checked) strong::before {
+        content: "✓";
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .seg label {
+        position: relative;
+        padding: 3px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .seg label:has(:checked) {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+
+      /* Ações da configuração: Começar + Desafiar */
+      .config-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        margin-top: 4px;
+      }
+      .button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .button.start {
+        padding: 8px 48px;
+      }
+      .button.ghost {
+        padding: 7px 22px;
+        font-weight: 500;
+      }
+      .button.ghost[aria-expanded="true"] {
+        background: var(--selection);
+        color: var(--selection-text);
+        border-color: var(--accent);
+      }
+      .button:hover {
+        filter: brightness(1.06);
+      }
+
+      /* Painel inline de criação de desafio */
+      .challenge-drawer {
+        background: var(--bg);
+        border: 1px solid var(--accent);
+        border-radius: 12px;
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      .challenge-drawer-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .challenge-drawer-head h3 {
+        margin: 0;
+        font-size: 16px;
+        color: var(--accent);
+      }
+      .challenge-grid {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px 16px;
+        align-items: center;
+      }
+      .challenge-label {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .inline-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .text-input {
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--muted);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font: inherit;
+        font-size: 15px;
+      }
+      .text-input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        border-color: var(--accent);
+      }
+      .link-box {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        background: var(--surface);
+        border: 1px solid var(--selection);
+        border-radius: 10px;
+        padding: 8px 12px;
+      }
+      .link-box code {
+        flex: 1;
+        font-size: 13px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .link-box button {
+        flex: none;
+        padding: 5px 14px;
+        font-size: 14px;
+      }
+      .drawer-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      /* Tela centrada de sala de espera / abertura do desafio */
+      .challenge-stage {
+        min-height: 68vh;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+      }
+      .challenge-card {
+        width: 100%;
+        max-width: 560px;
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 28px 32px;
+        display: grid;
+        gap: 18px;
+        text-align: center;
+      }
+      .pill {
+        justify-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+      .pill.warn {
+        background: var(--bg);
+        border: 1px solid var(--warning);
+        color: var(--warning);
+      }
+      .challenge-title {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+      }
+      .challenge-meta {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .countdown {
+        font-family: "Hack", ui-monospace, monospace;
+        font-size: 56px;
+        font-weight: 700;
+        color: var(--accent);
+        line-height: 1.1;
+        margin: 4px 0;
+      }
+      .countdown-sub {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .banner {
+        text-align: left;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.45;
+        background: var(--bg);
+        border-left: 3px solid var(--warning);
+        color: var(--text);
+      }
+      .banner strong {
+        color: var(--warning);
+      }
+      .banner.info {
+        border-left-color: var(--accent);
+      }
+      .banner.info strong {
+        color: var(--accent);
+      }
+      .stage-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      /* Tela de resultado + comparação lado a lado */
+      .result-card {
+        width: 100%;
+        max-width: 640px;
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 28px 32px;
+        display: grid;
+        gap: 20px;
+      }
+      .result-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .result-head h1 {
+        font-size: 24px;
+      }
+      .hero-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .tile {
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .tile span {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .tile strong {
+        font-size: 28px;
+        font-weight: 600;
+      }
+      .compare {
+        background: var(--bg);
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: grid;
+        gap: 10px;
+      }
+      .compare-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .compare-head h2 {
+        margin: 0;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .delta-win {
+        color: var(--correct);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .compare-grid {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+      }
+      .side {
+        background: var(--surface);
+        border-radius: 10px;
+        padding: 10px 14px;
+        display: grid;
+        gap: 2px;
+      }
+      .side.winner {
+        border: 1px solid var(--correct);
+      }
+      .side .who {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .side .score {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .side .sub {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .vs {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .chat-preview {
+        background: var(--bg);
+        border: 1px solid var(--selection);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-family: "Hack", ui-monospace, monospace;
+        font-size: 13px;
+        color: var(--text);
+        white-space: pre-wrap;
+        margin: 0;
+      }
+      .toggles {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .toggles button {
+        background: var(--surface);
+        color: var(--muted);
+        border: 1px solid var(--selection);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .toggles button[aria-pressed="true"] {
+        color: var(--selection-text);
+        background: var(--selection);
+        border-color: var(--accent);
+      }
+
+      @media (max-width: 700px) {
+        .pairs,
+        .hero-metrics,
+        .compare-grid {
+          grid-template-columns: 1fr;
+        }
+        .vs {
+          text-align: center;
+        }
+        .challenge-grid {
+          grid-template-columns: 1fr;
+        }
+        .challenge-card,
+        .result-card {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="proto-bar" role="region" aria-label="Estados do preview">
+      <strong>Preview T93 (Digitação):</strong>
+      <button type="button" data-view="config" aria-pressed="true">
+        1. Configuração + Desafiar
+      </button>
+      <button type="button" data-view="lobby" aria-pressed="false">
+        2. Sala de espera (horário)
+      </button>
+      <button type="button" data-view="open" aria-pressed="false">
+        3. Abertura (atraso / rival / versão)
+      </button>
+      <button type="button" data-view="result" aria-pressed="false">4. Resultado e placar</button>
+    </div>
+
+    <header class="top">
+      <a class="brand" href="#">popis</a>
+      <nav>
+        <a href="#">Hoje</a>
+        <a href="#">Cálculo</a>
+        <a class="active" href="#">Código</a>
+        <a href="#">Maratona</a>
+        <a href="#">Referência</a>
+        <a href="#">Agenda</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- 1. CONFIGURAÇÃO COM BOTÃO DESAFIAR -->
+      <section id="view-config" class="group">
+        <h1>Digitação</h1>
+        <div class="tabs" role="tablist" aria-label="Treinos de Digitação">
+          <button type="button" aria-pressed="true">Código</button>
+          <button type="button" aria-pressed="false">Texto</button>
+          <button type="button" aria-pressed="false">Pontos fracos</button>
+        </div>
+        <p class="muted lead">Digite trechos de código de verdade.</p>
+
+        <div class="card">
+          <h2>Configuração</h2>
+          <div class="pairs">
+            <fieldset>
+              <legend>Linguagens (pelo menos uma)</legend>
+              <div class="picks">
+                <label class="pick">
+                  <input type="checkbox" checked />
+                  <strong>C++</strong>
+                  <code>for (int i = 0;</code>
+                </label>
+                <label class="pick">
+                  <input type="checkbox" checked />
+                  <strong>Python</strong>
+                  <code>for x in a:</code>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Repetição</legend>
+              <div class="picks">
+                <label class="pick">
+                  <input type="checkbox" />
+                  <strong>Rajada</strong>
+                  <code>mesmo trecho 5×</code>
+                </label>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="config-actions">
+            <button type="button" class="button start">Começar</button>
+            <button
+              type="button"
+              id="btn-open-challenge"
+              class="button ghost"
+              aria-expanded="true"
+              aria-controls="challenge-drawer"
+            >
+              Desafiar
+            </button>
+          </div>
+
+          <div id="challenge-drawer" class="challenge-drawer">
+            <div class="challenge-drawer-head">
+              <h3>Criar desafio com esta configuração</h3>
+              <span class="muted" style="font-size: 13px">seed <code>a7f3c912</code></span>
+            </div>
+
+            <div class="challenge-grid">
+              <span class="challenge-label">Início</span>
+              <div class="inline-row">
+                <div class="seg" role="radiogroup" aria-label="Quando o desafio começa">
+                  <label><input type="radio" name="when" value="now" />Agora</label>
+                  <label><input type="radio" name="when" value="2m" checked />+2 min</label>
+                  <label><input type="radio" name="when" value="5m" />+5 min</label>
+                  <label><input type="radio" name="when" value="custom" />Horário</label>
+                </div>
+                <input
+                  id="custom-time"
+                  class="text-input"
+                  type="time"
+                  value="19:30"
+                  hidden
+                  aria-label="Horário de início"
+                />
+              </div>
+
+              <span class="challenge-label">Seu apelido</span>
+              <div class="inline-row">
+                <input
+                  id="nick-input"
+                  class="text-input"
+                  type="text"
+                  maxlength="24"
+                  placeholder="Desafiante (opcional)"
+                  value="Bender"
+                />
+                <span class="muted" style="font-size: 13px">Aparece para quem abrir o link.</span>
+              </div>
+            </div>
+
+            <div class="link-box">
+              <code id="challenge-url"
+                >https://popis.app/#challenge=eyJ2IjoxLCJkIjoidHlwaW5nIiwiY3MiOjE3OTY5NDg1MjAsInMiOjI4MTc3NzE3OTR9</code
+              >
+              <button type="button" id="btn-copy-link" class="button ghost">Copiar link</button>
+            </div>
+
+            <div class="drawer-footer">
+              <span id="when-hint" class="muted" style="font-size: 13px">
+                Marcado para <strong>17:18</strong> (relógio local). Todos começam juntos.
+              </span>
+              <button type="button" id="btn-enter-lobby" class="button">
+                Entrar na sala de espera
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SALA DE ESPERA (HORÁRIO MARCADO) -->
+      <section id="view-lobby" class="challenge-stage" hidden>
+        <div class="challenge-card">
+          <span class="pill">Desafio ao vivo · horário marcado</span>
+          <h1 class="challenge-title">Digitação · Código</h1>
+          <p class="challenge-meta">C++, Python · criado por <strong>Bender</strong></p>
+
+          <div>
+            <div id="lobby-timer" class="countdown" aria-live="polite">00:12</div>
+            <p class="countdown-sub">
+              Início automático às <strong>17:18:00</strong> (relógio local)
+            </p>
+          </div>
+
+          <div class="banner info">
+            <strong>Mesma seed para todos:</strong> o trecho só aparece quando o relógio zerar. Sua
+            configuração pessoal não será alterada.
+          </div>
+
+          <div class="stage-actions">
+            <button type="button" id="btn-lobby-copy" class="button ghost">Copiar link</button>
+            <button type="button" id="btn-lobby-reset" class="button ghost">Reiniciar 12 s</button>
+            <button type="button" class="button ghost" data-goto="config">Cancelar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ABERTURA DE DESAFIO (ATRASO / RIVAL / VERSÃO DIFERENTE) -->
+      <section id="view-open" hidden>
+        <div class="toggles" aria-label="Simular avisos na abertura">
+          <button type="button" id="tog-late" aria-pressed="true">Simular atraso (+14 s)</button>
+          <button type="button" id="tog-rival" aria-pressed="true">
+            Simular placar do rival oculto
+          </button>
+          <button type="button" id="tog-version" aria-pressed="false">
+            Simular versão diferente
+          </button>
+        </div>
+
+        <div class="challenge-stage" style="min-height: 58vh">
+          <div class="challenge-card">
+            <span id="open-pill" class="pill warn">Desafio ao vivo · atraso de +14 s</span>
+            <h1 class="challenge-title">Digitação · Código</h1>
+            <p class="challenge-meta">C++, Python · criado por <strong>Bender</strong></p>
+
+            <div id="banner-late" class="banner">
+              <strong>Começou há 14 s:</strong> o horário marcado (17:18) já passou. Você ainda pode
+              jogar com o tempo cheio — o atraso de <code>+14s</code> aparece no placar.
+            </div>
+
+            <div id="banner-rival" class="banner info">
+              <strong>Placar para bater:</strong> Bender já completou esta rodada. O placar dele
+              fica oculto até você terminar.
+            </div>
+
+            <div id="banner-version" class="banner" hidden>
+              <strong>Outra versão do app:</strong> as questões geradas por esta seed diferem da
+              versão em que o desafio foi criado. Recarregue a página para atualizar ou jogue assim
+              mesmo.
+            </div>
+
+            <div class="stage-actions">
+              <button type="button" class="button start" data-goto="result">Começar desafio</button>
+              <button type="button" class="button ghost" data-goto="config">Voltar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. RESULTADO + COMPARAÇÃO + COMPARTILHAMENTO -->
+      <section id="view-result" class="challenge-stage" hidden>
+        <div class="result-card">
+          <div class="result-head">
+            <h1>Digitação · Código</h1>
+            <span class="pill warn">Desafio · +14s</span>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="tile">
+              <span>velocidade</span>
+              <strong>78 WPM</strong>
+            </div>
+            <div class="tile">
+              <span>precisão</span>
+              <strong>97%</strong>
+            </div>
+            <div class="tile">
+              <span>tempo</span>
+              <strong>42 s</strong>
+            </div>
+          </div>
+
+          <div class="compare">
+            <div class="compare-head">
+              <h2>Comparação do desafio</h2>
+              <span class="delta-win">Você venceu por +4 WPM</span>
+            </div>
+            <div class="compare-grid">
+              <div class="side winner">
+                <span class="who">Você</span>
+                <span class="score">78 WPM</span>
+                <span class="sub">97% · 42 s · +14s</span>
+              </div>
+              <span class="vs">vs</span>
+              <div class="side">
+                <span class="who">Bender</span>
+                <span class="score">74 WPM</span>
+                <span class="sub">96% · 44 s</span>
+              </div>
+            </div>
+          </div>
+
+          <pre id="chat-text" class="chat-preview">
+popis · Desafio · Digitação (Código: C++, Python)
+78 WPM · 97% · 42 s (+14s) · vs Bender (74 WPM)</pre>
+
+          <div class="stage-actions">
+            <button type="button" id="btn-copy-chat" class="button">Copiar resultado</button>
+            <button type="button" id="btn-share-score" class="button ghost">
+              Desafiar com meu placar
+            </button>
+            <button type="button" class="button ghost" data-goto="config">Jogar de novo</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const views = ["config", "lobby", "open", "result"];
+      const navButtons = document.querySelectorAll(".proto-bar button[data-view]");
+      let lobbySeconds = 12;
+      let lobbyTimer = null;
+
+      function showView(name) {
+        for (const v of views) {
+          document.getElementById(`view-${v}`).hidden = v !== name;
+        }
+        navButtons.forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.view === name));
+        });
+        if (name === "lobby") startCountdown();
+        else stopCountdown();
+      }
+
+      navButtons.forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+      document
+        .querySelectorAll("[data-goto]")
+        .forEach((b) => b.addEventListener("click", () => showView(b.dataset.goto)));
+
+      // Drawer toggle na configuração
+      const drawer = document.getElementById("challenge-drawer");
+      const openBtn = document.getElementById("btn-open-challenge");
+      openBtn.addEventListener("click", () => {
+        const next = drawer.hidden;
+        drawer.hidden = !next;
+        openBtn.setAttribute("aria-expanded", String(next));
+      });
+
+      // Escolha de início (Agora / +2 min / +5 min / Horário)
+      const customTime = document.getElementById("custom-time");
+      const whenHint = document.getElementById("when-hint");
+      const enterLobby = document.getElementById("btn-enter-lobby");
+      document.querySelectorAll('input[name="when"]').forEach((r) => {
+        r.addEventListener("change", () => {
+          const val = r.value;
+          customTime.hidden = val !== "custom";
+          if (val === "now") {
+            whenHint.innerHTML = "Sem horário marcado: cada um começa quando abrir o link.";
+            enterLobby.textContent = "Começar desafio";
+          } else if (val === "2m") {
+            whenHint.innerHTML =
+              "Marcado para <strong>17:18</strong> (relógio local). Todos começam juntos.";
+            enterLobby.textContent = "Entrar na sala de espera";
+          } else if (val === "5m") {
+            whenHint.innerHTML =
+              "Marcado para <strong>17:21</strong> (relógio local). Todos começam juntos.";
+            enterLobby.textContent = "Entrar na sala de espera";
+          } else {
+            whenHint.innerHTML = `Marcado para <strong>${customTime.value}</strong> (relógio local). Todos começam juntos.`;
+            enterLobby.textContent = "Entrar na sala de espera";
+          }
+        });
+      });
+      customTime.addEventListener("input", () => {
+        whenHint.innerHTML = `Marcado para <strong>${customTime.value}</strong> (relógio local). Todos começam juntos.`;
+      });
+      enterLobby.addEventListener("click", () => showView("lobby"));
+
+      function flashCopy(btn, label) {
+        const prev = btn.textContent;
+        btn.textContent = label;
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 1400);
+      }
+      document.getElementById("btn-copy-link").addEventListener("click", (e) => {
+        flashCopy(e.currentTarget, "Copiado!");
+      });
+      document.getElementById("btn-lobby-copy").addEventListener("click", (e) => {
+        flashCopy(e.currentTarget, "Copiado!");
+      });
+      document.getElementById("btn-copy-chat").addEventListener("click", (e) => {
+        flashCopy(e.currentTarget, "Resultado copiado!");
+      });
+      document.getElementById("btn-share-score").addEventListener("click", (e) => {
+        flashCopy(e.currentTarget, "Link com placar copiado!");
+      });
+
+      // Contagem regressiva da sala de espera
+      const timerEl = document.getElementById("lobby-timer");
+      function renderTimer() {
+        const m = String(Math.floor(lobbySeconds / 60)).padStart(2, "0");
+        const s = String(lobbySeconds % 60).padStart(2, "0");
+        timerEl.textContent = `${m}:${s}`;
+      }
+      function startCountdown() {
+        stopCountdown();
+        renderTimer();
+        lobbyTimer = setInterval(() => {
+          if (lobbySeconds > 0) {
+            lobbySeconds -= 1;
+            renderTimer();
+          } else {
+            stopCountdown();
+            timerEl.textContent = "VALENDO!";
+          }
+        }, 1000);
+      }
+      function stopCountdown() {
+        if (lobbyTimer !== null) {
+          clearInterval(lobbyTimer);
+          lobbyTimer = null;
+        }
+      }
+      document.getElementById("btn-lobby-reset").addEventListener("click", () => {
+        lobbySeconds = 12;
+        startCountdown();
+      });
+
+      // Toggles da tela de abertura
+      function syncOpenBanners() {
+        const late = document.getElementById("tog-late").getAttribute("aria-pressed") === "true";
+        const rival = document.getElementById("tog-rival").getAttribute("aria-pressed") === "true";
+        const ver = document.getElementById("tog-version").getAttribute("aria-pressed") === "true";
+        document.getElementById("banner-late").hidden = !late;
+        document.getElementById("banner-rival").hidden = !rival;
+        document.getElementById("banner-version").hidden = !ver;
+        const pill = document.getElementById("open-pill");
+        if (late) {
+          pill.className = "pill warn";
+          pill.textContent = "Desafio ao vivo · atraso de +14 s";
+        } else {
+          pill.className = "pill";
+          pill.textContent = rival ? "Desafio assíncrono" : "Desafio pronto";
+        }
+      }
+      ["tog-late", "tog-rival", "tog-version"].forEach((id) => {
+        const btn = document.getElementById(id);
+        btn.addEventListener("click", () => {
+          const next = btn.getAttribute("aria-pressed") !== "true";
+          btn.setAttribute("aria-pressed", String(next));
+          syncOpenBanners();
+        });
+      });
+    </script>
+  </body>
+</html>
