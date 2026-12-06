@@ -1,0 +1,1151 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · configuração de Maratona (T96)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        max-width: 880px;
+        padding-top: 0;
+        gap: 16px;
+      }
+      header.top {
+        padding-block: 8px;
+      }
+      h1 {
+        font-size: 26px;
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+      }
+      .card {
+        padding: 16px 24px;
+        gap: 12px;
+      }
+      .card h2 {
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 600;
+        margin: 0;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+      }
+      .auto {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .auto p {
+        margin: 0;
+        line-height: 1.4;
+      }
+      .pairs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      fieldset {
+        margin: 0;
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 12px;
+        min-width: 0;
+        display: grid;
+        gap: 8px;
+        align-content: start;
+      }
+      legend {
+        padding: 0 6px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .pick {
+        position: relative;
+        display: block;
+        border: 2px solid var(--muted);
+        border-radius: 10px;
+        padding: 6px 10px;
+        cursor: pointer;
+        line-height: 1.4;
+        background: var(--bg);
+        box-shadow: 0 3px 0 var(--selection);
+        user-select: none;
+      }
+      .pick strong {
+        display: flex;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .pick strong::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-right: 6px;
+        flex: none;
+        border: 1px solid var(--muted);
+        border-radius: 3px;
+        font-size: 9px;
+        line-height: 10px;
+        text-align: center;
+      }
+      .pick:has(:checked) {
+        border-color: var(--accent);
+        background: var(--bg);
+      }
+      .pick:has(:checked) strong::before {
+        content: "✓";
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+      .pick:has(:disabled) {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+      .pick:hover:not(:has(:disabled)) {
+        border-color: var(--accent);
+      }
+      .pick:active:not(:has(:disabled)) {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+      .pick:has(:focus-visible),
+      .seg label:has(:focus-visible),
+      .check-row:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0;
+        line-height: 1.35;
+      }
+      .group-row {
+        display: grid;
+        gap: 6px;
+        justify-items: start;
+      }
+      .group-row > .muted {
+        font-size: 14px;
+      }
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .seg label {
+        position: relative;
+        padding: 3px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .seg label:has(:checked) {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .switch {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        flex: none;
+        border-radius: 999px;
+        background: var(--muted);
+        cursor: pointer;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--surface);
+      }
+      .switch:has(:checked) {
+        background: var(--accent);
+      }
+      .switch:has(:checked)::after {
+        left: 23px;
+      }
+      .switch:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .start {
+        justify-self: center;
+        padding: 8px 48px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .tiles div {
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .tiles span {
+        display: block;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .tiles strong {
+        font-size: 30px;
+        font-weight: 600;
+      }
+      .link {
+        justify-self: end;
+      }
+      .view {
+        display: grid;
+        gap: 12px;
+      }
+      .group {
+        display: grid;
+        gap: 8px;
+      }
+      .group h1 {
+        font-size: 30px;
+        margin: 0;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: var(--surface);
+        border: 2px solid var(--muted);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .tabs button {
+        background: none;
+        border: 0;
+        color: var(--text);
+        font: inherit;
+        font-size: 15px;
+        padding: 7px 8px;
+        cursor: pointer;
+      }
+      .tabs button + button {
+        border-left: 2px solid var(--muted);
+      }
+      .tabs button:hover {
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+      .tabs button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .tabs button:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: -4px;
+      }
+      details.kinds-details {
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 10px 14px;
+      }
+      details.kinds-details summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        list-style: none;
+      }
+      details.kinds-details summary::before {
+        content: "▸ ";
+        color: var(--muted);
+      }
+      details.kinds-details[open] summary::before {
+        content: "▾ ";
+      }
+      details.kinds-details summary span {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 14px;
+        margin-left: auto;
+      }
+      details.kinds-details[open] summary {
+        margin-bottom: 10px;
+      }
+      details.card summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 17px;
+      }
+      details.card summary span {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 14px;
+      }
+      details.card[open] summary {
+        margin-bottom: 12px;
+      }
+      .kinds {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .kinds.three {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .ref-list {
+        margin: 0;
+        padding-left: 20px;
+        display: grid;
+        gap: 8px;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      .ref-list code {
+        color: var(--accent);
+      }
+      /* STL level picker (same pattern as VimLevelPicker in T90) */
+      #stl-level-box {
+        position: relative;
+      }
+      .levels {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        background: var(--bg);
+        border-radius: 18px;
+        padding: 3px;
+      }
+      .levels > label {
+        flex: 1 0 auto;
+        text-align: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .levels > label:has(:checked) {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .levels > label:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+      }
+      .lvtip {
+        display: none;
+        position: absolute;
+        z-index: 2;
+        left: 12px;
+        right: 12px;
+        top: calc(100% - 4px);
+        text-align: left;
+        font-weight: 400;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--accent);
+        border-radius: 10px;
+        padding: 10px 14px;
+        box-shadow: 0 6px 16px var(--bg);
+        cursor: default;
+      }
+      .lvtip ul {
+        margin: 6px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 2px;
+        font-size: 14px;
+      }
+      .lvtip code {
+        color: var(--accent);
+      }
+      .levels > label:hover .lvtip,
+      .levels > label:has(:focus-visible) .lvtip {
+        display: block;
+      }
+      /* Guia (T91 checkmark + T96 cards) */
+      .guide-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .guide-bar .muted {
+        margin-right: auto;
+        font-size: 15px;
+      }
+      .guide-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 6px;
+      }
+      .guide-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px 12px;
+        padding: 4px 6px;
+        border-radius: 8px;
+      }
+      .guide-item:hover {
+        background: var(--bg);
+      }
+      .check-row {
+        position: relative;
+        display: inline-flex;
+        align-items: flex-start;
+        gap: 10px;
+        cursor: pointer;
+        flex: 1 1 260px;
+        line-height: 1.4;
+      }
+      .check-row::before {
+        content: "";
+        display: inline-grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        margin-top: 3px;
+        flex: none;
+        border: 1.5px solid var(--muted);
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .check-row:has(:checked)::before {
+        content: "✓";
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+      }
+      .check-row:has(:checked) span {
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+      .guide-link {
+        font-size: 14px;
+        color: var(--accent);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .guide-link:hover {
+        text-decoration: underline;
+      }
+      /* Round preview */
+      .round {
+        min-height: 75vh;
+        display: grid;
+        align-content: center;
+        gap: 24px;
+      }
+      .round .metrics {
+        display: flex;
+        justify-content: center;
+        gap: 32px;
+        color: var(--accent);
+        font-size: 18px;
+      }
+      .center {
+        text-align: center;
+      }
+      .code {
+        background: var(--surface);
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin: 0;
+        overflow-x: auto;
+        font:
+          15px / 1.6 "Hack",
+          ui-monospace,
+          monospace;
+      }
+      @media (max-width: 700px) {
+        .pairs,
+        .tiles,
+        .kinds,
+        .kinds.three {
+          grid-template-columns: 1fr;
+        }
+        .tabs {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .tabs button + button {
+          border-left: 0;
+        }
+        .tabs button {
+          border-top: 1px solid var(--selection);
+        }
+        .card {
+          padding: 16px;
+        }
+      }
+      @media print {
+        header.top,
+        .group,
+        .guide-bar,
+        .guide-link {
+          display: none !important;
+        }
+        main {
+          max-width: none;
+          gap: 8px;
+        }
+        .card {
+          border: 0;
+          padding: 4px 0;
+          box-shadow: none;
+          background: transparent;
+          gap: 4px;
+          break-inside: avoid;
+        }
+        .guide-item {
+          padding: 1px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="inicio-v2.html">popis</a>
+      <span class="muted">Protótipo T96 · Maratona (padrão T87/T90)</span>
+    </header>
+    <main>
+      <div class="group">
+        <h1>Maratona</h1>
+        <nav class="tabs" aria-label="Páginas de Maratona">
+          <button type="button" data-tab="compile" aria-pressed="true">Ler o erro</button>
+          <button type="button" data-tab="wa" aria-pressed="false">Caça ao WA</button>
+          <button type="button" data-tab="stl" aria-pressed="false">STL</button>
+          <button type="button" data-tab="icpc" aria-pressed="false">Placar</button>
+          <button type="button" data-tab="guide" aria-pressed="false">Guia</button>
+        </nav>
+      </div>
+
+      <!-- 1. LER O ERRO -->
+      <div class="view" id="compile">
+        <p class="muted lead">
+          Leia a saída real do g++, sanitizer ou juiz e aponte a linha e a causa em dois cliques.
+        </p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <div class="group-row">
+            <span class="muted">Duração</span>
+            <span
+              class="seg"
+              role="radiogroup"
+              aria-label="Duração"
+              data-name="cdur"
+              data-options="1 min|1 min 30|2 min"
+              data-checked="1 min 30"
+            ></span>
+          </div>
+          <details class="kinds-details" data-count-box="compile-groups">
+            <summary>Grupos de erro <span data-count>6 de 6 marcados</span></summary>
+            <div class="kinds three">
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>Compilação</strong></label
+              >
+              <label class="pick"><input type="checkbox" checked /><strong>Avisos</strong></label>
+              <label class="pick"><input type="checkbox" checked /><strong>ASan</strong></label>
+              <label class="pick"><input type="checkbox" checked /><strong>UBSan</strong></label>
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>GLIBCXX_DEBUG</strong></label
+              >
+              <label class="pick"><input type="checkbox" checked /><strong>Veredito</strong></label>
+            </div>
+          </details>
+          <button type="button" class="button start" data-start="compile">
+            Começar <kbd>Enter</kbd>
+          </button>
+        </section>
+
+        <details class="card">
+          <summary>Como ler as saídas <span>4 tópicos</span></summary>
+          <ul class="ref-list">
+            <li>
+              <code>-Wall -Wextra -Wshadow</code> — ativa avisos de sombra, formato no
+              <code>printf</code>, variável não inicializada e comparação com sinal.
+            </li>
+            <li>
+              <code>-g -fsanitize=address,undefined</code> — ASan mostra o tipo de erro, o frame em
+              <code>sol.cpp:linha</code> e <code>SUMMARY</code>; UBSan aponta overflow, divisão por
+              zero, shift inválido e ponteiro nulo.
+            </li>
+            <li>
+              <code>-g -D_GLIBCXX_DEBUG</code> — checa índices e iteradores da STL em tempo de
+              execução.
+            </li>
+            <li>
+              <code>TLE / MLE / RTE</code> — <code>SIGSEGV</code> (memória inválida),
+              <code>SIGFPE</code> (divisão/resto por zero) e <code>SIGABRT</code> (<code
+                >assert</code
+              >
+              ou <code>bad_alloc</code>).
+            </li>
+          </ul>
+        </details>
+
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">Rodadas com esta mesma configuração. Dados de exemplo.</p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>14</strong><span>acertos</span></div>
+            <div><span>Média das últimas 10</span><strong>11</strong><span>acertos</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>+0,6</strong><span>acertos por semana</span>
+            </div>
+          </div>
+          <p class="hint">Gráfico das últimas 30 rodadas, o mesmo da T86.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+
+      <!-- 2. CAÇA AO WA -->
+      <div class="view" id="wa" hidden>
+        <p class="muted lead">
+          Leia o enunciado e o código C++ que passa no exemplo, e aponte a linha e a classe do bug.
+        </p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <fieldset data-count-box="wa-classes">
+            <legend>Classes de bug · <span data-count>8 de 8 marcados</span></legend>
+            <div class="kinds">
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>Overflow de inteiro</strong></label
+              >
+              <label class="pick"
+                ><input type="checkbox" checked /><strong
+                  >Limite ou índice fora da faixa</strong
+                ></label
+              >
+              <label class="pick"
+                ><input type="checkbox" checked /><strong
+                  >Estado entre casos (multitest)</strong
+                ></label
+              >
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>Caso de borda</strong></label
+              >
+              <label class="pick"
+                ><input type="checkbox" checked /><strong
+                  >Precisão de ponto flutuante</strong
+                ></label
+              >
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>Desempenho (TLE)</strong></label
+              >
+              <label class="pick"
+                ><input type="checkbox" checked /><strong>Armadilha da STL</strong></label
+              >
+              <label class="pick"
+                ><input type="checkbox" checked /><strong
+                  >Leitura ou formato de saída</strong
+                ></label
+              >
+            </div>
+          </fieldset>
+          <p class="hint">Cada rodada tem 5 casos sem limite de tempo.</p>
+          <button type="button" class="button start" data-start="wa">
+            Começar <kbd>Enter</kbd>
+          </button>
+        </section>
+
+        <details class="card">
+          <summary>Checklist antes de submeter <span>4 blocos</span></summary>
+          <ul class="ref-list">
+            <li>
+              <strong>Overflow:</strong> somas em <code>long long</code>,
+              <code>1LL * a * b</code> antes de <code>% MOD</code>, <code>1LL &lt;&lt; k</code> e
+              <code>accumulate</code> com <code>0LL</code>.
+            </li>
+            <li>
+              <strong>Limite e borda:</strong> revise <code>&lt; n</code> contra
+              <code>&lt;= n</code>, tamanho de <code>MAXN</code>, <code>n == 1</code>, todos iguais,
+              resposta vazia e <code>%</code> de negativos.
+            </li>
+            <li>
+              <strong>Multitest e leitura:</strong> zere estado global entre casos, nunca dê
+              <code>break</code> antes de ler toda a entrada, cuidado com <code>getline</code>.
+            </li>
+            <li>
+              <strong>Precisão, STL e TLE:</strong> evite <code>==</code> em <code>double</code>,
+              passe vetores por referência (<code>&amp;</code>) e nunca faça
+              <code>s.size() - 1</code> sem cast.
+            </li>
+          </ul>
+        </details>
+
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">
+            Apenas rodadas completas (5/5). Menor tempo é melhor. Dados de exemplo.
+          </p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>52,4</strong><span>s</span></div>
+            <div><span>Média das últimas 10</span><strong>68,1</strong><span>s</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>-3,2</strong><span>s por semana</span>
+            </div>
+          </div>
+          <p class="hint">2 rodadas incompletas ficaram fora das métricas.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+
+      <!-- 3. STL -->
+      <div class="view" id="stl" hidden>
+        <p class="muted lead">
+          Leia o trecho de C++ (com <code>bits/stdc++.h</code> e <code>using namespace std;</code>)
+          e digite o que ele imprime.
+        </p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <fieldset id="stl-level-box">
+            <legend>Nível</legend>
+            <div class="levels" role="radiogroup" aria-label="Nível">
+              <label>
+                <input type="radio" name="stl-level" value="1" checked />1 · Vetor e ordenação
+                <span class="lvtip" role="tooltip">
+                  <b>Nível 1 — Vetor e ordenação</b>
+                  <ul>
+                    <li><code>sort</code>, <code>reverse</code>, <code>iota</code></li>
+                    <li>
+                      <code>unique</code> sem <code>erase</code>, <code>next_permutation</code>
+                    </li>
+                  </ul>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="stl-level" value="2" />2 · Busca e conjuntos
+                <span class="lvtip" role="tooltip">
+                  <b>Nível 2 — Busca e conjuntos</b>
+                  <ul>
+                    <li><code>lower_bound</code>, <code>upper_bound</code></li>
+                    <li><code>set</code> (deduplicação), <code>multiset::erase</code></li>
+                  </ul>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="stl-level" value="3" />3 · Heap, mapa e pares
+                <span class="lvtip" role="tooltip">
+                  <b>Nível 3 — Heap, mapa e pares</b>
+                  <ul>
+                    <li>
+                      <code>priority_queue</code>, <code>map[k]</code>, ordem de <code>pair</code>
+                    </li>
+                    <li>conversão de <code>string</code>, <code>string::find</code></li>
+                  </ul>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="stl-level" value="4" />4 · Bits, sinal e tipos
+                <span class="lvtip" role="tooltip">
+                  <b>Nível 4 — Bits, sinal e tipos</b>
+                  <ul>
+                    <li>
+                      <code>/</code> e <code>%</code> negativos, armadilha de <code>size_t</code>
+                    </li>
+                    <li>
+                      <code>__builtin_popcount</code> / <code>__lg</code>, <code>bitset</code>,
+                      <code>accumulate</code>
+                    </li>
+                  </ul>
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="stl-level" value="all" />Todos
+                <span class="lvtip" role="tooltip">
+                  <b>Todos os assuntos (T94)</b>
+                  <ul>
+                    <li>Os 19 modelos com a mesma chance, sem viés. Bom para competir.</li>
+                  </ul>
+                </span>
+              </label>
+            </div>
+            <p class="hint">Passe o mouse ou foque um nível para ver os assuntos incluídos.</p>
+          </fieldset>
+          <div class="group-row">
+            <span class="muted">Duração</span>
+            <span
+              class="seg"
+              role="radiogroup"
+              aria-label="Duração"
+              data-name="sdur"
+              data-options="30 s|1 min|2 min"
+              data-checked="1 min"
+            ></span>
+          </div>
+          <button type="button" class="button start" data-start="stl">
+            Começar <kbd>Enter</kbd>
+          </button>
+        </section>
+
+        <details class="card">
+          <summary>Armadilhas comuns <span>10 itens</span></summary>
+          <ul class="ref-list">
+            <li>
+              <code>lower_bound / upper_bound</code> — primeiro &gt;= x / primeiro estritamente &gt;
+              x.
+            </li>
+            <li>
+              <code>unique sem erase</code> — compacta só adjacentes e mantém
+              <code>v.size()</code> inalterado.
+            </li>
+            <li>
+              <code>multiset::erase(x)</code> — apaga todas as cópias;
+              <code>erase(find(x))</code> apaga só uma.
+            </li>
+            <li>
+              <code>priority_queue&lt;int&gt;</code> — max-heap por padrão; use
+              <code>greater&lt;int&gt;</code> para min-heap.
+            </li>
+            <li>
+              <code>map[k]</code> — cria a chave <code>k</code> com valor 0 se não existir (aumenta
+              <code>size</code>).
+            </li>
+          </ul>
+        </details>
+
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">Rodadas com esta mesma configuração. Dados de exemplo.</p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>18</strong><span>acertos</span></div>
+            <div><span>Média das últimas 10</span><strong>14</strong><span>acertos</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>+1,1</strong><span>acertos por semana</span>
+            </div>
+          </div>
+          <p class="hint">Gráfico das últimas 30 rodadas, o mesmo da T86.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+
+      <!-- 4. PLACAR -->
+      <div class="view" id="icpc" hidden>
+        <p class="muted lead">
+          Calcule penalidade, nova posição, minuto limite para ultrapassar e qual problema atacar
+          nas regras do ICPC e da Maratona SBC.
+        </p>
+        <section class="card">
+          <h2>Configuração</h2>
+          <div class="group-row">
+            <span class="muted">Tipo</span>
+            <span
+              class="seg"
+              role="radiogroup"
+              aria-label="Tipo"
+              data-name="ikind"
+              data-options="Todos|Penalidade|Nova posição|Ultrapassar|Escolher problema"
+              data-checked="Todos"
+            ></span>
+          </div>
+          <div class="group-row">
+            <span class="muted">Duração</span>
+            <span
+              class="seg"
+              role="radiogroup"
+              aria-label="Duração"
+              data-name="idur"
+              data-options="1 min|1 min 30|2 min"
+              data-checked="1 min 30"
+            ></span>
+          </div>
+          <div class="auto">
+            <div>
+              <p><strong>CE conta penalidade</strong></p>
+              <p class="hint">
+                Desligado por padrão (regra WF / Maratona SBC: Compile Error não soma +20 min).
+              </p>
+            </div>
+            <label class="switch" aria-label="CE conta penalidade">
+              <input type="checkbox" />
+            </label>
+          </div>
+          <button type="button" class="button start" data-start="icpc">
+            Começar <kbd>Enter</kbd>
+          </button>
+        </section>
+
+        <details class="card">
+          <summary>Regras do placar ICPC / SBC <span>7 regras</span></summary>
+          <ul class="ref-list">
+            <li><strong>Problemas resolvidos</strong> — primeiro critério de classificação.</li>
+            <li>
+              <strong>Penalidade</strong> — soma de (minuto do 1º AC + 20 × rejeições antes do AC)
+              só nos problemas com AC.
+            </li>
+            <li>
+              <strong>Não resolvido</strong> — rejeições em problema sem AC nunca somam penalidade.
+            </li>
+            <li>
+              <strong>CE (Compile Error)</strong> — não gera penalidade na regra da WF / Maratona
+              SBC.
+            </li>
+            <li><strong>Desempate</strong> — vence quem teve o último AC mais cedo.</li>
+          </ul>
+        </details>
+
+        <section class="card">
+          <h2>Desempenho</h2>
+          <p class="hint">Rodadas com esta mesma configuração. Dados de exemplo.</p>
+          <div class="tiles">
+            <div><span>Melhor</span><strong>12</strong><span>acertos</span></div>
+            <div><span>Média das últimas 10</span><strong>9</strong><span>acertos</span></div>
+            <div>
+              <span>Tendência (4 semanas)</span><strong>+0,4</strong><span>acertos por semana</span>
+            </div>
+          </div>
+          <p class="hint">Gráfico das últimas 30 rodadas, o mesmo da T86.</p>
+          <a class="link" href="configuracao-calculo.html">Ver Evolução →</a>
+        </section>
+      </div>
+
+      <!-- 5. GUIA -->
+      <div class="view" id="guide" hidden>
+        <p class="muted lead">
+          Listas de checagem da maratona, imprimíveis em uma página A4 para o caderno do time.
+        </p>
+        <div class="guide-bar">
+          <span class="muted" id="guide-progress">2/12 marcados</span>
+          <button type="button" class="button" id="guide-reset">Nova prova</button>
+          <button type="button" class="button" onclick="window.print()">Imprimir</button>
+        </div>
+
+        <section class="card">
+          <h2>Primeiros 15 minutos</h2>
+          <ul class="guide-list">
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" checked /><span
+                  >Digitar o template base no editor</span
+                ></label
+              >
+              <a class="guide-link" href="configuracao-digitacao.html">Digitação →</a>
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" checked /><span
+                  >Configurar ~/.bashrc com função de compilar e ulimit -s</span
+                ></label
+              >
+              <a class="guide-link" href="configuracao-codigo.html">Shell: .bashrc →</a>
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Compilar um hello, testar a impressão e o envio no juiz</span
+                ></label
+              >
+              <a class="guide-link" href="configuracao-codigo.html">Shell: compilar →</a>
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Dois leitores começam por pontas opostas da prova</span
+                ></label
+              >
+            </li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Antes de submeter</h2>
+          <ul class="guide-list">
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Conferir todos os exemplos do enunciado com diff</span
+                ></label
+              >
+              <a class="guide-link" href="configuracao-codigo.html">Shell: diff →</a>
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Testar casos de borda (n = 1, máximo, zeros, todos iguais)</span
+                ></label
+              >
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Checar se precisa de long long e overflow intermediário</span
+                ></label
+              >
+              <a class="guide-link" href="#stl" data-jump="stl">STL →</a>
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Confirmar arquivo e problema certos, sem cerr de debug</span
+                ></label
+              >
+            </li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>WA</h2>
+          <ul class="guide-list">
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Reler o enunciado: restrições, casos impossíveis e empates</span
+                ></label
+              >
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Procurar overflow de int, cast em multiplicação e módulo negativo</span
+                ></label
+              >
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Em multitest, verificar se globais e vetores foram zerados</span
+                ></label
+              >
+            </li>
+            <li class="guide-item">
+              <label class="check-row"
+                ><input type="checkbox" /><span
+                  >Rodar stress test contra força bruta com gerador e diff</span
+                ></label
+              >
+              <a class="guide-link" href="configuracao-codigo.html">Shell: stress →</a>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- ROUND PREVIEW (PAGE 2) -->
+      <div class="round" id="round" hidden>
+        <div class="metrics" id="round-metrics">
+          <span>90 s</span>
+          <span>0 acertos</span>
+        </div>
+        <pre class="code" id="round-sample"></pre>
+        <p class="muted center">
+          O tempo começa na primeira resposta · <kbd>Esc</kbd> volta à configuração
+        </p>
+      </div>
+    </main>
+
+    <script>
+      for (const s of document.querySelectorAll(".seg"))
+        for (const o of s.dataset.options.split("|"))
+          s.insertAdjacentHTML(
+            "beforeend",
+            `<label><input type="radio" name="${s.dataset.name}" ${o === s.dataset.checked ? "checked" : ""}/>${o}</label>`,
+          );
+
+      const $ = (id) => document.getElementById(id);
+
+      // Keep counts + last-checked-disabled in sync for ChoiceCard boxes
+      function syncCounts() {
+        for (const box of document.querySelectorAll("[data-count-box]")) {
+          const inputs = [...box.querySelectorAll('input[type="checkbox"]')];
+          const checked = inputs.filter((i) => i.checked);
+          for (const i of inputs) i.disabled = i.checked && checked.length === 1;
+          box.querySelector("[data-count]").textContent =
+            `${checked.length} de ${inputs.length} marcados`;
+        }
+        const guideChecks = [...document.querySelectorAll('#guide input[type="checkbox"]')];
+        const done = guideChecks.filter((i) => i.checked).length;
+        $("guide-progress").textContent = `${done}/${guideChecks.length} marcados`;
+      }
+      addEventListener("change", syncCounts);
+      syncCounts();
+
+      $("guide-reset").onclick = () => {
+        for (const i of document.querySelectorAll('#guide input[type="checkbox"]'))
+          i.checked = false;
+        syncCounts();
+      };
+
+      const SAMPLES = {
+        compile: {
+          metrics: ["90 s", "0 acertos"],
+          code: "sol.cpp:12:18: error: 'totl' was not declared in this scope; did you mean 'total'?\n  12 |     cout << totl << '\\n';\n     |             ^~~~",
+        },
+        wa: {
+          metrics: ["0 s", "1/5"],
+          code: "int sum = 0;\nfor (int x : a) sum += x; // n <= 1e5, a[i] <= 1e9\ncout << sum << '\\n';",
+        },
+        stl: {
+          metrics: ["60 s", "0 acertos"],
+          code: "vector<int> v = {3, 1, 2, 1};\nsort(v.begin(), v.end());\nauto it = unique(v.begin(), v.end());\ncout << v.size() << ' ' << (it - v.begin()) << '\\n';",
+        },
+        icpc: {
+          metrics: ["90 s", "0 acertos"],
+          code: "Problema A: 14' WA, 27' AC\nProblema B: 45' CE, 52' AC\nQual a penalidade total (regra WF)?",
+        },
+      };
+
+      let tab = "compile";
+      function show(running) {
+        for (const v of document.querySelectorAll(".view")) v.hidden = running || v.id !== tab;
+        document.querySelector(".group").hidden = running;
+        $("round").hidden = !running;
+        if (running && SAMPLES[tab]) {
+          $("round-metrics").innerHTML = SAMPLES[tab].metrics
+            .map((m) => `<span>${m}</span>`)
+            .join("");
+          $("round-sample").textContent = SAMPLES[tab].code;
+        }
+        scrollTo(0, 0);
+      }
+
+      function setTab(next) {
+        tab = next;
+        for (const o of document.querySelectorAll("[data-tab]"))
+          o.setAttribute("aria-pressed", String(o.dataset.tab === tab));
+        show(false);
+      }
+
+      for (const b of document.querySelectorAll("[data-tab]"))
+        b.onclick = () => setTab(b.dataset.tab);
+      for (const a of document.querySelectorAll("[data-jump]"))
+        a.onclick = (e) => {
+          e.preventDefault();
+          setTab(a.dataset.jump);
+        };
+      for (const b of document.querySelectorAll("[data-start]")) b.onclick = () => show(true);
+
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape") show(false);
+        else if (e.key === "Enter" && e.target === document.body && tab !== "guide") show(true);
+      });
+    </script>
+  </body>
+</html>
