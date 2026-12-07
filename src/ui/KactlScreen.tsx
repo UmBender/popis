@@ -40,6 +40,7 @@ import {
   useSlashFocus,
   type RefTabId,
 } from "./ref/RefParts";
+import { VisualBlocksSection } from "./ref/VisualBlocks";
 
 const ROWS = allRows(KACTL_DATA);
 const LICENSES = availableKactlLicenses(ROWS);
@@ -404,6 +405,7 @@ function NoteDetails({ note }: { readonly note: KactlEntryNote | undefined }): R
   if (note === undefined) return null;
   return (
     <>
+      <VisualBlocksSection visuals={note.visuals} defaultLang="cpp" testId="kactl-visuals" />
       {note.explain !== undefined && (
         <section className="ref-block" data-testid="kactl-note-explain">
           <h3>Como funciona</h3>

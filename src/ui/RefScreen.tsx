@@ -16,6 +16,7 @@ import {
   useSlashFocus,
   type RefTabId,
 } from "./ref/RefParts";
+import { VisualBlocksSection } from "./ref/VisualBlocks";
 
 type Props = {
   readonly lang: Lang;
@@ -492,6 +493,8 @@ function EntryPage({ entry }: { readonly entry: Entry }): ReactNode {
           )}
         </section>
       )}
+
+      <VisualBlocksSection visuals={entry.visuals} defaultLang={hlLang} testId="ref-visuals" />
 
       <section className="ref-block">
         <h3>Exemplos completos</h3>
