@@ -163,7 +163,7 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
   if (filtering) {
     body =
       results.length > 0 ? (
-        <ul className="kactl-rows" aria-label="Resultados">
+        <ul className="ref-entry-list" aria-label="Resultados">
           {results.map((row) => (
             <Row key={row.entry.path} row={row} showTopic onNavigate={navigate} />
           ))}
@@ -305,20 +305,24 @@ function View({
 
 function Topics({ onNavigate }: { readonly onNavigate: Navigate }): ReactNode {
   return (
-    <ul className="kactl-topics" aria-label="Tópicos">
+    <ul className="ref-topics" aria-label="Tópicos">
       {KACTL_DATA.topics.map((topic) => {
         const note = kactlTopicNote(topic.id);
         return (
-          <li key={topic.id} className="kactl-topic-card">
-            <div className="kactl-topic-head">
-              <ViewLink view={{ kind: "topic", topic: topic.id }} onNavigate={onNavigate}>
-                {topic.title}
-              </ViewLink>
-              <span className="muted">{algorithms(countOf(topic))}</span>
-            </div>
-            {note?.summary !== undefined && (
-              <p className="muted ref-topic-summary">{note.summary}</p>
-            )}
+          <li key={topic.id} className="ref-topic-item">
+            <ViewLink
+              className="ref-topic-card"
+              view={{ kind: "topic", topic: topic.id }}
+              onNavigate={onNavigate}
+            >
+              <span className="ref-topic-head">
+                <strong className="ref-topic-title">{topic.title}</strong>
+                <span className="muted ref-topic-count">{algorithms(countOf(topic))}</span>
+              </span>
+              {note?.summary !== undefined && (
+                <span className="muted ref-topic-summary">{note.summary}</span>
+              )}
+            </ViewLink>
           </li>
         );
       })}
@@ -335,13 +339,13 @@ function Topic({
 }): ReactNode {
   const note = kactlTopicNote(topic.id);
   return (
-    <>
-      <h2>{topic.title}</h2>
+    <section className="ref-topic-page" aria-labelledby={`kactl-topic-${topic.id}`}>
+      <h2 id={`kactl-topic-${topic.id}`}>{topic.title}</h2>
       <RefTopicEditorial meta={note} />
       {topic.sections.map((section) => (
-        <section key={section.title} className="ref-section">
+        <section key={section.title} className="ref-section kactl-subsection">
           {section.title !== "" && <h3>{section.title}</h3>}
-          <ul className="kactl-rows">
+          <ul className="ref-entry-list">
             {section.entries.map((entry) => (
               <Row
                 key={entry.path}
@@ -352,8 +356,16 @@ function Topic({
           </ul>
         </section>
       ))}
-    </>
+    </section>
   );
+}
+
+function rowSummary(entry: KactlEntry): string {
+  const text = summary(entry).trim();
+  if (text !== "") return text;
+  const noteWhen = kactlEntryNote(entry.topic, entry.id)?.when?.trim();
+  if (noteWhen !== undefined && noteWhen !== "") return noteWhen;
+  return entry.path;
 }
 
 function Row({
@@ -365,17 +377,24 @@ function Row({
   readonly showTopic?: boolean;
   readonly onNavigate: Navigate;
 }): ReactNode {
+  const time = entry.kind === "full" ? entry.time : undefined;
   return (
-    <li className="kactl-row">
-      <ViewLink view={{ kind: "entry", topic: entry.topic, id: entry.id }} onNavigate={onNavigate}>
+    <li className="ref-entry-row">
+      <ViewLink
+        className="ref-row-title"
+        view={{ kind: "entry", topic: entry.topic, id: entry.id }}
+        onNavigate={onNavigate}
+      >
         {entry.name}
       </ViewLink>
-      {showTopic && <span className="muted">{topicTitle}</span>}
-      <span className="kactl-summary">{summary(entry)}</span>
-      {entry.kind === "full" && entry.time !== undefined && (
-        <span className="kactl-row-time">{entry.time}</span>
+      {showTopic && <span className="muted ref-row-topic">{topicTitle}</span>}
+      <span className="ref-row-when">{rowSummary(entry)}</span>
+      {(time !== undefined || entry.kind === "link") && (
+        <span className="ref-row-badges">
+          {time !== undefined && <span className="ref-badge">{time}</span>}
+          {entry.kind === "link" && <span className="ref-badge">só link</span>}
+        </span>
       )}
-      {entry.kind === "link" && <span className="ref-badge">só link</span>}
     </li>
   );
 }
