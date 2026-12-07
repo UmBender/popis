@@ -541,3 +541,97 @@
   padding: var(--space-2);
   background: var(--bg);
 }
+
+/* T102: declarative visual explanation blocks (ADR-T97-1). */
+.visual-grid {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.visual-block {
+  background: var(--bg);
+  border: 1px solid var(--selection);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.visual-title {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--selection-text);
+}
+
+.visual-caption {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.visual-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+.annotated-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.annotated-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+  .annotated-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.annotated-row code {
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.annotated-row[data-row-kind="output"] code {
+  color: var(--muted);
+}
+
+.annotated-row p {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.visual-block td[data-tone="accent"] {
+  color: var(--accent);
+}
+
+.visual-block td[data-tone="correct"] {
+  color: var(--correct);
+}
+
+.visual-block td[data-tone="wrong"] {
+  color: var(--wrong);
+}
+
+.visual-block td[data-tone="warning"] {
+  color: var(--warning);
+}
+
+.visual-block td[data-tone="muted"] {
+  color: var(--muted);
+}

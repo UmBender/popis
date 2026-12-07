@@ -119,9 +119,31 @@ describe("reference model", () => {
       ...meta,
     };
     const visuals: readonly VisualBlock[] = [
-      { kind: "diagram", title: "size vs capacity", caption: "Dobro ao encher." },
-      { kind: "steps", title: "sort + unique" },
-      { kind: "annotated", title: "insert no início" },
+      {
+        kind: "diagram",
+        title: "size vs capacity",
+        caption: "Dobro ao encher.",
+        diagram: {
+          type: "memory",
+          cells: [
+            { value: "2", state: "used" },
+            { value: "livre", state: "free" },
+          ],
+          ranges: [{ from: 0, to: 1, label: "size() = 1", tone: "correct" }],
+        },
+      },
+      {
+        kind: "steps",
+        title: "sort + unique",
+        columns: ["Passo", "Estado"],
+        rows: [{ cells: ["sort", { text: "[2, 5]", code: true, tone: "accent" }] }],
+      },
+      {
+        kind: "annotated",
+        title: "insert no início",
+        lang: "cpp",
+        rows: [{ code: "v.insert(v.begin(), 0);", note: "Desloca O(n) elementos." }],
+      },
     ];
     const ex: ExampleDraft = {
       title: "Demo",
