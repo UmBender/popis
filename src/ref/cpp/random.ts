@@ -3,8 +3,22 @@ import type { EntryDraft, SectionMeta } from "../model";
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
 
-/** Editorial metadata for the C++ random and timing topic (populated in T104 behaviour step). */
-export const RANDOM_META: SectionMeta = {};
+/** Editorial metadata for the C++ random and timing topic. */
+export const RANDOM_META: SectionMeta = {
+  summary: "Geradores mt19937, distribuições uniformes, shuffle e corte por tempo com steady_clock.",
+  intro:
+    "Em maratona, evite rand() e random_shuffle (removido no C++17): use mt19937 ou mt19937_64 semeados com steady_clock (para aleatoriedade) ou semente fixa (para reproduzir testes), junto de uniform_int_distribution e std::shuffle. Para heurísticas com limite de tempo, meça com chrono::steady_clock.",
+  comparison: {
+    caption: "Ferramentas de aleatoriedade e relógio",
+    head: ["Ferramenta", "Intervalo / saída", "Uso principal", "Cuidado"],
+    rows: [
+      ["mt19937 / mt19937_64", "32 ou 64 bits sem sinal", "Motor determinístico rápido", "Não usar rand() nem random_device se quiser reprodutibilidade"],
+      ["uniform_int_distribution(l, r)", "Inteiro fechado [l, r]", "Sortear índices ou pesos sem viés", "rng() % n enviesa quando n não divide 2^32"],
+      ["uniform_real_distribution(a, b)", "Real semiaberto [a, b)", "Monte Carlo e simulated annealing", "O extremo b nunca é retornado"],
+      ["chrono::steady_clock", "Tempo monotônico", "Corte de busca por tempo", "Consultar a cada iteração encarece; cheque em lotes"],
+    ],
+  },
+};
 
 /** Section 8: random numbers and the clock. */
 export const RANDOM: readonly EntryDraft[] = [
@@ -90,6 +104,27 @@ int main() {
     ],
     explain:
       "Ligar cada vértice a um anterior sorteado sempre forma uma árvore com n - 1 arestas. Os dois extremos do intervalo são incluídos, então de 4 a 4 só pode sair 4.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Sorteio uniforme em [l, r] sem viés de módulo",
+        lang: "cpp",
+        rows: [
+          {
+            code: "mt19937 rng(123);",
+            note: "Semente fixa reproduz exatamente o mesmo caso em qualquer execução local.",
+          },
+          {
+            code: "uniform_int_distribution<int> pai(0, v - 1);",
+            note: "Intervalo fechado [0, v - 1]: nunca sai v e todos os valores têm a mesma probabilidade.",
+          },
+          {
+            code: "arestas.push_back({pai(rng), v});",
+            note: "Cada vértice v ≥ 1 escolhe um pai < v, garantindo uma árvore conectada sem ciclos.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "uniform_real_distribution",
@@ -209,5 +244,26 @@ int main() {
     ],
     explain:
       "A busca testa divisões aleatórias e guarda a menor diferença entre as duas partes, parando depois de 100 ms. Em tanto tempo todas as 1024 máscaras são visitadas, e a diferença mínima para a soma 147 é 1.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Padrão de corte por tempo com folga para o juiz",
+        lang: "cpp",
+        rows: [
+          {
+            code: "auto inicio = chrono::steady_clock::now();",
+            note: "Use steady_clock (monotônico), nunca system_clock, para medir tempo decorrido.",
+          },
+          {
+            code: "while (chrono::steady_clock::now() - inicio < 100ms)",
+            note: "Em laços muito rápidos, cheque o relógio a cada ~1000 iterações para reduzir syscall overhead.",
+          },
+          {
+            code: "melhor = min(melhor, abs(total - 2 * s));",
+            note: "Guarde sempre a melhor resposta encontrada até o momento antes de encerrar.",
+          },
+        ],
+      },
+    ],
   },
 ];

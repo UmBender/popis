@@ -3,8 +3,22 @@ import type { EntryDraft, SectionMeta } from "../model";
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
 
-/** Editorial metadata for the C++ math topic (populated in T104 behaviour step). */
-export const MATH_META: SectionMeta = {};
+/** Editorial metadata for the C++ math topic. */
+export const MATH_META: SectionMeta = {
+  summary: "Aritmética modular, divisão inteira exata, raízes e utilitários de <numeric>.",
+  intro:
+    "Erros silenciosos de matemática em C++ vêm de overflow em somas/produtos intermediários, truncamento de divisão negativa em direção a zero e imprecisão de double perto de 10^18. Prefira fórmulas inteiras puras (teto, módulo não negativo, ajuste de sqrtl) e os utilitários de <numeric> como std::gcd, std::lcm e std::midpoint (disponíveis em C++17/C++20 na World Finals).",
+  comparison: {
+    caption: "Armadilhas comuns vs. forma segura em C++",
+    head: ["Operação", "Armadilha comum", "Forma segura", "Observação"],
+    rows: [
+      ["Teto a / b (a ≥ 0, b > 0)", "(int)ceil(a / b)", "(a + b - 1) / b", "a / b trunca antes do ceil"],
+      ["Resto não negativo", "a % m", "((a % m) + m) % m", "Em C++, -7 % 3 == -1"],
+      ["Raiz inteira até 10^18", "(long long)sqrt(x)", "sqrtl(x) + laços de ajuste", "double perde precisão > 2^53"],
+      ["Ponto médio de busca", "(l + r) / 2", "std::midpoint(l, r)", "Evita overflow em l + r"],
+    ],
+  },
+};
 
 /** Section 7: number theory and real-number helpers. */
 export const MATH: readonly EntryDraft[] = [
@@ -127,6 +141,20 @@ int main() {
     ],
     explain:
       "A cada bit do expoente a base é elevada ao quadrado, então mesmo 10^12 leva cerca de 40 passos. 10^9 ainda é menor que o módulo, e 10^10 já volta reduzido.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Exponenciação binária para pw(2, 13, 1000)",
+        caption: "13 = 1101₂: r multiplica por b apenas nos passos em que o bit menos significativo de e é 1.",
+        columns: ["Passo", "e (bin)", "e & 1", "r (mod 1000)", "b próximo"],
+        rows: [
+          { cells: ["0 (início)", { text: "1101", code: true }, "1", { text: "1 → 2", code: true, tone: "correct" }, { text: "4", code: true }] },
+          { cells: ["1", { text: "110", code: true }, "0", { text: "2 (mantém)", code: true, tone: "muted" }, { text: "16", code: true }] },
+          { cells: ["2", { text: "11", code: true }, "1", { text: "2 → 32", code: true, tone: "correct" }, { text: "256", code: true }] },
+          { cells: ["3", { text: "1", code: true }, "1", { text: "32 → 192", code: true, tone: "correct" }, { text: "536", code: true }] },
+        ],
+      },
+    ],
   },
   {
     id: "modinv",
@@ -215,6 +243,19 @@ int main() {
     ],
     explain:
       "O % do C++ mantém o sinal do dividendo. Somar m e tirar o resto de novo leva o valor para 0 a m - 1: a roda de 8 posições nunca fica negativa, e -4 vira 1000000003.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Normalizando a % m para [0, m - 1] com m = 8",
+        columns: ["Entrada a", "a % 8", "(a % 8) + 8", "((a % 8) + 8) % 8"],
+        rows: [
+          { cells: ["3", "3", "11", { text: "3", code: true, tone: "correct" }] },
+          { cells: ["-2", { text: "-2", code: true, tone: "wrong" }, "6", { text: "6", code: true, tone: "correct" }] },
+          { cells: ["-12", { text: "-4", code: true, tone: "wrong" }, "4", { text: "4", code: true, tone: "correct" }] },
+          { cells: ["-8", "0", "8", { text: "0", code: true, tone: "correct" }] },
+        ],
+      },
+    ],
   },
   {
     id: "isqrt",
@@ -259,6 +300,19 @@ int main() {
     ],
     explain:
       "A estimativa em ponto flutuante pode errar por uma unidade, e os dois laços corrigem. Só q e 0 são quadrados perfeitos, marcados com !; q - 1 tem raiz uma unidade menor.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Ajuste de sqrtl(x) perto de 10^18",
+        caption: "Quando sqrtl(x) erra por ±1 em inteiros grandes, os dois laços while garantem o maior r com r² ≤ x.",
+        columns: ["Etapa", "Condição", "Ação", "Resultado"],
+        rows: [
+          { cells: ["1. Estimativa", { text: "r = sqrtl(x)", code: true }, "Converte para inteiro", "r0 próximo de √x"] },
+          { cells: ["2. Se passou", { text: "r > 0 && r * r > x", code: true }, { text: "r--", code: true, tone: "warning" }, "Garante r² ≤ x"] },
+          { cells: ["3. Se faltou", { text: "(r + 1) * (r + 1) <= x", code: true }, { text: "r++", code: true, tone: "correct" }, "Garante (r + 1)² > x"] },
+        ],
+      },
+    ],
   },
   {
     id: "ceil_div",
@@ -302,6 +356,19 @@ int main() {
     ],
     explain:
       "Somar b - 1 antes de dividir arredonda para cima sem usar double: 4, 3 e 0. Na busca binária, cada pilha exige o teto de p / k horas, e a menor velocidade que cabe em 8 horas é 4.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Comparando a / b vs. (a + b - 1) / b com b = 3",
+        columns: ["a", "a / 3 (piso)", "a + 3 - 1", "(a + 2) / 3 (teto)"],
+        rows: [
+          { cells: ["0", "0", "2", { text: "0", code: true, tone: "correct" }] },
+          { cells: ["9", "3", "11", { text: "3", code: true, tone: "correct" }] },
+          { cells: ["10", "3", "12", { text: "4", code: true, tone: "accent" }] },
+          { cells: ["11", "3", "13", { text: "4", code: true, tone: "accent" }] },
+        ],
+      },
+    ],
   },
   {
     id: "pi",
@@ -407,6 +474,31 @@ int main() {
     ],
     explain:
       "A soma lo + hi passaria de INT_MAX, mas midpoint calcula a média sem estourar e a busca acha o alvo. Quando a média não é inteira, o arredondamento é em direção ao primeiro argumento.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Como std::midpoint evita overflow e resolve empates",
+        lang: "cpp",
+        rows: [
+          {
+            code: "int m = midpoint(lo, hi);",
+            note: "Equivale a lo + (hi - lo) / 2 sem overflow na soma, inclusive quando lo > hi.",
+          },
+          {
+            code: "midpoint(1, 2)  // -> 1",
+            note: "Na metade 1.5, arredonda em direção ao primeiro argumento (1).",
+          },
+          {
+            code: "midpoint(2, 1)  // -> 2",
+            note: "Invertendo os argumentos, arredonda em direção a 2 — útil em busca binária decrescente.",
+          },
+          {
+            code: "midpoint(-7, 2) // -> -3",
+            note: "A média exata é -2.5; indo na direção de -7 resulta em -3.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "clamp",
