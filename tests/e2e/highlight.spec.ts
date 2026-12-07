@@ -8,7 +8,7 @@ test("T70: the C++ reference paints keywords, types and numbers with the syntax 
   page,
 }) => {
   await page.goto("./#cpp/sort");
-  const examples = page.getByTestId("ref-example");
+  const examples = page.locator(".ref-entry .ref-code");
   await expect(examples.locator(".syn-keyword").first()).toHaveCSS("color", "rgb(170, 136, 172)");
   await expect(examples.locator(".syn-type").first()).toHaveCSS("color", "rgb(130, 176, 171)");
   await expect(examples.locator(".syn-number").first()).toHaveCSS("color", "rgb(194, 143, 111)");

@@ -141,6 +141,7 @@ e no protótipo `docs/proposals/telas/b/referencia.html`.
 - `tests/e2e/ref.spec.ts`
 - `tests/e2e/kactl.spec.ts`
 - `tests/e2e/coherence.spec.ts`
+- `tests/e2e/highlight.spec.ts`
 
 ## Subtasks (one commit each)
 
@@ -156,3 +157,4 @@ e no protótipo `docs/proposals/telas/b/referencia.html`.
 - 2026-12-06: nota criada a partir da [[T97 Referência - reestruturação da documentação|T97]].
 - 2026-12-07: branch `task/T101-reference-ui-and-model` criada a partir de `main`; spec refinada com critérios AC-1 a AC-9, contratos de tipos e arquivos de posse.
 - 2026-12-07 — TEST REPAIR: `src/ui/coherence.test.tsx` (`T19 AC-2: unique h1 titles`), `GROUP_TITLE_BY_ITEM` não listava `ref-cpp`, `ref-py` e `ref-kactl` no grupo `Referência` (ao contrário de `tests/e2e/coherence.spec.ts`), contradizendo AC-4 (`<h1>Referência</h1>` com `<GroupTabs>`). Adicionadas também `src/ui/coherence.test.tsx` e `src/ui/ref/RefParts.css` (para manter `app.css` abaixo do limite de linhas da T74) em *Files owned*.
+- 2026-12-07 — TEST REPAIR: `tests/e2e/highlight.spec.ts` (`T70: the C++ reference paints keywords, types and numbers with the syntax tokens`), buscava `.syn-keyword` apenas em `[data-testid="ref-example"]` esperando que `#cpp/sort` renderizasse toda a referência C++; sob AC-3 e AC-6 (`#cpp/sort` exibe só o verbete `sort`, cujo exemplo rápido não tem keywords, enquanto o exemplo completo na mesma página tem), o seletor foi ajustado para `.ref-entry .ref-code`. Adicionado `tests/e2e/highlight.spec.ts` em *Files owned*.
