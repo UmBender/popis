@@ -371,4 +371,16 @@ describe("daily typing block keys (T33 AC-2)", () => {
     expect(onRunning).toHaveBeenLastCalledWith(false);
     expect(screen.getByRole("button", { name: "Começar treino do dia" })).toBeTruthy();
   });
+
+  it("Bloco de digitação renders as Switch without legacy .op label", () => {
+    const { store } = setup();
+    const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "Bloco de digitação" });
+    expect(toggle.checked).toBe(true);
+    expect(toggle.closest("label")?.classList.contains("switch")).toBe(true);
+    expect(toggle.closest(".switch-row")).not.toBeNull();
+    expect(document.querySelector("label.op")).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(loadAdaptiveSettings(store).dailyTyping.enabled).toBe(false);
+  });
 });

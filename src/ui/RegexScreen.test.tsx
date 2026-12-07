@@ -436,4 +436,32 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     );
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
   });
+
+  it("ler mode lines use CheckLine without card elevation", () => {
+    const store = memoryStore({
+      [REGEX_KEY]: JSON.stringify({ dialect: "ere", kinds: ["ler"] }),
+    });
+    setup(store);
+
+    const lines = screen.getAllByTestId("regex-line");
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      const box = within(line).getByRole<HTMLInputElement>("checkbox");
+      const label = box.closest("label");
+      expect(label).not.toBeNull();
+      expect(label?.classList.contains("check-line")).toBe(true);
+      expect(label?.classList.contains("regex-ler-label")).toBe(true);
+      expect(label?.classList.contains("choice-card")).toBe(false);
+      expect(label?.classList.contains("switch")).toBe(false);
+    }
+
+    const firstLine = lines[0]!;
+    const firstBox = within(firstLine).getByRole<HTMLInputElement>("checkbox");
+    const firstCode = firstLine.querySelector("code")!;
+    expect(firstBox.checked).toBe(false);
+    fireEvent.click(firstCode);
+    expect(firstBox.checked).toBe(true);
+    fireEvent.click(firstCode);
+    expect(firstBox.checked).toBe(false);
+  });
 });

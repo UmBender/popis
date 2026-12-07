@@ -114,4 +114,24 @@ describe("GuideScreen (AC-2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Imprimir" }));
     expect(print).toHaveBeenCalledTimes(1);
   });
+
+  it("guide items use CheckLine without card elevation", () => {
+    const store = memoryStore();
+    render(<GuideScreen store={store} onOpenLink={vi.fn()} />);
+
+    const boxes = screen.getAllByRole<HTMLInputElement>("checkbox");
+    expect(boxes).toHaveLength(GUIDE_ITEMS.length);
+    for (const box of boxes) {
+      const label = box.closest("label");
+      expect(label).not.toBeNull();
+      expect(label?.classList.contains("check-line")).toBe(true);
+      expect(label?.classList.contains("guide-check")).toBe(true);
+      expect(label?.classList.contains("choice-card")).toBe(false);
+      expect(label?.classList.contains("switch")).toBe(false);
+    }
+
+    const firstItem = GUIDE_ITEMS[0]!;
+    fireEvent.click(screen.getByText(firstItem.text));
+    expect(loadGuideState(store).checked).toEqual([firstItem.id]);
+  });
 });

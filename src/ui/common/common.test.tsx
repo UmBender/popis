@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Contest } from "../../contests/model";
 import { Button } from "./Button";
 import { Card } from "./Card";
+import { CheckLine } from "./CheckLine";
 import { ContestCard } from "./ContestCard";
 import { ChoiceCard, Segmented, Switch } from "./Form";
 import { Notice } from "./Notice";
@@ -320,5 +321,76 @@ describe("T89 AC-2 & AC-3: ChoiceCard extensions and ContestCard", () => {
     expect(css).toContain(".contest-card-actions");
     expect(css).toContain("z-index: 1");
     expect(css).toContain("overflow-wrap: anywhere");
+  });
+});
+
+describe("T91 AC-3 & AC-4: CheckLine and app.css cleanup", () => {
+  it("CheckLine renders flat clickable row with drawn checkbox, forwards change/disabled/ariaLabel and uses only CSS tokens", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <CheckLine
+        checked={false}
+        onChange={onChange}
+        ariaLabel="Item de teste"
+        className="extra-row"
+      >
+        <span>Texto do item</span>
+      </CheckLine>,
+    );
+
+    const box = screen.getByRole<HTMLInputElement>("checkbox", { name: "Item de teste" });
+    expect(box.checked).toBe(false);
+    expect(box.disabled).toBe(false);
+    expect(box.tabIndex).toBe(0);
+
+    const label = box.closest("label");
+    expect(label).not.toBeNull();
+    expect(label?.className.split(" ").sort()).toEqual(["check-line", "extra-row"]);
+    expect(label?.classList.contains("choice-card")).toBe(false);
+    expect(label?.classList.contains("switch")).toBe(false);
+
+    fireEvent.click(screen.getByText("Texto do item"));
+    expect(onChange).toHaveBeenCalledWith(true);
+
+    rerender(
+      <CheckLine checked disabled onChange={onChange} ariaLabel="Item de teste">
+        <span>Texto do item</span>
+      </CheckLine>,
+    );
+    expect(box.checked).toBe(true);
+    expect(box.disabled).toBe(true);
+
+    const css = readFileSync("src/ui/common/CheckLine.css", "utf8");
+    expect(css).toContain(".check-line");
+    expect(css).toContain("appearance: none");
+    expect(css).toContain("var(--muted)");
+    expect(css).toContain("var(--accent)");
+    expect(css).toContain("var(--bg)");
+    expect(css).toContain("::after");
+    expect(css).toMatch(/content:\s*["'](?:✓|\\2713)["']/);
+    expect(css).not.toContain("box-shadow");
+    expect(css).not.toMatch(
+      /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b|\b(?:rgba?|hsla?)\(/,
+    );
+  });
+
+  it("app.css removes [x] and [ ] checkbox rules and legacy classes", () => {
+    const css = readFileSync("src/ui/app.css", "utf8");
+    expect(css).not.toContain('"[x]"');
+    expect(css).not.toContain('"[ ]"');
+    expect(css).not.toContain("label:not(.choice-card, .switch)");
+    expect(css).not.toContain(".icpc-ce-toggle");
+    expect(css).not.toContain(".compile-group-list");
+    expect(css).not.toContain(".vim-kinds");
+    expect(css).not.toContain(".vim-kinds-details");
+    expect(css).not.toContain(".vim-kind-family");
+    expect(css).not.toContain(".guide-check::before");
+    expect(css).not.toMatch(/(?:^|[^\w-])\.op(?:\s|,|\{|:|\.)/m);
+
+    const printSection = css.split("@media print")[1] ?? "";
+    expect(printSection).toContain('.guide .guide-check > input[type="checkbox"]');
+    expect(printSection).toMatch(
+      /\.guide\s+\.guide-check\s*>\s*input\[type="checkbox"\](?::checked)?::after[\s\S]*content:\s*none/,
+    );
   });
 });

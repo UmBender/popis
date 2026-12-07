@@ -219,4 +219,19 @@ describe("IcpcScreen (AC-3)", () => {
     fireEvent.keyDown(input(), { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
   });
+
+  it("CE conta penalidade renders as Switch", () => {
+    const { store } = setup();
+    const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "CE conta penalidade" });
+    expect(toggle.checked).toBe(false);
+    expect(toggle.closest("label")?.classList.contains("switch")).toBe(true);
+    expect(toggle.closest(".switch-row")).not.toBeNull();
+    expect(document.querySelector(".icpc-ce-toggle")).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(loadIcpcSettings(store).compileErrorCounts).toBe(true);
+
+    fireEvent.click(toggle);
+    expect(loadIcpcSettings(store).compileErrorCounts).toBe(false);
+  });
 });

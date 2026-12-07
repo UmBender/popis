@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COMPILE_GROUPS, COMPILE_GROUP_LABELS } from "../compile/causes";
 import { generateCompileItem } from "../compile/drill";
 import { manualClock, type ManualClock } from "../core/clock";
 import { COMPILE_KEY, loadCompileResults, loadCompileSettings } from "../storage/compile";
@@ -275,5 +276,40 @@ describe("CompileScreen (AC-4)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("group checkboxes render as ChoiceCards inside compile-groups-details with last checked disabled", () => {
+    const { store } = setup();
+    const details = screen.getByTestId<HTMLDetailsElement>("compile-groups-details");
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toBe("Grupos de erro");
+
+    fireEvent.click(details.querySelector("summary")!);
+    expect(details.querySelector(".choice-grid")).not.toBeNull();
+    expect(details.querySelectorAll("label.choice-card")).toHaveLength(COMPILE_GROUPS.length);
+
+    for (const group of COMPILE_GROUPS.slice(0, -1)) {
+      const box = within(details).getByRole<HTMLInputElement>("checkbox", {
+        name: COMPILE_GROUP_LABELS[group],
+      });
+      expect(box.closest("label")?.classList.contains("choice-card")).toBe(true);
+      expect(box.disabled).toBe(false);
+      fireEvent.click(box);
+    }
+
+    const lastGroup = COMPILE_GROUPS[COMPILE_GROUPS.length - 1]!;
+    const lastBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+      name: COMPILE_GROUP_LABELS[lastGroup],
+    });
+    expect(loadCompileSettings(store).groups).toEqual([lastGroup]);
+    expect(lastBox.checked).toBe(true);
+    expect(lastBox.disabled).toBe(true);
+
+    const firstBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+      name: COMPILE_GROUP_LABELS[COMPILE_GROUPS[0]!],
+    });
+    fireEvent.click(firstBox);
+    expect(firstBox.checked).toBe(true);
+    expect(lastBox.disabled).toBe(false);
   });
 });

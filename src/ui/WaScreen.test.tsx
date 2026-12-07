@@ -5,6 +5,7 @@ import { manualClock, type ManualClock } from "../core/clock";
 import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import { WA_KEY, loadWaResults, loadWaSettings } from "../storage/wa";
+import { WA_CLASSES, WA_CLASS_LABELS } from "../wa/classes";
 import { generateWaItem } from "../wa/drill";
 import { App } from "./App";
 import { WaScreen } from "./WaScreen";
@@ -251,5 +252,40 @@ describe("WaScreen (AC-4)", () => {
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+  });
+
+  it("bug class checkboxes render as ChoiceCards inside wa-classes-details with last checked disabled", () => {
+    const { store } = setup();
+    const details = screen.getByTestId<HTMLDetailsElement>("wa-classes-details");
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toBe("Classes de bug");
+
+    fireEvent.click(details.querySelector("summary")!);
+    expect(details.querySelector(".choice-grid")).not.toBeNull();
+    expect(details.querySelectorAll("label.choice-card")).toHaveLength(WA_CLASSES.length);
+
+    for (const bugClass of WA_CLASSES.slice(0, -1)) {
+      const box = within(details).getByRole<HTMLInputElement>("checkbox", {
+        name: WA_CLASS_LABELS[bugClass],
+      });
+      expect(box.closest("label")?.classList.contains("choice-card")).toBe(true);
+      expect(box.disabled).toBe(false);
+      fireEvent.click(box);
+    }
+
+    const lastClass = WA_CLASSES[WA_CLASSES.length - 1]!;
+    const lastBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+      name: WA_CLASS_LABELS[lastClass],
+    });
+    expect(loadWaSettings(store).classes).toEqual([lastClass]);
+    expect(lastBox.checked).toBe(true);
+    expect(lastBox.disabled).toBe(true);
+
+    const firstBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+      name: WA_CLASS_LABELS[WA_CLASSES[0]!],
+    });
+    fireEvent.click(firstBox);
+    expect(firstBox.checked).toBe(true);
+    expect(lastBox.disabled).toBe(false);
   });
 });
