@@ -28,7 +28,10 @@ const { DATA } = vi.hoisted(() => {
         sections: [
           {
             title: "Network flow",
-            entries: [link("graph", "MinCut", "missing", "Corte mínimo depois do fluxo.")],
+            entries: [
+              link("graph", "MinCut", "missing", "Corte mínimo depois do fluxo."),
+              link("graph", "Dinic", "missing", ""),
+            ],
           },
         ],
       },
@@ -112,5 +115,11 @@ describe("KactlScreen link-only", () => {
     const row = screen.getByRole("link", { name: "MinCut" }).closest("li");
     expect(row?.textContent).toContain("só link");
     expect(row?.textContent).toContain(MIN_CUT.blurb);
+  });
+
+  it("row falls back to Portuguese note when entry summary is empty", () => {
+    openAt("#kactl/graph");
+    const row = screen.getByRole("link", { name: "Dinic" }).closest("li");
+    expect(row?.textContent).toContain("Fluxo máximo em redes gerais");
   });
 });
