@@ -1,0 +1,1143 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · Referência reestruturada (T97)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      :root {
+        --syn-keyword: #aa88ac;
+        --syn-type: #82b0ab;
+        --syn-function: #7fa8bc;
+        --syn-string: #8aa86e;
+        --syn-number: #c28f6f;
+        --syn-comment: #a6a69c;
+        --syn-preprocessor: #aa88ac;
+      }
+
+      body {
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      .proto-bar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 24px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--selection);
+        font-size: 14px;
+      }
+
+      .proto-bar strong {
+        color: var(--selection-text);
+      }
+
+      .proto-switch {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .proto-switch button {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--selection);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .proto-switch button[aria-pressed="true"] {
+        background: var(--selection);
+        color: var(--selection-text);
+        border-color: var(--accent);
+      }
+
+      .frame {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        min-height: calc(100vh - 48px);
+      }
+
+      .tree {
+        background: var(--surface);
+        border-right: 1px solid var(--selection);
+        padding: 20px 16px;
+        color: var(--muted);
+        font-size: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .tree .folder {
+        color: var(--text);
+        font-weight: 600;
+        margin-top: 10px;
+      }
+
+      .tree .item {
+        padding: 4px 10px;
+        border-radius: 8px;
+        color: var(--muted);
+        text-decoration: none;
+      }
+
+      .tree .item.active {
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+
+      main.ref-page {
+        max-width: 960px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 24px 32px 64px;
+        display: grid;
+        gap: 20px;
+        align-content: start;
+      }
+
+      .ref-header {
+        display: grid;
+        gap: 10px;
+      }
+
+      .ref-header h1 {
+        font-size: 28px;
+        line-height: 1.2;
+        margin: 0;
+      }
+
+      .ref-subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .group-tabs {
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        background: var(--surface);
+        border-radius: 12px;
+        width: fit-content;
+      }
+
+      .group-tabs button {
+        background: transparent;
+        color: var(--muted);
+        border: 0;
+        border-radius: 8px;
+        padding: 6px 14px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .group-tabs button[aria-selected="true"] {
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+
+      .view-panel {
+        display: grid;
+        gap: 20px;
+      }
+
+      .view-panel[hidden] {
+        display: none;
+      }
+
+      .breadcrumb {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .breadcrumb a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      .breadcrumb a:hover {
+        text-decoration: underline;
+      }
+
+      .toolbar {
+        display: grid;
+        gap: 12px;
+      }
+
+      .search-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .search-input {
+        flex: 1 1 280px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--selection);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font: inherit;
+        font-size: 15px;
+      }
+
+      .filter-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        background: var(--surface);
+        color: var(--muted);
+        border: 1px solid var(--selection);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 13px;
+      }
+
+      .chip.active {
+        background: var(--selection);
+        color: var(--selection-text);
+        border-color: var(--accent);
+      }
+
+      .chip.warn {
+        color: var(--warning);
+        border-color: var(--warning);
+      }
+
+      .topics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 14px;
+      }
+
+      .topic-card {
+        background: var(--surface);
+        border: 1px solid var(--selection);
+        border-radius: 14px;
+        padding: 18px;
+        display: grid;
+        gap: 8px;
+        text-decoration: none;
+        color: inherit;
+        align-content: start;
+      }
+
+      .topic-card:hover {
+        border-color: var(--accent);
+      }
+
+      .topic-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .topic-card h3 {
+        margin: 0;
+        font-size: 17px;
+        color: var(--selection-text);
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        color: var(--muted);
+        background: var(--bg);
+        border: 1px solid var(--selection);
+      }
+
+      .pill.badge-accent {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .pill.badge-warn {
+        color: var(--warning);
+        border-color: var(--warning);
+      }
+
+      .topic-card p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .ref-card {
+        background: var(--surface);
+        border: 1px solid var(--selection);
+        border-radius: 14px;
+        padding: 20px 22px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .ref-card.warn-card {
+        border-color: var(--warning);
+      }
+
+      .ref-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .ref-card h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .ref-card.warn-card h2 {
+        color: var(--warning);
+      }
+
+      .entry-title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .entry-title-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .entry-title-group h2 {
+        margin: 0;
+        font-size: 26px;
+        color: var(--selection-text);
+      }
+
+      .entry-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 14px;
+      }
+
+      .ref-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+
+      .ref-table th,
+      .ref-table td {
+        text-align: left;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--selection);
+        vertical-align: top;
+      }
+
+      .ref-table th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 13px;
+      }
+
+      .ref-table tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .entry-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+
+      .entry-row {
+        display: grid;
+        grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) auto;
+        align-items: baseline;
+        gap: 12px;
+        padding: 12px 16px;
+        background: var(--surface);
+        border: 1px solid var(--selection);
+        border-radius: 12px;
+        text-decoration: none;
+        color: inherit;
+      }
+
+      .entry-row:hover {
+        border-color: var(--accent);
+      }
+
+      .entry-row strong {
+        color: var(--selection-text);
+        font-family: "Hack", ui-monospace, monospace;
+        font-size: 14px;
+      }
+
+      .entry-row span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .code-box {
+        background: var(--bg);
+        border: 1px solid var(--selection);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .code-box-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--selection);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .copy-btn {
+        background: var(--surface);
+        color: var(--accent);
+        border: 1px solid var(--selection);
+        border-radius: 6px;
+        padding: 2px 10px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      pre.code {
+        margin: 0;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13.5px;
+        line-height: 1.55;
+      }
+
+      .io-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+
+      .visual-grid {
+        display: grid;
+        gap: 18px;
+      }
+
+      .visual-block {
+        background: var(--bg);
+        border: 1px solid var(--selection);
+        border-radius: 10px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+
+      .visual-block h3 {
+        margin: 0;
+        font-size: 14px;
+        color: var(--selection-text);
+      }
+
+      .visual-caption {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .annotated-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .annotated-row {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr);
+        gap: 12px;
+        align-items: center;
+        padding: 8px 10px;
+        background: var(--surface);
+        border-radius: 8px;
+        font-size: 13.5px;
+      }
+
+      .annotated-row code {
+        color: var(--text);
+        white-space: pre-wrap;
+      }
+
+      .annotated-row p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .example-block {
+        background: var(--bg);
+        border: 1px solid var(--selection);
+        border-radius: 10px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+
+      .example-block h3 {
+        margin: 0;
+        font-size: 15px;
+        color: var(--selection-text);
+      }
+
+      .explain-note {
+        margin: 0;
+        padding: 10px 14px;
+        border-left: 3px solid var(--accent);
+        background: var(--surface);
+        font-size: 14px;
+        color: var(--text);
+      }
+
+      .pitfalls-list {
+        margin: 0;
+        padding-left: 20px;
+        display: grid;
+        gap: 8px;
+        color: var(--warning);
+        font-size: 14.5px;
+      }
+
+      .pager {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 14px;
+      }
+
+      .credits-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px 16px;
+        font-size: 14px;
+      }
+
+      .credits-grid dt {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .credits-grid dd {
+        margin: 0 0 6px;
+      }
+
+      .kw {
+        color: var(--syn-keyword);
+      }
+      .ty {
+        color: var(--syn-type);
+      }
+      .fn {
+        color: var(--syn-function);
+      }
+      .st {
+        color: var(--syn-string);
+      }
+      .nm {
+        color: var(--syn-number);
+      }
+      .cm {
+        color: var(--syn-comment);
+      }
+      .pp {
+        color: var(--syn-preprocessor);
+      }
+
+      @media (max-width: 820px) {
+        .frame {
+          grid-template-columns: 1fr;
+        }
+        .tree {
+          display: none;
+        }
+        main.ref-page {
+          padding: 16px;
+        }
+        .entry-row {
+          grid-template-columns: 1fr;
+        }
+        .annotated-row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="proto-bar">
+      <strong>Protótipo T97 · Referência reestruturada (Direção B)</strong>
+      <div class="proto-switch" role="group" aria-label="Visões do protótipo">
+        <button type="button" data-target="cover" aria-pressed="true">1. Capa (C++)</button>
+        <button type="button" data-target="topic" aria-pressed="false">2. Tópico (Contêineres)</button>
+        <button type="button" data-target="entry" aria-pressed="false">3. Verbete (vector)</button>
+        <button type="button" data-target="kactl" aria-pressed="false">4. KACTL (Dinic)</button>
+      </div>
+    </div>
+
+    <div class="frame">
+      <aside class="tree" aria-label="Menu lateral">
+        <span class="folder">Hoje</span>
+        <span class="item">Início</span>
+        <span class="folder">Maratona</span>
+        <span class="item">Guia da prova</span>
+        <span class="folder">Referência</span>
+        <a class="item active" href="#cpp" data-jump="cover">C++</a>
+        <a class="item" href="#py" data-jump="cover">Python</a>
+        <a class="item" href="#kactl" data-jump="kactl">KACTL</a>
+      </aside>
+
+      <main class="ref-page">
+        <header class="ref-header">
+          <h1>Referência</h1>
+          <div class="group-tabs" role="tablist" aria-label="Áreas da Referência">
+            <button type="button" role="tab" aria-selected="true" data-jump="cover">C++</button>
+            <button type="button" role="tab" aria-selected="false" data-jump="cover">Python</button>
+            <button type="button" role="tab" aria-selected="false" data-jump="kactl">KACTL</button>
+          </div>
+          <p class="ref-subtitle">
+            Documentação prática para programação competitiva. Alvo: g++ -std=gnu++20 -O2 (sem
+            níveis nem pesos; navegue por tópico ou filtre diretamente).
+          </p>
+        </header>
+
+        <!-- VISÃO 1: CAPA DA LINGUAGEM -->
+        <section class="view-panel" data-view="cover" aria-label="Capa da linguagem">
+          <div class="toolbar">
+            <div class="search-row">
+              <input
+                class="search-input"
+                type="search"
+                aria-label="Buscar na referência"
+                placeholder="/ para buscar por nome, assinatura, tag ou quando usar"
+              />
+              <span class="pill">166 verbetes · 11 tópicos</span>
+            </div>
+            <div class="filter-chips" aria-label="Filtros rápidos">
+              <span class="chip active">Todos</span>
+              <span class="chip">Contêineres</span>
+              <span class="chip">Algoritmos</span>
+              <span class="chip">Strings</span>
+              <span class="chip">C++17+</span>
+              <span class="chip warn">não existe na WF</span>
+            </div>
+          </div>
+
+          <div class="topics-grid">
+            <a class="topic-card" href="#cpp/io" data-jump="topic">
+              <div class="topic-card-head">
+                <h3>Template e I/O</h3>
+                <span class="pill">11 verbetes</span>
+              </div>
+              <p>Esqueleto de solução, leitura rápida, formatação e depuração local.</p>
+            </a>
+            <a class="topic-card" href="#cpp/types" data-jump="topic">
+              <div class="topic-card-head">
+                <h3>Tipos e limites</h3>
+                <span class="pill">15 verbetes</span>
+              </div>
+              <p>Inteiros de 64/128 bits, limites, ponto flutuante, struct e sobrecarga.</p>
+            </a>
+            <a class="topic-card" href="#cpp/containers" data-jump="topic">
+              <div class="topic-card-head">
+                <h3>Contêineres</h3>
+                <span class="pill">24 verbetes</span>
+              </div>
+              <p>Sequências, conjuntos, mapas, filas de prioridade e hash customizado.</p>
+            </a>
+            <a class="topic-card" href="#cpp/algorithms" data-jump="topic">
+              <div class="topic-card-head">
+                <h3>Algoritmos</h3>
+                <span class="pill">28 verbetes</span>
+              </div>
+              <p>Ordenação, busca binária em intervalos, permutações e particionamento.</p>
+            </a>
+            <a class="topic-card" href="#cpp/strings" data-jump="topic">
+              <div class="topic-card-head">
+                <h3>Strings</h3>
+                <span class="pill">14 verbetes</span>
+              </div>
+              <p>Substrings, conversões, `string_view` e manipulação de caracteres.</p>
+            </a>
+            <a class="topic-card" href="#cpp/bits" data-jump="topic">
+              <div class="topic-card-head">
+                <h3>Bits</h3>
+                <span class="pill">12 verbetes</span>
+              </div>
+              <p>Máscaras, `bitset`, contagem de bits e iteração sobre submáscaras.</p>
+            </a>
+          </div>
+        </section>
+
+        <!-- VISÃO 2: PÁGINA DO TÓPICO -->
+        <section class="view-panel" data-view="topic" hidden aria-label="Página do tópico">
+          <nav class="breadcrumb" aria-label="Caminho">
+            <a href="#cpp" data-jump="cover">C++</a>
+            <span>/</span>
+            <span>Contêineres</span>
+          </nav>
+
+          <div class="ref-card">
+            <h2>Introdução ao tópico</h2>
+            <p style="margin: 0">
+              Contêineres da STL cobrem quase todas as estruturas básicas de uma prova. A escolha
+              depende da operação dominante: acesso por índice em memória contígua
+              (<code>vector</code>), inserção nas duas pontas (<code>deque</code>), ordem mantida
+              com busca por predecessor (<code>set</code>/<code>map</code>) ou extração do maior
+              elemento (<code>priority_queue</code>).
+            </p>
+            <table class="ref-table" aria-label="Comparação rápida de contêineres">
+              <thead>
+                <tr>
+                  <th>Contêiner</th>
+                  <th>Quando escolher</th>
+                  <th>Busca</th>
+                  <th>Inserção</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>vector</code></td>
+                  <td>Padrão para listas, pilhas, matrizes e grafos</td>
+                  <td><code>O(1)</code> por índice</td>
+                  <td><code>O(1)</code> amortizado no fim</td>
+                </tr>
+                <tr>
+                  <td><code>set</code> / <code>map</code></td>
+                  <td>Precisa de ordem, <code>lower_bound</code> ou mínimo/máximo dinâmico</td>
+                  <td><code>O(log n)</code></td>
+                  <td><code>O(log n)</code></td>
+                </tr>
+                <tr>
+                  <td><code>priority_queue</code></td>
+                  <td>Só precisa consultar/remover o maior (ou menor) elemento</td>
+                  <td><code>O(1)</code> topo</td>
+                  <td><code>O(log n)</code></td>
+                </tr>
+                <tr>
+                  <td><code>unordered_map</code></td>
+                  <td>Contagem/hash rápido (sempre com hash seguro contra colisão)</td>
+                  <td><code>O(1)</code> médio</td>
+                  <td><code>O(1)</code> médio</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="entry-list" aria-label="Verbetes de Contêineres">
+            <li>
+              <a class="entry-row" href="#cpp/vector" data-jump="entry">
+                <strong>vector</strong>
+                <span>Sequência contígua padrão que cresce no fim e acessa por índice.</span>
+                <span class="pill">O(1) amortizado</span>
+              </a>
+            </li>
+            <li>
+              <a class="entry-row" href="#cpp/vector_2d" data-jump="entry">
+                <strong>vector 2D</strong>
+                <span>Grades, tabelas de DP e listas de adjacência com dimensões dinâmicas.</span>
+                <span class="pill">O(n · m)</span>
+              </a>
+            </li>
+            <li>
+              <a class="entry-row" href="#cpp/set" data-jump="entry">
+                <strong>set</strong>
+                <span>Conjunto ordenado sem repetidos com busca por predecessor/sucessor.</span>
+                <span class="pill">O(log n)</span>
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        <!-- VISÃO 3: PÁGINA DO VERBETE C++ -->
+        <section class="view-panel" data-view="entry" hidden aria-label="Página do verbete">
+          <nav class="breadcrumb" aria-label="Caminho">
+            <a href="#cpp" data-jump="cover">C++</a>
+            <span>/</span>
+            <a href="#cpp/containers" data-jump="topic">Contêineres</a>
+            <span>/</span>
+            <span>vector</span>
+          </nav>
+
+          <div class="entry-title-row">
+            <div class="entry-title-group">
+              <h2>vector</h2>
+              <span class="pill badge-accent">C++98+</span>
+            </div>
+            <div class="entry-links">
+              <a href="#py/list">em Python</a>
+              <a href="https://en.cppreference.com/w/cpp/container/vector" target="_blank" rel="noreferrer">
+                cppreference
+              </a>
+            </div>
+          </div>
+
+          <article class="ref-card">
+            <h2>Quando usar</h2>
+            <p style="margin: 0">
+              Use como contêiner padrão para qualquer sequência que cresce no fim, precisa de acesso
+              por índice em <code>O(1)</code> ou boa localidade de cache em laços.
+            </p>
+          </article>
+
+          <article class="ref-card">
+            <h2>Como utilizar</h2>
+            <div class="code-box">
+              <div class="code-box-bar">
+                <span>assinatura e operações principais</span>
+              </div>
+              <pre class="code"><span class="ty">vector</span>&lt;<span class="ty">T</span>&gt; v(n, valor);   v.<span class="fn">push_back</span>(x);   v.<span class="fn">reserve</span>(n);   v.<span class="fn">assign</span>(n, x);</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-box-bar">
+                <span>exemplo rápido</span>
+                <button type="button" class="copy-btn">copiar</button>
+              </div>
+              <pre class="code"><span class="ty">vector</span>&lt;<span class="ty">int</span>&gt; v;
+v.<span class="fn">reserve</span>(<span class="nm">3</span>);
+<span class="kw">for</span> (<span class="ty">int</span> i = <span class="nm">0</span>; i &lt; <span class="nm">3</span>; i++) v.<span class="fn">push_back</span>(i * i);
+v.<span class="fn">assign</span>(<span class="nm">2</span>, <span class="nm">7</span>);
+cout &lt;&lt; v.<span class="fn">size</span>() &lt;&lt; <span class="st">' '</span> &lt;&lt; v[<span class="nm">0</span>] &lt;&lt; <span class="st">' '</span> &lt;&lt; v[<span class="nm">1</span>] &lt;&lt; <span class="st">'\n'</span>;</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-box-bar"><span>saída</span></div>
+              <pre class="code">2 7 7</pre>
+            </div>
+          </article>
+
+          <article class="ref-card">
+            <h2>Complexidade</h2>
+            <table class="ref-table" aria-label="Complexidade de vector">
+              <tbody>
+                <tr>
+                  <td><code>push_back</code> / <code>pop_back</code></td>
+                  <td><code>O(1)</code> amortizado</td>
+                </tr>
+                <tr>
+                  <td><code>v[i]</code></td>
+                  <td><code>O(1)</code></td>
+                </tr>
+                <tr>
+                  <td><code>insert</code> / <code>erase</code> no meio</td>
+                  <td><code>O(n)</code></td>
+                </tr>
+                <tr>
+                  <td><code>reserve(n)</code> / <code>assign(n, x)</code></td>
+                  <td><code>O(n)</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+
+          <article class="ref-card">
+            <h2>Explicação visual</h2>
+            <div class="visual-grid">
+              <!-- Formato 1: Diagrama SVG declarativo -->
+              <div class="visual-block" data-visual="diagram">
+                <h3>Diagrama: memória contígua (size vs capacity)</h3>
+                <svg
+                  viewBox="0 0 640 124"
+                  width="100%"
+                  role="img"
+                  aria-label="Vetor com 4 elementos ocupados e 4 posições livres de capacidade"
+                >
+                  <rect x="12" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
+                  <rect x="88" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
+                  <rect x="164" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
+                  <rect x="240" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
+                  <rect x="316" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
+                  <rect x="392" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
+                  <rect x="468" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
+                  <rect x="544" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
+
+                  <text x="48" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">0</text>
+                  <text x="124" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">2</text>
+                  <text x="200" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">5</text>
+                  <text x="276" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">9</text>
+                  <text x="352" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
+                  <text x="428" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
+                  <text x="504" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
+                  <text x="580" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
+
+                  <line x1="12" y1="88" x2="312" y2="88" stroke="var(--correct)" stroke-width="2" />
+                  <text x="162" y="108" text-anchor="middle" fill="var(--correct)" font-size="13">size() = 4</text>
+
+                  <line x1="12" y1="14" x2="616" y2="14" stroke="var(--accent)" stroke-width="2" />
+                  <text x="314" y="10" text-anchor="middle" fill="var(--accent)" font-size="12">capacity() = 8 (dobra ao encher)</text>
+                </svg>
+                <p class="visual-caption">
+                  <code>reserve(n)</code> aloca a capacidade sem alterar <code>size()</code>,
+                  evitando realocações repetidas.
+                </p>
+              </div>
+
+              <!-- Formato 2: Passo a passo de estado -->
+              <div class="visual-block" data-visual="steps">
+                <h3>Passo a passo: ordenar e remover repetidos</h3>
+                <table class="ref-table">
+                  <thead>
+                    <tr>
+                      <th>Passo</th>
+                      <th>Estado do vetor</th>
+                      <th>Efeito</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Entrada</td>
+                      <td><code>[5, 2, 5, 9, 2, 5]</code></td>
+                      <td>6 elementos lidos</td>
+                    </tr>
+                    <tr>
+                      <td><code>sort(...)</code></td>
+                      <td><code>[2, 2, 5, 5, 5, 9]</code></td>
+                      <td>Iguais ficam adjacentes</td>
+                    </tr>
+                    <tr>
+                      <td><code>unique(...)</code></td>
+                      <td><code>[2, 5, 9 | ?, ?, ?]</code></td>
+                      <td>Retorna iterador para o início do lixo</td>
+                    </tr>
+                    <tr>
+                      <td><code>v.erase(it, end)</code></td>
+                      <td><code>[2, 5, 9]</code></td>
+                      <td>Encolhe <code>size()</code> para 3</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Formato 3: Código e saída anotados -->
+              <div class="visual-block" data-visual="annotated">
+                <h3>Código anotado: por que a saída muda após o insert</h3>
+                <div class="annotated-list">
+                  <div class="annotated-row">
+                    <code>v.erase(unique(v.begin(), v.end()), v.end());</code>
+                    <p>Remove a cauda duplicada deixada por <code>unique</code>; restam <code>2 5 9</code>.</p>
+                  </div>
+                  <div class="annotated-row">
+                    <code>v.insert(v.begin(), 0);</code>
+                    <p>Desloca os 3 elementos uma casa à direita (<code>O(n)</code>) e grava <code>0</code> no índice 0.</p>
+                  </div>
+                  <div class="annotated-row">
+                    <code>saída: 0 2 5 9 / 4 9</code>
+                    <p><code>size()</code> vira 4 e <code>back()</code> segue sendo o último elemento (9).</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="ref-card">
+            <h2>Exemplos completos</h2>
+            <div class="example-block">
+              <div class="ref-card-head">
+                <h3>Ler, ordenar e tirar repetidos</h3>
+                <button type="button" class="copy-btn">copiar</button>
+              </div>
+              <pre class="code"><span class="pp">#include &lt;bits/stdc++.h&gt;</span>
+<span class="kw">using namespace</span> std;
+
+<span class="ty">int</span> <span class="fn">main</span>() {
+  <span class="ty">int</span> n;
+  cin &gt;&gt; n;
+  <span class="ty">vector</span>&lt;<span class="ty">int</span>&gt; v(n);
+  <span class="kw">for</span> (<span class="ty">int</span>&amp; x : v) cin &gt;&gt; x;
+  <span class="fn">sort</span>(v.<span class="fn">begin</span>(), v.<span class="fn">end</span>());
+  v.<span class="fn">erase</span>(<span class="fn">unique</span>(v.<span class="fn">begin</span>(), v.<span class="fn">end</span>()), v.<span class="fn">end</span>());
+  v.<span class="fn">insert</span>(v.<span class="fn">begin</span>(), <span class="nm">0</span>);
+  <span class="kw">for</span> (<span class="ty">int</span> x : v) cout &lt;&lt; x &lt;&lt; <span class="st">' '</span>;
+  cout &lt;&lt; <span class="st">'\n'</span> &lt;&lt; v.<span class="fn">size</span>() &lt;&lt; <span class="st">' '</span> &lt;&lt; v.<span class="fn">back</span>() &lt;&lt; <span class="st">'\n'</span>;
+}</pre>
+              <div class="io-grid">
+                <div class="code-box">
+                  <div class="code-box-bar"><span>entrada</span></div>
+                  <pre class="code">6
+5 2 5 9 2 5</pre>
+                </div>
+                <div class="code-box">
+                  <div class="code-box-bar"><span>saída</span></div>
+                  <pre class="code">0 2 5 9 
+4 9</pre>
+                </div>
+              </div>
+              <p class="explain-note">
+                O <code>unique</code> junta os iguais vizinhos no começo e o <code>erase</code>
+                corta a sobra, restando <code>2 5 9</code>. O <code>insert</code> no início desloca
+                todos os elementos (<code>O(n)</code>), gerando <code>0 2 5 9</code>.
+              </p>
+            </div>
+          </article>
+
+          <article class="ref-card warn-card">
+            <h2>Armadilhas</h2>
+            <ul class="pitfalls-list">
+              <li>
+                <code>v[i]</code> fora do tamanho não dá erro em tempo de execução; use
+                <code>v.at(i)</code> ou <code>-D_GLIBCXX_DEBUG</code> nos testes locais.
+              </li>
+              <li>
+                <code>v.reserve(n)</code> altera apenas a capacidade: <code>v.size()</code> continua
+                <code>0</code> até inserir elementos.
+              </li>
+            </ul>
+          </article>
+
+          <nav class="pager" aria-label="Navegação no tópico">
+            <span></span>
+            <a href="#cpp/vector_2d" data-jump="topic">Próximo: vector 2D →</a>
+          </nav>
+        </section>
+
+        <!-- VISÃO 4: PÁGINA DE ALGORITMO KACTL -->
+        <section class="view-panel" data-view="kactl" hidden aria-label="Página de algoritmo KACTL">
+          <nav class="breadcrumb" aria-label="Caminho">
+            <a href="#kactl" data-jump="cover">KACTL</a>
+            <span>/</span>
+            <a href="#kactl/graph" data-jump="topic">Grafos</a>
+            <span>/</span>
+            <span>Dinic</span>
+          </nav>
+
+          <div class="entry-title-row">
+            <div class="entry-title-group">
+              <h2>Dinic</h2>
+              <span class="pill badge-accent">O(V²E)</span>
+              <span class="pill">CC0</span>
+            </div>
+            <div class="entry-links">
+              <a
+                href="https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/graph/Dinic.h"
+                target="_blank"
+                rel="noreferrer"
+              >
+                ver no GitHub
+              </a>
+            </div>
+          </div>
+
+          <article class="ref-card">
+            <div class="ref-card-head">
+              <h2>Quando usar (nota em português · camada opcional)</h2>
+              <span class="pill">fora de data.json</span>
+            </div>
+            <p style="margin: 0">
+              Algoritmo padrão de fluxo máximo em provas. Na prática roda muito mais rápido que o
+              pior caso <code>O(V²E)</code> e chega a <code>O(E √V)</code> em grafos bipartidos
+              com capacidades unitárias.
+            </p>
+          </article>
+
+          <article class="ref-card">
+            <h2>Como utilizar</h2>
+            <p style="margin: 0; color: var(--muted)">
+              Flow algorithm with complexity O(VE log U) where U = max |cap|. O(min(E^(1/2),
+              V^(2/3))E) if U = 1; O(√V E) for bipartite matching.
+            </p>
+            <p style="margin: 0; font-size: 14px">
+              <strong>Depende de:</strong> <code>#include &lt;bits/stdc++.h&gt;</code>
+            </p>
+            <div class="code-box">
+              <div class="code-box-bar">
+                <span>graph/Dinic.h (código importado intacto)</span>
+                <button type="button" class="copy-btn">copiar</button>
+              </div>
+              <pre class="code"><span class="kw">struct</span> <span class="ty">Dinic</span> {
+  <span class="kw">struct</span> <span class="ty">Edge</span> {
+    <span class="ty">int</span> to, rev;
+    <span class="ty">ll</span> c, oc;
+    <span class="ty">ll</span> <span class="fn">flow</span>() { <span class="kw">return</span> <span class="fn">max</span>(oc - c, <span class="nm">0LL</span>); }
+  };
+  <span class="cm">// ... código completo importado do commit fixo do KACTL ...</span>
+};</pre>
+            </div>
+          </article>
+
+          <article class="ref-card">
+            <h2>Créditos</h2>
+            <dl class="credits-grid">
+              <div>
+                <dt>Autor</dt>
+                <dd>chilli</dd>
+              </div>
+              <div>
+                <dt>Data</dt>
+                <dd>2019-04-26</dd>
+              </div>
+              <div>
+                <dt>Licença</dt>
+                <dd>CC0 1.0 (domínio público)</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>Stress-tested</dd>
+              </div>
+            </dl>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const panels = document.querySelectorAll("[data-view]");
+      const buttons = document.querySelectorAll(".proto-switch button");
+
+      function show(view) {
+        panels.forEach((p) => {
+          p.hidden = p.dataset.view !== view;
+        });
+        buttons.forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.target === view));
+        });
+      }
+
+      buttons.forEach((b) => {
+        b.addEventListener("click", () => show(b.dataset.target));
+      });
+
+      document.querySelectorAll("[data-jump]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          show(el.dataset.jump);
+        });
+      });
+    </script>
+  </body>
+</html>
