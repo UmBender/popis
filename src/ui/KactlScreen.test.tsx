@@ -80,8 +80,12 @@ describe("KactlScreen home", () => {
     );
     expect(screen.getByTestId("kactl-count").textContent).toBe("145 algoritmos");
     const list = screen.getByRole("list", { name: "Tópicos" });
+    expect(list.className).toBe("ref-topics");
     const links = within(list).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(KACTL_DATA.topics.map((t) => t.title));
+    expect(links.every((l) => l.classList.contains("ref-topic-card"))).toBe(true);
+    expect(links.map((l) => l.querySelector(".ref-topic-title")?.textContent)).toEqual(
+      KACTL_DATA.topics.map((t) => t.title),
+    );
     expect(links.map((l) => l.getAttribute("href"))).toEqual(
       KACTL_DATA.topics.map((t) => `#kactl/${t.id}`),
     );
@@ -106,18 +110,25 @@ describe("KactlScreen home", () => {
 describe("KactlScreen topic", () => {
   it("topic link opens the topic with its sections and compact rows", () => {
     render(<KactlScreen />);
-    fireEvent.click(screen.getByRole("link", { name: "Grafos" }));
+    fireEvent.click(screen.getByRole("link", { name: /^Grafos/ }));
     expect(window.location.hash).toBe("#kactl/graph");
     expect(h2()).toBe("Grafos");
+    expect(document.querySelector(".ref-topic-page")).not.toBeNull();
     const graph = KACTL_DATA.topics.find((t) => t.id === "graph");
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
       graph?.sections.map((s) => s.title),
     );
+    expect(document.querySelectorAll(".kactl-subsection")).toHaveLength(
+      graph?.sections.length ?? 0,
+    );
     const floyd = screen.getByRole("link", { name: "FloydWarshall" });
+    expect(floyd.classList.contains("ref-row-title")).toBe(true);
     expect(floyd.getAttribute("href")).toBe("#kactl/graph/floydwarshall");
     const floydRow = floyd.closest("li");
-    expect(floydRow?.textContent).toContain(summary(FLOYD));
-    expect(floydRow?.textContent).toContain("O(N^3)");
+    expect(floydRow?.classList.contains("ref-entry-row")).toBe(true);
+    expect(floydRow?.parentElement?.classList.contains("ref-entry-list")).toBe(true);
+    expect(floydRow?.querySelector(".ref-row-when")?.textContent).toBe(summary(FLOYD));
+    expect(floydRow?.querySelector(".ref-row-badges")?.textContent).toContain("O(N^3)");
     expect(floydRow?.textContent).not.toContain("só link");
     // T71: MinCut is published with the maintainer's permission, no longer link-only.
     const minCutRow = screen.getByRole("link", { name: "MinCut" }).closest("li");
@@ -136,6 +147,14 @@ describe("KactlScreen topic", () => {
       "Outros",
     ]);
     expect(screen.getAllByRole("link", { name: /^[A-Za-z0-9.-]+$/ }).length).toBeGreaterThan(13);
+  });
+
+  it("topic rows fall back to Portuguese note or path when KACTL summary is empty", () => {
+    openAt("#kactl/contest");
+    const templateRow = screen.getByRole("link", { name: "template.cpp" }).closest("li");
+    const hashRow = screen.getByRole("link", { name: "hash.sh" }).closest("li");
+    expect(templateRow?.querySelector(".ref-row-when")?.textContent?.trim()).toBeTruthy();
+    expect(hashRow?.querySelector(".ref-row-when")?.textContent?.trim()).toBeTruthy();
   });
 });
 

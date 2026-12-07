@@ -171,6 +171,10 @@
   min-width: 0;
 }
 
+.ref-entry-row:hover {
+  border-color: var(--accent);
+}
+
 .ref-row-title {
   color: var(--selection-text);
   font-weight: 600;
@@ -440,56 +444,21 @@
   color: var(--muted);
 }
 
-.kactl-area a {
+.kactl-area a:not(.ref-topic-card):not(.ref-row-title) {
   color: var(--accent);
   overflow-wrap: anywhere;
 }
 
-.kactl-topics,
-.kactl-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
+.kactl-subsection {
   gap: var(--space-2);
 }
 
-.kactl-topic-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--selection);
-  min-width: 0;
-}
-
-.kactl-topic-head,
-.kactl-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  min-width: 0;
-}
-
-.kactl-row {
-  padding: var(--space-1) var(--space-3);
-  border-left: 2px solid var(--selection);
-}
-
-.kactl-summary {
-  flex: 1 1 30ch;
-  min-width: 0;
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
-.kactl-row-time {
-  min-width: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  overflow-wrap: anywhere;
+.kactl-subsection h3 {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--selection);
+  font-size: var(--text-md);
+  color: var(--selection-text);
 }
 
 .kactl-entry {
