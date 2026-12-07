@@ -5,17 +5,38 @@ const REF = "https://en.cppreference.com/w/cpp/";
 
 /** Editorial metadata for the C++ random and timing topic. */
 export const RANDOM_META: SectionMeta = {
-  summary: "Geradores mt19937, distribuições uniformes, shuffle e corte por tempo com steady_clock.",
+  summary:
+    "Geradores mt19937, distribuições uniformes, shuffle e corte por tempo com steady_clock.",
   intro:
     "Em maratona, evite rand() e random_shuffle (removido no C++17): use mt19937 ou mt19937_64 semeados com steady_clock (para aleatoriedade) ou semente fixa (para reproduzir testes), junto de uniform_int_distribution e std::shuffle. Para heurísticas com limite de tempo, meça com chrono::steady_clock.",
   comparison: {
     caption: "Ferramentas de aleatoriedade e relógio",
     head: ["Ferramenta", "Intervalo / saída", "Uso principal", "Cuidado"],
     rows: [
-      ["mt19937 / mt19937_64", "32 ou 64 bits sem sinal", "Motor determinístico rápido", "Não usar rand() nem random_device se quiser reprodutibilidade"],
-      ["uniform_int_distribution(l, r)", "Inteiro fechado [l, r]", "Sortear índices ou pesos sem viés", "rng() % n enviesa quando n não divide 2^32"],
-      ["uniform_real_distribution(a, b)", "Real semiaberto [a, b)", "Monte Carlo e simulated annealing", "O extremo b nunca é retornado"],
-      ["chrono::steady_clock", "Tempo monotônico", "Corte de busca por tempo", "Consultar a cada iteração encarece; cheque em lotes"],
+      [
+        "mt19937 / mt19937_64",
+        "32 ou 64 bits sem sinal",
+        "Motor determinístico rápido",
+        "Não usar rand() nem random_device se quiser reprodutibilidade",
+      ],
+      [
+        "uniform_int_distribution(l, r)",
+        "Inteiro fechado [l, r]",
+        "Sortear índices ou pesos sem viés",
+        "rng() % n enviesa quando n não divide 2^32",
+      ],
+      [
+        "uniform_real_distribution(a, b)",
+        "Real semiaberto [a, b)",
+        "Monte Carlo e simulated annealing",
+        "O extremo b nunca é retornado",
+      ],
+      [
+        "chrono::steady_clock",
+        "Tempo monotônico",
+        "Corte de busca por tempo",
+        "Consultar a cada iteração encarece; cheque em lotes",
+      ],
     ],
   },
 };

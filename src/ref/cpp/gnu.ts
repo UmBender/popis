@@ -5,18 +5,35 @@ const REF = "https://en.cppreference.com/w/cpp/";
 
 /** Editorial metadata for the C++ GNU extensions topic. */
 export const GNU_META: SectionMeta = {
-  summary: "Extensões do GCC e libstdc++: __int128, rope, _Find_first, __builtin_* e #pragma GCC target.",
+  summary:
+    "Extensões do GCC e libstdc++: __int128, rope, _Find_first, __builtin_* e #pragma GCC target.",
   intro:
-    "Estes recursos são extensões do GCC/libstdc++ (__gnu_cxx, __builtin_* e #pragma GCC target), fora do padrão ISO C++. A maioria funciona no juiz da World Finals (GCC em x86_64/64 bits), mas depende do compilador e das flags do juiz: __int128 exige arquitetura 64 bits e #pragma GCC target(\"avx2\") pode falhar com SIGILL em CPUs antigas.",
+    'Estes recursos são extensões do GCC/libstdc++ (__gnu_cxx, __builtin_* e #pragma GCC target), fora do padrão ISO C++. A maioria funciona no juiz da World Finals (GCC em x86_64/64 bits), mas depende do compilador e das flags do juiz: __int128 exige arquitetura 64 bits e #pragma GCC target("avx2") pode falhar com SIGILL em CPUs antigas.',
   comparison: {
     caption: "Extensões GNU mais usadas e suas condições",
     head: ["Extensão", "O que resolve", "Dependência / risco"],
     rows: [
       ["__int128", "Inteiros até ~1.7·10^38 sem BigInt", "Exige alvo 64 bits; sem cout/cin direto"],
-      ["__builtin_mul_overflow", "Detectar estouro sem UB", "GCC/Clang; alternativa portátil a __int128 em checagens"],
-      ["bitset::_Find_first / _Find_next", "Pular palavras zeradas de bitset", "Extensão libstdc++ (não existe na libc++)"],
-      ["__gnu_cxx::rope", "Inserir/fatiar em O(log n) e cópia O(1)", "Extensão libstdc++; mais lenta que treap manual"],
-      ["#pragma GCC target(\"avx2,popcnt\")", "Vetorização SIMD e popcnt em hardware", "Juízes podem bloquear pragmas ou CPU não ter AVX2"],
+      [
+        "__builtin_mul_overflow",
+        "Detectar estouro sem UB",
+        "GCC/Clang; alternativa portátil a __int128 em checagens",
+      ],
+      [
+        "bitset::_Find_first / _Find_next",
+        "Pular palavras zeradas de bitset",
+        "Extensão libstdc++ (não existe na libc++)",
+      ],
+      [
+        "__gnu_cxx::rope",
+        "Inserir/fatiar em O(log n) e cópia O(1)",
+        "Extensão libstdc++; mais lenta que treap manual",
+      ],
+      [
+        '#pragma GCC target("avx2,popcnt")',
+        "Vetorização SIMD e popcnt em hardware",
+        "Juízes podem bloquear pragmas ou CPU não ter AVX2",
+      ],
     ],
   },
 };
@@ -89,13 +106,35 @@ int main() {
       {
         kind: "steps",
         title: "Persistência O(1) e edições O(log n) em rope",
-        caption: "Copiar r para old compartilha os nós imutáveis da árvore; alterações em r criam apenas o caminho modificado.",
+        caption:
+          "Copiar r para old compartilha os nós imutáveis da árvore; alterações em r criam apenas o caminho modificado.",
         columns: ["Operação", "r", "old", "Custo"],
         rows: [
-          { cells: ["rope<char> r(\"abcdef\");", { text: "\"abcdef\"", code: true }, "—", "O(n)"] },
-          { cells: ["auto old = r;", { text: "\"abcdef\"", code: true }, { text: "\"abcdef\"", code: true, tone: "correct" }, "O(1)"] },
-          { cells: ["r.insert(2, \"XY\");", { text: "\"abXYcdef\"", code: true }, { text: "\"abcdef\"", code: true, tone: "correct" }, "O(log n)"] },
-          { cells: ["r.erase(0, 1);", { text: "\"bXYcdef\"", code: true }, { text: "\"abcdef\"", code: true, tone: "correct" }, "O(log n)"] },
+          { cells: ['rope<char> r("abcdef");', { text: '"abcdef"', code: true }, "—", "O(n)"] },
+          {
+            cells: [
+              "auto old = r;",
+              { text: '"abcdef"', code: true },
+              { text: '"abcdef"', code: true, tone: "correct" },
+              "O(1)",
+            ],
+          },
+          {
+            cells: [
+              'r.insert(2, "XY");',
+              { text: '"abXYcdef"', code: true },
+              { text: '"abcdef"', code: true, tone: "correct" },
+              "O(log n)",
+            ],
+          },
+          {
+            cells: [
+              "r.erase(0, 1);",
+              { text: '"bXYcdef"', code: true },
+              { text: '"abcdef"', code: true, tone: "correct" },
+              "O(log n)",
+            ],
+          },
         ],
       },
     ],
@@ -140,8 +179,9 @@ int main() {
     visuals: [
       {
         kind: "diagram",
-        title: "Saltando bits desligados em bitset<8>(\"01001010\")",
-        caption: "_Find_first() vai direto ao índice 1; _Find_next(1) salta para 3 e _Find_next(3) para 6.",
+        title: 'Saltando bits desligados em bitset<8>("01001010")',
+        caption:
+          "_Find_first() vai direto ao índice 1; _Find_next(1) salta para 3 e _Find_next(3) para 6.",
         diagram: {
           type: "bitmask",
           showIndices: true,
@@ -287,7 +327,7 @@ int main() {
         lang: "cpp",
         rows: [
           {
-            code: "if (x == 0) return \"0\";",
+            code: 'if (x == 0) return "0";',
             note: "Trata zero à parte porque o laço x != 0 não executaria nenhuma iteração.",
           },
           {

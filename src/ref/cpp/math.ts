@@ -12,9 +12,19 @@ export const MATH_META: SectionMeta = {
     caption: "Armadilhas comuns vs. forma segura em C++",
     head: ["Operação", "Armadilha comum", "Forma segura", "Observação"],
     rows: [
-      ["Teto a / b (a ≥ 0, b > 0)", "(int)ceil(a / b)", "(a + b - 1) / b", "a / b trunca antes do ceil"],
+      [
+        "Teto a / b (a ≥ 0, b > 0)",
+        "(int)ceil(a / b)",
+        "(a + b - 1) / b",
+        "a / b trunca antes do ceil",
+      ],
       ["Resto não negativo", "a % m", "((a % m) + m) % m", "Em C++, -7 % 3 == -1"],
-      ["Raiz inteira até 10^18", "(long long)sqrt(x)", "sqrtl(x) + laços de ajuste", "double perde precisão > 2^53"],
+      [
+        "Raiz inteira até 10^18",
+        "(long long)sqrt(x)",
+        "sqrtl(x) + laços de ajuste",
+        "double perde precisão > 2^53",
+      ],
       ["Ponto médio de busca", "(l + r) / 2", "std::midpoint(l, r)", "Evita overflow em l + r"],
     ],
   },
@@ -145,13 +155,46 @@ int main() {
       {
         kind: "steps",
         title: "Exponenciação binária para pw(2, 13, 1000)",
-        caption: "13 = 1101₂: r multiplica por b apenas nos passos em que o bit menos significativo de e é 1.",
+        caption:
+          "13 = 1101₂: r multiplica por b apenas nos passos em que o bit menos significativo de e é 1.",
         columns: ["Passo", "e (bin)", "e & 1", "r (mod 1000)", "b próximo"],
         rows: [
-          { cells: ["0 (início)", { text: "1101", code: true }, "1", { text: "1 → 2", code: true, tone: "correct" }, { text: "4", code: true }] },
-          { cells: ["1", { text: "110", code: true }, "0", { text: "2 (mantém)", code: true, tone: "muted" }, { text: "16", code: true }] },
-          { cells: ["2", { text: "11", code: true }, "1", { text: "2 → 32", code: true, tone: "correct" }, { text: "256", code: true }] },
-          { cells: ["3", { text: "1", code: true }, "1", { text: "32 → 192", code: true, tone: "correct" }, { text: "536", code: true }] },
+          {
+            cells: [
+              "0 (início)",
+              { text: "1101", code: true },
+              "1",
+              { text: "1 → 2", code: true, tone: "correct" },
+              { text: "4", code: true },
+            ],
+          },
+          {
+            cells: [
+              "1",
+              { text: "110", code: true },
+              "0",
+              { text: "2 (mantém)", code: true, tone: "muted" },
+              { text: "16", code: true },
+            ],
+          },
+          {
+            cells: [
+              "2",
+              { text: "11", code: true },
+              "1",
+              { text: "2 → 32", code: true, tone: "correct" },
+              { text: "256", code: true },
+            ],
+          },
+          {
+            cells: [
+              "3",
+              { text: "1", code: true },
+              "1",
+              { text: "32 → 192", code: true, tone: "correct" },
+              { text: "536", code: true },
+            ],
+          },
         ],
       },
     ],
@@ -250,8 +293,22 @@ int main() {
         columns: ["Entrada a", "a % 8", "(a % 8) + 8", "((a % 8) + 8) % 8"],
         rows: [
           { cells: ["3", "3", "11", { text: "3", code: true, tone: "correct" }] },
-          { cells: ["-2", { text: "-2", code: true, tone: "wrong" }, "6", { text: "6", code: true, tone: "correct" }] },
-          { cells: ["-12", { text: "-4", code: true, tone: "wrong" }, "4", { text: "4", code: true, tone: "correct" }] },
+          {
+            cells: [
+              "-2",
+              { text: "-2", code: true, tone: "wrong" },
+              "6",
+              { text: "6", code: true, tone: "correct" },
+            ],
+          },
+          {
+            cells: [
+              "-12",
+              { text: "-4", code: true, tone: "wrong" },
+              "4",
+              { text: "4", code: true, tone: "correct" },
+            ],
+          },
           { cells: ["-8", "0", "8", { text: "0", code: true, tone: "correct" }] },
         ],
       },
@@ -304,12 +361,34 @@ int main() {
       {
         kind: "steps",
         title: "Ajuste de sqrtl(x) perto de 10^18",
-        caption: "Quando sqrtl(x) erra por ±1 em inteiros grandes, os dois laços while garantem o maior r com r² ≤ x.",
+        caption:
+          "Quando sqrtl(x) erra por ±1 em inteiros grandes, os dois laços while garantem o maior r com r² ≤ x.",
         columns: ["Etapa", "Condição", "Ação", "Resultado"],
         rows: [
-          { cells: ["1. Estimativa", { text: "r = sqrtl(x)", code: true }, "Converte para inteiro", "r0 próximo de √x"] },
-          { cells: ["2. Se passou", { text: "r > 0 && r * r > x", code: true }, { text: "r--", code: true, tone: "warning" }, "Garante r² ≤ x"] },
-          { cells: ["3. Se faltou", { text: "(r + 1) * (r + 1) <= x", code: true }, { text: "r++", code: true, tone: "correct" }, "Garante (r + 1)² > x"] },
+          {
+            cells: [
+              "1. Estimativa",
+              { text: "r = sqrtl(x)", code: true },
+              "Converte para inteiro",
+              "r0 próximo de √x",
+            ],
+          },
+          {
+            cells: [
+              "2. Se passou",
+              { text: "r > 0 && r * r > x", code: true },
+              { text: "r--", code: true, tone: "warning" },
+              "Garante r² ≤ x",
+            ],
+          },
+          {
+            cells: [
+              "3. Se faltou",
+              { text: "(r + 1) * (r + 1) <= x", code: true },
+              { text: "r++", code: true, tone: "correct" },
+              "Garante (r + 1)² > x",
+            ],
+          },
         ],
       },
     ],

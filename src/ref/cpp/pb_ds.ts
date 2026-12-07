@@ -5,17 +5,38 @@ const REF = "https://en.cppreference.com/w/cpp/";
 
 /** Editorial metadata for the C++ pb_ds topic. */
 export const PB_DS_META: SectionMeta = {
-  summary: "Estruturas baseadas em política da libstdc++: árvore de estatísticas de ordem, trie e tabelas hash.",
+  summary:
+    "Estruturas baseadas em política da libstdc++: árvore de estatísticas de ordem, trie e tabelas hash.",
   intro:
     "As estruturas __gnu_pbds não são C++ padrão: são uma extensão exclusiva do GCC/libstdc++ (não compilam com Clang/libc++ nem MSVC). Estão disponíveis no ambiente GCC da ICPC World Finals (WF) e dos principais juízes, oferecendo ordered_set (k-ésimo e contagem de menores em O(log n)), trie com prefixos e gp_hash_table mais rápida que unordered_map.",
   comparison: {
     caption: "Estruturas do pb_ds vs. equivalentes da STL",
     head: ["Estrutura pb_ds", "Operação extra", "Equivalente STL", "Observação"],
     rows: [
-      ["tree<..., tree_order_statistics_node_update>", "find_by_order(k), order_of_key(x)", "std::set / std::map (sem k-ésimo)", "Para multiset use pair<T, int>, nunca less_equal"],
-      ["gp_hash_table<K, V, H>", "Endereçamento aberto rápido", "std::unordered_map", "Não tem count(); use hash splitmix64"],
-      ["cc_hash_table<K, V, H>", "Encadeamento separado", "std::unordered_map", "Útil se houver muitas remoções"],
-      ["trie<..., pat_trie_tag, ...>", "prefix_range(s)", "Trie manual / std::set", "Alto consumo de memória em strings longas"],
+      [
+        "tree<..., tree_order_statistics_node_update>",
+        "find_by_order(k), order_of_key(x)",
+        "std::set / std::map (sem k-ésimo)",
+        "Para multiset use pair<T, int>, nunca less_equal",
+      ],
+      [
+        "gp_hash_table<K, V, H>",
+        "Endereçamento aberto rápido",
+        "std::unordered_map",
+        "Não tem count(); use hash splitmix64",
+      ],
+      [
+        "cc_hash_table<K, V, H>",
+        "Encadeamento separado",
+        "std::unordered_map",
+        "Útil se houver muitas remoções",
+      ],
+      [
+        "trie<..., pat_trie_tag, ...>",
+        "prefix_range(s)",
+        "Trie manual / std::set",
+        "Alto consumo de memória em strings longas",
+      ],
     ],
   },
 };
@@ -70,7 +91,8 @@ int main() {
       {
         kind: "diagram",
         title: "Árvore rubro-negra com tamanho de subárvore (ordered_set)",
-        caption: "Cada nó guarda quantos elementos há em sua subárvore, permitindo find_by_order(k) e order_of_key(x) em O(log n).",
+        caption:
+          "Cada nó guarda quantos elementos há em sua subárvore, permitindo find_by_order(k) e order_of_key(x) em O(log n).",
         diagram: {
           type: "tree",
           nodes: [
@@ -182,14 +204,39 @@ int main() {
       {
         kind: "steps",
         title: "Janela deslizante de tamanho k = 3 com pares (valor, id)",
-        caption: "O par {v[i], i} distingue valores iguais (ex.: dois 5) e permite erase exato ao sair da janela.",
+        caption:
+          "O par {v[i], i} distingue valores iguais (ex.: dois 5) e permite erase exato ao sair da janela.",
         columns: ["i", "Insere", "Remove", "Conjunto ordenado", "Mediana (pos 1)"],
         rows: [
           { cells: ["0", "{5, 0}", "—", "{5,0}", "—"] },
           { cells: ["1", "{5, 1}", "—", "{5,0}, {5,1}", "—"] },
-          { cells: ["2", "{1, 2}", "—", "{1,2}, {5,0}, {5,1}", { text: "5", code: true, tone: "correct" }] },
-          { cells: ["3", "{9, 3}", "{5, 0}", "{1,2}, {5,1}, {9,3}", { text: "5", code: true, tone: "correct" }] },
-          { cells: ["4", "{5, 4}", "{5, 1}", "{1,2}, {5,4}, {9,3}", { text: "5", code: true, tone: "correct" }] },
+          {
+            cells: [
+              "2",
+              "{1, 2}",
+              "—",
+              "{1,2}, {5,0}, {5,1}",
+              { text: "5", code: true, tone: "correct" },
+            ],
+          },
+          {
+            cells: [
+              "3",
+              "{9, 3}",
+              "{5, 0}",
+              "{1,2}, {5,1}, {9,3}",
+              { text: "5", code: true, tone: "correct" },
+            ],
+          },
+          {
+            cells: [
+              "4",
+              "{5, 4}",
+              "{5, 1}",
+              "{1,2}, {5,4}, {9,3}",
+              { text: "5", code: true, tone: "correct" },
+            ],
+          },
         ],
       },
     ],
@@ -243,8 +290,22 @@ int main() {
         columns: ["Operação", "Árvore s", "Árvore altos", "Observação"],
         rows: [
           { cells: ["Inicial", "{10, 20, 30, 40, 50, 60, 70, 80}", "∅", "8 elementos em s"] },
-          { cells: ["s.split(45, altos)", "{10, 20, 30, 40}", "{50, 60, 70, 80}", "Chaves > 45 vão para altos (O(log n))"] },
-          { cells: ["s.join(altos)", "{10, 20, 30, 40, 50, 60, 70, 80}", "∅", "Exige max(s) < min(altos)"] },
+          {
+            cells: [
+              "s.split(45, altos)",
+              "{10, 20, 30, 40}",
+              "{50, 60, 70, 80}",
+              "Chaves > 45 vão para altos (O(log n))",
+            ],
+          },
+          {
+            cells: [
+              "s.join(altos)",
+              "{10, 20, 30, 40, 50, 60, 70, 80}",
+              "∅",
+              "Exige max(s) < min(altos)",
+            ],
+          },
         ],
       },
     ],
@@ -450,7 +511,8 @@ int main() {
       {
         kind: "diagram",
         title: "Endereçamento aberto (probing linear) em gp_hash_table",
-        caption: "Sem listas encadeadas: colisões avançam para o próximo slot livre na memória contígua, favorecendo cache.",
+        caption:
+          "Sem listas encadeadas: colisões avançam para o próximo slot livre na memória contígua, favorecendo cache.",
         diagram: {
           type: "memory",
           cells: [

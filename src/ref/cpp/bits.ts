@@ -13,10 +13,30 @@ export const BITS_META: SectionMeta = {
     head: ["Operação", "GCC builtin", "C++20 (<bit>)", "Comportamento com 0"],
     rows: [
       ["Contar bits ligados", "__builtin_popcount(ll)", "std::popcount(x)", "Devolve 0 em ambos"],
-      ["Zeros à esquerda", "__builtin_clz(ll)", "std::countl_zero(x)", "Indefinido no builtin; largura em <bit>"],
-      ["Zeros à direita", "__builtin_ctz(ll)", "std::countr_zero(x)", "Indefinido no builtin; largura em <bit>"],
-      ["Piso de log2 / bits", "__lg(x)", "std::bit_width(x) - 1", "__lg(0) indefinido; bit_width(0u) == 0"],
-      ["Potência de 2", "(x & (x - 1)) == 0 && x", "std::has_single_bit(x)", "has_single_bit(0u) == false"],
+      [
+        "Zeros à esquerda",
+        "__builtin_clz(ll)",
+        "std::countl_zero(x)",
+        "Indefinido no builtin; largura em <bit>",
+      ],
+      [
+        "Zeros à direita",
+        "__builtin_ctz(ll)",
+        "std::countr_zero(x)",
+        "Indefinido no builtin; largura em <bit>",
+      ],
+      [
+        "Piso de log2 / bits",
+        "__lg(x)",
+        "std::bit_width(x) - 1",
+        "__lg(0) indefinido; bit_width(0u) == 0",
+      ],
+      [
+        "Potência de 2",
+        "(x & (x - 1)) == 0 && x",
+        "std::has_single_bit(x)",
+        "has_single_bit(0u) == false",
+      ],
     ],
   },
 };
@@ -288,9 +308,30 @@ int main() {
         title: "Passo a passo de s = (s - 1) & m para m = 0b101",
         columns: ["Iteração", "s (bin)", "s - 1 (bin)", "(s - 1) & 101"],
         rows: [
-          { cells: ["1", { text: "101 (5)", code: true }, { text: "100", code: true }, { text: "100 (4)", code: true }] },
-          { cells: ["2", { text: "100 (4)", code: true }, { text: "011", code: true }, { text: "001 (1)", code: true }] },
-          { cells: ["3", { text: "001 (1)", code: true }, { text: "000", code: true }, { text: "000 (para)", code: true, tone: "muted" }] },
+          {
+            cells: [
+              "1",
+              { text: "101 (5)", code: true },
+              { text: "100", code: true },
+              { text: "100 (4)", code: true },
+            ],
+          },
+          {
+            cells: [
+              "2",
+              { text: "100 (4)", code: true },
+              { text: "011", code: true },
+              { text: "001 (1)", code: true },
+            ],
+          },
+          {
+            cells: [
+              "3",
+              { text: "001 (1)", code: true },
+              { text: "000", code: true },
+              { text: "000 (para)", code: true, tone: "muted" },
+            ],
+          },
         ],
       },
     ],
@@ -490,7 +531,8 @@ int main() {
       {
         kind: "diagram",
         title: "bit_floor vs. bit_ceil para x = 5 (00000101)",
-        caption: "bit_floor(5) = 4 mantém só o bit mais alto (índice 2); bit_ceil(5) = 8 sobe para o índice 3.",
+        caption:
+          "bit_floor(5) = 4 mantém só o bit mais alto (índice 2); bit_ceil(5) = 8 sobe para o índice 3.",
         diagram: {
           type: "bitmask",
           showIndices: true,

@@ -5,18 +5,44 @@ const REF = "https://en.cppreference.com/w/cpp/";
 
 /** Editorial metadata for the C++ extras topic. */
 export const EXTRAS_META: SectionMeta = {
-  summary: "Depuração local (-D_GLIBCXX_DEBUG, sanitizers, dbg), lambdas recursivas e views do C++20/C++23.",
+  summary:
+    "Depuração local (-D_GLIBCXX_DEBUG, sanitizers, dbg), lambdas recursivas e views do C++20/C++23.",
   intro:
     "Este tópico reúne ferramentas de uso apenas local para depuração (-D_GLIBCXX_DEBUG, -fsanitize=address,undefined e a macro dbg) — nunca envie flags de debug ou sanitizers na submissão — além de utilitários como lambdas recursivas (C++14) e ranges. Atenção à versão do juiz: views::iota e views::filter são C++20, mas recursos de C++23 como views::enumerate e views::zip não existem na World Finals (WF).",
   comparison: {
     caption: "Ferramentas de depuração local vs. recursos de linguagem",
     head: ["Recurso", "Onde usar", "O que detecta / entrega", "Status na WF"],
     rows: [
-      ["-D_GLIBCXX_DEBUG", "Apenas local (nunca submeter)", "Índices fora do limite e iteradores inválidos na STL", "Desativado na submissão"],
-      ["-fsanitize=address,undefined", "Apenas local (nunca submeter)", "Buffer overflow, use-after-free, signed overflow, shift inválido", "Desativado na submissão"],
-      ["dbg(x) com #ifdef LOCAL", "Local (inócuo se protegido)", "Imprime expressão e valor no cerr", "Zero custo com -DLOCAL fora"],
-      ["Lambda recursiva (auto&& self)", "Submissão (C++14+)", "DFS/DP recursivo local mais rápido que std::function", "Disponível (C++14+)"],
-      ["views::enumerate / views::zip", "Apenas juízes C++23", "Iteração com índice ou múltiplos vetores", "Indisponível na WF (C++20)"],
+      [
+        "-D_GLIBCXX_DEBUG",
+        "Apenas local (nunca submeter)",
+        "Índices fora do limite e iteradores inválidos na STL",
+        "Desativado na submissão",
+      ],
+      [
+        "-fsanitize=address,undefined",
+        "Apenas local (nunca submeter)",
+        "Buffer overflow, use-after-free, signed overflow, shift inválido",
+        "Desativado na submissão",
+      ],
+      [
+        "dbg(x) com #ifdef LOCAL",
+        "Local (inócuo se protegido)",
+        "Imprime expressão e valor no cerr",
+        "Zero custo com -DLOCAL fora",
+      ],
+      [
+        "Lambda recursiva (auto&& self)",
+        "Submissão (C++14+)",
+        "DFS/DP recursivo local mais rápido que std::function",
+        "Disponível (C++14+)",
+      ],
+      [
+        "views::enumerate / views::zip",
+        "Apenas juízes C++23",
+        "Iteração com índice ou múltiplos vetores",
+        "Indisponível na WF (C++20)",
+      ],
     ],
   },
 };
