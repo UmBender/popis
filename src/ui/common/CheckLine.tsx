@@ -19,7 +19,8 @@ export function CheckLine({
   className,
   children,
 }: CheckLineProps): ReactNode {
-  const classes = className !== undefined && className !== "" ? `check-line ${className}` : "check-line";
+  const classes =
+    className !== undefined && className !== "" ? `check-line ${className}` : "check-line";
   return (
     <label className={classes}>
       <input

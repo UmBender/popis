@@ -282,7 +282,7 @@ describe("WaScreen (AC-4)", () => {
     expect(lastBox.disabled).toBe(true);
 
     const firstBox = within(details).getByRole<HTMLInputElement>("checkbox", {
-      name: WA_CLASS_LABELS[WA_CLASSES[0]!],
+      name: WA_CLASS_LABELS[WA_CLASSES[0]],
     });
     fireEvent.click(firstBox);
     expect(firstBox.checked).toBe(true);

@@ -306,7 +306,7 @@ describe("CompileScreen (AC-4)", () => {
     expect(lastBox.disabled).toBe(true);
 
     const firstBox = within(details).getByRole<HTMLInputElement>("checkbox", {
-      name: COMPILE_GROUP_LABELS[COMPILE_GROUPS[0]!],
+      name: COMPILE_GROUP_LABELS[COMPILE_GROUPS[0]],
     });
     fireEvent.click(firstBox);
     expect(firstBox.checked).toBe(true);
