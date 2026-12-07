@@ -1,7 +1,7 @@
 ---
 id: T107
 title: Referência - cards e linhas do KACTL no padrão de C++ e Python
-status: review
+status: done
 wave: 0
 branch: task/T107-kactl-cards-layout
 depends_on: [T101, T106]
