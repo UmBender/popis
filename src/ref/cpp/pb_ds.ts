@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ pb_ds topic (populated in T104 behaviour step). */
+export const PB_DS_META: SectionMeta = {};
 
 /** Section 9: GNU policy-based data structures (pb_ds). */
 export const PB_DS: readonly EntryDraft[] = [

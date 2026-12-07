@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ GNU extensions topic (populated in T104 behaviour step). */
+export const GNU_META: SectionMeta = {};
 
 /** Section 10: GCC/libstdc++ extensions beyond the C++ standard. */
 export const GNU: readonly EntryDraft[] = [

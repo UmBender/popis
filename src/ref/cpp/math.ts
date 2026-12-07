@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ math topic (populated in T104 behaviour step). */
+export const MATH_META: SectionMeta = {};
 
 /** Section 7: number theory and real-number helpers. */
 export const MATH: readonly EntryDraft[] = [

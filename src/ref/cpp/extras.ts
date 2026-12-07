@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ extras topic (populated in T104 behaviour step). */
+export const EXTRAS_META: SectionMeta = {};
 
 /** Section 11: debugging aids, pragmas and the newer standard library. */
 export const EXTRAS: readonly EntryDraft[] = [

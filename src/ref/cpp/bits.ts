@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ bits topic (populated in T104 behaviour step). */
+export const BITS_META: SectionMeta = {};
 
 /** Section 6: bit tricks and the GCC builtins. */
 export const BITS: readonly EntryDraft[] = [
