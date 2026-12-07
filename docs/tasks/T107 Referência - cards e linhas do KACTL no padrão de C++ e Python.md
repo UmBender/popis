@@ -1,7 +1,7 @@
 ---
 id: T107
 title: Referência - cards e linhas do KACTL no padrão de C++ e Python
-status: in-progress
+status: review
 wave: 0
 branch: task/T107-kactl-cards-layout
 depends_on: [T101, T106]
@@ -53,13 +53,16 @@ possui descrição própria.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T107): specify KACTL card and row layout alignment`
-- [ ] tests — `test(T107): add failing tests for KACTL cards and rows`
-- [ ] models — pulado (sem tipos ou interfaces novos)
-- [ ] behaviour — `feat(T107): align KACTL topics and rows with C++ and Python layout`
-- [ ] quality — `chore(T107): verify check and e2e gates`
-- [ ] docs — `docs(T107): mark subtasks done and update log`
+- [x] tests — `test(T107): add failing tests for KACTL cards and rows`
+- [x] models — pulado (sem tipos ou interfaces novos)
+- [x] behaviour — `feat(T107): align KACTL topics and rows with C++ and Python layout`
+- [x] quality — pulado (código já formatado e `npm run check` + E2E verdes após comportamento)
+- [x] docs — `docs(T107): mark subtasks done and update log`
 
 ## Log
 
 - 2026-12-07: branch `task/T107-kactl-cards-layout` criada a partir da `main` após revisão visual do dono pedindo alinhamento do KACTL ao padrão de C++ e Python.
 - 2026-12-07: passo de modelos pulado porque a task só ajusta marcação e estilos em `KactlScreen.tsx` e `RefParts.css`.
+- 2026-12-07: testes em `src/ui/KactlScreen.test.tsx` atualizados para o card clicável `.ref-topic-card` (título em `.ref-topic-title`, clique por `/^Grafos/`), linhas `.ref-entry-row`, subseções `.kactl-subsection` e fallback de resumo em `#kactl/contest` (`ba70254`).
+- 2026-12-07: `src/ui/KactlScreen.tsx` e `src/ui/ref/RefParts.css` alinhados ao padrão de `RefScreen.tsx`, removendo as regras antigas `.kactl-topics`/`.kactl-rows` (`00f75a9`).
+- 2026-12-07: passo de qualidade sem commit extra (`npm run check`: 313 arquivos / 5968 testes + `tsc` + `eslint` + `prettier` + `vite build` verdes; `npx playwright test tests/e2e/kactl.spec.ts`: 5/5 verdes).
