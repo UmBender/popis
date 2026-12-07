@@ -12,9 +12,24 @@ export const IO_META: SectionMeta = {
     caption: "Quando usar cada forma de entrada e saída em C++",
     head: ["Mecanismo", "Velocidade", "Melhor uso", "Cuidado"],
     rows: [
-      ["cin / cout (com fast I/O)", "Alta", "Leitura e escrita genérica", "Não misturar com scanf/printf"],
-      ["scanf / printf", "Alta", "Formatação C ou leitura rígida", "Especificador errado (%d vs %lld) é UB"],
-      ["getline(cin, s)", "Média", "Linhas inteiras com espaços", "Descartar o '\\n' deixado por >>"],
+      [
+        "cin / cout (com fast I/O)",
+        "Alta",
+        "Leitura e escrita genérica",
+        "Não misturar com scanf/printf",
+      ],
+      [
+        "scanf / printf",
+        "Alta",
+        "Formatação C ou leitura rígida",
+        "Especificador errado (%d vs %lld) é UB",
+      ],
+      [
+        "getline(cin, s)",
+        "Média",
+        "Linhas inteiras com espaços",
+        "Descartar o '\\n' deixado por >>",
+      ],
       ["std::print (C++23)", "Alta", "Saída formatada tipada", "Exige compilador/juiz com C++23"],
     ],
   },
@@ -96,7 +111,10 @@ int main() {
         explain:
           "As duas chamadas no topo de main() desligam o vínculo com stdio e evitam flush automático antes de cada cin >> x.",
         annotations: [
-          { code: "ios::sync_with_stdio(false);", note: "Usa buffer próprio de C++, sem sincronizar com stdin/stdout." },
+          {
+            code: "ios::sync_with_stdio(false);",
+            note: "Usa buffer próprio de C++, sem sincronizar com stdin/stdout.",
+          },
           { code: "cin.tie(nullptr);", note: "Impede que cin dê flush em cout a cada leitura." },
         ],
       },
@@ -108,9 +126,18 @@ int main() {
         caption: "As três escolhas que mantêm leitura e escrita rápidas em loops grandes.",
         lang: "cpp",
         rows: [
-          { code: "ios::sync_with_stdio(false);", note: "Separa os buffers do C++ dos buffers de scanf/printf." },
-          { code: "cin.tie(nullptr);", note: "Desacopla cin de cout para não esvaziar a saída a cada leitura." },
-          { code: "cout << soma << '\\n';", note: "Quebra de linha sem flush imediato (ao contrário de endl)." },
+          {
+            code: "ios::sync_with_stdio(false);",
+            note: "Separa os buffers do C++ dos buffers de scanf/printf.",
+          },
+          {
+            code: "cin.tie(nullptr);",
+            note: "Desacopla cin de cout para não esvaziar a saída a cada leitura.",
+          },
+          {
+            code: "cout << soma << '\\n';",
+            note: "Quebra de linha sem flush imediato (ao contrário de endl).",
+          },
         ],
       },
     ],
@@ -279,22 +306,22 @@ int main() {
           {
             cells: [
               { text: "cin >> n;", code: true },
-              { text: "\"\\nAda Lovelace\\nAlan Turing\\n\"", code: true, tone: "warning" },
+              { text: '"\\nAda Lovelace\\nAlan Turing\\n"', code: true, tone: "warning" },
               { text: "n = 2", code: true, tone: "accent" },
             ],
           },
           {
             cells: [
               { text: "cin.ignore();", code: true },
-              { text: "\"Ada Lovelace\\nAlan Turing\\n\"", code: true, tone: "correct" },
+              { text: '"Ada Lovelace\\nAlan Turing\\n"', code: true, tone: "correct" },
               { text: "descarta '\\n'", tone: "muted" },
             ],
           },
           {
             cells: [
               { text: "getline(cin, nome);", code: true },
-              { text: "\"Alan Turing\\n\"", code: true },
-              { text: "\"Ada Lovelace\"", code: true, tone: "correct" },
+              { text: '"Alan Turing\\n"', code: true },
+              { text: '"Ada Lovelace"', code: true, tone: "correct" },
             ],
           },
         ],

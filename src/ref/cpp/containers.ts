@@ -13,10 +13,28 @@ export const CONTAINERS_META: SectionMeta = {
     head: ["Contêiner", "Acesso / busca", "Inserção / remoção", "Ordem", "Uso típico"],
     rows: [
       ["vector", "O(1) por índice", "O(1) amort. no fim", "Sequência", "Lista padrão, grafos, DP"],
-      ["deque", "O(1) por índice", "O(1) nas duas pontas", "Sequência", "BFS 0-1, janela deslizante"],
-      ["priority_queue", "O(1) no topo", "O(log n)", "Heap (máximo)", "Dijkstra, guloso com maior/menor"],
+      [
+        "deque",
+        "O(1) por índice",
+        "O(1) nas duas pontas",
+        "Sequência",
+        "BFS 0-1, janela deslizante",
+      ],
+      [
+        "priority_queue",
+        "O(1) no topo",
+        "O(log n)",
+        "Heap (máximo)",
+        "Dijkstra, guloso com maior/menor",
+      ],
       ["set / map", "O(log n)", "O(log n)", "Ordenado", "Predecessor/sucessor, coordenadas"],
-      ["unordered_map", "O(1) médio / O(n) pior", "O(1) médio / O(n) pior", "Nenhuma", "Contagem rápida (usar hash seguro)"],
+      [
+        "unordered_map",
+        "O(1) médio / O(n) pior",
+        "O(1) médio / O(n) pior",
+        "Nenhuma",
+        "Contagem rápida (usar hash seguro)",
+      ],
     ],
   },
 };
@@ -67,8 +85,14 @@ int main() {
         explain:
           "Ordenar coloca valores iguais lado a lado, permitindo que unique + erase removam duplicatas em O(n log n) no total.",
         annotations: [
-          { code: "v.erase(unique(v.begin(), v.end()), v.end());", note: "Remove a cauda duplicada deixada por unique." },
-          { code: "v.insert(v.begin(), 0);", note: "Desloca todos os elementos para a direita em O(n)." },
+          {
+            code: "v.erase(unique(v.begin(), v.end()), v.end());",
+            note: "Remove a cauda duplicada deixada por unique.",
+          },
+          {
+            code: "v.insert(v.begin(), 0);",
+            note: "Desloca todos os elementos para a direita em O(n).",
+          },
         ],
       },
     ],
@@ -76,7 +100,8 @@ int main() {
       {
         kind: "diagram",
         title: "Memória contígua: size() vs capacity()",
-        caption: "push_back usa os slots livres até esgotar capacity(); quando dobra, realoca em bloco contíguo.",
+        caption:
+          "push_back usa os slots livres até esgotar capacity(); quando dobra, realoca em bloco contíguo.",
         diagram: {
           type: "memory",
           cells: [
@@ -228,8 +253,14 @@ int main() {
         explain:
           "O deque mantém índices em ordem decrescente de v[idx]; a frente sempre guarda o índice do maior elemento da janela atual.",
         annotations: [
-          { code: "while (!d.empty() && v[d.back()] <= v[i]) d.pop_back();", note: "Descarta por trás quem nunca mais será máximo." },
-          { code: "if (d.front() <= i - k) d.pop_front();", note: "Remove pela frente o índice que saiu da janela." },
+          {
+            code: "while (!d.empty() && v[d.back()] <= v[i]) d.pop_back();",
+            note: "Descarta por trás quem nunca mais será máximo.",
+          },
+          {
+            code: "if (d.front() <= i - k) d.pop_front();",
+            note: "Remove pela frente o índice que saiu da janela.",
+          },
         ],
       },
     ],
@@ -237,7 +268,8 @@ int main() {
       {
         kind: "diagram",
         title: "Operações O(1) nas duas pontas do deque",
-        caption: "Diferente do vector, o deque insere e remove tanto na frente quanto atrás em tempo constante.",
+        caption:
+          "Diferente do vector, o deque insere e remove tanto na frente quanto atrás em tempo constante.",
         diagram: {
           type: "sequence",
           mode: "deque",
@@ -396,8 +428,14 @@ int main() {
         explain:
           "Construir o heap a partir dos iteradores custa O(n); a cada passo saem os dois maiores e a diferença positiva volta para a fila.",
         annotations: [
-          { code: "priority_queue<int> pq(pedras.begin(), pedras.end());", note: "Heapify em O(n) no construtor." },
-          { code: "if (a > b) pq.push(a - b);", note: "Reinsere o resto apenas quando as pedras têm pesos distintos." },
+          {
+            code: "priority_queue<int> pq(pedras.begin(), pedras.end());",
+            note: "Heapify em O(n) no construtor.",
+          },
+          {
+            code: "if (a > b) pq.push(a - b);",
+            note: "Reinsere o resto apenas quando as pedras têm pesos distintos.",
+          },
         ],
       },
     ],
@@ -405,7 +443,8 @@ int main() {
       {
         kind: "diagram",
         title: "Heap binário de máximo (priority_queue)",
-        caption: "O maior elemento fica sempre na raiz (top()); filhos são menores ou iguais ao pai.",
+        caption:
+          "O maior elemento fica sempre na raiz (top()); filhos são menores ou iguais ao pai.",
         diagram: {
           type: "tree",
           nodes: [
@@ -512,8 +551,14 @@ int main() {
         explain:
           "Os sentinelas -1000 e 1000 garantem que lower_bound(x) e prev(it) sempre apontem para elementos válidos sem checar begin()/end().",
         annotations: [
-          { code: "auto it = s.lower_bound(x);", note: "Primeiro elemento >= x na árvore em O(log n)." },
-          { code: "antes = *prev(it);", note: "Maior elemento < x, imediatamente anterior em ordem." },
+          {
+            code: "auto it = s.lower_bound(x);",
+            note: "Primeiro elemento >= x na árvore em O(log n).",
+          },
+          {
+            code: "antes = *prev(it);",
+            note: "Maior elemento < x, imediatamente anterior em ordem.",
+          },
         ],
       },
     ],
@@ -521,13 +566,21 @@ int main() {
       {
         kind: "diagram",
         title: "Árvore balanceada do set e consulta de vizinhos",
-        caption: "Ao consultar x = 31 no conjunto {10, 30, 50}, lower_bound(31) acha 50 e prev(it) acha 30.",
+        caption:
+          "Ao consultar x = 31 no conjunto {10, 30, 50}, lower_bound(31) acha 50 e prev(it) acha 30.",
         diagram: {
           type: "tree",
           nodes: [
             { id: "n30", label: "30", note: "prev(it)", tone: "correct" },
             { id: "n10", label: "10", parent: "n30", side: "left" },
-            { id: "n50", label: "50", parent: "n30", side: "right", note: "lower_bound(31)", tone: "accent" },
+            {
+              id: "n50",
+              label: "50",
+              parent: "n30",
+              side: "right",
+              note: "lower_bound(31)",
+              tone: "accent",
+            },
           ],
         },
       },

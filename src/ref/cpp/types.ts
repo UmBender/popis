@@ -5,7 +5,8 @@ const REF = "https://en.cppreference.com/w/cpp/";
 
 /** Editorial metadata for Section 2 (`types`). */
 export const TYPES_META: SectionMeta = {
-  summary: "Faixas de inteiros e reais, prevenção de overflow com 1LL / __int128 e limites numéricos.",
+  summary:
+    "Faixas de inteiros e reais, prevenção de overflow com 1LL / __int128 e limites numéricos.",
   intro:
     "Quase todo erro silencioso de aritmética em C++ nasce de overflow em int de 32 bits ou perda de precisão em ponto flutuante. Escolher long long para somas e produtos, usar 1LL nos deslocamentos de bits e conhecer __int128 e long double evita respostas erradas em casos grandes.",
   comparison: {
@@ -13,10 +14,25 @@ export const TYPES_META: SectionMeta = {
     head: ["Tipo", "Tamanho", "Faixa / precisão", "Quando usar"],
     rows: [
       ["int", "32 bits", "-2,1·10^9 a 2,1·10^9", "Índices, contadores e valores pequenos"],
-      ["long long", "64 bits", "-9,2·10^18 a 9,2·10^18", "Somas, produtos e potências de 2 até 2^62"],
+      [
+        "long long",
+        "64 bits",
+        "-9,2·10^18 a 9,2·10^18",
+        "Somas, produtos e potências de 2 até 2^62",
+      ],
       ["__int128", "128 bits", "±1,7·10^38", "Produto intermediário antes de % m (GCC)"],
-      ["double", "64 bits", "~15 dígitos significativos", "Geometria e reais com tolerância padrão"],
-      ["long double", "80/128 bits", "~18-19 dígitos (x86_64)", "Precisão extra em geometria ou DP real"],
+      [
+        "double",
+        "64 bits",
+        "~15 dígitos significativos",
+        "Geometria e reais com tolerância padrão",
+      ],
+      [
+        "long double",
+        "80/128 bits",
+        "~18-19 dígitos (x86_64)",
+        "Precisão extra em geometria ou DP real",
+      ],
     ],
   },
 };
@@ -289,7 +305,8 @@ int main() {
       {
         kind: "diagram",
         title: "Bits ligados por deslocamento e máscara de subconjunto",
-        caption: "Cada 1 << i liga exatamente o bit i (índice 0 à direita); acima do bit 30 use 1LL << i.",
+        caption:
+          "Cada 1 << i liga exatamente o bit i (índice 0 à direita); acima do bit 30 use 1LL << i.",
         diagram: {
           type: "bitmask",
           showIndices: true,

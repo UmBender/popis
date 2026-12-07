@@ -5,7 +5,8 @@ const REF = "https://en.cppreference.com/w/cpp/";
 
 /** Editorial metadata for Section 5 (`strings`). */
 export const STRINGS_META: SectionMeta = {
-  summary: "Manipulação de std::string, fatiamento O(1) com string_view, parsing e algoritmos lineares.",
+  summary:
+    "Manipulação de std::string, fatiamento O(1) com string_view, parsing e algoritmos lineares.",
   intro:
     "Strings em C++ são mutáveis e têm tamanho dinâmico, mas cópias repetidas com substr ou concatenação com + em laços podem custar caro. Use append/+= ou string_view para evitar cópias, stringstream ou from_chars para parsing e KMP ou função Z para casamentos em O(n + m).",
   comparison: {
@@ -13,9 +14,19 @@ export const STRINGS_META: SectionMeta = {
     head: ["Ferramenta", "Cópia / memória", "Complexidade", "Quando usar"],
     rows: [
       ["string", "Dona do buffer", "substr O(k), += O(1) amort.", "Construir e modificar texto"],
-      ["string_view (C++17)", "Sem cópia (visão)", "substr / remove_prefix O(1)", "Fatiar e ler sem alocar"],
+      [
+        "string_view (C++17)",
+        "Sem cópia (visão)",
+        "substr / remove_prefix O(1)",
+        "Fatiar e ler sem alocar",
+      ],
       ["stringstream", "Buffer interno", "O(n) por linha", "Quebrar linha por espaços"],
-      ["KMP / função Z", "Vetor pi / z O(n)", "O(n + m) garantido", "Todas as ocorrências e bordas"],
+      [
+        "KMP / função Z",
+        "Vetor pi / z O(n)",
+        "O(n + m) garantido",
+        "Todas as ocorrências e bordas",
+      ],
     ],
   },
 };
@@ -476,23 +487,50 @@ int main() {
         explain:
           "O valor pi.back() dá a maior borda própria de s; se n - pi.back() divide n, esse bloco se repete exatamente n / p vezes.",
         annotations: [
-          { code: "while (j && s[i] != s[j]) j = pi[j - 1];", note: "Recua pela maior borda anterior quando há falha." },
-          { code: "int n = s.size(), p = n - prefixo(s).back();", note: "Comprimento candidato a menor período." },
+          {
+            code: "while (j && s[i] != s[j]) j = pi[j - 1];",
+            note: "Recua pela maior borda anterior quando há falha.",
+          },
+          {
+            code: "int n = s.size(), p = n - prefixo(s).back();",
+            note: "Comprimento candidato a menor período.",
+          },
         ],
       },
     ],
     visuals: [
       {
         kind: "steps",
-        title: "Evolução da função prefixo pi[i] em \"aabaa\"",
+        title: 'Evolução da função prefixo pi[i] em "aabaa"',
         caption: "Cada pi[i] mede a maior borda própria (prefixo = sufixo) de s[0..i].",
         columns: ["i", "s[i]", "Prefixo s[0..i]", "pi[i]"],
         rows: [
-          { cells: ["0", { text: "'a'", code: true }, { text: "\"a\"", code: true }, "0"] },
-          { cells: ["1", { text: "'a'", code: true }, { text: "\"aa\"", code: true }, { text: "1", tone: "correct" }] },
-          { cells: ["2", { text: "'b'", code: true }, { text: "\"aab\"", code: true }, "0"] },
-          { cells: ["3", { text: "'a'", code: true }, { text: "\"aaba\"", code: true }, { text: "1", tone: "correct" }] },
-          { cells: ["4", { text: "'a'", code: true }, { text: "\"aabaa\"", code: true }, { text: "2", tone: "accent" }] },
+          { cells: ["0", { text: "'a'", code: true }, { text: '"a"', code: true }, "0"] },
+          {
+            cells: [
+              "1",
+              { text: "'a'", code: true },
+              { text: '"aa"', code: true },
+              { text: "1", tone: "correct" },
+            ],
+          },
+          { cells: ["2", { text: "'b'", code: true }, { text: '"aab"', code: true }, "0"] },
+          {
+            cells: [
+              "3",
+              { text: "'a'", code: true },
+              { text: '"aaba"', code: true },
+              { text: "1", tone: "correct" },
+            ],
+          },
+          {
+            cells: [
+              "4",
+              { text: "'a'", code: true },
+              { text: '"aabaa"', code: true },
+              { text: "2", tone: "accent" },
+            ],
+          },
         ],
       },
     ],
@@ -584,7 +622,10 @@ int main() {
           "resto aponta para dentro do buffer de linha; cada remove_prefix apenas avança o ponteiro inicial e reduz o tamanho em O(1).",
         annotations: [
           { code: "resto.substr(0, p)", note: "Cria uma nova view em O(1) sem alocar memória." },
-          { code: "resto.remove_prefix(p + 1);", note: "Desloca o início da view para depois do ';'." },
+          {
+            code: "resto.remove_prefix(p + 1);",
+            note: "Desloca o início da view para depois do ';'.",
+          },
         ],
       },
     ],
@@ -592,13 +633,28 @@ int main() {
       {
         kind: "diagram",
         title: "string_view fatiando sem copiar caracteres",
-        caption: "sv.substr(2, 3) sobre \"maratona\" apenas ajusta início e comprimento para a janela [2, 5).",
+        caption:
+          'sv.substr(2, 3) sobre "maratona" apenas ajusta início e comprimento para a janela [2, 5).',
         diagram: {
           type: "range",
           items: ["m", "a", "r", "a", "t", "o", "n", "a"],
           ranges: [
-            { from: 0, to: 8, label: "s (dona do buffer)", halfOpen: true, tone: "muted", position: "bottom" },
-            { from: 2, to: 5, label: "sv.substr(2, 3) = \"rat\"", halfOpen: true, tone: "accent", position: "top" },
+            {
+              from: 0,
+              to: 8,
+              label: "s (dona do buffer)",
+              halfOpen: true,
+              tone: "muted",
+              position: "bottom",
+            },
+            {
+              from: 2,
+              to: 5,
+              label: 'sv.substr(2, 3) = "rat"',
+              halfOpen: true,
+              tone: "accent",
+              position: "top",
+            },
           ],
           markers: [{ index: 2, label: "início", tone: "correct", position: "bottom" }],
         },
