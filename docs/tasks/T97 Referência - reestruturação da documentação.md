@@ -1,7 +1,7 @@
 ---
 id: T97
 title: Referência - reestruturação da documentação
-status: review
+status: done
 wave: 0
 branch: task/T97-reference-restructure
 depends_on: [T72]
