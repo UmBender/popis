@@ -550,6 +550,69 @@ describe("KactlScreen search and navigation", () => {
     go("#kactl/graph/topo_sort");
     expect(screen.queryByTestId("kactl-visuals")).toBeNull();
   });
+
+  // T106 AC-5: real Portuguese topic and entry notes rendered alongside preserved credits and notices.
+  it("renders real Portuguese topic and entry notes alongside preserved credits and permission notices", () => {
+    render(<KactlScreen />);
+    const topicList = screen.getByRole("list", { name: "Tópicos" });
+    const topicItems = within(topicList).getAllByRole("listitem");
+    expect(topicItems).toHaveLength(KACTL_DATA.topics.length);
+    for (let i = 0; i < KACTL_DATA.topics.length; i += 1) {
+      const topic = KACTL_DATA.topics[i]!;
+      const topicNote = kactlNotes.kactlTopicNote(topic.id);
+      expect(topicNote?.summary, topic.id).toBeTruthy();
+      expect(topicItems[i]?.textContent, topic.id).toContain(topicNote?.summary ?? "");
+    }
+
+    go("#kactl/graph");
+    const graphNote = kactlNotes.kactlTopicNote("graph");
+    expect(graphNote?.intro).toBeTruthy();
+    expect(screen.getByTestId("ref-topic-intro").textContent).toBe(graphNote?.intro);
+    expect(screen.getByRole("table")).toBeTruthy();
+
+    const visualEntry = Object.entries(kactlNotes.KACTL_ENTRY_NOTES).find(
+      ([, note]) => (note.visuals?.length ?? 0) > 0,
+    );
+    expect(visualEntry).toBeDefined();
+    const [visualKey] = visualEntry!;
+    const [visualTopic, visualId] = visualKey.split("/") as [string, string];
+    const visualMeta = entryAt(visualTopic, visualId);
+    go(`#kactl/${visualTopic}/${visualId}`);
+    const visualCard = article(visualMeta.name);
+    expect(within(visualCard).getByTestId("kactl-note-when").textContent).toContain("Quando usar");
+    expect(within(visualCard).getByTestId("kactl-visuals")).toBeTruthy();
+    expect(
+      within(visualCard).getByRole("heading", { level: 3, name: "Explicação visual" }),
+    ).toBeTruthy();
+    expect(within(visualCard).getByTestId("kactl-note-explain").textContent).toContain(
+      "Como funciona",
+    );
+    expect(within(visualCard).getByTestId("kactl-note-pitfalls").textContent).toContain(
+      "Armadilhas",
+    );
+    expect(credits(visualMeta.name)).toBeTruthy();
+
+    go("#kactl/strings/suffixarray");
+    const suffixCard = article("SuffixArray");
+    expect(within(suffixCard).getByTestId("kactl-note-when")).toBeTruthy();
+    expect(within(suffixCard).getByTestId("kactl-note-explain")).toBeTruthy();
+    expect(within(suffixCard).getByTestId("kactl-note-pitfalls")).toBeTruthy();
+    const suffixCredits = credits("SuffixArray");
+    expect(within(suffixCredits).getByTestId("kactl-permission").textContent).toBe(
+      permissionNotice("Unknown"),
+    );
+    expect(within(suffixCredits).getByTestId("kactl-third-party").textContent).toBe(
+      THIRD_PARTY_NOTICE,
+    );
+
+    go("#kactl/various/knuthdp");
+    const knuthCard = article("KnuthDP");
+    expect(within(knuthCard).queryByTestId("kactl-note-when")).toBeNull();
+    expect(within(knuthCard).queryByTestId("kactl-visuals")).toBeNull();
+    expect(within(knuthCard).queryByTestId("kactl-note-explain")).toBeNull();
+    expect(within(knuthCard).queryByTestId("kactl-note-pitfalls")).toBeNull();
+    expect(credits("KnuthDP")).toBeTruthy();
+  });
 });
 
 describe("KactlScreen in the app", () => {
