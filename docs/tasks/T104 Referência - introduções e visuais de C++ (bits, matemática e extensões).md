@@ -1,7 +1,7 @@
 ---
 id: T104
 title: Referência - introduções e visuais de C++ (bits, matemática e extensões)
-status: in-progress
+status: review
 wave: 0
 branch: task/T104-cpp-ref-visuals-extra
 depends_on: [T102]
@@ -95,15 +95,18 @@ triviais. Cobertura mínima esperada:
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T104): specify C++ extra topics editorial and visual criteria`
-- [ ] tests — `test(T104): add failing tests for C++ extra topics metadata and visuals`
-- [ ] models — `feat(T104): declare topic metadata exports in cpp extra modules`
-- [ ] behaviour — `feat(T104): add intros, comparisons and visuals for cpp extra topics`
-- [ ] quality — `chore(T104): pass check and coverage gates`
-- [ ] docs — `docs(T104): record C++ extra topics editorial and visuals log`
+- [x] spec — `docs(T104): specify C++ extra topics editorial and visual criteria`
+- [x] tests — `test(T104): add failing tests for C++ extra topics metadata and visuals`
+- [x] models — `feat(T104): declare topic metadata exports in cpp extra modules`
+- [x] behaviour — `feat(T104): add intros, comparisons and visuals for cpp extra topics`
+- [x] quality — `chore(T104): pass check and coverage gates`
+- [x] docs — `docs(T104): record C++ extra topics editorial and visuals log`
 
 ## Log
 
 - 2026-12-06: nota criada a partir da [[T97 Referência - reestruturação da documentação|T97]].
 - 2026-12-07: branch `task/T104-cpp-ref-visuals-extra` criada a partir de `task/T102-reference-visuals` e spec detalhada com AC-1..AC-6.
 - 2026-12-07: UNATTENDED CHOICE: cada módulo de tópico (`bits`, `math`, `random`, `pb_ds`, `gnu`, `extras`) exportará seu `<TOPIC>_META: SectionMeta` conectado em `src/ref/cpp/index.ts`, e os testes da T104 ficarão em `src/ref/cpp/extraVisuals.test.ts` (sem tocar `classes.ts`, `outputs.ts` ou `content.test.ts`), evitando conflito de merge com a `T103`.
+- 2026-12-07: testes escritos em `src/ref/cpp/extraVisuals.test.ts` cobrindo AC-1..AC-5 (`646784c`), modelos `<TOPIC>_META` declarados e conectados em `src/ref/cpp/index.ts` (`fdd1bd7`), introduções, tabelas comparativas e `visuals` implementados nos 6 módulos (`11c2c84`) e formatação/gates `check` e `coverage` validados (`1d363b4`).
+- 2026-12-07: nota atualizada para `status: review` após passagem nos gates de qualidade.
+- Manual checks: conferir visualmente no app (`#cpp`, `#cpp/bits`, `#cpp/math`, `#cpp/random`, `#cpp/pb_ds`, `#cpp/gnu`, `#cpp/extras`) a legibilidade dos diagramas e tabelas comparativas.
