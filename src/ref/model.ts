@@ -1,15 +1,12 @@
+import type { VisualBlock } from "./visual";
+
+export type * from "./visual";
+
 /** A language of the reference (ADR-T46-1, ADR-T47-1). */
 export type Lang = "cpp" | "py";
 
 /** One row of a complexity table: the operation and its cost. */
 export type ComplexityRow = readonly [operation: string, cost: string];
-
-/** Hook for declarative visual explanations (T102). */
-export type VisualBlock = {
-  readonly kind: "annotated" | "steps" | "diagram";
-  readonly title: string;
-  readonly caption?: string;
-};
 
 /** Line or fragment annotation attached to a complete example. */
 export type ExampleAnnotation = {
