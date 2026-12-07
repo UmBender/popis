@@ -1,7 +1,7 @@
 ---
 id: T97
 title: Referência - reestruturação da documentação
-status: in-progress
+status: review
 wave: 0
 branch: task/T97-reference-restructure
 depends_on: [T72]
@@ -124,14 +124,18 @@ Esta task não modifica código de produção em `src/`.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T97): specify reference restructure and record ADR-T97-1`
-- [ ] tests — `test(T97): add failing tests for reference restructure deliverables`
-- [ ] models — pulado (sem mudanças em `src/`; ver *Log*)
-- [ ] behaviour — `feat(T97): add reference prototype and child tasks T101-T106`
-- [ ] quality — `chore(T97): pass lint and format checks` (ou pulado se nada mudar)
-- [ ] docs — `docs(T97): record reference restructure log`
+- [x] spec — `docs(T97): specify reference restructure and record ADR-T97-1`
+- [x] tests — `test(T97): add failing tests for reference restructure deliverables`
+- [x] models — pulado (sem mudanças em `src/`; ver *Log*)
+- [x] behaviour — `feat(T97): add reference prototype and child tasks T101-T106`
+- [x] quality — `chore(T97): pass lint and format checks`
+- [x] docs — `docs(T97): record reference restructure log`
 
 ## Log
 
 - 2026-12-04: nota criada a pedido do dono; falta refinar.
 - 2026-12-06: refinamento concluído com o dono; spec e ADR-T97-1 escritos.
+- 2026-12-06: passo `models` pulado porque a T97 não altera `src/` (entrega ADR, protótipo HTML e divisão em tasks).
+- 2026-12-06: entregues o protótipo navegável `docs/proposals/telas/b/referencia.html` (4 visões, 3 formatos visuais e paleta Kanagawa Dragon) e as tasks filhas `T101`–`T106`.
+- 2026-12-06: gates: `npm run check` verde (typecheck, eslint 0 avisos, prettier sem diff, 307 arquivos / 5925 testes passando, vite build ok). Cobertura e E2E não alterados (nenhum arquivo de `src/` modificado).
+- Para o dono conferir: abrir `docs/proposals/telas/b/referencia.html` no navegador e aprovar o visual antes de liberar `T101`.
