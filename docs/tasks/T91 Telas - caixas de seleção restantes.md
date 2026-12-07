@@ -1,7 +1,7 @@
 ---
 id: T91
 title: Telas - caixas de seleção restantes
-status: in-progress
+status: review
 wave: 0
 branch: task/T91-remaining-checkboxes
 depends_on: [T89, T90]
@@ -66,13 +66,15 @@ export function CheckLine(props: CheckLineProps): ReactNode;
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T91): specify remaining checkboxes acceptance criteria`
-- [ ] tests — `test(T91): add failing tests for remaining checkboxes`
-- [ ] models — `feat(T91): add CheckLine component signature`
-- [ ] behaviour — `feat(T91): replace remaining [x] checkboxes with ChoiceCard, Switch and CheckLine`
-- [ ] quality — `chore(T91): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T91): record remaining checkboxes log`
+- [x] tests — `test(T91): add failing tests for remaining checkboxes`
+- [x] models — `feat(T91): add CheckLine component signature`
+- [x] behaviour — `feat(T91): replace remaining [x] checkboxes with ChoiceCard, Switch and CheckLine`
+- [x] quality — `chore(T91): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T91): record remaining checkboxes log`
 
 ## Log
 
 - 2026-12-04: nota criada na divisão da T90.
 - 2026-12-07: branch `task/T91-remaining-checkboxes` criado a partir de `main`; spec detalhado com testes para AC-1..AC-4 e contrato de `CheckLine`.
+- 2026-12-07: testes (AC-1..AC-4), contrato `CheckLine`, implementação (`ChoiceCard` em `CompileScreen` e `WaScreen`, `Switch` em `IcpcScreen` e `DailyScreen`, `CheckLine` em `GuideScreen` e `MatchLines`, remoção das regras `[x]`/`[ ]` e classes legadas de `src/ui/app.css`) e ajustes de qualidade/coerência concluídos; status alterado para `review`.
+- Manual checks: conferir visualmente no navegador as telas alteradas (`CompileScreen`, `WaScreen`, `IcpcScreen`, `DailyScreen`, `GuideScreen` e `RegexScreen` no modo Ler) e a impressão do Guia.
