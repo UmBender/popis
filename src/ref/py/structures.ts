@@ -6,7 +6,22 @@ const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
 /** Editorial metadata for Python structures section. */
-export const STRUCTURES_META: SectionMeta = {};
+export const STRUCTURES_META: SectionMeta = {
+  summary: "Estruturas da biblioteca padrão (`list`, `deque`, `heapq`, `bisect`, `set`, `dict`) e seus custos reais.",
+  intro:
+    "Diferente de C++, a `list` em Python é um vetor dinâmico com `pop(0)` em O(n), enquanto `deque` dá O(1) nas duas pontas e `heapq` opera sempre como heap de mínimo sobre listas comuns. Para busca binária sem árvore balanceada nativa, `bisect_left` e `bisect_right` funcionam em O(log n) sobre listas já ordenadas; já em `set` e `dict` no PyPy3/CPython, inteiros sequenciais podem sofrer anti-hash em alguns juízes.",
+  comparison: {
+    caption: "Quando usar cada estrutura padrão em Python 3.9",
+    head: ["Estrutura", "Acesso / Busca", "Inserção / Remoção", "Uso típico em maratona"],
+    rows: [
+      ["list", "O(1) por índice / O(n) busca", "O(1) no fim / O(n) no início", "Vetor padrão e pilha"],
+      ["collections.deque", "O(1) pontas / O(n) meio", "O(1) em ambas as pontas", "BFS, BFS 0-1 e janela deslizante"],
+      ["heapq (sobre list)", "O(1) no mínimo h[0]", "O(log n) push/pop, O(n) heapify", "Dijkstra e fila de prioridade"],
+      ["bisect_left / right", "O(log n) em lista ordenada", "O(n) se inserir no meio", "Lower/upper bound e LIS"],
+      ["set / dict", "O(1) esperado", "O(1) esperado", "Pertinência, frequência e grafo esparso"],
+    ],
+  },
+};
 
 /** Section 4: core data structures and their complexities. */
 export const STRUCTURES: readonly EntryDraft[] = [
@@ -84,10 +99,32 @@ for x in [4, 8, 15, 16, 23]:
 print()
 ult.rotate(1)
 print(list(ult), ult[0])`,
+        explain:
+          "`deque(maxlen=3)` descarta automaticamente o elemento mais antigo quando um novo é inserido, mantendo sempre a janela de tamanho 3.",
+        annotations: [
+          { code: "ult = deque(maxlen=3)", note: "Limita a fila dupla aos últimos 3 elementos em O(1)." },
+          { code: "ult.rotate(1)", note: "Move o último elemento para a frente sem realocar." },
+        ],
       },
     ],
     explain:
       "Com maxlen, cada append além do limite descarta o item mais antigo sozinho. As somas são das últimas três entradas, e rotate(1) leva o último para a frente.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Operações nas duas pontas do deque",
+        caption: "Inserir e remover no início ou no fim custa O(1); indexar o meio d[i] custa O(n).",
+        diagram: {
+          type: "sequence",
+          mode: "deque",
+          items: ["1", "2", "3", "4"],
+          ops: [
+            { label: "appendleft(1) / popleft()", side: "front", tone: "correct" },
+            { label: "append(4) / pop()", side: "back", tone: "accent" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "stack_list",
@@ -274,6 +311,22 @@ print(custo, h)`,
     ],
     explain:
       "heapify arruma a lista em O(n). Juntar sempre as duas menores é o guloso de Huffman: as somas são 10, 18 e 30, num custo total de 58.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Árvore implícita de heap de mínimo em heapq",
+        caption: "Representação em árvore do vetor [1, 2, 4, 5]: todo pai é menor ou igual aos filhos.",
+        diagram: {
+          type: "tree",
+          nodes: [
+            { id: "n0", label: "1", note: "h[0] mín", tone: "correct" },
+            { id: "n1", label: "2", parent: "n0", side: "left", note: "h[1]", tone: "accent" },
+            { id: "n2", label: "4", parent: "n0", side: "right", note: "h[2]", tone: "accent" },
+            { id: "n3", label: "5", parent: "n1", side: "left", note: "h[3]", tone: "muted" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "heapq_max_tuples",
@@ -341,10 +394,34 @@ for x in v:
     else:
         fim[i] = x
 print(len(fim), fim)`,
+        explain:
+          "`bisect_left(fim, x)` encontra o primeiro elemento `>= x` para manter `fim` estritamente crescente.",
+        annotations: [
+          { code: "i = bisect_left(fim, x)", note: "Busca binária O(log n) pelo primeiro valor >= x." },
+          { code: "if i == len(fim): fim.append(x)", note: "Estende a LIS se x é maior que todos os finais." },
+        ],
       },
     ],
     explain:
       "fim[i] guarda o menor final de uma subsequência crescente de tamanho i + 1. bisect_left acha quem x substitui, e o comprimento final é 4.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Posição retornada por bisect_left([1, 3, 3, 5, 8], x)",
+        caption: "Aponta para o primeiro índice cujo valor é maior ou igual a x (ou len(a) se todos forem menores).",
+        diagram: {
+          type: "range",
+          items: ["1", "3", "3", "5", "8"],
+          ranges: [
+            { from: 1, to: 5, label: "a[i] >= 3", tone: "correct", position: "bottom", halfOpen: true },
+          ],
+          markers: [
+            { index: 1, label: "bisect_left(3)=1", tone: "correct", position: "top" },
+            { index: 5, label: "bisect_left(9)=5", tone: "warning", position: "top" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "bisect_right",
@@ -375,6 +452,24 @@ print("".join(letras[bisect_right(limites, n)] for n in [59, 60, 75, 90, 100]))`
     ],
     explain:
       "bisect_right conta os limites menores ou iguais à nota, então atingir o limite já sobe de faixa: 60 é D e 90 é A.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Intervalo de ocorrências entre bisect_left e bisect_right",
+        caption: "Para x = 3 em [1, 3, 3, 5, 8], [left, right) delimita exatamente todas as cópias de 3.",
+        diagram: {
+          type: "range",
+          items: ["1", "3", "3", "5", "8"],
+          ranges: [
+            { from: 1, to: 3, label: "== 3 (2 cópias)", tone: "accent", position: "bottom", halfOpen: true },
+          ],
+          markers: [
+            { index: 1, label: "left=1", tone: "correct", position: "top" },
+            { index: 3, label: "right=3", tone: "warning", position: "top" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "bisect_key",

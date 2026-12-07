@@ -6,7 +6,21 @@ const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
 /** Editorial metadata for Python pitfalls section. */
-export const PITFALLS_META: SectionMeta = {};
+export const PITFALLS_META: SectionMeta = {
+  summary: "Armadilhas clássicas de referências, escopo, precisão e recursos pós-3.9 que derrubam soluções na WF.",
+  intro:
+    "Muitos bugs silenciosos em Python vêm do modelo de referências: `[[0] * m] * n` duplica o ponteiro da mesma linha, `def f(acc=[])` reutiliza a mesma lista entre chamadas e `lambda: i` captura a variável do laço por referência. Além disso, recursos do Python 3.10+ como `match/case` e `zip(..., strict=True)` causam `SyntaxError` ou `TypeError` no ambiente 3.9 da World Finals.",
+  comparison: {
+    caption: "Armadilhas frequentes e como corrigi-las em Python 3.9",
+    head: ["Armadilha", "O que acontece", "Forma segura"],
+    rows: [
+      ["[[0] * m] * n", "Todas as linhas apontam para o mesmo objeto", "[[0] * m for _ in range(n)]"],
+      ["def f(acc=[]):", "Lista padrão é compartilhada entre chamadas", "def f(acc=None): acc = [] if acc is None else acc"],
+      ["a is b para int/str", "Compara identidade de objeto, não valor", "Use == (use 'is' apenas para None)"],
+      ["match / case e zip(strict=True)", "Inexistem no Python 3.9 (WF)", "Use if/elif e check len(a) == len(b)"],
+    ],
+  },
+};
 
 /** Section 9: Python pitfalls in contests and post-3.9 syntax traps. */
 export const PITFALLS: readonly EntryDraft[] = [
@@ -42,10 +56,44 @@ for i in range(n):
 print(dp[-1])
 ruim = [[0] * m] * n
 print(ruim[0] is ruim[1], dp[0] is dp[1])`,
+        explain:
+          "`ruim[0] is ruim[1]` é `True` porque a multiplicação copia a referência da mesma sublista, enquanto a comprehension aloca `n` listas distintas.",
+        annotations: [
+          { code: "dp = [[0] * m for _ in range(n)]", note: "Avalia [0] * m a cada iteração, criando n listas independentes." },
+          { code: "ruim = [[0] * m] * n", note: "Repete n referências para a mesma lista interna." },
+        ],
       },
     ],
     explain:
       "A comprehension cria uma linha nova a cada volta. A multiplicação da lista externa repete a referência para a mesma linha, como o is mostra.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Aliasing em bad = [[0] * 3] * 2 após bad[0][0] = 9",
+        caption: "bad[0] e bad[1] apontam para a mesma sublista; alterar uma reflete imediatamente na outra.",
+        diagram: {
+          type: "memory",
+          cells: [
+            { value: "-> L0", label: "bad[0]", state: "wrong" },
+            { value: "-> L0", label: "bad[1]", state: "wrong" },
+            { value: "[9,0,0]", label: "L0 (única)", state: "warning" },
+          ],
+          ranges: [
+            { from: 0, to: 2, label: "mesma referência", tone: "wrong", position: "top" },
+          ],
+        },
+      },
+      {
+        kind: "annotated",
+        title: "Comparação: [[0] * 3] * 2 vs list comprehension",
+        lang: "python",
+        rows: [
+          { code: "bad = [[0] * 3] * 2; bad[0][0] = 9", note: "Altera L0 compartilhada: bad[0] e bad[1] viram [9, 0, 0]." },
+          { code: "[[9, 0, 0], [9, 0, 0]]", note: "Ambas as linhas foram modificadas pelo mesmo ponteiro.", kind: "output" },
+          { code: "good = [[0] * 3 for _ in range(2)]; good[0][0] = 9", note: "Cria duas listas separadas: só good[0] muda para [9, 0, 0]." },
+        ],
+      },
+    ],
   },
   {
     id: "mutable_default_arg",

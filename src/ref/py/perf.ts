@@ -6,7 +6,21 @@ const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
 /** Editorial metadata for Python performance section. */
-export const PERF_META: SectionMeta = {};
+export const PERF_META: SectionMeta = {
+  summary: "Como evitar TLE e MLE em Python 3.9 e PyPy3 reduzindo alocações e acessos globais.",
+  intro:
+    "Em juízes online, o mesmo algoritmo em Python pode passar com folga ou tomar TLE conforme o interpretador e a estrutura de memória. O JIT do PyPy3 acelera laços homogêneos em função local (`def main()`), mas penaliza listas heterogêneas, alocação excessiva de tuplas e matrizes de listas. Já no CPython, operações em C (`join`, `sum`, list comprehensions) e `array` costumam dominar.",
+  comparison: {
+    caption: "Escolhas de desempenho entre CPython e PyPy3",
+    head: ["Cenário", "Alternativa lenta", "Alternativa rápida", "Ganho principal"],
+    rows: [
+      ["Laços numéricos", "Código no escopo global", "Laços dentro de def main() no PyPy3", "Acesso local (LOAD_FAST) + JIT"],
+      ["Grade n × m", "[[0] * m for _ in range(n)]", "[0] * (n * m) com g[i * m + j]", "Menos indireção e metade da RAM"],
+      ["Montar string", "s += pedaco em laço", '"".join(partes)', "Evita O(n^2) cópias"],
+      ["Chaves em heap/BFS", "Tuplas (dist, u)", "Inteiro empacotado (dist << B) | u", "Zero alocação de tuplas"],
+    ],
+  },
+};
 
 /** Section 2: performance in PyPy3 vs CPython. */
 export const PERF: readonly EntryDraft[] = [
@@ -225,6 +239,34 @@ for u in fila:
             dist[v] = dist[u] + 1
             fila.append(v)
 print(dist[3], dist[n * m - 1])`,
+        explain:
+          "Transformar (i, j) no índice único `i * m + j` permite guardar toda a grade em um único vetor contíguo de inteiros.",
+        annotations: [
+          { code: "i, j = divmod(u, m)", note: "Recupera linha e coluna a partir do índice plano." },
+          { code: "v = a * m + b", note: "Mapeia a célula vizinha (a, b) para o vetor 1D." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Mapeamento de matriz 2×3 para lista plana",
+        caption: "Cada linha de tamanho m=3 ocupa um bloco contíguo em g[i * m + j].",
+        diagram: {
+          type: "memory",
+          cells: [
+            { value: "(0,0)", label: "idx 0", state: "used" },
+            { value: "(0,1)", label: "idx 1", state: "used" },
+            { value: "(0,2)", label: "idx 2", state: "used" },
+            { value: "(1,0)", label: "idx 3", state: "active" },
+            { value: "(1,1)", label: "idx 4", state: "active" },
+            { value: "(1,2)", label: "idx 5", state: "active" },
+          ],
+          ranges: [
+            { from: 0, to: 3, label: "linha i=0", tone: "accent", position: "top" },
+            { from: 3, to: 6, label: "linha i=1", tone: "correct", position: "top" },
+          ],
+        },
       },
     ],
     explain:
@@ -293,6 +335,22 @@ print()`,
     ],
     explain:
       "Com a distância nos bits altos, comparar os inteiros ordena primeiro por ela e depois pelo vértice. O deslocamento recupera a distância e a máscara, o vértice.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Empacotamento de (a, b) em um inteiro (B=4 bits)",
+        caption: "Os bits altos guardam a (deslocado << 4) e os bits baixos guardam b (mascarado com & 0b1111).",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "a = 5 << 4", bits: "01010000", highlight: [7, 6, 5, 4], tone: "accent" },
+            { label: "b = 3", bits: "00000011", highlight: [3, 2, 1, 0], tone: "correct" },
+            { label: "(a << 4) | b", bits: "01010011", highlight: [7, 6, 5, 4, 3, 2, 1, 0], tone: "warning" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "perf_counter_cutoff",

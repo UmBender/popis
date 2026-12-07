@@ -6,7 +6,20 @@ const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
 
 /** Editorial metadata for Python recursion section. */
-export const RECURSION_META: SectionMeta = {};
+export const RECURSION_META: SectionMeta = {
+  summary: "Como evitar RecursionError, segfault e TLE/MLE em recursão profunda no CPython e PyPy.",
+  intro:
+    "O limite padrão de recursão em Python é 1000 chamadas, insuficiente para qualquer DFS em árvore de 10^5 vértices. Mesmo aumentando `sys.setrecursionlimit` e `threading.stack_size`, frames recursivos em PyPy consomem muita memória e tempo; por isso, em grafos e árvores grandes, converter a DFS ou pós-ordem para pilha explícita costuma ser a saída mais segura.",
+  comparison: {
+    caption: "Alternativas para recursão profunda em Python 3.9 / PyPy3",
+    head: ["Abordagem", "Limite prático", "Custo no PyPy", "Recomendação"],
+    rows: [
+      ["Recursão padrão", "~1000 chamadas", "Baixo", "Apenas profundidade pequena (ex.: segtree, log n)"],
+      ["sys.setrecursionlimit + thread", "~10^4–10^5 (risco de MLE)", "Alto (frames no heap)", "Quando reescrever iterativo for trabalhoso"],
+      ["Pilha explícita (DFS / pós-ordem)", "Limitado só pela RAM", "Mínimo e previsível", "Padrão para grafos e DP em árvore com 10^5 nós"],
+    ],
+  },
+};
 
 /** Section 3: recursion limits, thread stack size and iterative alternatives. */
 export const RECURSION: readonly EntryDraft[] = [
@@ -128,6 +141,27 @@ for s in range(n):
                 pilha.append(v)
     c += 1
 print(c, comp)`,
+        explain:
+          "Marcar `comp[v] = c` antes de empilhar garante que cada vértice entre na pilha no máximo uma vez.",
+        annotations: [
+          { code: "comp[s] = c; pilha = [s]", note: "Inicia um novo componente marcando a raiz antes do laço." },
+          { code: "if comp[v] < 0: comp[v] = c; pilha.append(v)", note: "Marca na descoberta para evitar duplicatas na pilha." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "steps",
+        title: "Evolução da pilha explícita na DFS (0 → 1, 2; 1 → 3)",
+        caption: "Os vizinhos entram na ordem de adj[u] e saem pelo topo (LIFO).",
+        columns: ["Passo", "Pop", "Pilha após push", "Ordem visitada"],
+        rows: [
+          { cells: ["1", "—", "[0]", "[]"] },
+          { cells: ["2", "0", "[1, 2]", "[0]"] },
+          { cells: ["3", "2", "[1]", "[0, 2]"] },
+          { cells: ["4", "1", "[3]", "[0, 2, 1]"] },
+          { cells: ["5", "3", "[]", { text: "[0, 2, 1, 3]", tone: "correct" }] },
+        ],
       },
     ],
     explain:
