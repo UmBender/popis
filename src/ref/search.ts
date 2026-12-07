@@ -17,7 +17,7 @@ function rank(entry: Entry, query: string, terms: readonly string[]): number | n
   if (title.includes(query)) return 1;
   if (tags.some((t) => t.includes(query))) return 2;
   if (signature.includes(query)) return 3;
-  const all = [title, ...tags, signature, normalize(entry.when ?? "")].join("\n");
+  const all = [title, ...tags, signature, normalize(entry.when)].join("\n");
   return terms.every((t) => all.includes(t)) ? 4 : null;
 }
 
@@ -45,10 +45,10 @@ export type RefFilter = {
 function compareVersion(a: string, b: string): number {
   const partsA = a.split(/(\d+)/);
   const partsB = b.split(/(\d+)/);
-  const len = Math.max(partsA.length, partsB.length);
+  const len = Math.min(partsA.length, partsB.length);
   for (let i = 0; i < len; i++) {
-    const pa = partsA[i] ?? "";
-    const pb = partsB[i] ?? "";
+    const pa = partsA[i]!;
+    const pb = partsB[i]!;
     const na = /^\d+$/.test(pa) ? Number(pa) : null;
     const nb = /^\d+$/.test(pb) ? Number(pb) : null;
     if (na !== null && nb !== null) {
@@ -57,7 +57,7 @@ function compareVersion(a: string, b: string): number {
       return pa < pb ? -1 : 1;
     }
   }
-  return 0;
+  return partsA.length - partsB.length;
 }
 
 /** Filters entries by section, tag, minimum version, WF badge and search query. */
@@ -95,5 +95,5 @@ export function availableTags(entries: readonly Entry[]): readonly string[] {
   for (const entry of entries) {
     for (const tag of entry.tags) tags.add(tag);
   }
-  return [...tags].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return [...tags].sort((a, b) => (a < b ? -1 : 1));
 }

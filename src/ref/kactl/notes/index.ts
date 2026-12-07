@@ -12,18 +12,21 @@ export type KactlEntryNote = {
 };
 
 /** Portuguese topic notes indexed by topic id (empty by default in T101). */
-export const KACTL_TOPIC_NOTES: Readonly<Record<string, KactlTopicNote>> = {};
+export const KACTL_TOPIC_NOTES: Readonly<Record<string, KactlTopicNote>> = Object.create(
+  null,
+) as Record<string, KactlTopicNote>;
 
 /** Portuguese entry notes indexed by `topic/id` (empty by default in T101). */
-export const KACTL_ENTRY_NOTES: Readonly<Record<string, KactlEntryNote>> = {};
+export const KACTL_ENTRY_NOTES: Readonly<Record<string, KactlEntryNote>> = Object.create(
+  null,
+) as Record<string, KactlEntryNote>;
 
 /** Returns the optional Portuguese note for a KACTL topic. */
 export function kactlTopicNote(topic: string): KactlTopicNote | undefined {
-  return Object.hasOwn(KACTL_TOPIC_NOTES, topic) ? KACTL_TOPIC_NOTES[topic] : undefined;
+  return KACTL_TOPIC_NOTES[topic];
 }
 
 /** Returns the optional Portuguese note for a KACTL algorithm (`topic/id`). */
 export function kactlEntryNote(topic: string, id: string): KactlEntryNote | undefined {
-  const key = `${topic}/${id}`;
-  return Object.hasOwn(KACTL_ENTRY_NOTES, key) ? KACTL_ENTRY_NOTES[key] : undefined;
+  return KACTL_ENTRY_NOTES[`${topic}/${id}`];
 }

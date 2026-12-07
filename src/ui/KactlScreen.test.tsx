@@ -533,4 +533,43 @@ describe("KactlScreen in the app", () => {
     expect(screen.getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
   });
+
+  it("pager navigates to next and previous entries and GroupTabs switches from KACTL", () => {
+    const graphEntries = KACTL_DATA.topics
+      .find((t) => t.id === "graph")!
+      .sections.flatMap((s) => s.entries);
+    const idx = graphEntries.findIndex((e) => e.id === "floydwarshall");
+    const prev = graphEntries[idx - 1]!;
+    const next = graphEntries[idx + 1]!;
+
+    history.replaceState(null, "", "/#kactl/graph/floydwarshall");
+    render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
+
+    const pager = screen.getByRole("navigation", { name: "Navegação no tópico" });
+    fireEvent.click(within(pager).getByRole("link", { name: new RegExp(next.name) }));
+    expect(window.location.hash).toBe(`#kactl/graph/${next.id}`);
+    expect(article(next.name)).toBeTruthy();
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Navegação no tópico" })).getByRole("link", {
+        name: new RegExp("FloydWarshall"),
+      }),
+    );
+    expect(window.location.hash).toBe("#kactl/graph/floydwarshall");
+    expect(article("FloydWarshall")).toBeTruthy();
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Navegação no tópico" })).getByRole("link", {
+        name: new RegExp(prev.name),
+      }),
+    );
+    expect(window.location.hash).toBe(`#kactl/graph/${prev.id}`);
+    expect(article(prev.name)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "KACTL" }));
+    expect(screen.getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "C++" }));
+    expect(screen.getByRole("button", { name: "C++" }).getAttribute("aria-pressed")).toBe("true");
+  });
 });

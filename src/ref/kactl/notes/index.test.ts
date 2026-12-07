@@ -16,7 +16,9 @@ describe("kactl notes hook", () => {
     expect(KACTL_TOPIC_NOTES).toEqual({});
     expect(KACTL_ENTRY_NOTES).toEqual({});
     expect(kactlTopicNote("graph")).toBeUndefined();
+    expect(kactlTopicNote("toString")).toBeUndefined();
     expect(kactlEntryNote("graph", "dinic")).toBeUndefined();
+    expect(kactlEntryNote("constructor", "valueOf")).toBeUndefined();
 
     for (const topic of KACTL_DATA.topics) {
       expect(kactlTopicNote(topic.id), topic.id).toBeUndefined();

@@ -184,5 +184,15 @@ describe("filterEntries", () => {
     const cppVersions = availableVersions(CPP);
     expect(cppVersions).toEqual(["C++11", "C++14", "C++17", "C++20", "C++23"]);
     expect(availableTags(CPP).length).toBeGreaterThan(5);
+
+    const mixed = [
+      entry("m1", { since: "py3.10" }),
+      entry("m2", { since: "cpp20" }),
+      entry("m3", { since: "py3.8" }),
+      entry("m4", { since: "py3.8a" }),
+      entry("m5", { since: "01" }),
+      entry("m6", { since: "1" }),
+    ];
+    expect(availableVersions(mixed)).toEqual(["01", "1", "cpp20", "py3.8", "py3.8a", "py3.10"]);
   });
 });

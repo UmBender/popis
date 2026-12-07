@@ -371,3 +371,85 @@ describe("RefScreen T101 AC-8: print removal", () => {
     expect(printBlocks.join("\n")).toContain(".guide");
   });
 });
+
+describe("RefScreen T101 coverage and edge navigation", () => {
+  it("breadcrumbs return from entry to topic and cover, and prev pager opens previous entry", () => {
+    const containers = CPP.filter((e) => e.section === "containers");
+    const first = containers[0]!;
+    const second = containers[1]!;
+
+    history.replaceState(null, "", `/#cpp/${second.id}`);
+    render(<RefScreen lang="cpp" />);
+
+    const pager = screen.getByRole("navigation", { name: "Navegação no tópico" });
+    fireEvent.click(within(pager).getByRole("link", { name: new RegExp(first.title) }));
+    expect(window.location.hash).toBe(`#cpp/${first.id}`);
+    expect(entryArticle(first.title)).toBeTruthy();
+
+    fireEvent.click(within(pathNav()).getByRole("link", { name: "Contêineres" }));
+    expect(window.location.hash).toBe("#cpp/containers");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Contêineres");
+
+    fireEvent.click(within(pathNav()).getByRole("link", { name: "C++" }));
+    expect(window.location.hash).toBe("#cpp");
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+
+    go(`#cpp/${first.id}`);
+    fireEvent.click(within(pathNav()).getByRole("link", { name: "C++" }));
+    expect(window.location.hash).toBe("#cpp");
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+  });
+
+  it("clicking a search result opens the entry, scrolled navigation scrolls top, and foreign hash is ignored", () => {
+    render(<RefScreen lang="cpp" />);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: -100 } as DOMRect);
+
+    fireEvent.change(search(), { target: { value: "lower_bound" } });
+    fireEvent.click(
+      within(screen.getByRole("list", { name: "Resultados" })).getByRole("link", {
+        name: titleOf("lower_bound"),
+      }),
+    );
+    expect(window.location.hash).toBe("#cpp/lower_bound");
+    expect(entryArticle(titleOf("lower_bound"))).toBeTruthy();
+    expect((search() as HTMLInputElement).value).toBe("");
+    expect(scrolled).toHaveBeenCalledWith({ block: "start" });
+
+    go("#py/bisect_left");
+    expect(entryArticle(titleOf("lower_bound"))).toBeTruthy();
+  });
+
+  it("GroupTabs ignores active tab click and notifies tab switch", () => {
+    const onSelectTab = vi.fn();
+    render(<RefScreen lang="cpp" onSelectTab={onSelectTab} />);
+    fireEvent.click(screen.getByRole("button", { name: "C++" }));
+    expect(onSelectTab).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Python" }));
+    expect(onSelectTab).toHaveBeenCalledWith("ref-py");
+  });
+
+  it("renders quick/full inputs, judge badge without pair, and topic badges in io", () => {
+    history.replaceState(null, "", "/#cpp/io");
+    render(<RefScreen lang="cpp" />);
+    const ioList = screen.getByRole("list", { name: /Verbetes de/ });
+    expect(ioList.textContent).toContain("C++23");
+    expect(ioList.textContent).toContain("não existe na WF");
+
+    go("#cpp/sync_with_stdio");
+    const sync = entryArticle(titleOf("sync_with_stdio"));
+    expect(within(sync).getByTestId("ref-input").textContent).toBe("2 3\n");
+    expect(within(sync).getByTestId("ref-full-input").textContent).toContain("1000000000");
+    expect(within(sync).queryByRole("heading", { name: "Complexidade" })).toBeNull();
+
+    go("#cpp/print");
+    const printCard = entryArticle(titleOf("print"));
+    expect(within(printCard).getByText("C++23")).toBeTruthy();
+    expect(within(printCard).getByText("não existe na WF")).toBeTruthy();
+    expect(within(printCard).queryByRole("link", { name: /em Python/ })).toBeNull();
+
+    fireEvent.change(search(), { target: { value: "print" } });
+    const searchList = screen.getByRole("list", { name: "Resultados" });
+    expect(searchList.textContent).toContain("não existe na WF");
+  });
+});

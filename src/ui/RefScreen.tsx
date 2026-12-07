@@ -11,9 +11,11 @@ import {
   RefHeader,
   RefTopicEditorial,
   RefTopicPager,
+  scrollTopIfAbove,
+  topicPagerProps,
+  useSlashFocus,
   type RefTabId,
 } from "./ref/RefParts";
-import { isField } from "./shell/Shell";
 
 type Props = {
   readonly lang: Lang;
@@ -97,24 +99,13 @@ export function RefScreen({ lang, onSelectTab, autoFocusTab }: Props): ReactNode
   }, [lang]);
 
   // "/" jumps to the search box, as in most documentation sites.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || isField(e.target)) return;
-      e.preventDefault();
-      box.current?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
+  useSlashFocus(box);
 
   const navigate = (next: RefView) => {
     history.pushState(null, "", refHref(next));
     setView(next);
     resetFilters();
-    const el = root.current;
-    if (el !== null && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+    scrollTopIfAbove(root.current);
   };
 
   let body: ReactNode;
@@ -298,9 +289,13 @@ function RefViewContent({
     if (entry !== undefined && section !== undefined) {
       const topicEntries = entries.filter((e) => e.section === section.id);
       const index = topicEntries.findIndex((e) => e.id === entry.id);
-      const prev = index > 0 ? topicEntries[index - 1] : undefined;
-      const next =
-        index >= 0 && index < topicEntries.length - 1 ? topicEntries[index + 1] : undefined;
+      const pager = topicPagerProps(topicEntries, index, (target) => ({
+        label: target.title,
+        href: refHref({ kind: "entry", lang, id: target.id }),
+        onOpen: () => {
+          onNavigate({ kind: "entry", lang, id: target.id });
+        },
+      }));
       return (
         <>
           <RefBreadcrumb
@@ -323,30 +318,7 @@ function RefViewContent({
             ]}
           />
           <EntryPage key={entry.id} entry={entry} />
-          <RefTopicPager
-            prev={
-              prev !== undefined
-                ? {
-                    label: prev.title,
-                    href: refHref({ kind: "entry", lang, id: prev.id }),
-                    onOpen: () => {
-                      onNavigate({ kind: "entry", lang, id: prev.id });
-                    },
-                  }
-                : undefined
-            }
-            next={
-              next !== undefined
-                ? {
-                    label: next.title,
-                    href: refHref({ kind: "entry", lang, id: next.id }),
-                    onOpen: () => {
-                      onNavigate({ kind: "entry", lang, id: next.id });
-                    },
-                  }
-                : undefined
-            }
-          />
+          <RefTopicPager prev={pager.prev} next={pager.next} />
         </>
       );
     }

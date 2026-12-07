@@ -35,9 +35,11 @@ import {
   RefHeader,
   RefTopicEditorial,
   RefTopicPager,
+  scrollTopIfAbove,
+  topicPagerProps,
+  useSlashFocus,
   type RefTabId,
 } from "./ref/RefParts";
-import { isField } from "./shell/Shell";
 
 const ROWS = allRows(KACTL_DATA);
 const LICENSES = availableKactlLicenses(ROWS);
@@ -146,25 +148,14 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
   }, []);
 
   // "/" jumps to the search box, as in the other reference screens.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || isField(e.target)) return;
-      e.preventDefault();
-      box.current?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
+  useSlashFocus(box);
 
   const navigate: Navigate = (next) => {
     history.pushState(null, "", kactlHref(next));
     setView(next);
     resetFilters();
     // A row far down a long list must not open the next page half-way.
-    const el = root.current;
-    if (el !== null && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+    scrollTopIfAbove(root.current);
   };
 
   let body: ReactNode;
@@ -268,8 +259,13 @@ function View({
   const entry = view.kind === "entry" ? findEntry(KACTL_DATA, view.topic, view.id) : null;
   const topicEntries = topic.sections.flatMap((s) => s.entries);
   const index = entry !== null ? topicEntries.findIndex((e) => e.id === entry.id) : -1;
-  const prev = index > 0 ? topicEntries[index - 1] : undefined;
-  const next = index >= 0 && index < topicEntries.length - 1 ? topicEntries[index + 1] : undefined;
+  const pager = topicPagerProps(topicEntries, index, (target) => ({
+    label: target.name,
+    href: kactlHref({ kind: "entry", topic: topic.id, id: target.id }),
+    onOpen: () => {
+      onNavigate({ kind: "entry", topic: topic.id, id: target.id });
+    },
+  }));
 
   return (
     <>
@@ -299,30 +295,7 @@ function View({
       ) : (
         <>
           <EntryPage key={entry.path} entry={entry} />
-          <RefTopicPager
-            prev={
-              prev !== undefined
-                ? {
-                    label: prev.name,
-                    href: kactlHref({ kind: "entry", topic: topic.id, id: prev.id }),
-                    onOpen: () => {
-                      onNavigate({ kind: "entry", topic: topic.id, id: prev.id });
-                    },
-                  }
-                : undefined
-            }
-            next={
-              next !== undefined
-                ? {
-                    label: next.name,
-                    href: kactlHref({ kind: "entry", topic: topic.id, id: next.id }),
-                    onOpen: () => {
-                      onNavigate({ kind: "entry", topic: topic.id, id: next.id });
-                    },
-                  }
-                : undefined
-            }
-          />
+          <RefTopicPager prev={pager.prev} next={pager.next} />
         </>
       )}
     </>

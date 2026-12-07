@@ -1,7 +1,8 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode, type RefObject } from "react";
 import type { SectionMeta } from "../../ref/model";
 import { GroupTabs, type GroupTab } from "../common/GroupTabs";
 import { Table } from "../common/Table";
+import { isField } from "../shell/Shell";
 import "./RefParts.css";
 
 export type RefTabId = "ref-cpp" | "ref-py" | "ref-kactl";
@@ -12,17 +13,49 @@ export const REF_TABS: readonly GroupTab<RefTabId>[] = [
   { id: "ref-kactl", label: "KACTL" },
 ];
 
-export type BreadcrumbItem = {
-  readonly label: string;
-  readonly href?: string;
-  readonly onClick?: () => void;
-};
+export type BreadcrumbItem =
+  | { readonly label: string }
+  | { readonly label: string; readonly href: string; readonly onClick: () => void };
 
 export type PagerTarget = {
   readonly label: string;
   readonly href: string;
   readonly onOpen: () => void;
 };
+
+/** Focuses `inputRef` when `/` is pressed outside form fields. */
+export function useSlashFocus(inputRef: RefObject<HTMLInputElement | null>): void {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || isField(e.target)) return;
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [inputRef]);
+}
+
+/** Scrolls `el` back to the top when navigating from below its top edge. */
+export function scrollTopIfAbove(el: HTMLElement | null): void {
+  if (el !== null && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+}
+
+/** Builds previous/next pager targets for `items[index]`. */
+export function topicPagerProps<T>(
+  items: readonly T[],
+  index: number,
+  describe: (item: T) => PagerTarget,
+): { readonly prev?: PagerTarget; readonly next?: PagerTarget } {
+  const prevItem = index > 0 ? items[index - 1] : undefined;
+  const nextItem = index >= 0 && index < items.length - 1 ? items[index + 1] : undefined;
+  return {
+    prev: prevItem !== undefined ? describe(prevItem) : undefined,
+    next: nextItem !== undefined ? describe(nextItem) : undefined,
+  };
+}
 
 /** Unified Referência header with GroupTabs and target/version subtitle (T101 AC-4). */
 export function RefHeader({
@@ -57,11 +90,10 @@ export function RefBreadcrumb({ items }: { readonly items: readonly BreadcrumbIt
       {items.map((item, idx) => (
         <Fragment key={`${item.label}:${String(idx)}`}>
           {idx > 0 && <span className="muted">/</span>}
-          {item.href !== undefined ? (
+          {"href" in item ? (
             <a
               href={item.href}
               onClick={(e) => {
-                if (item.onClick === undefined) return;
                 e.preventDefault();
                 item.onClick();
               }}
