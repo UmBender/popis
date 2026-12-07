@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JsonValue } from "../core/problem";
+import { ALL_ARITHMETIC, DEFAULT_ARITHMETIC } from "../gen/arithmetic";
 import type { SessionRecord } from "../storage/history";
 import type { VimEditResult, VimResult } from "../storage/vim";
 import { DAY_MS } from "./summary";
@@ -331,5 +332,49 @@ describe("computeProgress", () => {
     const text = progress.find((d) => d.id === "text");
     expect(code?.bigrams.some((b) => b.bigram === "->")).toBe(true);
     expect(text?.bigrams.some((b) => b.bigram === "qu")).toBe(true);
+  });
+
+  it("computeProgress isolates vim-motion Todos as Todos · <duration> s and groups identical calc configs", () => {
+    const now = BASE + 10 * DAY_MS;
+    const vimMotion: VimResult[] = [
+      {
+        version: 1,
+        kind: "motion",
+        level: "all",
+        durationS: 60,
+        seed: 1,
+        reached: 15,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE,
+      },
+      {
+        version: 1,
+        kind: "motion",
+        level: 4,
+        durationS: 60,
+        seed: 2,
+        reached: 12,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE + DAY_MS,
+      },
+    ];
+    const manualAll = { ...DEFAULT_ARITHMETIC, operations: ["add", "sub", "mul", "div"] as const };
+    const sessions: SessionRecord[] = [
+      calcSession("arithmetic", 120_000, 30, BASE, ALL_ARITHMETIC),
+      calcSession("arithmetic", 120_000, 35, BASE + DAY_MS, manualAll),
+    ];
+    const progress = computeProgress(
+      { sessions, typing: [], text: [], vimMotion, vimEdit: [], events: [] },
+      now,
+    );
+    const motionConfigs = progress.find((d) => d.id === "vim-motion")?.configs ?? [];
+    expect(new Set(motionConfigs.map((c) => c.label))).toEqual(
+      new Set(["Todos · 60 s", "Nível 4 · 60 s"]),
+    );
+    const arithConfigs = progress.find((d) => d.id === "arithmetic")?.configs ?? [];
+    expect(arithConfigs).toHaveLength(1);
+    expect(arithConfigs[0]?.rounds).toHaveLength(2);
   });
 });

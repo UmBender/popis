@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Attempt } from "../session/engine";
 import type { EditResult } from "../vim/edit-round";
 import type { TargetResult } from "../vim/round";
-import { editEvents, mainCommand, motionEvents, sessionEvents } from "./derive";
+import { editEvents, mainCommand, motionEventConfig, motionEvents, sessionEvents } from "./derive";
 import { eventKey } from "./event";
 
 const problem = (skill: string, seed: number) => ({
@@ -111,6 +111,17 @@ describe("motionEvents", () => {
         extra: { seed: 22, i: 1, keys: 3, min: 2, sol: "3w", skipped: true, snippet: "cpp-1" },
       },
     ]);
+  });
+
+  it("vim motion events record config as all when level is all", () => {
+    expect(motionEventConfig("all")).toBe("all");
+    expect(motionEventConfig(3)).toBe("L3");
+    const round = {
+      config: { level: "all" as const, durationMs: 60_000, seed: 7 },
+      results: [target({})],
+    };
+    const events = motionEvents(round, 8000);
+    expect(events[0]?.config).toBe("all");
   });
 });
 

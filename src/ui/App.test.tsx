@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { deriveSeed } from "../core/rng";
-import { DEFAULT_ARITHMETIC, type ArithmeticSettings } from "../gen/arithmetic";
+import {
+  ALL_ARITHMETIC,
+  arithmetic,
+  DEFAULT_ARITHMETIC,
+  type ArithmeticSettings,
+} from "../gen/arithmetic";
 import { DEFAULT_FACTORING, factoring, type FactoringSettings } from "../gen/factoring";
 import { algebra, type AlgebraSettings } from "../gen/algebra";
 import { division, DIVISION_KINDS, type DivisionSettings } from "../gen/division";
@@ -11,16 +16,27 @@ import type { Problem } from "../core/problem";
 import { estimation, type EstimationSettings } from "../gen/estimation";
 import { primes, type PrimesSettings } from "../gen/primes";
 import { sums, type SumsSettings } from "../gen/sums";
+import { arithmeticForLevel, estimationForLevel, sumsForLevel } from "../stats/elo";
+import { loadEvents } from "../storage/events";
 import {
+  appendSession,
+  DEFAULT_SETTINGS,
   HISTORY_KEY,
   loadHistory,
   loadSettings,
   memoryStore,
+  saveSettings,
   SETTINGS_KEY,
   type KeyValueStore,
   type SessionRecord,
 } from "../storage/history";
-import { appendDailySession } from "../storage/adaptive";
+import {
+  appendDailySession,
+  DEFAULT_ADAPTIVE_SETTINGS,
+  saveAdaptiveSettings,
+} from "../storage/adaptive";
+import { loadReviewCards } from "../storage/review";
+import { loadVimSettings, saveVimSettings } from "../storage/vim";
 import { MODE_IDS } from "../modes";
 import { App } from "./App";
 import { answerText } from "./format";
@@ -1222,5 +1238,171 @@ describe("T90 AC-1 & AC-5: Vim, GDB, Shell and Regex group tabs and two-page flo
       }),
     );
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Prática" }).checked).toBe(true);
+  });
+});
+
+describe("T94 AC-5..AC-9: Todos in App", () => {
+  const T94_NOW = Date.UTC(2026, 10, 26, 12, 0, 0);
+  const T94_DAY = 86_400_000;
+
+  it("toggling Todos on/off preserves manual config, disables autoLevel, and prevents Elo from changing config (AC-5, AC-6, AC-8)", () => {
+    const store = memoryStore();
+    saveSettings(store, {
+      ...DEFAULT_SETTINGS,
+      mode: "arithmetic",
+      arithmetic: ONE_PLUS_ONE,
+      durationS: 30,
+    });
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, arithmetic: true },
+    });
+    clock = manualClock(T94_NOW);
+    setup(store);
+
+    const todosSwitch = screen.getByRole<HTMLInputElement>("checkbox", { name: "Todos" });
+    expect(todosSwitch.checked).toBe(false);
+    fireEvent.click(todosSwitch);
+
+    expect(loadSettings(store).all.arithmetic).toBe(true);
+    expect(loadSettings(store).arithmetic).toEqual(ONE_PLUS_ONE);
+
+    const autoSwitch = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoSwitch.checked).toBe(false);
+    expect(autoSwitch.disabled).toBe(true);
+
+    // Start and complete a round in Todos with a skipped question to also create a review card.
+    start();
+    const expectedFirst = arithmetic.generate(deriveSeed(SEED, 0), ALL_ARITHMETIC);
+    expect(prompt()).toBe(expectedFirst.prompt);
+    fireEvent.keyDown(answerBox(), { key: "Enter", ctrlKey: true });
+    const expectedSecond = arithmetic.generate(deriveSeed(SEED, 1), ALL_ARITHMETIC);
+    type(expectedSecond.answer);
+    advance(31_000);
+
+    // Records history, events, and review cards; Elo does not overwrite arithmetic or turn off Todos.
+    expect(loadHistory(store)).toHaveLength(1);
+    expect(loadHistory(store)[0]?.params).toEqual(ALL_ARITHMETIC);
+    expect(loadEvents(store).length).toBeGreaterThanOrEqual(2);
+    expect(loadReviewCards(store).length).toBeGreaterThanOrEqual(1);
+    expect(loadSettings(store).all.arithmetic).toBe(true);
+    expect(loadSettings(store).arithmetic).toEqual(ONE_PLUS_ONE);
+
+    // Returning to config and turning Todos off restores the saved manual config.
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Todos" }));
+    expect(loadSettings(store).all.arithmetic).toBe(false);
+    expect(
+      screen.getByRole<HTMLInputElement>("spinbutton", { name: "Adição e subtração: A mínimo" })
+        .value,
+    ).toBe("1");
+  });
+
+  it("Todos shares history with an identical manual configuration regardless of operation selection order (AC-7)", () => {
+    const store = memoryStore();
+    const p = arithmetic.generate(1, ALL_ARITHMETIC);
+    appendSession(store, {
+      version: 1,
+      mode: "arithmetic",
+      finishedAt: T94_NOW - T94_DAY,
+      durationMs: 120_000,
+      seed: 1,
+      params: ALL_ARITHMETIC,
+      log: Array.from({ length: 14 }, () => ({
+        problem: p,
+        outcome: "correct" as const,
+        timeMs: 1000,
+        corrections: 0,
+      })),
+    });
+    // Also add a session with default 2-op config that should NOT mix with Todos.
+    appendSession(store, {
+      version: 1,
+      mode: "arithmetic",
+      finishedAt: T94_NOW - 2 * T94_DAY,
+      durationMs: 120_000,
+      seed: 2,
+      params: DEFAULT_ARITHMETIC,
+      log: Array.from({ length: 88 }, () => ({
+        problem: p,
+        outcome: "correct" as const,
+        timeMs: 1000,
+        corrections: 0,
+      })),
+    });
+    clock = manualClock(T94_NOW);
+    setup(store);
+
+    // Default 2-op config sees 88, not 14.
+    expect(screen.getByTestId("mode-history").textContent).toContain("88");
+    expect(screen.getByTestId("mode-history").textContent).not.toContain("14");
+
+    // Enabling Todos sees 14, not 88.
+    fireEvent.click(screen.getByRole("checkbox", { name: "Todos" }));
+    expect(screen.getByTestId("mode-history").textContent).toContain("14");
+    expect(screen.getByTestId("mode-history").textContent).not.toContain("88");
+
+    // Disabling Todos and selecting the 4 operations manually (div before sub) shares the 14-score history!
+    fireEvent.click(screen.getByRole("checkbox", { name: "Todos" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Divisão" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Subtração" }));
+    expect(loadSettings(store).arithmetic.operations).toEqual(["add", "sub", "mul", "div"]);
+    expect(screen.getByTestId("mode-history").textContent).toContain("14");
+    expect(screen.getByTestId("mode-history").textContent).not.toContain("88");
+  });
+
+  it("opening a Daily block with a specific level turns off Todos for vim-motion, arithmetic, estimation and sums (AC-9)", () => {
+    // Part 1: starter plan covers arithmetic (L2), estimation (L1), vim-motion (L2).
+    const store1 = memoryStore();
+    saveSettings(store1, {
+      ...DEFAULT_SETTINGS,
+      all: { arithmetic: true, factoring: true, estimation: true, sums: true },
+    });
+    saveVimSettings(store1, { level: "all", durationS: 60 });
+    clock = manualClock(T94_NOW);
+    render(<App clock={clock} store={store1} newSeed={() => SEED} />);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));
+    let openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
+    fireEvent.click(openButtons[0]!); // Aritmética level 2
+    expect(loadSettings(store1).all.arithmetic).toBe(false);
+    expect(loadSettings(store1).arithmetic).toEqual(
+      arithmeticForLevel(2, DEFAULT_SETTINGS.arithmetic),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));
+    openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
+    fireEvent.click(openButtons[1]!); // Estimativa level 1
+    expect(loadSettings(store1).all.estimation).toBe(false);
+    expect(loadSettings(store1).estimation).toEqual(estimationForLevel(1));
+
+    fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));
+    openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
+    fireEvent.click(openButtons[2]!); // Vim: Movimento level 2
+    expect(loadVimSettings(store1).level).toBe(2);
+
+    // Part 2: sums block from recent wrong sums events turns off all.sums and sets sums level.
+    cleanup();
+    const sumEvents = Array.from({ length: 6 }, (_, i) => [
+      T94_NOW - T94_DAY,
+      "calc",
+      "sums",
+      "sums.sum",
+      0,
+      2000,
+      { seed: i + 1, i },
+    ]);
+    const store2 = memoryStore({ "popis.events.v1": JSON.stringify(sumEvents) });
+    saveSettings(store2, {
+      ...DEFAULT_SETTINGS,
+      all: { arithmetic: true, factoring: true, estimation: true, sums: true },
+    });
+    render(<App clock={clock} store={store2} newSeed={() => SEED} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));
+    const sumsBlock = screen.getByTestId("daily-blocks").querySelector("li")!;
+    const blockLevel = Number(/Nível (\d+)/.exec(sumsBlock.textContent ?? "")![1]);
+    fireEvent.click(within(sumsBlock as HTMLElement).getByRole("button", { name: "Abrir treino" }));
+    expect(loadSettings(store2).all.sums).toBe(false);
+    expect(loadSettings(store2).sums).toEqual(sumsForLevel(blockLevel));
   });
 });

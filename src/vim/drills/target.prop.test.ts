@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_SEED } from "../../core/rng";
 import { pressKey } from "../engine";
 import { parseKeys } from "../keys";
-import { LEVELS, type Level } from "../levels";
+import { ALL_MOTION_LEVELS, LEVELS, type Level } from "../levels";
 import { optimalSolution } from "../optimal";
 import { createState, type VimState } from "../state";
 import { generateTarget, targetLimits } from "./target";
@@ -107,4 +107,30 @@ describe("generateTarget levels", () => {
   it("a target for every level is generated", () => {
     for (const level of LEVELS) expect(generateTarget(1, 0, level).level).toBe(level);
   });
+
+  it(
+    "all mode samples levels 2..7, stays deterministic, and requires the sampled level",
+    () => {
+      fc.assert(
+        fc.property(
+          fc.record({ seed: fc.integer({ min: 0, max: MAX_SEED }), index: fc.nat(50) }),
+          ({ seed, index }) => {
+            const t = generateTarget(seed, index, "all");
+            expect(ALL_MOTION_LEVELS).toContain(t.level);
+            const end = replay(createState(t.lines, t.start), t.solution, t.level);
+            expect(end?.cursor).toEqual(t.target);
+            const lower = optimalSolution(
+              createState(t.lines, t.start),
+              t.target,
+              (t.level - 1) as Level,
+              t.minimum,
+            );
+            expect(lower).toBeNull();
+            expect(generateTarget(seed, index, "all")).toEqual(t);
+          },
+        ),
+      );
+    },
+    SLOW_MS,
+  );
 });

@@ -231,4 +231,16 @@ describe("roundStats", () => {
     expect(targetEfficiency(result(1, 3))).toBe(1);
     expect(targetEfficiency(result(0, 3, true))).toBe(0);
   });
+
+  it("pressRoundKey accepts keys of all levels when config.level is all", () => {
+    let seed = 1;
+    while (startRound({ level: "all", durationMs: 30_000, seed }).target.level !== 2) seed++;
+    const round = startRound({ level: "all", durationMs: 30_000, seed });
+    expect(round.target.level).toBe(2);
+    // Level 6 (G) and level 7 (/) are accepted without blocking even on a level-2 target.
+    const afterG = pressRoundKey(round, "G", 100);
+    expect(afterG.blocked).toBeNull();
+    const afterSearch = pressRoundKey(round, "/", 100);
+    expect(afterSearch.blocked).toBeNull();
+  });
 });

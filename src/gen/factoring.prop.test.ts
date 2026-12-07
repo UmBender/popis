@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_SEED } from "../core/rng";
 import { parse } from "../math/parse";
 import { degree, equals, terms, type Poly } from "../math/poly";
-import { factoring, LEVELS, skillOfLevel, type Level } from "./factoring";
+import { ALL_FACTORING, factoring, LEVELS, skillOfLevel, type Level } from "./factoring";
 
 const seed = fc.integer({ min: 0, max: MAX_SEED });
 const level = fc.constantFrom<Level>(...LEVELS);
@@ -91,6 +91,19 @@ describe("factoring generator properties", () => {
     fc.assert(
       fc.property(seed, fc.subarray([...LEVELS], { minLength: 1 }), (s, levels) => {
         expect(factoring.generate(s, { levels })).toEqual(factoring.generate(s, { levels }));
+      }),
+    );
+  });
+
+  it("ALL_FACTORING generates valid deterministic problems across all 6 levels", () => {
+    const validSkills = new Set(LEVELS.map(skillOfLevel));
+    fc.assert(
+      fc.property(seed, (s) => {
+        const p = factoring.generate(s, ALL_FACTORING);
+        expect(validSkills.has(p.skill)).toBe(true);
+        expect(factoring.check(p, p.answer)).toBe(true);
+        expect(factoring.check(p, p.prompt)).toBe(false);
+        expect(factoring.generate(s, ALL_FACTORING)).toEqual(p);
       }),
     );
   });

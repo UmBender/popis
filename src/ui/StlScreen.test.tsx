@@ -5,7 +5,7 @@ import { manualClock, type ManualClock } from "../core/clock";
 import { generateStlItem } from "../stl/drill";
 import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
-import { loadStlResults, loadStlSettings, STL_KEY } from "../storage/stl";
+import { appendStlResult, loadStlResults, loadStlSettings, STL_KEY } from "../storage/stl";
 import { App } from "./App";
 import { StlScreen } from "./StlScreen";
 
@@ -179,5 +179,47 @@ describe("StlScreen (AC-5)", () => {
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
     fireEvent.keyDown(input(), { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+  });
+
+  it("offers Todos as the last level option, isolates its summary, and records level all results and events (T94 AC-1, AC-7)", () => {
+    const store = memoryStore();
+    appendStlResult(store, {
+      version: 1,
+      durationS: 120,
+      level: 1,
+      seed: 1,
+      correct: 99,
+      wrong: 0,
+      skipped: 0,
+      finishedAt: 100,
+    });
+    appendStlResult(store, {
+      version: 1,
+      durationS: 120,
+      level: "all",
+      seed: 2,
+      correct: 12,
+      wrong: 0,
+      skipped: 0,
+      finishedAt: 200,
+    });
+    setup(store);
+
+    const levelSelect = screen.getByRole<HTMLSelectElement>("combobox", { name: "Nível" });
+    const options = Array.from(levelSelect.options);
+    expect(options.at(-1)?.value).toBe("all");
+    expect(options.at(-1)?.textContent).toBe("Todos");
+
+    fireEvent.change(levelSelect, { target: { value: "all" } });
+    expect(loadStlSettings(store).level).toBe("all");
+    expect(screen.getByTestId("stl-summary").textContent).toContain("12");
+    expect(screen.getByTestId("stl-summary").textContent).not.toContain("99");
+
+    const item0 = generateStlItem(SEED, 0, "all");
+    submit(item0.canonical);
+    advance(121_000);
+
+    expect(loadStlResults(store).at(-1)?.level).toBe("all");
+    expect(loadEvents(store).every((e) => e.config === "all")).toBe(true);
   });
 });

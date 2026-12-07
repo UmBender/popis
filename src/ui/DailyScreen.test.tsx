@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { loadAdaptiveSettings } from "../storage/adaptive";
-import { memoryStore } from "../storage/history";
+import { DEFAULT_SETTINGS, memoryStore, saveSettings } from "../storage/history";
 import { DailyScreen } from "./DailyScreen";
 
 const NOW = Date.UTC(2026, 11, 1, 12, 0, 0);
@@ -53,5 +53,21 @@ describe("DailyScreen completed blocks (T88 AC-4)", () => {
       { title: "Aritmética", durationMin: 2 },
       { title: "Estimativa", durationMin: 2 },
     ]);
+  });
+
+  it("opening a daily block with a level calls onChooseItem with the block drill and level even when Todos is active (T94 AC-9)", () => {
+    const store = memoryStore();
+    saveSettings(store, {
+      ...DEFAULT_SETTINGS,
+      all: { arithmetic: true, factoring: true, estimation: true, sums: true },
+    });
+    const onChooseItem = vi.fn();
+    render(
+      <DailyScreen store={store} clock={clock} newSeed={() => SEED} onChooseItem={onChooseItem} />,
+    );
+
+    const openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
+    fireEvent.click(openButtons[0]!);
+    expect(onChooseItem).toHaveBeenCalledWith("arithmetic", 2);
   });
 });

@@ -32,6 +32,7 @@ import { loadUnlocked, unlockKind } from "./vim-learn";
 import { DEFAULT_ADAPTIVE_SETTINGS, loadAdaptiveSettings, saveAdaptiveSettings } from "./adaptive";
 import { loadReviewCards, saveReviewCards } from "./review";
 import { newCard } from "../stats/fsrs";
+import { appendStlResult, loadStlResults, loadStlSettings, saveStlSettings } from "./stl";
 import {
   appendVimEditResult,
   appendVimResult,
@@ -421,5 +422,41 @@ describe("export and import", () => {
     expect(res.ok).toBe(true);
     expect(loadAdaptiveSettings(target).targetAccuracy).toBe(0.9);
     expect(loadReviewCards(target)).toHaveLength(1);
+  });
+
+  it("exports and imports level all results/settings for Vim, STL and StoredSettings.all (T94 AC-8)", () => {
+    const source = memoryStore();
+    saveSettings(source, {
+      ...DEFAULT_SETTINGS,
+      all: { arithmetic: true, factoring: false, estimation: true, sums: false },
+    });
+    saveVimSettings(source, { level: "all", durationS: 60 });
+    appendVimResult(source, { ...motionResult(NOW - 300), level: "all" });
+    saveStlSettings(source, { durationS: 60, level: "all" });
+    appendStlResult(source, {
+      version: 1,
+      durationS: 60,
+      level: "all",
+      seed: 101,
+      correct: 7,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: NOW - 200,
+    });
+
+    const backup = exportData(source, NOW);
+    const target = memoryStore();
+    const res = importData(target, backup, NOW);
+    expect(res.ok).toBe(true);
+    expect(loadSettings(target).all).toEqual({
+      arithmetic: true,
+      factoring: false,
+      estimation: true,
+      sums: false,
+    });
+    expect(loadVimSettings(target).level).toBe("all");
+    expect(loadVimResults(target).some((r) => r.level === "all")).toBe(true);
+    expect(loadStlSettings(target).level).toBe("all");
+    expect(loadStlResults(target).some((r) => r.level === "all")).toBe(true);
   });
 });

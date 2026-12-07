@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ARITHMETIC } from "../gen/arithmetic";
+import { ALL_ARITHMETIC, DEFAULT_ARITHMETIC } from "../gen/arithmetic";
 import { arithmetic } from "../gen/arithmetic";
-import { DEFAULT_FACTORING, factoring } from "../gen/factoring";
+import { ALL_FACTORING, DEFAULT_FACTORING, factoring } from "../gen/factoring";
 import {
+  ALL_MODES,
   appendSession,
   DEFAULT_SETTINGS,
+  effectiveModeParams,
   HISTORY_KEY,
+  isAllMode,
   loadHistory,
   loadSettings,
   MAX_SESSIONS,
@@ -17,7 +20,8 @@ import {
   type StoredSettings,
 } from "./history";
 import { DIVISION_KINDS } from "../gen/division";
-import { ESTIMATION_KINDS } from "../gen/estimation";
+import { DEFAULT_ESTIMATION, ESTIMATION_KINDS } from "../gen/estimation";
+import { DEFAULT_SUMS } from "../gen/sums";
 import { MODE_IDS, MODES } from "../modes";
 
 function record(finishedAt: number): SessionRecord {
@@ -256,5 +260,74 @@ describe("settings", () => {
     expect(() => {
       saveSettings(throwingStore, DEFAULT_SETTINGS);
     }).not.toThrow();
+  });
+
+  it("DEFAULT_SETTINGS.all is false for the four modes, loadSettings preserves legacy JSON, and effectiveModeParams resolves Todos (T94 AC-1, AC-4)", () => {
+    expect(ALL_MODES).toEqual(["arithmetic", "factoring", "estimation", "sums"]);
+    expect(isAllMode("arithmetic")).toBe(true);
+    expect(isAllMode("division")).toBe(false);
+    expect(DEFAULT_SETTINGS.all).toEqual({
+      arithmetic: false,
+      factoring: false,
+      estimation: false,
+      sums: false,
+    });
+
+    // Legacy JSON without `all` loads with all=false.
+    const legacy = {
+      mode: "arithmetic",
+      durationS: 60,
+      arithmetic: { ...DEFAULT_ARITHMETIC, operations: ["add"] },
+    };
+    const loadedLegacy = loadSettings(memoryStore({ [SETTINGS_KEY]: JSON.stringify(legacy) }));
+    expect(loadedLegacy.all).toEqual(DEFAULT_SETTINGS.all);
+
+    // Saved `all` flags round-trip; invalid entries fall back to false.
+    const store = memoryStore();
+    const withAll: StoredSettings = {
+      ...DEFAULT_SETTINGS,
+      all: { arithmetic: true, factoring: true, estimation: false, sums: true },
+    };
+    saveSettings(store, withAll);
+    expect(loadSettings(store).all).toEqual(withAll.all);
+    const badAll = loadSettings(
+      memoryStore({
+        [SETTINGS_KEY]: JSON.stringify({
+          mode: "arithmetic",
+          durationS: 60,
+          all: { arithmetic: "yes", factoring: true },
+        }),
+      }),
+    );
+    expect(badAll.all).toEqual({
+      arithmetic: false,
+      factoring: true,
+      estimation: false,
+      sums: false,
+    });
+
+    // effectiveModeParams returns fixed Todos params when all[mode] is true, and stored params when false.
+    const custom: StoredSettings = {
+      ...DEFAULT_SETTINGS,
+      arithmetic: { ...DEFAULT_ARITHMETIC, operations: ["sub"] },
+      factoring: { levels: [2] },
+      estimation: { kinds: ["overflow"] },
+      sums: { kinds: ["loop"] },
+      all: { arithmetic: true, factoring: true, estimation: true, sums: true },
+    };
+    expect(effectiveModeParams(custom, "arithmetic")).toEqual(ALL_ARITHMETIC);
+    expect(effectiveModeParams(custom, "factoring")).toEqual(ALL_FACTORING);
+    expect(effectiveModeParams(custom, "estimation")).toEqual(DEFAULT_ESTIMATION);
+    expect(effectiveModeParams(custom, "sums")).toEqual(DEFAULT_SUMS);
+    expect(effectiveModeParams(custom, "division")).toEqual(custom.division);
+
+    const manual: StoredSettings = {
+      ...custom,
+      all: { arithmetic: false, factoring: false, estimation: false, sums: false },
+    };
+    expect(effectiveModeParams(manual, "arithmetic")).toEqual(manual.arithmetic);
+    expect(effectiveModeParams(manual, "factoring")).toEqual(manual.factoring);
+    expect(effectiveModeParams(manual, "estimation")).toEqual(manual.estimation);
+    expect(effectiveModeParams(manual, "sums")).toEqual(manual.sums);
   });
 });

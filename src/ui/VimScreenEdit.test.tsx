@@ -114,8 +114,9 @@ describe("VimScreen edit drill", () => {
     // T18: the drill is a tree item, not a Treino choice.
     const store = memoryStore();
     openFromTree(store, "Movimento");
-    expect(screen.queryByRole("radio", { name: "Todos" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "1 · Setas" })).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "Edição" }));
+    expect(screen.getByRole("radio", { name: "1 · Operadores" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Todos" })).toBeTruthy();
     expect(loadVimEditSettings(store).drill).toBe("edit");
     startRound();

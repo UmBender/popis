@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALL_ARITHMETIC,
   arithmetic,
   DEFAULT_ARITHMETIC,
+  OPERATIONS,
   parseArithmeticSettings,
   validateArithmetic,
   type ArithmeticSettings,
@@ -203,5 +205,29 @@ describe("parseArithmeticSettings", () => {
     expect(
       parseArithmeticSettings({ ...DEFAULT_ARITHMETIC, operations: ["add", "add"] })?.operations,
     ).toEqual(["add"]);
+  });
+});
+
+describe("ALL_ARITHMETIC (T94 AC-4)", () => {
+  it("uses all four operations with standard ranges and keeps DEFAULT_ARITHMETIC intact", () => {
+    expect(ALL_ARITHMETIC).toEqual({
+      operations: OPERATIONS,
+      addLeft: { min: 2, max: 100 },
+      addRight: { min: 2, max: 100 },
+      mulLeft: { min: 2, max: 12 },
+      mulRight: { min: 2, max: 100 },
+    });
+    expect(DEFAULT_ARITHMETIC.operations).toEqual(["add", "mul"]);
+
+    const skills = new Set<string>();
+    for (let s = 0; s < 200; s++) {
+      skills.add(arithmetic.generate(s, ALL_ARITHMETIC).skill);
+    }
+    expect(skills).toEqual(
+      new Set(["arithmetic.add", "arithmetic.sub", "arithmetic.mul", "arithmetic.div"]),
+    );
+    expect(arithmetic.generate(99, ALL_ARITHMETIC)).toEqual(
+      arithmetic.generate(99, ALL_ARITHMETIC),
+    );
   });
 });

@@ -75,4 +75,12 @@ describe("stl round engine (AC-5)", () => {
     expect(isStlRoundFinished(round)).toBe(true);
     expect(stlRoundStats(round).accuracy).toBe(1);
   });
+
+  it("stlOutputEvents records config as all when level is all", () => {
+    let round = startStlRound({ durationMs: 60_000, seed: 42, level: "all" });
+    round = submitStlAnswer(round, round.current.canonical, 1_000);
+    const events = stlOutputEvents(round, 5_000);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.config).toBe("all");
+  });
 });
