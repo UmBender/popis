@@ -1,4 +1,4 @@
-import type { Entry, EntryDraft, Section } from "../model";
+import type { Entry, EntryDraft, Section, SectionMeta } from "../model";
 import { ALGORITHMS } from "./algorithms";
 import { BITS } from "./bits";
 import { CONTAINERS } from "./containers";
@@ -14,8 +14,13 @@ import { TYPES } from "./types";
 import { CLASSES } from "./classes";
 import { joinEntry } from "../join";
 
-/** Each section in reading order, with its drafts. */
-const TABLE: readonly (readonly [id: string, title: string, drafts: readonly EntryDraft[]])[] = [
+/** Each section in reading order, with its drafts and optional editorial metadata. */
+const TABLE: readonly (readonly [
+  id: string,
+  title: string,
+  drafts: readonly EntryDraft[],
+  meta?: SectionMeta,
+])[] = [
   ["io", "Template e I/O", IO],
   ["types", "Tipos e limites", [...TYPES, ...CLASSES.types]],
   ["containers", "Contêineres", [...CONTAINERS, ...CLASSES.containers]],
@@ -30,10 +35,11 @@ const TABLE: readonly (readonly [id: string, title: string, drafts: readonly Ent
 ];
 
 /** The sections of the C++ reference, in reading order. */
-export const CPP_SECTIONS: readonly Section[] = TABLE.map(([id, title]) => ({
+export const CPP_SECTIONS: readonly Section[] = TABLE.map(([id, title, , meta]) => ({
   id,
   lang: "cpp",
   title,
+  ...meta,
 }));
 
 /**

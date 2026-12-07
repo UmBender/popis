@@ -15,33 +15,71 @@ import type {
   KactlTopic,
   KactlView,
 } from "../ref/kactl/model";
+import { kactlEntryNote, kactlTopicNote, type KactlEntryNote } from "../ref/kactl/notes";
 import { NOTICE_TEXTS } from "../ref/kactl/notices";
-import { allRows, countOf, findEntry, resolveView, searchKactl, summary } from "../ref/kactl/query";
+import {
+  allRows,
+  availableKactlLicenses,
+  countOf,
+  filterKactlRows,
+  findEntry,
+  resolveView,
+  summary,
+  type KactlLicenseFilter,
+} from "../ref/kactl/query";
 import { treeUrl } from "../ref/kactl/source";
 import { Highlighted } from "./Highlight";
-import { PanelTitle } from "./shell/panel";
-import { isField } from "./shell/Shell";
+import {
+  CopyCodeButton,
+  RefBreadcrumb,
+  RefHeader,
+  RefTopicEditorial,
+  RefTopicPager,
+  scrollTopIfAbove,
+  topicPagerProps,
+  useSlashFocus,
+  type RefTabId,
+} from "./ref/RefParts";
 
 const ROWS = allRows(KACTL_DATA);
+const LICENSES = availableKactlLicenses(ROWS);
 
 const hashView = () => resolveView(KACTL_DATA, parseKactlHash(window.location.hash));
 
 const algorithms = (n: number) => `${String(n)} ${n === 1 ? "algoritmo" : "algoritmos"}`;
 
+const LICENSE_FILTER_LABEL: Readonly<Record<KactlLicenseFilter, string>> = {
+  CC0: "CC0",
+  Unlicense: "Unlicense",
+  MIT: "MIT",
+  "BSL-1.0": "BSL-1.0",
+  "GFDL-1.2": "GFDL-1.2",
+  "maintainer-permission": "Permissão do mantenedor",
+  link: "Só link",
+};
+
 type Navigate = (view: KactlView) => void;
+
+type Props = {
+  readonly onSelectTab?: (tab: RefTabId) => void;
+  readonly autoFocusTab?: boolean;
+};
 
 /** A link inside the area: it changes the view and keeps a history entry. */
 function ViewLink({
   view,
   onNavigate,
+  className,
   children,
 }: {
   readonly view: KactlView;
   readonly onNavigate: Navigate;
+  readonly className?: string;
   readonly children: ReactNode;
 }): ReactNode {
   return (
     <a
+      className={className}
       href={kactlHref(view)}
       onClick={(e) => {
         e.preventDefault();
@@ -67,49 +105,59 @@ function External({
   );
 }
 
-/** The KACTL area of the reference (T63 AC-9, ADR-T63-1). */
-export function KactlScreen(): ReactNode {
+/** The KACTL area of the reference (T63 AC-9, T101, ADR-T63-1, ADR-T97-1). */
+export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNode {
   const [view, setView] = useState<KactlView>(hashView);
   const [query, setQuery] = useState("");
+  const [topicFilter, setTopicFilter] = useState("");
+  const [licenseFilter, setLicenseFilter] = useState<KactlLicenseFilter | "">("");
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => searchKactl(ROWS, query), [query]);
+
+  const filtering = query.trim() !== "" || topicFilter !== "" || licenseFilter !== "";
+  const results = useMemo(
+    () =>
+      filtering
+        ? filterKactlRows(ROWS, {
+            query,
+            topic: topicFilter,
+            license: licenseFilter === "" ? undefined : licenseFilter,
+          })
+        : ROWS,
+    [filtering, query, topicFilter, licenseFilter],
+  );
+
+  const resetFilters = () => {
+    setQuery("");
+    setTopicFilter("");
+    setLicenseFilter("");
+  };
 
   // The address bar, the back button or a link elsewhere in the app.
   useEffect(() => {
     const onHash = () => {
       setView(hashView());
-      setQuery("");
+      resetFilters();
     };
     window.addEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onHash);
     return () => {
       window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("popstate", onHash);
     };
   }, []);
 
   // "/" jumps to the search box, as in the other reference screens.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || isField(e.target)) return;
-      e.preventDefault();
-      box.current?.focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
+  useSlashFocus(box);
 
   const navigate: Navigate = (next) => {
     history.pushState(null, "", kactlHref(next));
     setView(next);
-    setQuery("");
+    resetFilters();
     // A row far down a long list must not open the next page half-way.
-    const el = root.current;
-    if (el !== null && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+    scrollTopIfAbove(root.current);
   };
 
-  const filtering = query.trim() !== "";
   let body: ReactNode;
   if (filtering) {
     body =
@@ -128,28 +176,67 @@ export function KactlScreen(): ReactNode {
 
   return (
     <div ref={root} className="screen ref kactl" data-testid="kactl-screen">
-      <PanelTitle title="KACTL">
-        {`KTH Algorithm Competition Template Library, versão ${KACTL_DATA.commit.slice(0, 7)}.`}
-      </PanelTitle>
+      <RefHeader
+        active="ref-kactl"
+        subtitle={`KTH Algorithm Competition Template Library, versão ${KACTL_DATA.commit.slice(0, 7)}.`}
+        onSelectTab={(tab) => {
+          if (tab !== "ref-kactl") onSelectTab?.(tab);
+        }}
+        autoFocusTab={autoFocusTab}
+      />
       <div className="ref-bar" data-panel="options">
-        <input
-          ref={box}
-          type="search"
-          className="ref-search"
-          aria-label="Buscar no KACTL"
-          placeholder="/ para buscar"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setQuery("");
-          }}
-        />
-        <span className="muted" data-testid="kactl-count">
-          {algorithms(results.length)}
-        </span>
-        <External href={treeUrl(KACTL_DATA.commit)}>repositório</External>
+        <div className="ref-search-row">
+          <input
+            ref={box}
+            type="search"
+            className="ref-search"
+            aria-label="Buscar no KACTL"
+            placeholder="/ para buscar"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setQuery("");
+            }}
+          />
+          <span className="muted" data-testid="kactl-count">
+            {algorithms(results.length)}
+          </span>
+          <External href={treeUrl(KACTL_DATA.commit)}>repositório</External>
+        </div>
+        <div className="ref-filters">
+          <select
+            className="ref-select"
+            aria-label="Filtrar por tópico"
+            value={topicFilter}
+            onChange={(e) => {
+              setTopicFilter(e.target.value);
+            }}
+          >
+            <option value="">Todos os tópicos</option>
+            {KACTL_DATA.topics.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+          <select
+            className="ref-select"
+            aria-label="Filtrar por licença"
+            value={licenseFilter}
+            onChange={(e) => {
+              setLicenseFilter(e.target.value as KactlLicenseFilter | "");
+            }}
+          >
+            <option value="">Todas as licenças</option>
+            {LICENSES.map((l) => (
+              <option key={l} value={l}>
+                {LICENSE_FILTER_LABEL[l]}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <div className="kactl-area" data-panel="area">
         {body}
@@ -170,27 +257,46 @@ function View({
     view.kind === "home" ? undefined : KACTL_DATA.topics.find((t) => t.id === view.topic);
   if (topic === undefined) return <Topics onNavigate={onNavigate} />;
   const entry = view.kind === "entry" ? findEntry(KACTL_DATA, view.topic, view.id) : null;
+  const topicEntries = topic.sections.flatMap((s) => s.entries);
+  const index = entry !== null ? topicEntries.findIndex((e) => e.id === entry.id) : -1;
+  const pager = topicPagerProps(topicEntries, index, (target) => ({
+    label: target.name,
+    href: kactlHref({ kind: "entry", topic: topic.id, id: target.id }),
+    onOpen: () => {
+      onNavigate({ kind: "entry", topic: topic.id, id: target.id });
+    },
+  }));
+
   return (
     <>
-      <nav className="kactl-path" aria-label="Caminho">
-        <ViewLink view={{ kind: "home" }} onNavigate={onNavigate}>
-          KACTL
-        </ViewLink>
-        <span className="muted">/</span>
-        <ViewLink view={{ kind: "topic", topic: topic.id }} onNavigate={onNavigate}>
-          {topic.title}
-        </ViewLink>
-        {entry !== null && (
-          <>
-            <span className="muted">/</span>
-            <span>{entry.name}</span>
-          </>
-        )}
-      </nav>
+      <RefBreadcrumb
+        items={[
+          {
+            label: "KACTL",
+            href: kactlHref({ kind: "home" }),
+            onClick: () => {
+              onNavigate({ kind: "home" });
+            },
+          },
+          entry === null
+            ? { label: topic.title }
+            : {
+                label: topic.title,
+                href: kactlHref({ kind: "topic", topic: topic.id }),
+                onClick: () => {
+                  onNavigate({ kind: "topic", topic: topic.id });
+                },
+              },
+          ...(entry !== null ? [{ label: entry.name }] : []),
+        ]}
+      />
       {entry === null ? (
         <Topic topic={topic} onNavigate={onNavigate} />
       ) : (
-        <EntryPage key={entry.path} entry={entry} />
+        <>
+          <EntryPage key={entry.path} entry={entry} />
+          <RefTopicPager prev={pager.prev} next={pager.next} />
+        </>
       )}
     </>
   );
@@ -199,14 +305,22 @@ function View({
 function Topics({ onNavigate }: { readonly onNavigate: Navigate }): ReactNode {
   return (
     <ul className="kactl-topics" aria-label="Tópicos">
-      {KACTL_DATA.topics.map((topic) => (
-        <li key={topic.id}>
-          <ViewLink view={{ kind: "topic", topic: topic.id }} onNavigate={onNavigate}>
-            {topic.title}
-          </ViewLink>
-          <span className="muted">{algorithms(countOf(topic))}</span>
-        </li>
-      ))}
+      {KACTL_DATA.topics.map((topic) => {
+        const note = kactlTopicNote(topic.id);
+        return (
+          <li key={topic.id} className="kactl-topic-card">
+            <div className="kactl-topic-head">
+              <ViewLink view={{ kind: "topic", topic: topic.id }} onNavigate={onNavigate}>
+                {topic.title}
+              </ViewLink>
+              <span className="muted">{algorithms(countOf(topic))}</span>
+            </div>
+            {note?.summary !== undefined && (
+              <p className="muted ref-topic-summary">{note.summary}</p>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -218,9 +332,11 @@ function Topic({
   readonly topic: KactlTopic;
   readonly onNavigate: Navigate;
 }): ReactNode {
+  const note = kactlTopicNote(topic.id);
   return (
     <>
       <h2>{topic.title}</h2>
+      <RefTopicEditorial meta={note} />
       {topic.sections.map((section) => (
         <section key={section.title} className="ref-section">
           {section.title !== "" && <h3>{section.title}</h3>}
@@ -265,23 +381,57 @@ function Row({
 
 function EntryPage({ entry }: { readonly entry: KactlEntry }): ReactNode {
   const title = `kactl-${entry.topic}-${entry.id}`;
+  const note = kactlEntryNote(entry.topic, entry.id);
   return (
     <article className="kactl-entry" aria-labelledby={title}>
       <h2 id={title}>{entry.name}</h2>
-      {entry.kind === "full" ? <Published entry={entry} /> : <LinkOnly entry={entry} />}
+      {note?.when !== undefined && (
+        <section className="ref-block" data-testid="kactl-note-when">
+          <h3>Quando usar</h3>
+          <p>{note.when}</p>
+        </section>
+      )}
+      {entry.kind === "full" ? (
+        <Published entry={entry} note={note} />
+      ) : (
+        <LinkOnly entry={entry} note={note} />
+      )}
     </article>
   );
 }
 
-function Published({ entry }: { readonly entry: KactlFull }): ReactNode {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    const clipboard = navigator.clipboard as Clipboard | undefined;
-    if (clipboard === undefined) return;
-    void clipboard.writeText(entry.code).then(() => {
-      setCopied(true);
-    });
-  };
+function NoteDetails({ note }: { readonly note: KactlEntryNote | undefined }): ReactNode {
+  if (note === undefined) return null;
+  return (
+    <>
+      {note.explain !== undefined && (
+        <section className="ref-block" data-testid="kactl-note-explain">
+          <h3>Como funciona</h3>
+          <p>{note.explain}</p>
+        </section>
+      )}
+      {note.pitfalls !== undefined && note.pitfalls.length > 0 && (
+        <section className="ref-block ref-block-warn" data-testid="kactl-note-pitfalls">
+          <h3>Armadilhas</h3>
+          <ul className="ref-pitfalls">
+            {note.pitfalls.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function Published({
+  entry,
+  note,
+}: {
+  readonly entry: KactlFull;
+  readonly note: KactlEntryNote | undefined;
+}): ReactNode {
+  const hasUsageBlock = entry.usage !== undefined || entry.includes.length > 0 || entry.code !== "";
   return (
     <>
       {entry.description !== undefined && (
@@ -289,23 +439,33 @@ function Published({ entry }: { readonly entry: KactlFull }): ReactNode {
           {entry.description}
         </p>
       )}
-      {entry.usage !== undefined && <pre data-testid="kactl-usage">{entry.usage}</pre>}
+      {hasUsageBlock && (
+        <section className="ref-block">
+          <h3>Como utilizar</h3>
+          {entry.usage !== undefined && <pre data-testid="kactl-usage">{entry.usage}</pre>}
+          {entry.includes.length > 0 && (
+            <p className="kactl-note">{`depende de: ${entry.includes.join(", ")}`}</p>
+          )}
+          {entry.code !== "" && (
+            <>
+              <div className="ref-example-head">
+                <span className="muted">código</span>
+                <CopyCodeButton text={entry.code} className="kactl-copy" />
+              </div>
+              <pre className="ref-code" data-testid="kactl-code">
+                <Highlighted lang="cpp" text={entry.code} />
+              </pre>
+            </>
+          )}
+        </section>
+      )}
       {entry.time !== undefined && (
-        <p className="kactl-note" data-testid="kactl-time">{`complexidade: ${entry.time}`}</p>
+        <section className="ref-block">
+          <h3>Complexidade</h3>
+          <p className="kactl-note" data-testid="kactl-time">{`complexidade: ${entry.time}`}</p>
+        </section>
       )}
-      {entry.includes.length > 0 && (
-        <p className="kactl-note">{`depende de: ${entry.includes.join(", ")}`}</p>
-      )}
-      {entry.code !== "" && (
-        <>
-          <button type="button" className="link ref-copy kactl-copy" onClick={copy}>
-            {copied ? "copiado" : "copiar"}
-          </button>
-          <pre className="ref-code" data-testid="kactl-code">
-            <Highlighted lang="cpp" text={entry.code} />
-          </pre>
-        </>
-      )}
+      <NoteDetails note={note} />
       <Credits entry={entry} />
     </>
   );
@@ -315,6 +475,7 @@ function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
   const info = entry.license === "maintainer-permission" ? undefined : LICENSE_INFO[entry.license];
   return (
     <footer className="kactl-credits" aria-label="Créditos">
+      <h3>Créditos</h3>
       {entry.author !== undefined && <p>{`Autor: ${entry.author}`}</p>}
       {entry.date !== undefined && <p>{`Data: ${entry.date}`}</p>}
       {entry.source !== undefined && (
@@ -356,13 +517,20 @@ function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
   );
 }
 
-function LinkOnly({ entry }: { readonly entry: KactlLink }): ReactNode {
+function LinkOnly({
+  entry,
+  note,
+}: {
+  readonly entry: KactlLink;
+  readonly note: KactlEntryNote | undefined;
+}): ReactNode {
   return (
     <>
       <p data-testid="kactl-blurb">{entry.blurb}</p>
       <p className="muted" data-testid="kactl-link-only">
         {`Código não publicado aqui: ${LINK_ONLY_REASON[entry.reason]}.`}
       </p>
+      <NoteDetails note={note} />
       <p>
         <External href={entry.url}>ver no GitHub</External>
       </p>

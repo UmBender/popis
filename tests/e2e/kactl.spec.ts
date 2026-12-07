@@ -17,7 +17,10 @@ test("T63: open KACTL from the tree, then a topic and an algorithm", async ({ pa
   await page.goto("./");
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "KACTL");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("KACTL");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Referência");
+  await expect(
+    page.getByRole("navigation", { name: "Referência" }).getByRole("button", { name: "KACTL" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("kactl-count")).toHaveText("145 algoritmos");
   await expectNoHorizontalScroll(page, "kactl topics");
 
@@ -46,7 +49,7 @@ test("T71: a hash link opens an algorithm published with the maintainer permissi
   page,
 }) => {
   await page.goto("./#kactl/graph/mincut");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("KACTL");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Referência");
   const minCut = page.getByRole("article", { name: "MinCut", exact: true });
   await expect(minCut).toBeVisible();
   await expect(minCut.getByTestId("kactl-link-only")).toHaveCount(0);
@@ -101,4 +104,20 @@ test("T63: the GFDL algorithm shows the full licence text", async ({ page }) => 
   await expect(notice).toContainText("GNU Free Documentation License");
   await expect(notice).toContainText("Version 1.2, November 2002");
   await expectNoHorizontalScroll(page, "kactl notice");
+});
+
+test("T101: KACTL quick filters and topic pager work without horizontal scroll", async ({
+  page,
+}) => {
+  await page.goto("./#kactl");
+  await page.getByRole("combobox", { name: "Filtrar por tópico" }).selectOption("graph");
+  const results = page.getByRole("list", { name: "Resultados" });
+  await expect(results.getByRole("link", { name: "FloydWarshall" })).toBeVisible();
+  await expectNoHorizontalScroll(page, "kactl quick filter");
+
+  await results.getByRole("link", { name: "FloydWarshall" }).click();
+  await expect(page.getByRole("article", { name: "FloydWarshall", exact: true })).toBeVisible();
+  const pager = page.getByRole("navigation", { name: "Navegação no tópico" });
+  await expect(pager).toBeVisible();
+  await expectNoHorizontalScroll(page, "kactl entry pager");
 });

@@ -5,6 +5,7 @@ import { manualClock } from "../core/clock";
 import { KACTL_DATA } from "../ref/kactl";
 import { permissionNotice, THIRD_PARTY_NOTICE } from "../ref/kactl/license";
 import type { KactlEntry, KactlFull } from "../ref/kactl/model";
+import * as kactlNotes from "../ref/kactl/notes";
 import { NOTICE_TEXTS } from "../ref/kactl/notices";
 import { allRows, countOf, findEntry, searchKactl, summary } from "../ref/kactl/query";
 import { treeUrl } from "../ref/kactl/source";
@@ -57,9 +58,23 @@ const pathNav = () => screen.getByRole("navigation", { name: "Caminho" });
 const FLOYD = fullAt("graph", "floydwarshall");
 
 describe("KactlScreen home", () => {
+  it("renders unified Referência heading and GroupTabs", () => {
+    render(<KactlScreen />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Referência");
+    const nav = screen.getByRole("navigation", { name: "Referência" });
+    expect(
+      within(nav)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["C++", "Python", "KACTL"]);
+    expect(within(nav).getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
   it("home lists every topic with its algorithm count", () => {
     render(<KactlScreen />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("KACTL");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Referência");
     expect(screen.getByTestId("kactl-screen").textContent).toContain(
       "KTH Algorithm Competition Template Library, versão a699a7a.",
     );
@@ -401,30 +416,160 @@ describe("KactlScreen search and navigation", () => {
     go("#kactl/graph/dinic");
     expect(article("Dinic")).toBeTruthy();
   });
+
+  it("quick filters filter algorithms by topic and license", () => {
+    render(<KactlScreen />);
+    const topicSelect = screen.getByRole("combobox", { name: "Filtrar por tópico" });
+    const licenseSelect = screen.getByRole("combobox", { name: "Filtrar por licença" });
+
+    fireEvent.change(topicSelect, { target: { value: "numerical" } });
+    const numericalCount = countOf(KACTL_DATA.topics.find((t) => t.id === "numerical")!);
+    expect(screen.getByTestId("kactl-count").textContent).toBe(algorithms(numericalCount));
+    const results = screen.getByRole("list", { name: "Resultados" });
+    expect(within(results).getByRole("link", { name: "Simplex" })).toBeTruthy();
+
+    fireEvent.change(licenseSelect, { target: { value: "maintainer-permission" } });
+    const permInNumerical = allRows(KACTL_DATA).filter(
+      (r) =>
+        r.entry.topic === "numerical" &&
+        r.entry.kind === "full" &&
+        r.entry.license === "maintainer-permission",
+    );
+    expect(screen.getByTestId("kactl-count").textContent).toBe(algorithms(permInNumerical.length));
+    expect(
+      within(screen.getByRole("list", { name: "Resultados" })).getByRole("link", {
+        name: "Simplex",
+      }),
+    ).toBeTruthy();
+
+    fireEvent.change(topicSelect, { target: { value: "" } });
+    fireEvent.change(licenseSelect, { target: { value: "" } });
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+  });
+
+  it("entry page shows prev/next pager within topic and optional portuguese note", () => {
+    vi.spyOn(kactlNotes, "kactlTopicNote").mockImplementation((topic) =>
+      topic === "graph"
+        ? {
+            summary: "Grafos e fluxos.",
+            intro: "Algoritmos de caminhos mínimos e fluxos.",
+          }
+        : undefined,
+    );
+    vi.spyOn(kactlNotes, "kactlEntryNote").mockImplementation((topic, id) =>
+      topic === "graph" && id === "floydwarshall"
+        ? {
+            when: "Use quando quiser menor caminho entre todos os pares com N pequeno.",
+            explain: "Relaxa caminhos via vértice intermediário k.",
+            pitfalls: ["Atenção a ciclos negativos."],
+          }
+        : undefined,
+    );
+
+    openAt("#kactl/graph");
+    expect(screen.getByTestId("ref-topic-intro").textContent).toContain(
+      "Algoritmos de caminhos mínimos e fluxos.",
+    );
+
+    const graphEntries = KACTL_DATA.topics
+      .find((t) => t.id === "graph")!
+      .sections.flatMap((s) => s.entries);
+    const idx = graphEntries.findIndex((e) => e.id === "floydwarshall");
+    const prev = idx > 0 ? graphEntries[idx - 1] : undefined;
+    const next = idx < graphEntries.length - 1 ? graphEntries[idx + 1] : undefined;
+
+    go("#kactl/graph/floydwarshall");
+    expect(screen.getByTestId("kactl-note-when").textContent).toContain(
+      "menor caminho entre todos os pares",
+    );
+    expect(screen.getByTestId("kactl-note-explain").textContent).toContain(
+      "vértice intermediário k",
+    );
+    expect(screen.getByTestId("kactl-note-pitfalls").textContent).toContain("ciclos negativos");
+
+    const pager = screen.getByRole("navigation", { name: "Navegação no tópico" });
+    if (prev !== undefined) {
+      expect(
+        within(pager)
+          .getByRole("link", { name: new RegExp(prev.name) })
+          .getAttribute("href"),
+      ).toBe(`#kactl/graph/${prev.id}`);
+    }
+    if (next !== undefined) {
+      expect(
+        within(pager)
+          .getByRole("link", { name: new RegExp(next.name) })
+          .getAttribute("href"),
+      ).toBe(`#kactl/graph/${next.id}`);
+    }
+  });
 });
 
 describe("KactlScreen in the app", () => {
   it("app opens KACTL from the hash", () => {
     history.replaceState(null, "", "/#kactl/graph/floydwarshall");
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
-    expect(screen.getByRole("heading", { level: 1, name: "KACTL" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Referência" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe("true");
     expect(article("FloydWarshall")).toBeTruthy();
   });
 
   it("app switches to KACTL when the hash changes and back to C++", () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
-    expect(screen.queryByRole("heading", { level: 1, name: "KACTL" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 1, name: "Referência" })).toBeNull();
     go("#kactl/geometry");
-    expect(screen.getByRole("heading", { level: 1, name: "KACTL" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Referência" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe("true");
     expect(h2()).toBe("Geometria");
     go("#cpp/sort");
-    expect(screen.getByRole("heading", { level: 1, name: "C++" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Referência" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "C++" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("tree item opens the KACTL topics", () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
     fireEvent.click(screen.getByRole("radio", { name: "KACTL" }));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("KACTL");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Referência");
+    expect(screen.getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("list", { name: "Tópicos" })).toBeTruthy();
+  });
+
+  it("pager navigates to next and previous entries and GroupTabs switches from KACTL", () => {
+    const graphEntries = KACTL_DATA.topics
+      .find((t) => t.id === "graph")!
+      .sections.flatMap((s) => s.entries);
+    const idx = graphEntries.findIndex((e) => e.id === "floydwarshall");
+    const prev = graphEntries[idx - 1]!;
+    const next = graphEntries[idx + 1]!;
+
+    history.replaceState(null, "", "/#kactl/graph/floydwarshall");
+    render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 5} />);
+
+    const pager = screen.getByRole("navigation", { name: "Navegação no tópico" });
+    fireEvent.click(within(pager).getByRole("link", { name: new RegExp(next.name) }));
+    expect(window.location.hash).toBe(`#kactl/graph/${next.id}`);
+    expect(article(next.name)).toBeTruthy();
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Navegação no tópico" })).getByRole("link", {
+        name: new RegExp("FloydWarshall"),
+      }),
+    );
+    expect(window.location.hash).toBe("#kactl/graph/floydwarshall");
+    expect(article("FloydWarshall")).toBeTruthy();
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Navegação no tópico" })).getByRole("link", {
+        name: new RegExp(prev.name),
+      }),
+    );
+    expect(window.location.hash).toBe(`#kactl/graph/${prev.id}`);
+    expect(article(prev.name)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "KACTL" }));
+    expect(screen.getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "C++" }));
+    expect(screen.getByRole("button", { name: "C++" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CPP_OUTPUTS } from "./cpp/outputs";
 import { entriesOf, LANG_DOCS, LANG_LABEL, LANG_TARGET, LANGS, sectionsOf } from "./langs";
-import type { Lang } from "./model";
+import type {
+  ComparisonTable,
+  Entry,
+  ExampleDraft,
+  Lang,
+  Section,
+  SectionMeta,
+  VisualBlock,
+} from "./model";
 import { PY_OUTPUTS } from "./py/outputs";
 
 // T46 AC-1 / T47 AC-1: one model for every language; ids, sections and outputs hold together.
@@ -90,6 +98,76 @@ describe("reference model", () => {
       // Entries come grouped by section, in section order.
       const order = entriesOf(lang).map((e) => sections.findIndex((s) => s.id === e.section));
       expect(order, lang).toEqual([...order].sort((a, b) => a - b));
+    }
+  });
+
+  it("sections accept optional editorial metadata and entries accept visual hooks", () => {
+    const table: ComparisonTable = {
+      caption: "Comparação de contêineres",
+      head: ["Contêiner", "Busca"],
+      rows: [["vector", "O(1)"]],
+    };
+    const meta: SectionMeta = {
+      summary: "Sequências, conjuntos e mapas.",
+      intro: "Escolha pela operação dominante.",
+      comparison: table,
+    };
+    const section: Section = {
+      id: "containers",
+      lang: "cpp",
+      title: "Contêineres",
+      ...meta,
+    };
+    const visuals: readonly VisualBlock[] = [
+      { kind: "diagram", title: "size vs capacity", caption: "Dobro ao encher." },
+      { kind: "steps", title: "sort + unique" },
+      { kind: "annotated", title: "insert no início" },
+    ];
+    const ex: ExampleDraft = {
+      title: "Demo",
+      code: "int main() {}",
+      explain: "Programa mínimo.",
+      annotations: [{ code: "int main()", note: "Ponto de entrada." }],
+    };
+    const entry: Entry = {
+      id: "demo",
+      lang: "cpp",
+      section: section.id,
+      title: "demo",
+      signature: "demo()",
+      when: "Quando precisar.",
+      example: "demo();",
+      output: "",
+      examples: [{ ...ex, output: "" }],
+      explain: "Explicação.",
+      pitfalls: ["Nenhuma."],
+      tags: ["demo"],
+      visuals,
+    };
+    expect(section.summary).toBe("Sequências, conjuntos e mapas.");
+    expect(section.comparison?.rows).toEqual([["vector", "O(1)"]]);
+    expect(entry.visuals?.map((v) => v.kind)).toEqual(["diagram", "steps", "annotated"]);
+    expect(entry.examples[0]?.annotations).toEqual([
+      { code: "int main()", note: "Ponto de entrada." },
+    ]);
+  });
+
+  it("every shipped entry satisfies required when, examples and explain", () => {
+    for (const lang of LANGS) {
+      for (const entry of entriesOf(lang)) {
+        const tag = `${lang}/${entry.id}`;
+        expect(typeof entry.when, tag).toBe("string");
+        expect(entry.when.trim().length, tag).toBeGreaterThan(0);
+        expect(Array.isArray(entry.examples), tag).toBe(true);
+        expect(entry.examples.length, tag).toBeGreaterThan(0);
+        expect(typeof entry.explain, tag).toBe("string");
+        expect(entry.explain.trim().length, tag).toBeGreaterThan(0);
+        for (const ex of entry.examples) {
+          expect(ex.title.trim().length, `${tag}:${ex.title}`).toBeGreaterThan(0);
+          expect(ex.code.trim().length, `${tag}:${ex.title}`).toBeGreaterThan(0);
+          expect(typeof ex.output, `${tag}:${ex.title}`).toBe("string");
+        }
+      }
     }
   });
 });

@@ -1,6 +1,6 @@
 /** Rows, summaries, views and search over the KACTL data (T63). */
 import { normalize } from "../search";
-import type { KactlData, KactlEntry, KactlRow, KactlTopic, KactlView } from "./model";
+import type { EntryLicense, KactlData, KactlEntry, KactlRow, KactlTopic, KactlView } from "./model";
 
 const SUMMARY_LIMIT = 120;
 
@@ -72,4 +72,54 @@ export function searchKactl(rows: readonly KactlRow[], query: string): readonly 
     .filter((x): x is { row: KactlRow; index: number; score: number } => x.score !== null)
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map((x) => x.row);
+}
+
+/** License filter value for KACTL entries, including link-only entries (T101 AC-5). */
+export type KactlLicenseFilter = EntryLicense | "link";
+
+/** Quick filters for KACTL rows (T101 AC-5). */
+export type KactlFilter = {
+  readonly query?: string;
+  readonly topic?: string;
+  readonly license?: KactlLicenseFilter;
+};
+
+const LICENSE_ORDER: readonly KactlLicenseFilter[] = [
+  "CC0",
+  "Unlicense",
+  "MIT",
+  "BSL-1.0",
+  "GFDL-1.2",
+  "maintainer-permission",
+  "link",
+];
+
+/** Filters KACTL rows by topic, license/link status and search query. */
+export function filterKactlRows(
+  rows: readonly KactlRow[],
+  filter: KactlFilter,
+): readonly KactlRow[] {
+  const filtered = rows.filter((row) => {
+    if (filter.topic !== undefined && filter.topic !== "" && row.entry.topic !== filter.topic) {
+      return false;
+    }
+    if (filter.license !== undefined) {
+      if (filter.license === "link") {
+        if (row.entry.kind !== "link") return false;
+      } else if (row.entry.kind !== "full" || row.entry.license !== filter.license) {
+        return false;
+      }
+    }
+    return true;
+  });
+  return searchKactl(filtered, filter.query ?? "");
+}
+
+/** Distinct license or link values present in `rows`, in display order. */
+export function availableKactlLicenses(rows: readonly KactlRow[]): readonly KactlLicenseFilter[] {
+  const present = new Set<KactlLicenseFilter>();
+  for (const row of rows) {
+    present.add(row.entry.kind === "link" ? "link" : row.entry.license);
+  }
+  return LICENSE_ORDER.filter((l) => present.has(l));
 }

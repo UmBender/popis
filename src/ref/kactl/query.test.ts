@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { KactlData, KactlFull, KactlLink } from "./model";
-import { allRows, countOf, findEntry, resolveView, searchKactl, summary } from "./query";
+import {
+  allRows,
+  availableKactlLicenses,
+  countOf,
+  filterKactlRows,
+  findEntry,
+  resolveView,
+  searchKactl,
+  summary,
+} from "./query";
 
 // T63 AC-7: rows, summaries, views and search over a small hand-made data set.
 
@@ -181,5 +190,48 @@ describe("searchKactl", () => {
 
   it("searchKactl returns nothing when nothing matches", () => {
     expect(names("zzzzqqq")).toEqual([]);
+  });
+});
+
+// T101 AC-5: KACTL quick filters by topic, license and query.
+
+describe("filterKactlRows", () => {
+  it("filterKactlRows filters by topic, license and query", () => {
+    const mitEntry: KactlFull = {
+      ...FLOYD,
+      id: "simplex",
+      name: "Simplex",
+      path: "numerical/Simplex.h",
+      topic: "numerical",
+      license: "maintainer-permission",
+      licenseField: "MIT",
+    };
+    const customRows = allRows({
+      commit: "abc",
+      topics: [
+        ...DATA.topics,
+        { id: "numerical", title: "Numérico", sections: [{ title: "", entries: [mitEntry] }] },
+      ],
+    });
+
+    expect(filterKactlRows(customRows, {}).length).toBe(6);
+    expect(filterKactlRows(customRows, { topic: "graph" }).map((r) => r.entry.name)).toEqual([
+      "FloydWarshall",
+      "MinCut",
+      "Dinic",
+    ]);
+    expect(
+      filterKactlRows(customRows, { license: "maintainer-permission" }).map((r) => r.entry.name),
+    ).toEqual(["Simplex"]);
+    expect(filterKactlRows(customRows, { license: "link" }).map((r) => r.entry.name)).toEqual([
+      "MinCut",
+      "SuffixArray",
+    ]);
+    expect(
+      filterKactlRows(customRows, { topic: "graph", license: "CC0", query: "floyd" }).map(
+        (r) => r.entry.name,
+      ),
+    ).toEqual(["FloydWarshall"]);
+    expect(availableKactlLicenses(customRows)).toEqual(["CC0", "maintainer-permission", "link"]);
   });
 });

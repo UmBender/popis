@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseRefHash, refLink } from "./link";
+import { parseRefHash, parseRefView, refHref, refLink } from "./link";
 
-// T46 AC-6: drills link to an entry by "cpp/<id>"; the reader opens "#cpp/<id>".
+// T46 AC-6 & T101 AC-3: three-level view routing while preserving parseRefHash and refLink.
 
 describe("ref links", () => {
   it("refLink gives the hash of a known entry", () => {
@@ -29,5 +29,56 @@ describe("ref links", () => {
     for (const hash of ["", "#", "#cpp", "#cpp/", "#rust/vec", "#cpp/a/b", "#cpp/Bad Id"]) {
       expect(parseRefHash(hash), hash).toBeNull();
     }
+  });
+
+  it("parseRefView resolves cover, topic, entry and unknown fallback", () => {
+    expect(parseRefView("#cpp")).toEqual({ kind: "cover", lang: "cpp" });
+    expect(parseRefView("cpp")).toEqual({ kind: "cover", lang: "cpp" });
+    expect(parseRefView("#py")).toEqual({ kind: "cover", lang: "py" });
+    expect(parseRefView("py")).toEqual({ kind: "cover", lang: "py" });
+
+    expect(parseRefView("#cpp/containers")).toEqual({
+      kind: "topic",
+      lang: "cpp",
+      topic: "containers",
+    });
+    expect(parseRefView("py/sorting")).toEqual({ kind: "topic", lang: "py", topic: "sorting" });
+
+    expect(parseRefView("#cpp/lower_bound")).toEqual({
+      kind: "entry",
+      lang: "cpp",
+      id: "lower_bound",
+    });
+    expect(parseRefView("py/bisect_left")).toEqual({
+      kind: "entry",
+      lang: "py",
+      id: "bisect_left",
+    });
+
+    expect(parseRefView("#cpp/no_such_entry")).toEqual({ kind: "cover", lang: "cpp" });
+    expect(parseRefView("#py/no_such_entry")).toEqual({ kind: "cover", lang: "py" });
+
+    for (const hash of [
+      "",
+      "#",
+      "#kactl",
+      "#kactl/graph",
+      "#rust",
+      "#rust/vec",
+      "#cpp/",
+      "#cpp/a/b",
+      "#cpp/Bad Id",
+    ]) {
+      expect(parseRefView(hash), hash).toBeNull();
+    }
+  });
+
+  it("refHref builds hashes for cover, topic and entry", () => {
+    expect(refHref({ kind: "cover", lang: "cpp" })).toBe("#cpp");
+    expect(refHref({ kind: "cover", lang: "py" })).toBe("#py");
+    expect(refHref({ kind: "topic", lang: "cpp", topic: "containers" })).toBe("#cpp/containers");
+    expect(refHref({ kind: "topic", lang: "py", topic: "sorting" })).toBe("#py/sorting");
+    expect(refHref({ kind: "entry", lang: "cpp", id: "lower_bound" })).toBe("#cpp/lower_bound");
+    expect(refHref({ kind: "entry", lang: "py", id: "bisect_left" })).toBe("#py/bisect_left");
   });
 });

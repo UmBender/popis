@@ -4,7 +4,34 @@ export type Lang = "cpp" | "py";
 /** One row of a complexity table: the operation and its cost. */
 export type ComplexityRow = readonly [operation: string, cost: string];
 
-export type Section = {
+/** Hook for declarative visual explanations (T102). */
+export type VisualBlock = {
+  readonly kind: "annotated" | "steps" | "diagram";
+  readonly title: string;
+  readonly caption?: string;
+};
+
+/** Line or fragment annotation attached to a complete example. */
+export type ExampleAnnotation = {
+  readonly code: string;
+  readonly note: string;
+};
+
+/** Editorial comparison table shown on a topic page. */
+export type ComparisonTable = {
+  readonly caption?: string;
+  readonly head: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+};
+
+/** Optional editorial metadata for a reference section/topic. */
+export type SectionMeta = {
+  readonly summary?: string;
+  readonly intro?: string;
+  readonly comparison?: ComparisonTable;
+};
+
+export type Section = SectionMeta & {
   readonly id: string;
   readonly lang: Lang;
   readonly title: string;
@@ -38,11 +65,13 @@ export type Entry = {
   readonly pair?: string;
   readonly link?: string;
   /** When to reach for it (ADR-T62-1). */
-  readonly when?: string;
+  readonly when: string;
   /** Complete examples with the output recorded by the oracle (ADR-T62-1). */
-  readonly examples?: readonly Example[];
+  readonly examples: readonly Example[];
   /** How it works and why the output is what it is (ADR-T62-1). */
-  readonly explain?: string;
+  readonly explain: string;
+  /** Optional declarative visual explanations (T102). */
+  readonly visuals?: readonly VisualBlock[];
 };
 
 /** A complete example of an entry, as written in a section file (ADR-T62-1). */
@@ -51,6 +80,8 @@ export type ExampleDraft = {
   /** A whole program: C++ with its own #include and int main(; at most 30 lines. */
   readonly code: string;
   readonly input?: string;
+  readonly explain?: string;
+  readonly annotations?: readonly ExampleAnnotation[];
 };
 
 /** A complete example with the output recorded by the oracle. */
@@ -61,7 +92,7 @@ export const EXAMPLE_MAX_LINES = 30;
 
 /** An entry as written in a section file: the section, language and outputs are joined later. */
 export type EntryDraft = Omit<Entry, "lang" | "section" | "output" | "examples"> & {
-  readonly examples?: readonly ExampleDraft[];
+  readonly examples: readonly ExampleDraft[];
 };
 
 /** The badge of an entry with `judge`. */
