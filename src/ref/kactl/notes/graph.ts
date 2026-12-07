@@ -17,9 +17,27 @@ export const GRAPH_NOTES: Readonly<Record<string, KactlEntryNote>> = {
         caption: "Cada limitação de capacidade só aceita arestas com folga >= lim.",
         columns: ["Fase", "Operação", "Efeito"],
         rows: [
-          { cells: ["1. Níveis", "BFS a partir de s", "Define dist[v] usando apenas arestas com cap >= lim"] },
-          { cells: ["2. Bloqueio", "DFS com ptr[v]", "Envia fluxo até saturar caminhos de aumento em dist"] },
-          { cells: ["3. Corte", "leftOfMinCut(a)", "Após calc(), dist[a] != 0 indica lado de s no corte mínimo"] },
+          {
+            cells: [
+              "1. Níveis",
+              "BFS a partir de s",
+              "Define dist[v] usando apenas arestas com cap >= lim",
+            ],
+          },
+          {
+            cells: [
+              "2. Bloqueio",
+              "DFS com ptr[v]",
+              "Envia fluxo até saturar caminhos de aumento em dist",
+            ],
+          },
+          {
+            cells: [
+              "3. Corte",
+              "leftOfMinCut(a)",
+              "Após calc(), dist[a] != 0 indica lado de s no corte mínimo",
+            ],
+          },
         ],
       },
     ],
@@ -89,7 +107,8 @@ export const GRAPH_NOTES: Readonly<Record<string, KactlEntryNote>> = {
       {
         kind: "diagram",
         title: "LCA via passeio de Euler + RMQ",
-        caption: "O menor nó (em profundidade) entre time[u] e time[v] no passeio de Euler é o LCA(u, v).",
+        caption:
+          "O menor nó (em profundidade) entre time[u] e time[v] no passeio de Euler é o LCA(u, v).",
         diagram: {
           type: "tree",
           nodes: [
@@ -117,8 +136,14 @@ export const GRAPH_NOTES: Readonly<Record<string, KactlEntryNote>> = {
         title: "Mapeamento de subárvore e caminho em HLD",
         lang: "cpp",
         rows: [
-          { code: "modifyPath(u, v, val)", note: "Sobe pelos caminhos pesados dividindo u->v em O(log N) blocos contíguos no segtree." },
-          { code: "querySubtree(v)", note: "Consulta [pos[v] + VALS_EDGES, pos[v] + siz[v]) em O(log N)." },
+          {
+            code: "modifyPath(u, v, val)",
+            note: "Sobe pelos caminhos pesados dividindo u->v em O(log N) blocos contíguos no segtree.",
+          },
+          {
+            code: "querySubtree(v)",
+            note: "Consulta [pos[v] + VALS_EDGES, pos[v] + siz[v]) em O(log N).",
+          },
         ],
       },
     ],

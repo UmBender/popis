@@ -14,7 +14,8 @@ export const DATA_STRUCTURE_NOTES: Readonly<Record<string, KactlEntryNote>> = {
       {
         kind: "diagram",
         title: "Salto por bits em FenwickTree",
-        caption: "Decomposição binária de pos = 6 (110₂) na consulta [0, 6): soma os blocos de tamanho 2 e 4.",
+        caption:
+          "Decomposição binária de pos = 6 (110₂) na consulta [0, 6): soma os blocos de tamanho 2 e 4.",
         diagram: {
           type: "bitmask",
           showIndices: true,
@@ -39,7 +40,9 @@ export const DATA_STRUCTURE_NOTES: Readonly<Record<string, KactlEntryNote>> = {
             { value: "a[4]", label: "s[4]", state: "used" },
             { value: "4..5", label: "s[5]", state: "active" },
           ],
-          ranges: [{ from: 0, to: 6, label: "query(6) = s[5] + s[3]", tone: "correct", position: "top" }],
+          ranges: [
+            { from: 0, to: 6, label: "query(6) = s[5] + s[3]", tone: "correct", position: "top" },
+          ],
         },
       },
     ],

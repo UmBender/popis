@@ -16,7 +16,10 @@ export const GEOMETRY_NOTES: Readonly<Record<string, KactlEntryNote>> = {
         title: "Orientação via produto vetorial cross(a, b)",
         lang: "cpp",
         rows: [
-          { code: "p.cross(a, b) > 0", note: "Curva à esquerda (anti-horário) ao ir de p -> a -> b." },
+          {
+            code: "p.cross(a, b) > 0",
+            note: "Curva à esquerda (anti-horário) ao ir de p -> a -> b.",
+          },
           { code: "p.cross(a, b) == 0", note: "Pontos p, a e b são colineares." },
           { code: "p.cross(a, b) < 0", note: "Curva à direita (horário)." },
         ],

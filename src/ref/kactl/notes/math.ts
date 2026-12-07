@@ -22,7 +22,8 @@ export const MATH_NOTES: Readonly<Record<string, KactlEntryNote>> = {
       {
         kind: "diagram",
         title: "Exponenciação binária: 3^13 mod M",
-        caption: "13 = 1101₂: multiplicamos o acumulador pelas potências correspondentes aos bits 1 (3^1, 3^4, 3^8).",
+        caption:
+          "13 = 1101₂: multiplicamos o acumulador pelas potências correspondentes aos bits 1 (3^1, 3^4, 3^8).",
         diagram: {
           type: "bitmask",
           showIndices: true,
@@ -58,7 +59,10 @@ export const MATH_NOTES: Readonly<Record<string, KactlEntryNote>> = {
         lang: "cpp",
         rows: [
           { code: "ll x, y, g = euclid(a, m, x, y);", note: "Resolve a*x + m*y = g = gcd(a, m)." },
-          { code: "ll inv = (x % m + m) % m;", note: "Válido somente se g == 1; garante resultado em [0, m)." },
+          {
+            code: "ll inv = (x % m + m) % m;",
+            note: "Válido somente se g == 1; garante resultado em [0, m).",
+          },
         ],
       },
     ],
@@ -97,7 +101,13 @@ export const MATH_NOTES: Readonly<Record<string, KactlEntryNote>> = {
         rows: [
           { cells: ["1. Padding", "Estender A e B para potência de 2 >= |A|+|B|-1", "O(N)"] },
           { cells: ["2. Transformada", "ntt(A) e ntt(B) no domínio de frequência", "O(N log N)"] },
-          { cells: ["3. Produto + Inversa", "Multiplicar ponto a ponto e aplicar NTT inversa", "O(N log N)"] },
+          {
+            cells: [
+              "3. Produto + Inversa",
+              "Multiplicar ponto a ponto e aplicar NTT inversa",
+              "O(N log N)",
+            ],
+          },
         ],
       },
     ],

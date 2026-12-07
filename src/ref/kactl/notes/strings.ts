@@ -12,16 +12,16 @@ export const STRINGS_NOTES: Readonly<Record<string, KactlEntryNote>> = {
     visuals: [
       {
         kind: "steps",
-        title: "Função de prefixo pi[] em \"abacaba\"",
+        title: 'Função de prefixo pi[] em "abacaba"',
         columns: ["i", "s[i]", "pi[i]", "Maior borda própria de s[0..i]"],
         rows: [
           { cells: ["0", "a", "0", "—"] },
           { cells: ["1", "b", "0", "—"] },
-          { cells: ["2", "a", "1", "\"a\""] },
+          { cells: ["2", "a", "1", '"a"'] },
           { cells: ["3", "c", "0", "—"] },
-          { cells: ["4", "a", "1", "\"a\""] },
-          { cells: ["5", "b", "2", "\"ab\""] },
-          { cells: ["6", "a", "3", "\"aba\""] },
+          { cells: ["4", "a", "1", '"a"'] },
+          { cells: ["5", "b", "2", '"ab"'] },
+          { cells: ["6", "a", "3", '"aba"'] },
         ],
       },
     ],
@@ -37,8 +37,8 @@ export const STRINGS_NOTES: Readonly<Record<string, KactlEntryNote>> = {
     visuals: [
       {
         kind: "diagram",
-        title: "Janela Z-box [l, r) em \"abacaba\"",
-        caption: "Em i = 4, z[4] = 3 porque \"aba\" coincide com o prefixo S[0..3).",
+        title: 'Janela Z-box [l, r) em "abacaba"',
+        caption: 'Em i = 4, z[4] = 3 porque "aba" coincide com o prefixo S[0..3).',
         diagram: {
           type: "range",
           items: ["a", "b", "a", "c", "a", "b", "a"],
@@ -82,8 +82,14 @@ export const STRINGS_NOTES: Readonly<Record<string, KactlEntryNote>> = {
         title: "Contagem de substrings distintas com SuffixArray + LCP",
         lang: "cpp",
         rows: [
-          { code: "SuffixArray sa(s);", note: "sa[0] = n (vazio); sa[1..n] são os sufixos não vazios em ordem." },
-          { code: "ans += n - sa.sa[i] - sa.lcp[i];", note: "Cada sufixo contribui com (tamanho - lcp[i]) novas substrings." },
+          {
+            code: "SuffixArray sa(s);",
+            note: "sa[0] = n (vazio); sa[1..n] são os sufixos não vazios em ordem.",
+          },
+          {
+            code: "ans += n - sa.sa[i] - sa.lcp[i];",
+            note: "Cada sufixo contribui com (tamanho - lcp[i]) novas substrings.",
+          },
         ],
       },
     ],
