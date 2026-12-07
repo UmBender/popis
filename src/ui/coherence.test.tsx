@@ -236,6 +236,9 @@ describe("T19 AC-2: unique h1 titles", () => {
     "shell-commands": "Shell",
     "regex-learn": "Regex",
     "regex-practice": "Regex",
+    "ref-cpp": "Referência",
+    "ref-py": "Referência",
+    "ref-kactl": "Referência",
   };
 
   it("every tree item renders a unique h1 matching its label (or group title + active tab for grouped items)", () => {

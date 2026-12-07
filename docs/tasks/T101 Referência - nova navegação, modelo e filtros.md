@@ -128,12 +128,14 @@ e no protótipo `docs/proposals/telas/b/referencia.html`.
 - `src/ref/kactl/notes/index.ts`
 - `src/ref/kactl/notes/index.test.ts`
 - `src/ui/ref/RefParts.tsx`
+- `src/ui/ref/RefParts.css`
 - `src/ui/RefScreen.tsx`
 - `src/ui/RefScreen.test.tsx`
 - `src/ui/KactlScreen.tsx`
 - `src/ui/KactlScreen.test.tsx`
 - `src/ui/KactlScreen.edges.test.tsx`
 - `src/ui/Highlight.test.tsx`
+- `src/ui/coherence.test.tsx`
 - `src/ui/App.tsx`
 - `src/ui/app.css`
 - `tests/e2e/ref.spec.ts`
@@ -153,3 +155,4 @@ e no protótipo `docs/proposals/telas/b/referencia.html`.
 
 - 2026-12-06: nota criada a partir da [[T97 Referência - reestruturação da documentação|T97]].
 - 2026-12-07: branch `task/T101-reference-ui-and-model` criada a partir de `main`; spec refinada com critérios AC-1 a AC-9, contratos de tipos e arquivos de posse.
+- 2026-12-07 — TEST REPAIR: `src/ui/coherence.test.tsx` (`T19 AC-2: unique h1 titles`), `GROUP_TITLE_BY_ITEM` não listava `ref-cpp`, `ref-py` e `ref-kactl` no grupo `Referência` (ao contrário de `tests/e2e/coherence.spec.ts`), contradizendo AC-4 (`<h1>Referência</h1>` com `<GroupTabs>`). Adicionadas também `src/ui/coherence.test.tsx` e `src/ui/ref/RefParts.css` (para manter `app.css` abaixo do limite de linhas da T74) em *Files owned*.
