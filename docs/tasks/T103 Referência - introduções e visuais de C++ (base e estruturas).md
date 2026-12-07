@@ -1,7 +1,7 @@
 ---
 id: T103
 title: Referência - introduções e visuais de C++ (base e estruturas)
-status: in-progress
+status: review
 wave: 0
 branch: task/T103-cpp-ref-visuals-core
 depends_on: [T102]
@@ -93,13 +93,15 @@ e nos contratos definidos na
 
 ## Subtasks
 
-- [ ] Escrever testes para AC-1..AC-4 em `src/ref/cpp/coreVisuals.test.ts` e ajustar o fixture `withVisuals` em `src/ui/RefScreen.test.tsx` (passo vermelho)
-- [ ] Exportar as assinaturas/stubs `IO_META`, `TYPES_META`, `CONTAINERS_META`, `ALGORITHMS_META` e `STRINGS_META` e ligá-las em `src/ref/cpp/index.ts` (`todo` no passo de modelos)
-- [ ] Preencher resumos, introduções, tabelas comparativas, revisões de exemplos (`explain`/`annotations`) e visuais declarativos nos 5 tópicos (`io`, `types`, `containers`, `algorithms`, `strings`)
-- [ ] Validar com `npm run check`, `npm run coverage` e `npm run test:e2e`
+- [x] Escrever testes para AC-1..AC-4 em `src/ref/cpp/coreVisuals.test.ts` e ajustar o fixture `withVisuals` em `src/ui/RefScreen.test.tsx` (passo vermelho)
+- [x] Exportar as assinaturas/stubs `IO_META`, `TYPES_META`, `CONTAINERS_META`, `ALGORITHMS_META` e `STRINGS_META` e ligá-las em `src/ref/cpp/index.ts` (`todo` no passo de modelos)
+- [x] Preencher resumos, introduções, tabelas comparativas, revisões de exemplos (`explain`/`annotations`) e visuais declarativos nos 5 tópicos (`io`, `types`, `containers`, `algorithms`, `strings`)
+- [x] Validar com `npm run check`, `npm run coverage` e `npm run test:e2e`
 
 ## Log
 
 - 2026-12-06: nota criada a partir da [[T97 Referência - reestruturação da documentação|T97]].
 - 2026-12-07: branch `task/T103-cpp-ref-visuals-core` criada a partir de `task/T102-reference-visuals` e spec detalhada com AC-1..AC-5.
 - 2026-12-07 — UNATTENDED CHOICE: manter `src/ref/cpp/classes.ts` fora de `T103` (conforme `.batch/plan.md`) para evitar sobreposição com `T104`, concentrando os visuais e revisões de exemplos nos 5 módulos (`io.ts`, `types.ts`, `containers.ts`, `algorithms.ts`, `strings.ts`). Também incluir ajuste de 1 linha no fixture mockado `withVisuals` de `src/ui/RefScreen.test.tsx` (sem alterar código de UI) para que o teste da `T102` continue testando `visuals: undefined` em `lower_bound`.
+- 2026-12-07: implementados `IO_META`, `TYPES_META`, `CONTAINERS_META`, `ALGORITHMS_META` e `STRINGS_META` (resumos, introduções, tabelas comparativas), revisões de exemplos (`explain`/`annotations`) e visuais declarativos (`annotated`, `steps` e diagramas `memory`, `range`, `sequence`, `tree`, `bitmask`) nos 5 tópicos de `src/ref/cpp/`. `npm run check` (311 arquivos, 5953 testes) e `npm run coverage` verdes; movida para `review`.
+- Manual checks: conferir visualmente os diagramas e tabelas comparativas dos 5 tópicos (`io`, `types`, `containers`, `algorithms`, `strings`) na Referência C++ (`#cpp`).
