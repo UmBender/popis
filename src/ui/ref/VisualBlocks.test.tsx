@@ -157,7 +157,7 @@ describe("VisualBlocksSection", () => {
         diagram: {
           type: "tree",
           nodes: [
-            { id: "r", label: "9", tone: "accent" },
+            { id: "r", label: "9", tone: "accent", note: "raiz" },
             { id: "l", label: "5", parent: "r", side: "left", tone: "correct" },
           ],
           edges: [{ from: "r", to: "l", label: "esq", dashed: true, tone: "warning" }],

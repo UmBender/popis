@@ -332,4 +332,98 @@ describe("visual types and layoutDiagram", () => {
       expectOnlyThemeTokens(layout.shapes);
     }
   });
+
+  it("layoutDiagram handles closed/empty ranges, unlabeled cells and markerless bands", () => {
+    const layout = layoutDiagram({
+      type: "memory",
+      cells: [{ value: "" }, { value: "42" }],
+      ranges: [
+        { from: 0, to: 1, label: "closed", halfOpen: false },
+        { from: 1, to: 1, label: "" },
+      ],
+    });
+    expectWithinBounds(layout);
+    expectOnlyThemeTokens(layout.shapes);
+    expect(layout.shapes.some((s) => s.kind === "text" && s.text === "closed")).toBe(true);
+  });
+
+  it("layoutDiagram handles default, multi-op, bottom-op and ambiguous sequence ops", () => {
+    const stackDefault = layoutDiagram({ type: "sequence", mode: "stack", items: ["1"] });
+    const stackBottomOnly = layoutDiagram({
+      type: "sequence",
+      mode: "stack",
+      items: ["1", "2"],
+      ops: [{ label: "base", side: "bottom" }],
+    });
+    const stackMulti = layoutDiagram({
+      type: "sequence",
+      mode: "stack",
+      items: ["1", "2"],
+      ops: ["push", { label: "pop" }, { label: "base", side: "bottom", tone: "muted" }],
+    });
+    const queueDefault = layoutDiagram({ type: "sequence", mode: "queue", items: ["A", "B"] });
+    const dequeAmbiguous = layoutDiagram({
+      type: "sequence",
+      mode: "deque",
+      items: ["X", "Y"],
+      ops: ["op0", "op1", { label: "peek" }],
+    });
+
+    for (const layout of [
+      stackDefault,
+      stackBottomOnly,
+      stackMulti,
+      queueDefault,
+      dequeAmbiguous,
+    ]) {
+      expectWithinBounds(layout);
+      expectOnlyThemeTokens(layout.shapes);
+    }
+  });
+
+  it("layoutDiagram handles single-node, neutral-children, cyclic and dangling tree inputs", () => {
+    const single = layoutDiagram({
+      type: "tree",
+      nodes: [{ id: "only", label: "1" }],
+    });
+    const neutralAndRight = layoutDiagram({
+      type: "tree",
+      nodes: [
+        { id: "r", label: "r" },
+        { id: "n1", label: "n1", parent: "r" },
+        { id: "n2", label: "n2", parent: "r", side: "right" },
+        { id: "c1", label: "c1", parent: "n1" },
+        { id: "c2", label: "c2", parent: "n1" },
+      ],
+    });
+    const cyclicAndDangling = layoutDiagram({
+      type: "tree",
+      nodes: [
+        { id: "a", label: "a", parent: "b" },
+        { id: "b", label: "b", parent: "a" },
+        { id: "orphan", label: "o", parent: "missing" },
+      ],
+      edges: [
+        { from: "a", to: "a", dashed: false },
+        { from: "missing", to: "a" },
+        { from: "a", to: "missing" },
+      ],
+    });
+
+    for (const layout of [single, neutralAndRight, cyclicAndDangling]) {
+      expectWithinBounds(layout);
+      expectOnlyThemeTokens(layout.shapes);
+    }
+  });
+
+  it("layoutDiagram handles unlabeled bitmask rows without indices or highlights", () => {
+    const layout = layoutDiagram({
+      type: "bitmask",
+      rows: [{ bits: "0101" }],
+      showIndices: false,
+    });
+    expectWithinBounds(layout);
+    expectOnlyThemeTokens(layout.shapes);
+    expect(layout.shapes.filter((s) => s.kind === "rect")).toHaveLength(4);
+  });
 });

@@ -93,6 +93,11 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+function pushText(shapes: SvgPrimitive[], shape: SvgText): void {
+  if (shape.text.length === 0) return;
+  shapes.push(shape);
+}
+
 function buildLayout(
   width: number,
   height: number,
@@ -228,21 +233,19 @@ function layoutIndexedCells(
       strokeWidth: style.strokeWidth,
       ...(style.strokeDasharray !== undefined ? { strokeDasharray: style.strokeDasharray } : {}),
     });
-    if (cell.value.length > 0) {
-      textPrimitives.push({
-        kind: "text",
-        x: x + cellW / 2,
-        y: cellY + cellH / 2,
-        text: cell.value,
-        fill: style.textFill,
-        fontSize: cell.state === "free" ? 13 : 15,
-        textAnchor: "middle",
-        dominantBaseline: "central",
-        mono: true,
-      });
-    }
-    if (cell.label !== undefined && cell.label.length > 0) {
-      textPrimitives.push({
+    pushText(textPrimitives, {
+      kind: "text",
+      x: x + cellW / 2,
+      y: cellY + cellH / 2,
+      text: cell.value,
+      fill: style.textFill,
+      fontSize: cell.state === "free" ? 13 : 15,
+      textAnchor: "middle",
+      dominantBaseline: "central",
+      mono: true,
+    });
+    if (cell.label !== undefined) {
+      pushText(textPrimitives, {
         kind: "text",
         x: x + cellW / 2,
         y: cellLabelsY + 11,
@@ -275,19 +278,17 @@ function layoutIndexedCells(
       { kind: "line", x1, y1: tickY1, x2: x1, y2: tickY2, stroke: color, strokeWidth: 2 },
       { kind: "line", x1: x2, y1: tickY1, x2, y2: tickY2, stroke: color, strokeWidth: 2 },
     );
-    if (range.label.length > 0) {
-      shapes.push({
-        kind: "text",
-        x: clamp((x1 + x2) / 2, padX, width - padX),
-        y: labelY,
-        text: range.label,
-        fill: color,
-        fontSize: 12,
-        textAnchor: "middle",
-        dominantBaseline: "central",
-        mono: true,
-      });
-    }
+    pushText(shapes, {
+      kind: "text",
+      x: clamp((x1 + x2) / 2, padX, width - padX),
+      y: labelY,
+      text: range.label,
+      fill: color,
+      fontSize: 12,
+      textAnchor: "middle",
+      dominantBaseline: "central",
+      mono: true,
+    });
   };
 
   topRanges.forEach((range, idx) => emitRange(range, topRangesY + idx * rangeRowH, true));
@@ -298,14 +299,14 @@ function layoutIndexedCells(
     return idx < n ? padX + idx * step + cellW / 2 : padX + n * step - gap / 2;
   };
 
-  for (const marker of topMarkers) {
-    const mx = markerX(marker.index);
-    const color = toneToken(marker.tone, "var(--accent)");
-    if (marker.label.length > 0) {
-      shapes.push({
+  const emitMarkers = (list: readonly DiagramMarker[], bandY: number, isTop: boolean) => {
+    for (const marker of list) {
+      const mx = markerX(marker.index);
+      const color = toneToken(marker.tone, "var(--accent)");
+      pushText(shapes, {
         kind: "text",
         x: mx,
-        y: topMarkersY + 9,
+        y: isTop ? bandY + 9 : bandY + 31,
         text: marker.label,
         fill: color,
         fontSize: 12,
@@ -313,46 +314,21 @@ function layoutIndexedCells(
         dominantBaseline: "central",
         mono: true,
       });
+      shapes.push({
+        kind: "line",
+        x1: mx,
+        y1: isTop ? bandY + 17 : bandY + 22,
+        x2: mx,
+        y2: isTop ? cellY - 4 : bandY + 4,
+        stroke: color,
+        strokeWidth: 1.5,
+        arrowEnd: true,
+      });
     }
-    shapes.push({
-      kind: "line",
-      x1: mx,
-      y1: topMarkersY + 17,
-      x2: mx,
-      y2: cellY - 4,
-      stroke: color,
-      strokeWidth: 1.5,
-      arrowEnd: true,
-    });
-  }
+  };
 
-  for (const marker of bottomMarkers) {
-    const mx = markerX(marker.index);
-    const color = toneToken(marker.tone, "var(--accent)");
-    shapes.push({
-      kind: "line",
-      x1: mx,
-      y1: bottomMarkersY + 22,
-      x2: mx,
-      y2: bottomMarkersY + 4,
-      stroke: color,
-      strokeWidth: 1.5,
-      arrowEnd: true,
-    });
-    if (marker.label.length > 0) {
-      shapes.push({
-        kind: "text",
-        x: mx,
-        y: bottomMarkersY + 31,
-        text: marker.label,
-        fill: color,
-        fontSize: 12,
-        textAnchor: "middle",
-        dominantBaseline: "central",
-        mono: true,
-      });
-    }
-  }
+  emitMarkers(topMarkers, topMarkersY, true);
+  emitMarkers(bottomMarkers, bottomMarkersY, false);
 
   return buildLayout(width, height, ariaLabel, shapes);
 }
@@ -454,33 +430,27 @@ function layoutSequence(spec: SequenceDiagramSpec): DiagramLayout {
     }
     for (let i = 0; i < n; i += 1) {
       const y = topBand + (n - 1 - i) * step;
-      const value = spec.items[i]!;
-      if (value.length > 0) {
-        shapes.push({
-          kind: "text",
-          x: cellX + cellW / 2,
-          y: y + cellH / 2,
-          text: value,
-          fill: "var(--selection-text)",
-          fontSize: 15,
-          textAnchor: "middle",
-          dominantBaseline: "central",
-          mono: true,
-        });
-      }
+      pushText(shapes, {
+        kind: "text",
+        x: cellX + cellW / 2,
+        y: y + cellH / 2,
+        text: spec.items[i]!,
+        fill: "var(--selection-text)",
+        fontSize: 15,
+        textAnchor: "middle",
+        dominantBaseline: "central",
+        mono: true,
+      });
     }
 
-    effectiveTopOps.forEach((op, idx) => {
-      const x =
-        effectiveTopOps.length === 1
-          ? width / 2
-          : padX + ((idx + 1) * cellW) / (effectiveTopOps.length + 1);
-      const color = toneToken(op.tone);
-      if (op.label.length > 0) {
-        shapes.push({
+    const placeStackOps = (list: readonly NormalizedOp[], isTop: boolean) => {
+      list.forEach((op, idx) => {
+        const x = list.length === 1 ? width / 2 : padX + ((idx + 1) * cellW) / (list.length + 1);
+        const color = toneToken(op.tone);
+        pushText(shapes, {
           kind: "text",
           x,
-          y: 12,
+          y: isTop ? 12 : height - 11,
           text: op.label,
           fill: color,
           fontSize: 12,
@@ -488,47 +458,21 @@ function layoutSequence(spec: SequenceDiagramSpec): DiagramLayout {
           dominantBaseline: "central",
           mono: true,
         });
-      }
-      shapes.push({
-        kind: "line",
-        x1: x,
-        y1: 22,
-        x2: x,
-        y2: topBand - 4,
-        stroke: color,
-        strokeWidth: 1.5,
-        arrowEnd: true,
+        shapes.push({
+          kind: "line",
+          x1: x,
+          y1: isTop ? 22 : height - 22,
+          x2: x,
+          y2: isTop ? topBand - 4 : topBand + stackH + 4,
+          stroke: color,
+          strokeWidth: 1.5,
+          arrowEnd: true,
+        });
       });
-    });
+    };
 
-    bottomOps.forEach((op, idx) => {
-      const x =
-        bottomOps.length === 1 ? width / 2 : padX + ((idx + 1) * cellW) / (bottomOps.length + 1);
-      const color = toneToken(op.tone);
-      shapes.push({
-        kind: "line",
-        x1: x,
-        y1: height - 22,
-        x2: x,
-        y2: topBand + stackH + 4,
-        stroke: color,
-        strokeWidth: 1.5,
-        arrowEnd: true,
-      });
-      if (op.label.length > 0) {
-        shapes.push({
-          kind: "text",
-          x,
-          y: height - 11,
-          text: op.label,
-          fill: color,
-          fontSize: 12,
-          textAnchor: "middle",
-          dominantBaseline: "central",
-          mono: true,
-        });
-      }
-    });
+    placeStackOps(effectiveTopOps, true);
+    placeStackOps(bottomOps, false);
 
     return buildLayout(width, height, ariaLabel, shapes);
   }
@@ -540,14 +484,13 @@ function layoutSequence(spec: SequenceDiagramSpec): DiagramLayout {
   const step = cellW + gap;
   const frontOps = ops.filter((o) => o.side === "front" || o.side === "top");
   const backOps = ops.filter((o) => o.side === "back" || o.side === "bottom");
-  const effFront: readonly NormalizedOp[] =
-    frontOps.length > 0 || backOps.length > 0
-      ? frontOps
-      : [{ label: "frente", side: "front", tone: "muted" }];
-  const effBack: readonly NormalizedOp[] =
-    frontOps.length > 0 || backOps.length > 0
-      ? backOps
-      : [{ label: "fim", side: "back", tone: "muted" }];
+  const hasSideOps = frontOps.length > 0 || backOps.length > 0;
+  const effFront: readonly NormalizedOp[] = hasSideOps
+    ? frontOps
+    : [{ label: "frente", side: "front", tone: "muted" }];
+  const effBack: readonly NormalizedOp[] = hasSideOps
+    ? backOps
+    : [{ label: "fim", side: "back", tone: "muted" }];
 
   const sidePad = 132;
   const cellsSpan = n * cellW + (n - 1) * gap;
@@ -573,84 +516,54 @@ function layoutSequence(spec: SequenceDiagramSpec): DiagramLayout {
   }
   for (let i = 0; i < n; i += 1) {
     const x = sidePad + i * step;
-    const value = spec.items[i]!;
-    if (value.length > 0) {
-      shapes.push({
-        kind: "text",
-        x: x + cellW / 2,
-        y: cellY + cellH / 2,
-        text: value,
-        fill: "var(--selection-text)",
-        fontSize: 15,
-        textAnchor: "middle",
-        dominantBaseline: "central",
-        mono: true,
-      });
-    }
+    pushText(shapes, {
+      kind: "text",
+      x: x + cellW / 2,
+      y: cellY + cellH / 2,
+      text: spec.items[i]!,
+      fill: "var(--selection-text)",
+      fontSize: 15,
+      textAnchor: "middle",
+      dominantBaseline: "central",
+      mono: true,
+    });
   }
 
   const placeSideOps = (list: readonly NormalizedOp[], isFront: boolean) => {
     const totalH = (list.length - 1) * 24;
     const startY = height / 2 - totalH / 2;
+    const dir = isFront ? -1 : 1;
+    const edgeX = isFront ? sidePad : sidePad + cellsSpan;
+    const xInner = edgeX + dir * 6;
+    const xOuter = edgeX + dir * 36;
+    const textX = xOuter + dir * 6;
+    const anchor = isFront ? "end" : "start";
+
     list.forEach((op, idx) => {
       const y = startY + idx * 24;
       const color = toneToken(op.tone);
-      if (isFront) {
-        const isOut = /pop|remove|dequeue|sai/i.test(op.label);
-        const xLeft = sidePad - 36;
-        const xRight = sidePad - 6;
-        shapes.push({
-          kind: "line",
-          x1: isOut ? xRight : xLeft,
-          y1: y,
-          x2: isOut ? xLeft : xRight,
-          y2: y,
-          stroke: color,
-          strokeWidth: 1.5,
-          arrowEnd: true,
-        });
-        if (op.label.length > 0) {
-          shapes.push({
-            kind: "text",
-            x: xLeft - 6,
-            y,
-            text: op.label,
-            fill: color,
-            fontSize: 12,
-            textAnchor: "end",
-            dominantBaseline: "central",
-            mono: true,
-          });
-        }
-      } else {
-        const cellsRight = sidePad + cellsSpan;
-        const isOut = /pop|remove|dequeue|sai/i.test(op.label);
-        const xLeft = cellsRight + 6;
-        const xRight = cellsRight + 36;
-        shapes.push({
-          kind: "line",
-          x1: isOut ? xLeft : xRight,
-          y1: y,
-          x2: isOut ? xRight : xLeft,
-          y2: y,
-          stroke: color,
-          strokeWidth: 1.5,
-          arrowEnd: true,
-        });
-        if (op.label.length > 0) {
-          shapes.push({
-            kind: "text",
-            x: xRight + 6,
-            y,
-            text: op.label,
-            fill: color,
-            fontSize: 12,
-            textAnchor: "start",
-            dominantBaseline: "central",
-            mono: true,
-          });
-        }
-      }
+      const isOut = /pop|remove|dequeue|sai/i.test(op.label);
+      shapes.push({
+        kind: "line",
+        x1: isOut ? xInner : xOuter,
+        y1: y,
+        x2: isOut ? xOuter : xInner,
+        y2: y,
+        stroke: color,
+        strokeWidth: 1.5,
+        arrowEnd: true,
+      });
+      pushText(shapes, {
+        kind: "text",
+        x: textX,
+        y,
+        text: op.label,
+        fill: color,
+        fontSize: 12,
+        textAnchor: anchor,
+        dominantBaseline: "central",
+        mono: true,
+      });
     });
   };
 
@@ -711,7 +624,7 @@ function layoutTree(spec: TreeDiagramSpec): DiagramLayout {
     if (visited.has(node.id)) return;
     visited.add(node.id);
 
-    const kids = children.get(node.id) ?? [];
+    const kids = children.get(node.id)!;
     const explicitLeft = kids.filter((k) => k.side === "left");
     const explicitRight = kids.filter((k) => k.side === "right");
     const neutral = kids.filter((k) => k.side === undefined);
@@ -774,8 +687,8 @@ function layoutTree(spec: TreeDiagramSpec): DiagramLayout {
   for (const node of spec.nodes) {
     if (node.parent === undefined || node.parent === node.id) continue;
     const parentPos = positions.get(node.parent);
-    const childPos = positions.get(node.id);
-    if (parentPos === undefined || childPos === undefined) continue;
+    if (parentPos === undefined) continue;
+    const childPos = positions.get(node.id)!;
     const seg = shortenSegment(parentPos.cx, parentPos.cy, childPos.cx, childPos.cy, r, r);
     shapes.push({
       kind: "line",
@@ -806,8 +719,8 @@ function layoutTree(spec: TreeDiagramSpec): DiagramLayout {
       ...(edge.dashed === true ? { strokeDasharray: "4 4" } : {}),
       arrowEnd: true,
     });
-    if (edge.label !== undefined && edge.label.length > 0) {
-      shapes.push({
+    if (edge.label !== undefined) {
+      pushText(shapes, {
         kind: "text",
         x: clamp((seg.x1 + seg.x2) / 2, 20, width - 20),
         y: clamp((seg.y1 + seg.y2) / 2 - 10, 12, height - 12),
@@ -839,21 +752,19 @@ function layoutTree(spec: TreeDiagramSpec): DiagramLayout {
   // Node labels and notes.
   for (const node of spec.nodes) {
     const pos = positions.get(node.id)!;
-    if (node.label.length > 0) {
-      shapes.push({
-        kind: "text",
-        x: pos.cx,
-        y: pos.cy,
-        text: node.label,
-        fill: node.tone !== undefined ? "var(--selection-text)" : "var(--text)",
-        fontSize: 14,
-        textAnchor: "middle",
-        dominantBaseline: "central",
-        mono: true,
-      });
-    }
-    if (node.note !== undefined && node.note.length > 0) {
-      shapes.push({
+    pushText(shapes, {
+      kind: "text",
+      x: pos.cx,
+      y: pos.cy,
+      text: node.label,
+      fill: node.tone !== undefined ? "var(--selection-text)" : "var(--text)",
+      fontSize: 14,
+      textAnchor: "middle",
+      dominantBaseline: "central",
+      mono: true,
+    });
+    if (node.note !== undefined) {
+      pushText(shapes, {
         kind: "text",
         x: pos.cx,
         y: clamp(pos.cy + r + 13, 12, height - 8),
@@ -914,8 +825,8 @@ function layoutBitmask(spec: BitmaskDiagramSpec): DiagramLayout {
 
   spec.rows.forEach((row, rIdx) => {
     const ry = padTop + rIdx * (cellH + rowGap);
-    if (row.label !== undefined && row.label.length > 0) {
-      textShapes.push({
+    if (row.label !== undefined) {
+      pushText(textShapes, {
         kind: "text",
         x: labelPad - 10,
         y: ry + cellH / 2,
