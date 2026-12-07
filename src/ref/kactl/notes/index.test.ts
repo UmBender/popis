@@ -39,7 +39,20 @@ describe("kactl notes hook", () => {
       when: "Quando precisar de fluxo máximo.",
       explain: "Usa grafo de nível e DFS bloqueante.",
       pitfalls: ["Capacidades negativas não são suportadas."],
-      visuals: [{ kind: "diagram", title: "Grafo residual" }],
+      visuals: [
+        {
+          kind: "diagram",
+          title: "Grafo residual",
+          diagram: {
+            type: "tree",
+            nodes: [
+              { id: "s", label: "S", tone: "accent" },
+              { id: "t", label: "T", parent: "s", tone: "correct" },
+            ],
+            edges: [{ from: "s", to: "t", label: "cap 4" }],
+          },
+        },
+      ],
     };
     expect(topicNote.summary).toBeDefined();
     expect(entryNote.when).toBeDefined();

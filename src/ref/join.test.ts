@@ -42,9 +42,17 @@ describe("joinEntry", () => {
   });
 
   it("joinEntry gives each example its recorded output and preserves annotations", () => {
+    const visuals = [
+      {
+        kind: "steps",
+        title: "Passo a passo",
+        columns: ["Passo", "Valor"],
+        rows: [{ cells: ["init", { text: "0", code: true }] }],
+      },
+    ] as const;
     const draft: EntryDraft = {
       ...DRAFT,
-      visuals: [{ kind: "steps", title: "Passo a passo" }],
+      visuals,
       examples: [
         {
           title: "um",
@@ -72,7 +80,7 @@ describe("joinEntry", () => {
     ]);
     expect(entry.when).toBe("Sempre.");
     expect(entry.explain).toBe("Imprime.");
-    expect(entry.visuals).toEqual([{ kind: "steps", title: "Passo a passo" }]);
+    expect(entry.visuals).toEqual(visuals);
   });
 
   it("joinEntry gives a missing output an empty string", () => {

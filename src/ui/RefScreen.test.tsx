@@ -452,4 +452,59 @@ describe("RefScreen T101 coverage and edge navigation", () => {
     const searchList = screen.getByRole("list", { name: "Resultados" });
     expect(searchList.textContent).toContain("não existe na WF");
   });
+
+  it("renders Explicação visual section only when entry has visuals", () => {
+    const withVisuals: readonly Entry[] = CPP.map((e) => {
+      if (e.id === "vector") {
+        return {
+          ...e,
+          visuals: [
+            {
+              kind: "diagram",
+              title: "size vs capacity",
+              diagram: {
+                type: "memory",
+                cells: [
+                  { value: "2", state: "used" },
+                  { value: "livre", state: "free" },
+                ],
+                ranges: [{ from: 0, to: 1, label: "size() = 1", tone: "correct" }],
+              },
+            },
+          ],
+        };
+      }
+      if (e.id === "sort") return { ...e, visuals: [] };
+      return e;
+    });
+    vi.spyOn(langs, "entriesOf").mockReturnValue(withVisuals);
+
+    history.replaceState(null, "", "/#cpp/vector");
+    render(<RefScreen lang="cpp" />);
+
+    const vectorCard = entryArticle(titleOf("vector"));
+    const visualsSection = within(vectorCard).getByTestId("ref-visuals");
+    expect(
+      within(visualsSection).getByRole("heading", { level: 3, name: "Explicação visual" }),
+    ).toBeTruthy();
+    expect(within(visualsSection).getByRole("img")).toBeTruthy();
+
+    const headings = within(vectorCard)
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings.indexOf("Complexidade")).toBeLessThan(headings.indexOf("Explicação visual"));
+    expect(headings.indexOf("Explicação visual")).toBeLessThan(
+      headings.indexOf("Exemplos completos"),
+    );
+
+    // Entry with empty visuals or without visuals hides the section.
+    go("#cpp/sort");
+    const sortCard = entryArticle(titleOf("sort"));
+    expect(within(sortCard).queryByTestId("ref-visuals")).toBeNull();
+    expect(within(sortCard).queryByRole("heading", { name: "Explicação visual" })).toBeNull();
+
+    go("#cpp/lower_bound");
+    const lbCard = entryArticle(titleOf("lower_bound"));
+    expect(within(lbCard).queryByTestId("ref-visuals")).toBeNull();
+  });
 });

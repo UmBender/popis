@@ -503,6 +503,53 @@ describe("KactlScreen search and navigation", () => {
       ).toBe(`#kactl/graph/${next.id}`);
     }
   });
+
+  it("renders Explicação visual section only when kactl note has visuals", () => {
+    vi.spyOn(kactlNotes, "kactlEntryNote").mockImplementation((topic, id) => {
+      if (topic === "graph" && id === "floydwarshall") {
+        return {
+          when: "Use quando quiser menor caminho entre todos os pares com N pequeno.",
+          explain: "Relaxa caminhos via vértice intermediário k.",
+          visuals: [
+            {
+              kind: "steps",
+              title: "Iterações de k",
+              columns: ["k", "dist[0][2]"],
+              rows: [{ cells: ["0", { text: "7", code: true, tone: "accent" }] }],
+            },
+          ],
+        };
+      }
+      if (topic === "graph" && id === "bellmanford") {
+        return {
+          when: "Use com arestas negativas.",
+          visuals: [],
+        };
+      }
+      return undefined;
+    });
+
+    openAt("#kactl/graph/floydwarshall");
+    const floydCard = article("FloydWarshall");
+    const visualsSection = within(floydCard).getByTestId("kactl-visuals");
+    expect(
+      within(visualsSection).getByRole("heading", { level: 3, name: "Explicação visual" }),
+    ).toBeTruthy();
+    expect(within(visualsSection).getByRole("table")).toBeTruthy();
+
+    const headings = within(floydCard)
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings.indexOf("Explicação visual")).toBeLessThan(headings.indexOf("Como funciona"));
+
+    // Entry with empty visuals or no note hides Explicação visual.
+    go("#kactl/graph/bellmanford");
+    expect(screen.queryByTestId("kactl-visuals")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Explicação visual" })).toBeNull();
+
+    go("#kactl/graph/topo_sort");
+    expect(screen.queryByTestId("kactl-visuals")).toBeNull();
+  });
 });
 
 describe("KactlScreen in the app", () => {
