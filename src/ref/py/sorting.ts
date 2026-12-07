@@ -1,9 +1,46 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
+
+/** Editorial metadata for Python sorting section. */
+export const SORTING_META: SectionMeta = {
+  summary: "Ordenação estável com Timsort, funções `key=`, múltiplos critérios e `cmp_to_key`.",
+  intro:
+    "Tanto `list.sort()` quanto `sorted()` usam Timsort: O(n log n) no pior caso, O(n) em entradas quase ordenadas e sempre estável. Em Python 3, `key=` é calculado uma única vez por elemento (padrão decorate-sort-undecorate), sendo muito mais rápido que `functools.cmp_to_key`; além disso, a estabilidade permite ordenar por múltiplos critérios em duas passadas mesmo quando um deles é string decrescente.",
+  comparison: {
+    caption: "Formas de ordenar e especificar critérios em Python 3.9",
+    head: ["Forma", "Altera no lugar?", "Velocidade", "Quando usar"],
+    rows: [
+      [
+        "a.sort()",
+        "Sim (devolve None)",
+        "Mais rápida (sem cópia)",
+        "Quando a lista original pode ser modificada",
+      ],
+      [
+        "sorted(it)",
+        "Não (nova list)",
+        "O(n) extra de memória",
+        "Para preservar a entrada ou ordenar tuplas/sets",
+      ],
+      [
+        "key=lambda x: ...",
+        "Depende do método",
+        "1 chamada por elemento",
+        "Critério derivado ou tupla de chaves",
+      ],
+      [
+        "key=cmp_to_key(cmp)",
+        "Depende do método",
+        "Mais lenta (O(n log n) chamadas)",
+        "Apenas quando não há chave direta (ex.: frações/ângulos)",
+      ],
+    ],
+  },
+};
 
 /** Section 5: sorting with Timsort, key functions and multiple criteria. */
 export const SORTING: readonly EntryDraft[] = [
@@ -158,6 +195,21 @@ print()`,
     ],
     explain:
       "Só o nível é comparado. Dentro de cada grupo os tempos continuam crescentes, porque o Timsort nunca troca a ordem de itens com chaves iguais.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Estabilidade do Timsort em items = [(2, 'a'), (1, 'b'), (2, 'c'), (1, 'd')]",
+        caption:
+          "Ordenar só pela chave numérica t[0] preserva a ordem relativa original ('b' antes de 'd', 'a' antes de 'c').",
+        columns: ["Etapa", "Chave", "Estado da lista"],
+        rows: [
+          { cells: ["Entrada", "—", "[(2, 'a'), (1, 'b'), (2, 'c'), (1, 'd')]"] },
+          { cells: ["Grupo 1", "t[0] = 1", { text: "[(1, 'b'), (1, 'd')]", tone: "correct" }] },
+          { cells: ["Grupo 2", "t[0] = 2", { text: "[(2, 'a'), (2, 'c')]", tone: "accent" }] },
+          { cells: ["Resultado", "t[0]", "[(1, 'b'), (1, 'd'), (2, 'a'), (2, 'c')]"] },
+        ],
+      },
+    ],
   },
   {
     id: "sort_multi_key",
@@ -183,6 +235,18 @@ print(sorted(v, key=lambda t: (-t[1], t[0])))
 v.sort(key=lambda t: t[0])
 v.sort(key=lambda t: t[1], reverse=True)
 print(v)`,
+        explain:
+          "Ordenar primeiro por nome crescente e depois por pontuação decrescente produz a mesma ordem que a tupla `(-t[1], t[0])`.",
+        annotations: [
+          {
+            code: "key=lambda t: (-t[1], t[0])",
+            note: "Inverte a pontuação com sinal negativo e desempata por nome.",
+          },
+          {
+            code: "v.sort(key=lambda t: t[0]); v.sort(key=lambda t: t[1], reverse=True)",
+            note: "Duas passadas estáveis evitam precisar negar strings.",
+          },
+        ],
       },
     ],
     explain:

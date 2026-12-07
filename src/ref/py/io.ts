@@ -1,9 +1,41 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
+
+/** Editorial metadata for Python I/O section. */
+export const IO_META: SectionMeta = {
+  summary: "Leitura e escrita rápidas para evitar TLE em entradas com 10^5 linhas ou mais.",
+  intro:
+    "Em maratonas, `input()` e `print()` linha a linha costumam estourar o tempo quando há mais de 10^4 operações — tanto em CPython quanto em PyPy. Trocar para `sys.stdin.readline`, ler tudo em bytes com `sys.stdin.buffer.read().split()` e acumular a saída antes de um único `sys.stdout.write` resolve quase todos os gargalos de E/S; apenas problemas interativos exigem leitura linha a linha com `flush=True`.",
+  comparison: {
+    caption: "Estratégias de entrada e saída em Python 3.9 / PyPy",
+    head: ["Método", "Velocidade", "Interativo?", "Quando usar"],
+    rows: [
+      ["input() / print()", "Lenta (~10^4 ops)", "Sim", "Entradas pequenas ou protótipo rápido"],
+      [
+        "sys.stdin.readline",
+        "Rápida (~10^5 linhas)",
+        "Sim",
+        "Leitura linha a linha ou protocolo interativo",
+      ],
+      [
+        "sys.stdin.buffer.read().split()",
+        "Muito rápida",
+        "Não (espera EOF)",
+        "Grandes volumes em tokens sem depender de linhas",
+      ],
+      [
+        'sys.stdout.write("\\n".join(out))',
+        "Muito rápida",
+        "Com flush()",
+        "Saídas com dezenas de milhares de linhas",
+      ],
+    ],
+  },
+};
 
 /** Section 1: fast input and output for Python contests. */
 export const IO: readonly EntryDraft[] = [
@@ -39,6 +71,18 @@ for _ in range(q):
     out.append((r - l + 1) * (l + r) // 2)
 print(*out, sep="\n")`,
         input: "3\n1 10\n5 5\n1 1000000\n",
+        explain:
+          "Redefinir `input = sys.stdin.readline` acelera a leitura mantendo a sintaxe limpa, e acumular as respostas em `out` reduz a quantidade de chamadas de escrita.",
+        annotations: [
+          {
+            code: "input = sys.stdin.readline",
+            note: "Substitui o input padrão por leitura direta do buffer.",
+          },
+          {
+            code: 'print(*out, sep="\\n")',
+            note: "Imprime todas as respostas acumuladas de uma vez.",
+          },
+        ],
       },
     ],
     explain:
@@ -76,6 +120,35 @@ for x in data[2:2 + 2 * m]:
     grau[int(x)] += 1
 print(*grau[1:])`,
         input: "4 3\n1 2\n2 3\n2 4\n",
+        explain:
+          "A entrada inteira vira uma sequência única de bytes separados por espaço, permitindo indexar vértices e arestas sem parsear linha a linha.",
+      },
+    ],
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Fluxo de leitura em bloco com buffer.read().split()",
+        caption: "Cada linha mostra como os bytes da entrada viram tokens prontos para int().",
+        lang: "python",
+        rows: [
+          {
+            code: "data = sys.stdin.buffer.read().split()",
+            note: "Lê todo o stdin em bytes de uma só vez e quebra em tokens.",
+          },
+          {
+            code: "n, m = int(data[0]), int(data[1])",
+            note: "int() aceita bytes diretamente, evitando decodificar para str.",
+          },
+          {
+            code: "for x in data[2:2 + 2 * m]: grau[int(x)] += 1",
+            note: "Percorre apenas os 2m tokens das arestas sem criar cópias de strings.",
+          },
+          {
+            code: "4 3\\n1 2\\n2 3\\n2 4 -> [b'4', b'3', b'1', b'2', ...]",
+            note: "Quebras de linha e espaços múltiplos são tratados igualmente.",
+            kind: "output",
+          },
+        ],
       },
     ],
     explain:

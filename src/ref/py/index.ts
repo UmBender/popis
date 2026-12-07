@@ -1,14 +1,14 @@
 import type { Entry, EntryDraft, Section, SectionMeta } from "../model";
-import { IO } from "./io";
-import { ITER_FUNC } from "./iter_func";
-import { NUMBERS } from "./numbers";
+import { IO, IO_META } from "./io";
+import { ITER_FUNC, ITER_FUNC_META } from "./iter_func";
+import { NUMBERS, NUMBERS_META } from "./numbers";
 import { PY_EXAMPLE_OUTPUTS, PY_OUTPUTS } from "./outputs";
-import { PERF } from "./perf";
-import { PITFALLS } from "./pitfalls";
-import { RECURSION } from "./recursion";
-import { SORTING } from "./sorting";
-import { STRINGS } from "./strings";
-import { STRUCTURES } from "./structures";
+import { PERF, PERF_META } from "./perf";
+import { PITFALLS, PITFALLS_META } from "./pitfalls";
+import { RECURSION, RECURSION_META } from "./recursion";
+import { SORTING, SORTING_META } from "./sorting";
+import { STRINGS, STRINGS_META } from "./strings";
+import { STRUCTURES, STRUCTURES_META } from "./structures";
 import { CLASSES } from "./classes";
 import { joinEntry } from "../join";
 
@@ -19,15 +19,15 @@ const TABLE: readonly (readonly [
   drafts: readonly EntryDraft[],
   meta?: SectionMeta,
 ])[] = [
-  ["io", "Entrada e saída rápidas", IO],
-  ["perf", "Desempenho", PERF],
-  ["recursion", "Recursão", RECURSION],
-  ["structures", "Estruturas", [...STRUCTURES, ...CLASSES.structures]],
-  ["sorting", "Ordenação", [...SORTING, ...CLASSES.sorting]],
-  ["iter_func", "itertools e functools", [...ITER_FUNC, ...CLASSES.iter_func]],
-  ["numbers", "Números", NUMBERS],
-  ["strings", "Strings", STRINGS],
-  ["pitfalls", "Armadilhas", PITFALLS],
+  ["io", "Entrada e saída rápidas", IO, IO_META],
+  ["perf", "Desempenho", PERF, PERF_META],
+  ["recursion", "Recursão", RECURSION, RECURSION_META],
+  ["structures", "Estruturas", [...STRUCTURES, ...CLASSES.structures], STRUCTURES_META],
+  ["sorting", "Ordenação", [...SORTING, ...CLASSES.sorting], SORTING_META],
+  ["iter_func", "itertools e functools", [...ITER_FUNC, ...CLASSES.iter_func], ITER_FUNC_META],
+  ["numbers", "Números", NUMBERS, NUMBERS_META],
+  ["strings", "Strings", STRINGS, STRINGS_META],
+  ["pitfalls", "Armadilhas", PITFALLS, PITFALLS_META],
 ];
 
 /** The sections of the Python reference, in reading order (ADR-T47-1). */
