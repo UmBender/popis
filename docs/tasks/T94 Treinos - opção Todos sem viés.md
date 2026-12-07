@@ -1,11 +1,11 @@
 ---
 id: T94
 title: Treinos - opção Todos sem viés
-status: todo
+status: in-progress
 wave: 0
 branch: task/T94-unbiased-all
 depends_on: [T92, T90]
-adrs: []
+adrs: [ADR-T92-1, ADR-T94-1]
 tags: [task]
 ---
 
@@ -21,28 +21,99 @@ quem quer que jogue.
 - Todo treino que tenha progressão educacional deve ter uma opção sem viés
   de nível nem de pontos fracos, para competir.
 
-## Spec (rascunho; o passo de spec nomeia os testes)
+## Spec (`ADR-T94-1`)
 
 - **AC-1**: Vim Movimento, STL, Fatoração, Aritmética, Estimativa e
   Somatórios têm a escolha **Todos**, livre para qualquer um e desligada por
   padrão. Com a mesma seed e duração, dois perfis quaisquer recebem as mesmas
   questões.
+  - Provas: `src/storage/vim.test.ts` (`parseVimSettings` default `1` e `"all"`),
+    `src/storage/stl.test.ts` (`parseStlSettings` default `1` e `"all"`),
+    `src/storage/history.test.ts` (`DEFAULT_SETTINGS.all` desligado por padrão e
+    `loadSettings` retrocompatível), `src/ui/VimScreen.test.tsx`,
+    `src/ui/StlScreen.test.tsx`, `src/ui/ConfigScreen.test.tsx` (opção **Todos**
+    disponível nos 6 treinos), `src/vim/drills/target.prop.test.ts`,
+    `src/stl/drill.prop.test.ts`, `src/gen/arithmetic.prop.test.ts`,
+    `src/gen/factoring.prop.test.ts` (determinismo com a mesma seed em `"all"`).
 - **AC-2**: no Vim Movimento, cada alvo sorteia um nível de 2 a 7 com a
-  mesma chance e exige um comando dele; as teclas de todos os níveis valem.
+  mesma chance e exige um comando dele (mesmo se liberar todas as teclas criar
+  atalho menor); as teclas de todos os níveis valem.
+  - Provas: `src/vim/levels.test.ts` (`ALL_MOTION_LEVELS`, `isMotionSelection`),
+    `src/vim/drills/target.test.ts` e `src/vim/drills/target.prop.test.ts`
+    (`generateTarget(seed, index, "all")` só gera níveis 2..7, todos os níveis
+    2..7 aparecem com distribuição uniforme e o alvo exige comando do nível
+    sorteado), `src/vim/round.test.ts` (`pressRoundKey` aceita teclas de todos os
+    níveis quando `config.level === "all"`).
 - **AC-3**: no STL, os 19 modelos têm a mesma chance.
-- **AC-4**: Fatoração usa os 6 níveis; Estimativa e Somatórios, todos os
-  tipos; cada um com a mesma chance. Aritmética usa o padrão do app
-  (`DEFAULT_ARITHMETIC`: quatro operações, soma 2–100 + 2–100,
-  multiplicação 2–12 × 2–100).
+  - Provas: `src/stl/drill.test.ts` e `src/stl/drill.prop.test.ts`
+    (`generateStlItem(seed, index, "all")` sorteia entre os 19 `STL_MODELS` com
+    distribuição uniforme e preenche `item.level` via `modelLevel`).
+- **AC-4**: Fatoração usa os 6 níveis (`ALL_FACTORING`); Estimativa
+  (`DEFAULT_ESTIMATION`) e Somatórios (`DEFAULT_SUMS`), todos os tipos; cada um
+  com a mesma chance. Aritmética usa `ALL_ARITHMETIC` (quatro operações `add`,
+  `sub`, `mul`, `div`, soma 2–100 + 2–100, multiplicação 2–12 × 2–100).
+  - Provas: `src/gen/arithmetic.test.ts` (`ALL_ARITHMETIC`),
+    `src/gen/factoring.test.ts` (`ALL_FACTORING`),
+    `src/storage/history.test.ts` (`effectiveModeParams`).
 - **AC-5**: com Todos ligado, os controles de nível, tipos e faixas ficam
   desabilitados; ao desligar, a configuração da pessoa volta como estava.
+  - Provas: `src/ui/ConfigScreen.test.tsx` (desabilita operações, faixas, níveis
+    e tipos com Todos ligado; ao desligar restaura a configuração anterior;
+    inicia rodada mesmo com config manual inválida quando Todos está ligado),
+    `src/ui/App.test.tsx`.
 - **AC-6**: o nível automático fica desligado em Todos.
+  - Provas: `src/ui/VimScreen.test.tsx` (switch `Nível automático` desligado e
+    desabilitado em `"all"`; rodada em `"all"` não altera `level` pelo Elo),
+    `src/ui/ConfigScreen.test.tsx`, `src/ui/App.test.tsx` (switch `Nível
+    automático` desligado/desabilitado em Todos e Elo não altera config após
+    rodada em Todos).
 - **AC-7**: Todos tem melhor, média e tendência próprios. Nos quatro treinos
   configuráveis, uma configuração manual idêntica divide o mesmo histórico.
+  - Provas: `src/storage/vim.test.ts` (`vimSummary` e `assistedRoundCount`
+    isolam `"all"`), `src/stl/round.test.ts`, `src/storage/stl.test.ts`,
+    `src/stats/progress.test.ts` (`computeProgress` separa `vim-motion` `"all"`
+    como `Todos · <duração> s` e agrupa sessões de cálculo idênticas),
+    `src/ui/VimScreen.test.tsx`, `src/ui/StlScreen.test.tsx`,
+    `src/ui/App.test.tsx` (melhor/média/tendência de Todos isolados e
+    compartilhados com config manual idêntica, incluindo seleção das 4 operações
+    em qualquer ordem em Aritmética).
 - **AC-8**: rodadas em Todos contam para pontos fracos, Diário, revisão e
   rating, como as outras.
+  - Provas: `src/stats/derive.test.ts` (`motionEvents` grava `config: "all"`),
+    `src/stl/round.test.ts` (`stlOutputEvents` grava `config: "all"`),
+    `src/storage/migrate.test.ts` (migração de `vim-motion` `"all"`),
+    `src/storage/review.test.ts` (`recordVimMotionReview` com `level: "all"`),
+    `src/storage/backup.test.ts` (export/import preserva resultados `"all"` e
+    `StoredSettings.all`), `src/ui/App.test.tsx` (rodada em Todos grava
+    histórico, eventos e cartões de revisão).
 - **AC-9**: abrir pelo Diário um bloco de nível específico usa o nível do
   bloco e desliga Todos naquele treino.
+  - Provas: `src/ui/App.test.tsx` (abrir bloco do Diário com nível para
+    `vim-motion`, `arithmetic`, `estimation`, `sums` desliga Todos naquele
+    treino e aplica o nível do bloco), `src/ui/DailyScreen.test.tsx`.
+
+## Modelos e assinaturas definidos no spec
+
+- `src/vim/levels.ts`: `MotionSelection = Level | "all"`, `ALL_MOTION_LEVELS`,
+  `isMotionLevel`, `isMotionSelection`.
+- `src/vim/drills/target.ts`: `generateTarget(seed: number, index: number, selection: MotionSelection): VimTarget`.
+- `src/vim/round.ts`: `RoundConfig.level: MotionSelection`; `pressRoundKey` usa
+  `7` quando `config.level === "all"`.
+- `src/storage/vim.ts`: `VimSettings.level: MotionSelection`,
+  `VimResult.level: MotionSelection`, `vimSummary` e `assistedRoundCount` com
+  `MotionSelection`.
+- `src/stats/derive.ts`: `motionEventConfig(level: MotionSelection): string`.
+- `src/stl/drill.ts`: `StlSelection = StlLevel | "all"`, `isStlLevel`,
+  `isStlSelection`, `modelLevel(model: StlModel): StlLevel`,
+  `generateStlItem(seed, index, selection: StlSelection, models?)`.
+- `src/stl/round.ts`: `StlRoundConfig.level: StlSelection`; `stlOutputEvents`
+  usa `config: "all"` quando `round.config?.level === "all"`.
+- `src/storage/stl.ts`: `StlSettings.level: StlSelection`, `StlResult.level: StlSelection`.
+- `src/gen/arithmetic.ts`: `ALL_ARITHMETIC: ArithmeticSettings` (4 operações).
+- `src/gen/factoring.ts`: `ALL_FACTORING: FactoringSettings` (6 níveis).
+- `src/storage/history.ts`: `AllMode = "arithmetic" | "factoring" | "estimation" | "sums"`,
+  `ALL_MODES`, `isAllMode`, `StoredSettings.all: Readonly<Record<AllMode, boolean>>`,
+  `effectiveModeParams(settings: StoredSettings, mode: Mode): ModeSettings[Mode]`.
 
 ## Decisões do dono (2026-12-04)
 
@@ -87,7 +158,7 @@ quem quer que jogue.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T94): …`
+- [x] spec — `docs(T94): specify unbiased Todos option acceptance criteria`
 - [ ] tests — `test(T94): …`
 - [ ] models — `feat(T94): …`
 - [ ] behaviour — `feat(T94): …`
@@ -100,3 +171,12 @@ quem quer que jogue.
 - 2026-12-04: refinada com o dono; decisões e spec registrados.
 - 2026-12-06: GDB Saída movido para a T98 (junto com os novos 6 níveis); T94
   fica com os seis treinos restantes.
+- 2026-12-07: spec fechado em `ADR-T94-1`, com provas nomeadas para AC-1..AC-9 e
+  assinaturas definidas na branch `task/T94-unbiased-all`.
+- 2026-12-07 — UNATTENDED CHOICE: `DEFAULT_ARITHMETIC` em
+  `src/gen/arithmetic.ts` tem `operations: ["add", "mul"]` (padrão Zetamac
+  coberto por teste unitário), enquanto T94 pede explicitamente quatro
+  operações e faixas `2–100` / `2–12 × 2–100` para **Todos** em Aritmética;
+  criado `ALL_ARITHMETIC` com as 4 `OPERATIONS` mantendo `DEFAULT_ARITHMETIC`
+  intacto, e normalizada a ordem das operações em `ArithmeticFields` para que
+  selecionar as 4 operações manualmente divida o mesmo histórico de **Todos**.
