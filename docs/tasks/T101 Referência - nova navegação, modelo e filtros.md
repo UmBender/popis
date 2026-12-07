@@ -1,7 +1,7 @@
 ---
 id: T101
 title: Referência - nova navegação, modelo e filtros
-status: in-progress
+status: review
 wave: 0
 branch: task/T101-reference-ui-and-model
 depends_on: [T97]
@@ -146,11 +146,11 @@ e no protótipo `docs/proposals/telas/b/referencia.html`.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T101): specify reference navigation, model and filters`
-- [ ] tests — `test(T101): add failing tests for reference navigation, model and filters`
-- [ ] models — `feat(T101): evolve reference model, routing, filters and kactl notes hook`
-- [ ] behaviour — `feat(T101): implement three-level reference UI, GroupTabs and filters`
-- [ ] quality — `chore(T101): pass check, coverage and e2e gates`
-- [ ] docs — `docs(T101): record reference overhaul log`
+- [x] tests — `test(T101): add failing tests for reference navigation, model and filters`
+- [x] models — `feat(T101): evolve reference model, routing, filters and kactl notes hook`
+- [x] behaviour — `feat(T101): implement three-level reference UI, GroupTabs and filters`
+- [x] quality — `chore(T101): pass check, coverage and e2e gates`
+- [x] docs — `docs(T101): record reference overhaul log`
 
 ## Log
 
@@ -158,3 +158,6 @@ e no protótipo `docs/proposals/telas/b/referencia.html`.
 - 2026-12-07: branch `task/T101-reference-ui-and-model` criada a partir de `main`; spec refinada com critérios AC-1 a AC-9, contratos de tipos e arquivos de posse.
 - 2026-12-07 — TEST REPAIR: `src/ui/coherence.test.tsx` (`T19 AC-2: unique h1 titles`), `GROUP_TITLE_BY_ITEM` não listava `ref-cpp`, `ref-py` e `ref-kactl` no grupo `Referência` (ao contrário de `tests/e2e/coherence.spec.ts`), contradizendo AC-4 (`<h1>Referência</h1>` com `<GroupTabs>`). Adicionadas também `src/ui/coherence.test.tsx` e `src/ui/ref/RefParts.css` (para manter `app.css` abaixo do limite de linhas da T74) em *Files owned*.
 - 2026-12-07 — TEST REPAIR: `tests/e2e/highlight.spec.ts` (`T70: the C++ reference paints keywords, types and numbers with the syntax tokens`), buscava `.syn-keyword` apenas em `[data-testid="ref-example"]` esperando que `#cpp/sort` renderizasse toda a referência C++; sob AC-3 e AC-6 (`#cpp/sort` exibe só o verbete `sort`, cujo exemplo rápido não tem keywords, enquanto o exemplo completo na mesma página tem), o seletor foi ajustado para `.ref-entry .ref-code`. Adicionado `tests/e2e/highlight.spec.ts` em *Files owned*.
+- 2026-12-07: passos concluídos: `tests` (`96585a1`), `models` (`d5657fd`), `behaviour` (`ef13da7`) e `quality` (`0df6b49`). Desvios do spec original: `src/ui/ref/RefParts.css` criado para manter `src/ui/app.css` abaixo do limite de linhas da T74; `src/ui/coherence.test.tsx` e `tests/e2e/highlight.spec.ts` reparados e adicionados a *Files owned*; `src/ui/KactlScreen.edges.test.tsx` não precisou de alterações porque os casos de borda ficaram em `src/ui/KactlScreen.test.tsx`. Nenhum ADR novo necessário (tudo seguiu o `ADR-T97-1`).
+- 2026-12-07: gates no passo `quality` (`0df6b49`): `npm run check` verde (`tsc --noEmit`, `eslint` 0 avisos, `prettier --check` limpo, 308 arquivos / 5931 testes passando, `vite build` ok); `npm run coverage` verde em todos os limiares por pasta (zero `ERROR:`); `npm run test:e2e` verde (`117 passed`).
+- 2026-12-07 — Manual checks: revisão visual das páginas de capa, tópico e verbete (C++, Python e KACTL) em viewports desktop e estreitos comparadas a `docs/proposals/telas/b/referencia.html`.
