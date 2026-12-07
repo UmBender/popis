@@ -1,7 +1,7 @@
 ---
 id: T104
 title: Referência - introduções e visuais de C++ (bits, matemática e extensões)
-status: review
+status: done
 wave: 0
 branch: task/T104-cpp-ref-visuals-extra
 depends_on: [T102]

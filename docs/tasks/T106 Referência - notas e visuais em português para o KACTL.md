@@ -1,7 +1,7 @@
 ---
 id: T106
 title: Referência - notas e visuais em português para o KACTL
-status: review
+status: done
 wave: 0
 branch: task/T106-kactl-pt-notes
 depends_on: [T102]

@@ -1,7 +1,7 @@
 ---
 id: T105
 title: Referência - introduções e visuais de Python
-status: review
+status: done
 wave: 0
 branch: task/T105-py-ref-visuals
 depends_on: [T102]

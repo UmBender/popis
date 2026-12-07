@@ -1,7 +1,7 @@
 ---
 id: T103
 title: Referência - introduções e visuais de C++ (base e estruturas)
-status: review
+status: done
 wave: 0
 branch: task/T103-cpp-ref-visuals-core
 depends_on: [T102]

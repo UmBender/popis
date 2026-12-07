@@ -1,7 +1,7 @@
 ---
 id: T102
 title: Referência - componentes declarativos de explicação visual
-status: review
+status: done
 wave: 0
 branch: task/T102-reference-visuals
 depends_on: [T101]

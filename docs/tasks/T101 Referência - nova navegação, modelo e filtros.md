@@ -1,7 +1,7 @@
 ---
 id: T101
 title: Referência - nova navegação, modelo e filtros
-status: review
+status: done
 wave: 0
 branch: task/T101-reference-ui-and-model
 depends_on: [T97]
