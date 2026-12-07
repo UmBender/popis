@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./CheckLine.css";
 
 export interface CheckLineProps {
   readonly checked: boolean;
@@ -10,7 +11,27 @@ export interface CheckLineProps {
 }
 
 /** Flat checkable row backed by a drawn checkbox input. */
-export function CheckLine(props: CheckLineProps): ReactNode {
-  void props;
-  throw new Error("todo");
+export function CheckLine({
+  checked,
+  onChange,
+  disabled = false,
+  ariaLabel,
+  className,
+  children,
+}: CheckLineProps): ReactNode {
+  const classes = className !== undefined && className !== "" ? `check-line ${className}` : "check-line";
+  return (
+    <label className={classes}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        onChange={(e) => {
+          onChange(e.target.checked);
+        }}
+      />
+      {children}
+    </label>
+  );
 }

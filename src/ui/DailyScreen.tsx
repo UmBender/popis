@@ -35,7 +35,7 @@ import {
 } from "../storage/review";
 import { loadTypingLanguages } from "../storage/typing";
 import type { JsonValue } from "../core/problem";
-import { StartButton } from "./common/Form";
+import { StartButton, Switch } from "./common/Form";
 import { DailyTypingBlock } from "./DailyTypingBlock";
 import { skillLabel } from "./format";
 import { GameScreen } from "./GameScreen";
@@ -300,18 +300,15 @@ export function DailyScreen({
           </label>
 
           <div className="options-row" role="group" aria-label="Bloco de digitação">
-            <label className="op">
-              <input
-                type="checkbox"
-                checked={adaptive.dailyTyping.enabled}
-                onChange={(e) => {
-                  updateAdaptive({
-                    dailyTyping: { ...adaptive.dailyTyping, enabled: e.target.checked },
-                  });
-                }}
-              />
-              Bloco de digitação
-            </label>
+            <Switch
+              label="Bloco de digitação"
+              checked={adaptive.dailyTyping.enabled}
+              onChange={(checked) => {
+                updateAdaptive({
+                  dailyTyping: { ...adaptive.dailyTyping, enabled: checked },
+                });
+              }}
+            />
             <select
               aria-label="Duração da digitação"
               value={String(adaptive.dailyTyping.minutes)}

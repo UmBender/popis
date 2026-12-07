@@ -26,6 +26,7 @@ import {
   type IcpcResult,
   type IcpcSettings,
 } from "../storage/icpc";
+import { Switch } from "./common/Form";
 import { matchTrainingKey } from "./keys";
 import { RoundHistory } from "./shell/History";
 import { PanelTitle, Reference, useRunning } from "./shell/panel";
@@ -522,16 +523,13 @@ export function IcpcScreen({
               ))}
             </select>
 
-            <label className="icpc-ce-toggle">
-              <input
-                type="checkbox"
-                checked={settings.compileErrorCounts}
-                onChange={(e) => {
-                  change({ compileErrorCounts: e.target.checked });
-                }}
-              />
-              <span>CE conta penalidade</span>
-            </label>
+            <Switch
+              label="CE conta penalidade"
+              checked={settings.compileErrorCounts}
+              onChange={(checked) => {
+                change({ compileErrorCounts: checked });
+              }}
+            />
           </div>
         </div>
       )}

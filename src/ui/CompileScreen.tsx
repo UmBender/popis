@@ -40,6 +40,7 @@ import {
 } from "../storage/compile";
 import { recordEvents } from "../storage/events";
 import type { KeyValueStore } from "../storage/history";
+import { ChoiceCard } from "./common/Form";
 import { matchTrainingKey } from "./keys";
 import { ChoiceGrid, CodeLinePicker } from "./maratona/LineChoicePicker";
 import { RoundHistory } from "./shell/History";
@@ -382,26 +383,22 @@ export function CompileScreen({
             </select>
           </div>
 
-          <details className="vim-kinds-details" data-testid="compile-groups-details">
+          <details data-testid="compile-groups-details">
             <summary>Grupos de erro</summary>
-            <div className="vim-kinds compile-group-list">
+            <div className="choice-grid">
               {COMPILE_GROUPS.map((group) => {
                 const on = settings.groups.includes(group);
                 const only = on && settings.groups.length === 1;
                 return (
-                  <span key={group} className="vim-kind">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={only}
-                        onChange={(e) => {
-                          toggleGroup(group, e.target.checked);
-                        }}
-                      />
-                      {COMPILE_GROUP_LABELS[group]}
-                    </label>
-                  </span>
+                  <ChoiceCard
+                    key={group}
+                    label={COMPILE_GROUP_LABELS[group]}
+                    checked={on}
+                    disabled={only}
+                    onChange={(checked) => {
+                      toggleGroup(group, checked);
+                    }}
+                  />
                 );
               })}
             </div>

@@ -8,6 +8,7 @@ import {
   type GuideState,
 } from "../storage/guide";
 import type { KeyValueStore } from "../storage/history";
+import { CheckLine } from "./common/CheckLine";
 import { PanelTitle } from "./shell/panel";
 
 export type GuideScreenProps = {
@@ -64,16 +65,15 @@ export function GuideScreen({ store, onOpenLink }: GuideScreenProps): ReactNode 
                 const { link } = item;
                 return (
                   <li key={item.id} className="guide-item">
-                    <label className="guide-check">
-                      <input
-                        type="checkbox"
-                        checked={checkedSet.has(item.id)}
-                        onChange={() => {
-                          handleToggle(item.id);
-                        }}
-                      />
+                    <CheckLine
+                      className="guide-check"
+                      checked={checkedSet.has(item.id)}
+                      onChange={() => {
+                        handleToggle(item.id);
+                      }}
+                    >
                       <span>{item.text}</span>
-                    </label>
+                    </CheckLine>
                     {link !== undefined && (
                       <button
                         type="button"

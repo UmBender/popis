@@ -34,6 +34,7 @@ import {
   waRoundStats,
   type WaRound,
 } from "../wa/round";
+import { ChoiceCard } from "./common/Form";
 import { matchTrainingKey } from "./keys";
 import { ChoiceGrid, CodeLinePicker } from "./maratona/LineChoicePicker";
 import { RoundHistory } from "./shell/History";
@@ -347,26 +348,22 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
 
       {!running && (
         <div className="vim-options-block" data-panel="options">
-          <details className="vim-kinds-details" data-testid="wa-classes-details">
+          <details data-testid="wa-classes-details">
             <summary>Classes de bug</summary>
-            <div className="vim-kinds compile-group-list">
+            <div className="choice-grid">
               {WA_CLASSES.map((bugClass) => {
                 const on = settings.classes.includes(bugClass);
                 const only = on && settings.classes.length === 1;
                 return (
-                  <span key={bugClass} className="vim-kind">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={only}
-                        onChange={(e) => {
-                          toggleClass(bugClass, e.target.checked);
-                        }}
-                      />
-                      {WA_CLASS_LABELS[bugClass]}
-                    </label>
-                  </span>
+                  <ChoiceCard
+                    key={bugClass}
+                    label={WA_CLASS_LABELS[bugClass]}
+                    checked={on}
+                    disabled={only}
+                    onChange={(checked) => {
+                      toggleClass(bugClass, checked);
+                    }}
+                  />
                 );
               })}
             </div>
