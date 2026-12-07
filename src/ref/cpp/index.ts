@@ -1,16 +1,16 @@
 import type { Entry, EntryDraft, Section, SectionMeta } from "../model";
-import { ALGORITHMS } from "./algorithms";
+import { ALGORITHMS, ALGORITHMS_META } from "./algorithms";
 import { BITS } from "./bits";
-import { CONTAINERS } from "./containers";
+import { CONTAINERS, CONTAINERS_META } from "./containers";
 import { EXTRAS } from "./extras";
 import { GNU } from "./gnu";
-import { IO } from "./io";
+import { IO, IO_META } from "./io";
 import { MATH } from "./math";
 import { CPP_EXAMPLE_OUTPUTS, CPP_OUTPUTS } from "./outputs";
 import { PB_DS } from "./pb_ds";
 import { RANDOM } from "./random";
-import { STRINGS } from "./strings";
-import { TYPES } from "./types";
+import { STRINGS, STRINGS_META } from "./strings";
+import { TYPES, TYPES_META } from "./types";
 import { CLASSES } from "./classes";
 import { joinEntry } from "../join";
 
@@ -21,11 +21,11 @@ const TABLE: readonly (readonly [
   drafts: readonly EntryDraft[],
   meta?: SectionMeta,
 ])[] = [
-  ["io", "Template e I/O", IO],
-  ["types", "Tipos e limites", [...TYPES, ...CLASSES.types]],
-  ["containers", "Contêineres", [...CONTAINERS, ...CLASSES.containers]],
-  ["algorithms", "Algoritmos", ALGORITHMS],
-  ["strings", "Strings", STRINGS],
+  ["io", "Template e I/O", IO, IO_META],
+  ["types", "Tipos e limites", [...TYPES, ...CLASSES.types], TYPES_META],
+  ["containers", "Contêineres", [...CONTAINERS, ...CLASSES.containers], CONTAINERS_META],
+  ["algorithms", "Algoritmos", ALGORITHMS, ALGORITHMS_META],
+  ["strings", "Strings", STRINGS, STRINGS_META],
   ["bits", "Bits", BITS],
   ["math", "Matemática", MATH],
   ["random", "Aleatório e tempo", RANDOM],

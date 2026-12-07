@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for Section 2 (`types`). */
+export const TYPES_META: SectionMeta = {};
 
 /** Section 2: integer and real types and their limits. */
 export const TYPES: readonly EntryDraft[] = [

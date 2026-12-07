@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for Section 4 (`algorithms`). */
+export const ALGORITHMS_META: SectionMeta = {};
 
 /** Section 4: the algorithms of <algorithm> and <numeric> used in contests. */
 export const ALGORITHMS: readonly EntryDraft[] = [

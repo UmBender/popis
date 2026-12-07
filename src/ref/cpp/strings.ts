@@ -1,7 +1,10 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for Section 5 (`strings`). */
+export const STRINGS_META: SectionMeta = {};
 
 /** Section 5: std::string and characters. */
 export const STRINGS: readonly EntryDraft[] = [
