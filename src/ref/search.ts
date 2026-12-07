@@ -42,21 +42,58 @@ export type RefFilter = {
   readonly judgeOnly?: boolean;
 };
 
+function compareVersion(a: string, b: string): number {
+  const partsA = a.split(/(\d+)/);
+  const partsB = b.split(/(\d+)/);
+  const len = Math.max(partsA.length, partsB.length);
+  for (let i = 0; i < len; i++) {
+    const pa = partsA[i] ?? "";
+    const pb = partsB[i] ?? "";
+    const na = /^\d+$/.test(pa) ? Number(pa) : null;
+    const nb = /^\d+$/.test(pb) ? Number(pb) : null;
+    if (na !== null && nb !== null) {
+      if (na !== nb) return na - nb;
+    } else if (pa !== pb) {
+      return pa < pb ? -1 : 1;
+    }
+  }
+  return 0;
+}
+
 /** Filters entries by section, tag, minimum version, WF badge and search query. */
 export function filterEntries(entries: readonly Entry[], filter: RefFilter): readonly Entry[] {
-  void entries;
-  void filter;
-  throw new Error("todo");
+  const filtered = entries.filter((entry) => {
+    if (filter.section !== undefined && filter.section !== "" && entry.section !== filter.section) {
+      return false;
+    }
+    if (filter.tag !== undefined && filter.tag !== "" && !entry.tags.includes(filter.tag)) {
+      return false;
+    }
+    if (filter.since !== undefined && filter.since !== "" && entry.since !== filter.since) {
+      return false;
+    }
+    if (filter.judgeOnly === true && entry.judge !== true) {
+      return false;
+    }
+    return true;
+  });
+  return search(filtered, filter.query ?? "");
 }
 
 /** Distinct minimum language versions present in `entries`, sorted in ascending order. */
 export function availableVersions(entries: readonly Entry[]): readonly string[] {
-  void entries;
-  throw new Error("todo");
+  const versions = new Set<string>();
+  for (const entry of entries) {
+    if (entry.since !== undefined && entry.since !== "") versions.add(entry.since);
+  }
+  return [...versions].sort(compareVersion);
 }
 
 /** Distinct tags present in `entries`, sorted alphabetically. */
 export function availableTags(entries: readonly Entry[]): readonly string[] {
-  void entries;
-  throw new Error("todo");
+  const tags = new Set<string>();
+  for (const entry of entries) {
+    for (const tag of entry.tags) tags.add(tag);
+  }
+  return [...tags].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }

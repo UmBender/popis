@@ -84,18 +84,42 @@ export type KactlFilter = {
   readonly license?: KactlLicenseFilter;
 };
 
+const LICENSE_ORDER: readonly KactlLicenseFilter[] = [
+  "CC0",
+  "Unlicense",
+  "MIT",
+  "BSL-1.0",
+  "GFDL-1.2",
+  "maintainer-permission",
+  "link",
+];
+
 /** Filters KACTL rows by topic, license/link status and search query. */
 export function filterKactlRows(
   rows: readonly KactlRow[],
   filter: KactlFilter,
 ): readonly KactlRow[] {
-  void rows;
-  void filter;
-  throw new Error("todo");
+  const filtered = rows.filter((row) => {
+    if (filter.topic !== undefined && filter.topic !== "" && row.entry.topic !== filter.topic) {
+      return false;
+    }
+    if (filter.license !== undefined) {
+      if (filter.license === "link") {
+        if (row.entry.kind !== "link") return false;
+      } else if (row.entry.kind !== "full" || row.entry.license !== filter.license) {
+        return false;
+      }
+    }
+    return true;
+  });
+  return searchKactl(filtered, filter.query ?? "");
 }
 
 /** Distinct license or link values present in `rows`, in display order. */
 export function availableKactlLicenses(rows: readonly KactlRow[]): readonly KactlLicenseFilter[] {
-  void rows;
-  throw new Error("todo");
+  const present = new Set<KactlLicenseFilter>();
+  for (const row of rows) {
+    present.add(row.entry.kind === "link" ? "link" : row.entry.license);
+  }
+  return LICENSE_ORDER.filter((l) => present.has(l));
 }

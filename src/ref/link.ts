@@ -1,4 +1,4 @@
-import { entriesOf, isLang } from "./langs";
+import { entriesOf, isLang, sectionsOf } from "./langs";
 import type { Lang } from "./model";
 
 export type RefTarget = { readonly lang: Lang; readonly id: string };
@@ -10,6 +10,7 @@ export type RefView =
   | { readonly kind: "entry"; readonly lang: Lang; readonly id: string };
 
 const HASH = /^#?([a-z]+)\/([a-z0-9_]+)$/;
+const VIEW_HASH = /^#?([a-z]+)(?:\/([a-z0-9_]+))?$/;
 
 /** Reads "#cpp/lower_bound" (or without "#"); null for any other hash. */
 export function parseRefHash(hash: string): RefTarget | null {
@@ -29,12 +30,28 @@ export function refLink(ref: string): string {
 
 /** Resolves `#<lang>`, `#<lang>/<topic>` or `#<lang>/<id>` (unknown target falls back to cover; others return null). */
 export function parseRefView(hash: string): RefView | null {
-  void hash;
-  throw new Error("todo");
+  const match = VIEW_HASH.exec(hash);
+  if (match === null) return null;
+  const [, lang, target] = match;
+  if (lang === undefined || !isLang(lang)) return null;
+  if (target === undefined) return { kind: "cover", lang };
+  if (sectionsOf(lang).some((s) => s.id === target)) {
+    return { kind: "topic", lang, topic: target };
+  }
+  if (entriesOf(lang).some((e) => e.id === target)) {
+    return { kind: "entry", lang, id: target };
+  }
+  return { kind: "cover", lang };
 }
 
 /** Builds the URL hash for a reference view. */
 export function refHref(view: RefView): string {
-  void view;
-  throw new Error("todo");
+  switch (view.kind) {
+    case "cover":
+      return `#${view.lang}`;
+    case "topic":
+      return `#${view.lang}/${view.topic}`;
+    case "entry":
+      return `#${view.lang}/${view.id}`;
+  }
 }

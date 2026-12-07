@@ -19,13 +19,11 @@ export const KACTL_ENTRY_NOTES: Readonly<Record<string, KactlEntryNote>> = {};
 
 /** Returns the optional Portuguese note for a KACTL topic. */
 export function kactlTopicNote(topic: string): KactlTopicNote | undefined {
-  void topic;
-  throw new Error("todo");
+  return Object.hasOwn(KACTL_TOPIC_NOTES, topic) ? KACTL_TOPIC_NOTES[topic] : undefined;
 }
 
 /** Returns the optional Portuguese note for a KACTL algorithm (`topic/id`). */
 export function kactlEntryNote(topic: string, id: string): KactlEntryNote | undefined {
-  void topic;
-  void id;
-  throw new Error("todo");
+  const key = `${topic}/${id}`;
+  return Object.hasOwn(KACTL_ENTRY_NOTES, key) ? KACTL_ENTRY_NOTES[key] : undefined;
 }

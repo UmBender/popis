@@ -87,12 +87,13 @@ import { IcpcScreen } from "./IcpcScreen";
 import { RegexScreen, type RegexDrill } from "./RegexScreen";
 import type { GuideLearnItem, GuideLink } from "../guide/content";
 import { parseKactlHash } from "../ref/kactl/link";
-import { parseRefHash } from "../ref/link";
+import { parseRefView } from "../ref/link";
 import type { Lang } from "../ref/model";
 import { ContestsScreen } from "./ContestsScreen";
 import { HomeScreen } from "./home/HomeScreen";
 import type { NextTraining } from "./home/next";
 import { KactlScreen } from "./KactlScreen";
+import type { RefTabId } from "./ref/RefParts";
 import { RefScreen } from "./RefScreen";
 
 export type AppProps = {
@@ -148,11 +149,11 @@ const REGEX_DRILLS: Partial<Readonly<Record<ItemId, RegexDrill>>> = {
 /** The tree item of each language of the reference (T46, T47, ADR-T46-1, ADR-T47-1). */
 const REF_ITEMS: Readonly<Record<Lang, ItemId>> = { cpp: "ref-cpp", py: "ref-py" };
 
-/** The reference item a `#<lang>/<id>` hash opens, if any. */
+/** The reference item a `#<lang>`, `#<lang>/<topic>`, `#<lang>/<id>` or `#kactl...` hash opens. */
 function hashItem(): ItemId | null {
   if (parseKactlHash(window.location.hash) !== null) return "ref-kactl";
-  const target = parseRefHash(window.location.hash);
-  return target === null ? null : REF_ITEMS[target.lang];
+  const view = parseRefView(window.location.hash);
+  return view === null ? null : REF_ITEMS[view.lang];
 }
 
 function sessionConfig<M extends Mode>(
@@ -385,7 +386,13 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     selectGroupTab(tab);
   };
 
-  // A `#<lang>/<id>` link opens the reference on that entry (T46 AC-6).
+  const selectRefTab = (tab: RefTabId) => {
+    const target = tab === "ref-cpp" ? "#cpp" : tab === "ref-py" ? "#py" : "#kactl";
+    if (window.location.hash !== target) window.history.pushState(null, "", target);
+    selectGroupTab(tab);
+  };
+
+  // A `#<lang>...` or `#kactl...` link opens the reference on that view (T46 AC-6, T101 AC-3).
   const latestChoose = useRef(choose);
   useEffect(() => {
     latestChoose.current = choose;
@@ -396,8 +403,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
       if (id !== null) latestChoose.current(id);
     };
     window.addEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onHash);
     return () => {
       window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("popstate", onHash);
     };
   }, []);
 
@@ -812,11 +821,20 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           />
         );
       case "ref-cpp":
-        return <RefScreen key="cpp" lang="cpp" />;
+        return (
+          <RefScreen
+            key="cpp"
+            lang="cpp"
+            onSelectTab={selectRefTab}
+            autoFocusTab={focusTypingTab}
+          />
+        );
       case "ref-py":
-        return <RefScreen key="py" lang="py" />;
+        return (
+          <RefScreen key="py" lang="py" onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />
+        );
       case "ref-kactl":
-        return <KactlScreen />;
+        return <KactlScreen onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />;
       case "contests":
         return <ContestsScreen clock={clock} store={store} fetchData={fetchData} />;
       case "data":
