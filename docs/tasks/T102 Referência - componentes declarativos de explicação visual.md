@@ -1,7 +1,7 @@
 ---
 id: T102
 title: Referência - componentes declarativos de explicação visual
-status: in-progress
+status: review
 wave: 0
 branch: task/T102-reference-visuals
 depends_on: [T101]
@@ -104,12 +104,15 @@ e no protótipo `docs/proposals/telas/b/referencia.html`.
 
 ## Subtasks
 
-- [ ] Definir contratos puros (`src/ref/visual.ts`, `src/ref/model.ts`) e geometria SVG (`src/ref/visualLayout.ts`)
-- [ ] Escrever testes unitários e de componente para todos os AC-n (vermelhos antes da implementação)
-- [ ] Implementar os renderizadores declarativos (`VisualBlocks.tsx`, `RefParts.css`) e integrar em `RefScreen` e `KactlScreen`
-- [ ] Garantir `npm run check`, `npm run coverage` e `npm run test:e2e` verdes
+- [x] Definir contratos puros (`src/ref/visual.ts`, `src/ref/model.ts`) e geometria SVG (`src/ref/visualLayout.ts`)
+- [x] Escrever testes unitários e de componente para todos os AC-n (vermelhos antes da implementação)
+- [x] Implementar os renderizadores declarativos (`VisualBlocks.tsx`, `RefParts.css`) e integrar em `RefScreen` e `KactlScreen`
+- [x] Garantir `npm run check`, `npm run coverage` e `npm run test:e2e` verdes
 
 ## Log
 
 - 2026-12-06: nota criada a partir da [[T97 Referência - reestruturação da documentação|T97]].
 - 2026-12-07: branch `task/T102-reference-visuals` criada a partir de `task/T101-reference-ui-and-model` e spec detalhada com AC-1..AC-6.
+- 2026-12-07: passos concluídos: `tests` (`a00e0d6`), `models` (`83b0974`), `behaviour` (`2cbcd92`) e `quality` (`8d522bd`). Sem desvios do spec (todos os arquivos dentro de *Files owned*; `vite.config.ts` não precisou de ajuste de limiar; nenhum ADR novo necessário além do `ADR-T97-1`).
+- 2026-12-07: gates no passo `quality` (`8d522bd`): `npm run check` verde (`tsc --noEmit`, `eslint . --max-warnings 0`, `prettier --check .`, 310 arquivos / 5948 testes, `vite build`); `npm run coverage` verde em todos os limiares de `vite.config.ts`; `npm run test:e2e` verde (`117 passed`).
+- 2026-12-07 — Manual checks: inspeção visual dos SVGs declarativos, blocos de código anotado e tabelas de passo a passo no navegador.
