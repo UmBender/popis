@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { entriesOf } from "./langs";
 import type { Entry } from "./model";
-import { normalize, search } from "./search";
+import { availableTags, availableVersions, filterEntries, normalize, search } from "./search";
 
-// T46 AC-2: pure search over title, tags and signature, without accents or case.
+// T46 AC-2 & T101 AC-5: pure search and quick filters over title, tags, signature, section, version and judge.
 
 function entry(id: string, fields: Partial<Entry> = {}): Entry {
   return {
@@ -12,8 +12,11 @@ function entry(id: string, fields: Partial<Entry> = {}): Entry {
     section: "io",
     title: id,
     signature: "",
+    when: "",
     example: "",
     output: "",
+    examples: [],
+    explain: "",
     pitfalls: [],
     tags: [],
     ...fields,
@@ -128,5 +131,58 @@ describe("search over when", () => {
     const both = entry("both", { title: "map", when: "Chave com hash próprio." });
     const one = entry("one", { title: "map" });
     expect(search([one, both], "map hash proprio").map((e) => e.id)).toEqual(["both"]);
+  });
+});
+
+// T101 AC-5: quick filters by topic, tag, version and WF badge.
+
+describe("filterEntries", () => {
+  it("filterEntries filters by section, tag, since, judgeOnly and query", () => {
+    const a = entry("a", {
+      section: "containers",
+      title: "vector",
+      tags: ["sequencia"],
+      since: "C++11",
+    });
+    const b = entry("b", {
+      section: "algorithms",
+      title: "ranges_sort",
+      tags: ["ordenacao"],
+      since: "C++20",
+      judge: true,
+    });
+    const c = entry("c", {
+      section: "algorithms",
+      title: "sort",
+      tags: ["ordenacao"],
+      since: "C++11",
+    });
+    const list = [a, b, c];
+
+    expect(filterEntries(list, {}).map((e) => e.id)).toEqual(["a", "b", "c"]);
+    expect(filterEntries(list, { section: "algorithms" }).map((e) => e.id)).toEqual(["b", "c"]);
+    expect(filterEntries(list, { tag: "ordenacao" }).map((e) => e.id)).toEqual(["b", "c"]);
+    expect(filterEntries(list, { since: "C++20" }).map((e) => e.id)).toEqual(["b"]);
+    expect(filterEntries(list, { judgeOnly: true }).map((e) => e.id)).toEqual(["b"]);
+    expect(filterEntries(list, { section: "algorithms", query: "sort" }).map((e) => e.id)).toEqual([
+      "c",
+      "b",
+    ]);
+    expect(filterEntries(list, { section: "containers", judgeOnly: true })).toEqual([]);
+  });
+
+  it("availableVersions and availableTags list sorted distinct values", () => {
+    const pyList = [
+      entry("a", { lang: "py", since: "Python 3.10", tags: ["z", "a"] }),
+      entry("b", { lang: "py", since: "Python 3.8", tags: ["a", "m"] }),
+      entry("c", { lang: "py", since: "Python 3.9", tags: [] }),
+      entry("d", { lang: "py", tags: ["m"] }),
+    ];
+    expect(availableVersions(pyList)).toEqual(["Python 3.8", "Python 3.9", "Python 3.10"]);
+    expect(availableTags(pyList)).toEqual(["a", "m", "z"]);
+
+    const cppVersions = availableVersions(CPP);
+    expect(cppVersions).toEqual(["C++11", "C++14", "C++17", "C++20", "C++23"]);
+    expect(availableTags(CPP).length).toBeGreaterThan(5);
   });
 });

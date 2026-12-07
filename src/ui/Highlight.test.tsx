@@ -242,6 +242,7 @@ describe("Highlight reference", () => {
   it("RefScreen highlights the signature and example of a C++ entry", () => {
     const sort = entriesOf("cpp").find((e) => e.id === "sort");
     expect(sort).toBeDefined();
+    history.replaceState(null, "", "/#cpp/sort");
     render(<RefScreen lang="cpp" />);
     const article = screen.getByRole("article", { name: sort?.title ?? "" });
     const example = within(article).getByTestId("ref-example");
@@ -251,24 +252,28 @@ describe("Highlight reference", () => {
     expect(domKinds(example)).toEqual(charKinds("cpp", sort?.example ?? ""));
     expect(domKinds(signature)).toEqual(charKinds("cpp", sort?.signature ?? ""));
     expect(hasSyntax(example)).toBe(true);
-    for (const el of screen.getAllByTestId("ref-example")) {
+    for (const el of within(article).getAllByTestId("ref-full-code")) {
       expect(domKinds(el)).toEqual(charKinds("cpp", el.textContent ?? ""));
     }
   });
 
   it("RefScreen highlights a Python example as python", () => {
+    const bisect = entriesOf("py").find((e) => e.id === "bisect_left");
+    expect(bisect).toBeDefined();
+    history.replaceState(null, "", "/#py/bisect_left");
     render(<RefScreen lang="py" />);
-    const examples = screen.getAllByTestId("ref-example");
-    expect(examples).toHaveLength(entriesOf("py").length);
-    for (const el of examples) {
+    const example = screen.getByTestId("ref-example");
+    expect(domKinds(example)).toEqual(charKinds("python", bisect?.example ?? ""));
+    expect(hasSyntax(example)).toBe(true);
+    for (const el of screen.getAllByTestId("ref-full-code")) {
       expect(domKinds(el)).toEqual(charKinds("python", el.textContent ?? ""));
     }
-    expect(examples.some(hasSyntax)).toBe(true);
   });
 
   it("RefScreen keeps input and output plain", () => {
+    history.replaceState(null, "", "/#cpp/read_until_eof");
     render(<RefScreen lang="cpp" />);
-    expect(screen.getAllByTestId("ref-example").some(hasSyntax)).toBe(true);
+    expect(hasSyntax(screen.getByTestId("ref-example"))).toBe(true);
     const io = [...screen.getAllByTestId("ref-output"), ...screen.queryAllByTestId("ref-input")];
     expect(io.length).toBeGreaterThan(0);
     for (const el of io) expect(el.querySelector(ANY_SYN)).toBeNull();

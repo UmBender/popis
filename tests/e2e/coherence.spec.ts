@@ -27,6 +27,9 @@ const GROUP_BY_LABEL: Readonly<Record<string, string>> = {
   "Comandos (Shell)": "Shell",
   "Aprender (Regex)": "Regex",
   Prática: "Regex",
+  "C++": "Referência",
+  Python: "Referência",
+  KACTL: "Referência",
 };
 
 test("training keys work uniformly across calculation, typing, text and vim", async ({ page }) => {
