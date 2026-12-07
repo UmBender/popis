@@ -1,9 +1,12 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
+
+/** Editorial metadata for Python recursion section. */
+export const RECURSION_META: SectionMeta = {};
 
 /** Section 3: recursion limits, thread stack size and iterative alternatives. */
 export const RECURSION: readonly EntryDraft[] = [

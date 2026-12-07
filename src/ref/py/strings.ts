@@ -1,9 +1,12 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
+
+/** Editorial metadata for Python strings section. */
+export const STRINGS_META: SectionMeta = {};
 
 /** Section 8: strings, slicing, formatting and character utilities. */
 export const STRINGS: readonly EntryDraft[] = [

@@ -1,9 +1,12 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
+
+/** Editorial metadata for Python structures section. */
+export const STRUCTURES_META: SectionMeta = {};
 
 /** Section 4: core data structures and their complexities. */
 export const STRUCTURES: readonly EntryDraft[] = [

@@ -1,9 +1,12 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
+
+/** Editorial metadata for Python pitfalls section. */
+export const PITFALLS_META: SectionMeta = {};
 
 /** Section 9: Python pitfalls in contests and post-3.9 syntax traps. */
 export const PITFALLS: readonly EntryDraft[] = [

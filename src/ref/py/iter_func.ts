@@ -1,9 +1,12 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 
 const p = String.raw;
 const REF = "https://docs.python.org/3.9/";
+
+/** Editorial metadata for Python itertools and functools section. */
+export const ITER_FUNC_META: SectionMeta = {};
 
 /** Section 6: itertools and functools helpers used in contests. */
 export const ITER_FUNC: readonly EntryDraft[] = [
