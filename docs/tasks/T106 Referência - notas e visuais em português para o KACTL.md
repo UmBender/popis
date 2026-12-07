@@ -1,7 +1,7 @@
 ---
 id: T106
 title: Referência - notas e visuais em português para o KACTL
-status: in-progress
+status: review
 wave: 0
 branch: task/T106-kactl-pt-notes
 depends_on: [T102]
@@ -134,10 +134,10 @@ declarativos `VisualBlock` definidos na T102 (`src/ref/visual.ts`).
 
 ## Subtasks
 
-- [ ] Escrever testes para os AC-1..AC-5 em `src/ref/kactl/notes/index.test.ts` e `src/ui/KactlScreen.test.tsx` (vermelhos antes da implementação)
-- [ ] Estruturar stubs de `src/ref/kactl/notes/` (`topics.ts`, `dataStructures.ts`, `graph.ts`, `strings.ts`, `math.ts`, `geometry.ts`, `index.ts`) com `tsc --noEmit` verde
-- [ ] Popular as introduções dos 10 tópicos e a primeira leva de 31 algoritmos com visuais declarativos
-- [ ] Garantir `npm run check`, `npm run coverage` e `npm run test:e2e` verdes
+- [x] Escrever testes para os AC-1..AC-5 em `src/ref/kactl/notes/index.test.ts` e `src/ui/KactlScreen.test.tsx` (vermelhos antes da implementação)
+- [x] Estruturar stubs de `src/ref/kactl/notes/` (`topics.ts`, `dataStructures.ts`, `graph.ts`, `strings.ts`, `math.ts`, `geometry.ts`, `index.ts`) com `tsc --noEmit` verde
+- [x] Popular as introduções dos 10 tópicos e a primeira leva de 31 algoritmos com visuais declarativos
+- [x] Garantir `npm run check`, `npm run coverage` e `npm run test:e2e` verdes
 
 ## Log
 
@@ -145,3 +145,6 @@ declarativos `VisualBlock` definidos na T102 (`src/ref/visual.ts`).
 - 2026-12-07: branch `task/T106-kactl-pt-notes` criada a partir de `task/T102-reference-visuals` e spec detalhada com AC-1..AC-5.
 - 2026-12-07 — UNATTENDED CHOICE: `KACTL_DATA.topics` no commit fixo `a699a7a` possui 10 tópicos (`contest`, `data-structures`, `numerical`, `number-theory`, `combinatorial`, `graph`, `geometry`, `strings`, `various`, `tex`), embora `ADR-T97-1` e o rascunho tenham citado 11 por simetria com C++; `KACTL_TOPIC_NOTES` cobre todos os 10 tópicos existentes em `KACTL_DATA.topics`.
 - 2026-12-07 — UNATTENDED CHOICE: primeira leva fixada em 31 algoritmos clássicos (dentro da faixa 25–35 definida pelo dono) organizados por área em 5 módulos (`dataStructures.ts`, `graph.ts`, `strings.ts`, `math.ts`, `geometry.ts`), reexportados via `Object.assign(Object.create(null), ...)` em `src/ref/kactl/notes/index.ts`.
+- 2026-12-07: testes (AC-1..AC-5), stubs e implementação das notas em português para os 10 tópicos e 31 algoritmos concluídos; formatação e quality gates verificados no passo 6 (`chore(T106)`).
+- 2026-12-07: status atualizado para `review`.
+- Manual checks: conferir visualmente na `KactlScreen` no navegador a legibilidade das introduções de tópicos, tabelas comparativas e blocos visuais (`annotated`, `steps`, `diagram`) em português.
