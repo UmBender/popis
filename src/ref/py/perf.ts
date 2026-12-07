@@ -14,10 +14,25 @@ export const PERF_META: SectionMeta = {
     caption: "Escolhas de desempenho entre CPython e PyPy3",
     head: ["Cenário", "Alternativa lenta", "Alternativa rápida", "Ganho principal"],
     rows: [
-      ["Laços numéricos", "Código no escopo global", "Laços dentro de def main() no PyPy3", "Acesso local (LOAD_FAST) + JIT"],
-      ["Grade n × m", "[[0] * m for _ in range(n)]", "[0] * (n * m) com g[i * m + j]", "Menos indireção e metade da RAM"],
+      [
+        "Laços numéricos",
+        "Código no escopo global",
+        "Laços dentro de def main() no PyPy3",
+        "Acesso local (LOAD_FAST) + JIT",
+      ],
+      [
+        "Grade n × m",
+        "[[0] * m for _ in range(n)]",
+        "[0] * (n * m) com g[i * m + j]",
+        "Menos indireção e metade da RAM",
+      ],
       ["Montar string", "s += pedaco em laço", '"".join(partes)', "Evita O(n^2) cópias"],
-      ["Chaves em heap/BFS", "Tuplas (dist, u)", "Inteiro empacotado (dist << B) | u", "Zero alocação de tuplas"],
+      [
+        "Chaves em heap/BFS",
+        "Tuplas (dist, u)",
+        "Inteiro empacotado (dist << B) | u",
+        "Zero alocação de tuplas",
+      ],
     ],
   },
 };
@@ -242,7 +257,10 @@ print(dist[3], dist[n * m - 1])`,
         explain:
           "Transformar (i, j) no índice único `i * m + j` permite guardar toda a grade em um único vetor contíguo de inteiros.",
         annotations: [
-          { code: "i, j = divmod(u, m)", note: "Recupera linha e coluna a partir do índice plano." },
+          {
+            code: "i, j = divmod(u, m)",
+            note: "Recupera linha e coluna a partir do índice plano.",
+          },
           { code: "v = a * m + b", note: "Mapeia a célula vizinha (a, b) para o vetor 1D." },
         ],
       },
@@ -339,14 +357,20 @@ print()`,
       {
         kind: "diagram",
         title: "Empacotamento de (a, b) em um inteiro (B=4 bits)",
-        caption: "Os bits altos guardam a (deslocado << 4) e os bits baixos guardam b (mascarado com & 0b1111).",
+        caption:
+          "Os bits altos guardam a (deslocado << 4) e os bits baixos guardam b (mascarado com & 0b1111).",
         diagram: {
           type: "bitmask",
           showIndices: true,
           rows: [
             { label: "a = 5 << 4", bits: "01010000", highlight: [7, 6, 5, 4], tone: "accent" },
             { label: "b = 3", bits: "00000011", highlight: [3, 2, 1, 0], tone: "correct" },
-            { label: "(a << 4) | b", bits: "01010011", highlight: [7, 6, 5, 4, 3, 2, 1, 0], tone: "warning" },
+            {
+              label: "(a << 4) | b",
+              bits: "01010011",
+              highlight: [7, 6, 5, 4, 3, 2, 1, 0],
+              tone: "warning",
+            },
           ],
         },
       },

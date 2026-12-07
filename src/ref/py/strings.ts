@@ -7,7 +7,8 @@ const REF = "https://docs.python.org/3.9/";
 
 /** Editorial metadata for Python strings section. */
 export const STRINGS_META: SectionMeta = {
-  summary: "Manipulação de strings imutáveis: slicing `[l:r]`, `split`/`join`, formatação e prefixos.",
+  summary:
+    "Manipulação de strings imutáveis: slicing `[l:r]`, `split`/`join`, formatação e prefixos.",
   intro:
     "Strings em Python são imutáveis: toda fatia `s[l:r]` ou concatenação com `+` cria uma nova string em O(k). Por isso, para montar texto em laço use `''.join(partes)`, e em recursões/DP passe índices `(l, r)` em vez de fatiar `s[l:r]` a cada chamada. No Python 3.9, `removeprefix` e `removesuffix` já existem e evitam o erro clássico de usar `strip('abc')` achando que remove um prefixo literal.",
   comparison: {
@@ -17,7 +18,11 @@ export const STRINGS_META: SectionMeta = {
       ["s[l:r:passo]", "O(r - l)", "Sempre cria uma cópia nova; r é exclusivo"],
       ['s.split() vs s.split(" ")', "O(n)", "Sem argumento ignora espaços repetidos e \\n"],
       ['"".join(partes)', "O(total)", "Forma linear de concatenar várias strings"],
-      ["removeprefix / removesuffix", "O(n)", "Disponível desde Python 3.9 (substitui lstrip/rstrip literais)"],
+      [
+        "removeprefix / removesuffix",
+        "O(n)",
+        "Disponível desde Python 3.9 (substitui lstrip/rstrip literais)",
+      ],
     ],
   },
 };
@@ -52,7 +57,10 @@ print([m[i::3] for i in range(3)])`,
           "Fatias com índices fora da string ou com início maior que o fim nunca lançam `IndexError`: devolvem apenas `''`.",
         annotations: [
           { code: "s[i:] + s[:i]", note: "Gera a rotação à esquerda de i posições em O(n)." },
-          { code: "s[-1:0:-2]", note: "Passo negativo percorre de trás para frente até antes do índice 0." },
+          {
+            code: "s[-1:0:-2]",
+            note: "Passo negativo percorre de trás para frente até antes do índice 0.",
+          },
         ],
       },
     ],
@@ -67,8 +75,22 @@ print([m[i::3] for i in range(3)])`,
           type: "range",
           items: ["m", "a", "r", "a", "t", "o", "n", "a"],
           ranges: [
-            { from: 2, to: 5, label: "s[2:5] = 'rat'", tone: "correct", position: "bottom", halfOpen: true },
-            { from: 5, to: 8, label: "s[5:] = 'ona'", tone: "accent", position: "top", halfOpen: true },
+            {
+              from: 2,
+              to: 5,
+              label: "s[2:5] = 'rat'",
+              tone: "correct",
+              position: "bottom",
+              halfOpen: true,
+            },
+            {
+              from: 5,
+              to: 8,
+              label: "s[5:] = 'ona'",
+              tone: "accent",
+              position: "top",
+              halfOpen: true,
+            },
           ],
           markers: [
             { index: 2, label: "l=2", tone: "correct", position: "top" },

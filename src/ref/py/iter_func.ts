@@ -7,16 +7,32 @@ const REF = "https://docs.python.org/3.9/";
 
 /** Editorial metadata for Python itertools and functools section. */
 export const ITER_FUNC_META: SectionMeta = {
-  summary: "Iteradores preguiçosos de `itertools` e memoização com `functools` compatíveis com Python 3.9.",
+  summary:
+    "Iteradores preguiçosos de `itertools` e memoização com `functools` compatíveis com Python 3.9.",
   intro:
     "As funções de `itertools` operam sob demanda em O(1) de memória extra: `accumulate(a, initial=0)` monta somas de prefixo, `groupby` agrupa apenas elementos consecutivos iguais e `product`/`permutations`/`combinations` geram combinações sem alocar listas gigantes. Já `functools.lru_cache` / `@cache` (disponível desde o Python 3.9) acelera DP recursiva pequena, mas no PyPy tabelas iterativas planas continuam mais rápidas.",
   comparison: {
     caption: "Ferramentas de itertools e functools em Python 3.9",
     head: ["Ferramenta", "Complexidade", "Memória extra", "Cuidado principal"],
     rows: [
-      ["accumulate(a, initial=0)", "O(n)", "O(n) se converter em list", "Exige initial=0 para indexação [l, r) sem if"],
-      ["groupby(it, key=...)", "O(n)", "O(1) por grupo", "Só junta vizinhos iguais; ordene antes se precisar"],
-      ["@lru_cache(maxsize=None)", "O(1) por estado", "O(estados)", "Argumentos hashable; chame cache_clear() entre casos"],
+      [
+        "accumulate(a, initial=0)",
+        "O(n)",
+        "O(n) se converter em list",
+        "Exige initial=0 para indexação [l, r) sem if",
+      ],
+      [
+        "groupby(it, key=...)",
+        "O(n)",
+        "O(1) por grupo",
+        "Só junta vizinhos iguais; ordene antes se precisar",
+      ],
+      [
+        "@lru_cache(maxsize=None)",
+        "O(1) por estado",
+        "O(estados)",
+        "Argumentos hashable; chame cache_clear() entre casos",
+      ],
       ["pairwise(a) (3.10+)", "O(n)", "O(1)", "Não existe na WF (3.9); use zip(a, a[1:])"],
     ],
   },
@@ -56,8 +72,14 @@ print(p[4] - p[1])`,
         explain:
           "`initial=0` adiciona um zero no início do vetor de prefixos, garantindo que qualquer intervalo `[l, r)` seja `p[r] - p[l]`.",
         annotations: [
-          { code: "list(accumulate([2, 7, 1, 8, 3], max))", note: "Aceita qualquer operador binário associativo no 2º argumento." },
-          { code: "p = list(accumulate(mov, initial=0))", note: "Gera n + 1 prefixos começando em 0." },
+          {
+            code: "list(accumulate([2, 7, 1, 8, 3], max))",
+            note: "Aceita qualquer operador binário associativo no 2º argumento.",
+          },
+          {
+            code: "p = list(accumulate(mov, initial=0))",
+            note: "Gera n + 1 prefixos começando em 0.",
+          },
         ],
       },
     ],
@@ -67,7 +89,8 @@ print(p[4] - p[1])`,
       {
         kind: "diagram",
         title: "Somas de prefixo com accumulate(a, initial=0)",
-        caption: "Para a = [3, 1, 4, 1, 5], pref[4] - pref[1] = 9 - 3 = 6 calcula a soma do trecho [1, 4).",
+        caption:
+          "Para a = [3, 1, 4, 1, 5], pref[4] - pref[1] = 9 - 3 = 6 calcula a soma do trecho [1, 4).",
         diagram: {
           type: "memory",
           cells: [
@@ -79,7 +102,14 @@ print(p[4] - p[1])`,
             { value: "14", label: "p[5]", state: "used" },
           ],
           ranges: [
-            { from: 1, to: 4, label: "a[1..4) -> pref[4] - pref[1] = 6", tone: "correct", position: "top", halfOpen: true },
+            {
+              from: 1,
+              to: 4,
+              label: "a[1..4) -> pref[4] - pref[1] = 6",
+              tone: "correct",
+              position: "top",
+              halfOpen: true,
+            },
           ],
         },
       },
@@ -298,12 +328,19 @@ print(f.cache_info().currsize)`,
       {
         kind: "annotated",
         title: "Ciclo de vida da memoização com @lru_cache(maxsize=None)",
-        caption: "Em múltiplos casos de teste, limpar o cache evita reaproveitar estados da instância anterior.",
+        caption:
+          "Em múltiplos casos de teste, limpar o cache evita reaproveitar estados da instância anterior.",
         lang: "python",
         rows: [
-          { code: "@lru_cache(maxsize=None)", note: "Armazena resultados por tupla de argumentos (exige tipos hashable)." },
+          {
+            code: "@lru_cache(maxsize=None)",
+            note: "Armazena resultados por tupla de argumentos (exige tipos hashable).",
+          },
           { code: "def f(i, j): ...", note: "Cada estado (i, j) é avaliado uma única vez." },
-          { code: "f.cache_clear()", note: "Obrigatório ao trocar de caso de teste se f lê variáveis globais como g." },
+          {
+            code: "f.cache_clear()",
+            note: "Obrigatório ao trocar de caso de teste se f lê variáveis globais como g.",
+          },
         ],
       },
     ],

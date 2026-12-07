@@ -7,17 +7,38 @@ const REF = "https://docs.python.org/3.9/";
 
 /** Editorial metadata for Python numbers section. */
 export const NUMBERS_META: SectionMeta = {
-  summary: "Aritmética exata com `int` arbitrário, divisão inteira `//`, exponenciação modular e precisão numérica.",
+  summary:
+    "Aritmética exata com `int` arbitrário, divisão inteira `//`, exponenciação modular e precisão numérica.",
   intro:
     "Em Python, `int` tem precisão arbitrária e nunca sofre overflow — mas operações com milhares de dígitos deixam de ser O(1). A divisão inteira `//` arredonda para o piso (para `-inf`), garantindo `a % m` em `[0, m)` quando `m > 0`, ao contrário de C++. Para exponenciação modular e inverso primo, `pow(a, b, mod)` em C é a escolha padrão; e para evitar erro de ponto flutuante (`float` tem 53 bits de mantissa), prefira `math.isqrt`, `Fraction` ou multiplicação inteira.",
   comparison: {
     caption: "Tipos numéricos e operadores em Python 3.9",
     head: ["Recurso", "Precisão / Comportamento", "Custo", "Quando usar"],
     rows: [
-      ["int", "Arbitrária (sem overflow)", "O(1) até 64 bits; Karatsuba em grandes", "Contagens, combinatória e bitmasks"],
-      ["a // b e a % b", "Arredonda para -inf; resto >= 0 se b > 0", "O(1) para ints pequenos", "Índices circulares e aritmética modular"],
-      ["pow(a, b, mod)", "Exponenciação modular nativa (aceita b=-1 na 3.8+)", "O(log b)", "Potência e inverso modular"],
-      ["float / Decimal / Fraction", "53 bits / decimal exato / racional p/q", "float O(1); Fraction O(log max)", "Geometria, juros exatos ou razão sem perda"],
+      [
+        "int",
+        "Arbitrária (sem overflow)",
+        "O(1) até 64 bits; Karatsuba em grandes",
+        "Contagens, combinatória e bitmasks",
+      ],
+      [
+        "a // b e a % b",
+        "Arredonda para -inf; resto >= 0 se b > 0",
+        "O(1) para ints pequenos",
+        "Índices circulares e aritmética modular",
+      ],
+      [
+        "pow(a, b, mod)",
+        "Exponenciação modular nativa (aceita b=-1 na 3.8+)",
+        "O(log b)",
+        "Potência e inverso modular",
+      ],
+      [
+        "float / Decimal / Fraction",
+        "53 bits / decimal exato / racional p/q",
+        "float O(1); Fraction O(log max)",
+        "Geometria, juros exatos ou razão sem perda",
+      ],
     ],
   },
 };
@@ -85,8 +106,14 @@ print()`,
         explain:
           "Com divisor positivo `4`, `x % 4` sempre fica em `{0, 1, 2, 3}`, evitando índices negativos em ciclos de relógio ou grade.",
         annotations: [
-          { code: "divmod(m % 1440, 60)", note: "Normaliza minutos negativos para [0, 1440) antes de dividir por 60." },
-          { code: "x // 4, x % 4, int(x / 4)", note: "Mostra a diferença entre piso (//) e truncamento para zero (int(x / 4))." },
+          {
+            code: "divmod(m % 1440, 60)",
+            note: "Normaliza minutos negativos para [0, 1440) antes de dividir por 60.",
+          },
+          {
+            code: "x // 4, x % 4, int(x / 4)",
+            note: "Mostra a diferença entre piso (//) e truncamento para zero (int(x / 4)).",
+          },
         ],
       },
     ],
@@ -470,7 +497,8 @@ print(int("0x1F", 16), int("777", 8), f"{255:08b}", f"{255:X}")`,
       {
         kind: "diagram",
         title: 'Representação binária de 13 com format(13, "06b")',
-        caption: "Cada posição representa uma potência de 2 do bit mais significativo (5) ao menos significativo (0).",
+        caption:
+          "Cada posição representa uma potência de 2 do bit mais significativo (5) ao menos significativo (0).",
         diagram: {
           type: "bitmask",
           showIndices: true,

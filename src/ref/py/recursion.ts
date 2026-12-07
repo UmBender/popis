@@ -14,9 +14,24 @@ export const RECURSION_META: SectionMeta = {
     caption: "Alternativas para recursão profunda em Python 3.9 / PyPy3",
     head: ["Abordagem", "Limite prático", "Custo no PyPy", "Recomendação"],
     rows: [
-      ["Recursão padrão", "~1000 chamadas", "Baixo", "Apenas profundidade pequena (ex.: segtree, log n)"],
-      ["sys.setrecursionlimit + thread", "~10^4–10^5 (risco de MLE)", "Alto (frames no heap)", "Quando reescrever iterativo for trabalhoso"],
-      ["Pilha explícita (DFS / pós-ordem)", "Limitado só pela RAM", "Mínimo e previsível", "Padrão para grafos e DP em árvore com 10^5 nós"],
+      [
+        "Recursão padrão",
+        "~1000 chamadas",
+        "Baixo",
+        "Apenas profundidade pequena (ex.: segtree, log n)",
+      ],
+      [
+        "sys.setrecursionlimit + thread",
+        "~10^4–10^5 (risco de MLE)",
+        "Alto (frames no heap)",
+        "Quando reescrever iterativo for trabalhoso",
+      ],
+      [
+        "Pilha explícita (DFS / pós-ordem)",
+        "Limitado só pela RAM",
+        "Mínimo e previsível",
+        "Padrão para grafos e DP em árvore com 10^5 nós",
+      ],
     ],
   },
 };
@@ -144,8 +159,14 @@ print(c, comp)`,
         explain:
           "Marcar `comp[v] = c` antes de empilhar garante que cada vértice entre na pilha no máximo uma vez.",
         annotations: [
-          { code: "comp[s] = c; pilha = [s]", note: "Inicia um novo componente marcando a raiz antes do laço." },
-          { code: "if comp[v] < 0: comp[v] = c; pilha.append(v)", note: "Marca na descoberta para evitar duplicatas na pilha." },
+          {
+            code: "comp[s] = c; pilha = [s]",
+            note: "Inicia um novo componente marcando a raiz antes do laço.",
+          },
+          {
+            code: "if comp[v] < 0: comp[v] = c; pilha.append(v)",
+            note: "Marca na descoberta para evitar duplicatas na pilha.",
+          },
         ],
       },
     ],

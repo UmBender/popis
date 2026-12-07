@@ -15,9 +15,24 @@ export const IO_META: SectionMeta = {
     head: ["Método", "Velocidade", "Interativo?", "Quando usar"],
     rows: [
       ["input() / print()", "Lenta (~10^4 ops)", "Sim", "Entradas pequenas ou protótipo rápido"],
-      ["sys.stdin.readline", "Rápida (~10^5 linhas)", "Sim", "Leitura linha a linha ou protocolo interativo"],
-      ["sys.stdin.buffer.read().split()", "Muito rápida", "Não (espera EOF)", "Grandes volumes em tokens sem depender de linhas"],
-      ['sys.stdout.write("\\n".join(out))', "Muito rápida", "Com flush()", "Saídas com dezenas de milhares de linhas"],
+      [
+        "sys.stdin.readline",
+        "Rápida (~10^5 linhas)",
+        "Sim",
+        "Leitura linha a linha ou protocolo interativo",
+      ],
+      [
+        "sys.stdin.buffer.read().split()",
+        "Muito rápida",
+        "Não (espera EOF)",
+        "Grandes volumes em tokens sem depender de linhas",
+      ],
+      [
+        'sys.stdout.write("\\n".join(out))',
+        "Muito rápida",
+        "Com flush()",
+        "Saídas com dezenas de milhares de linhas",
+      ],
     ],
   },
 };
@@ -59,8 +74,14 @@ print(*out, sep="\n")`,
         explain:
           "Redefinir `input = sys.stdin.readline` acelera a leitura mantendo a sintaxe limpa, e acumular as respostas em `out` reduz a quantidade de chamadas de escrita.",
         annotations: [
-          { code: "input = sys.stdin.readline", note: "Substitui o input padrão por leitura direta do buffer." },
-          { code: "print(*out, sep=\"\\n\")", note: "Imprime todas as respostas acumuladas de uma vez." },
+          {
+            code: "input = sys.stdin.readline",
+            note: "Substitui o input padrão por leitura direta do buffer.",
+          },
+          {
+            code: 'print(*out, sep="\\n")',
+            note: "Imprime todas as respostas acumuladas de uma vez.",
+          },
         ],
       },
     ],

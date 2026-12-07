@@ -14,10 +14,30 @@ export const SORTING_META: SectionMeta = {
     caption: "Formas de ordenar e especificar critérios em Python 3.9",
     head: ["Forma", "Altera no lugar?", "Velocidade", "Quando usar"],
     rows: [
-      ["a.sort()", "Sim (devolve None)", "Mais rápida (sem cópia)", "Quando a lista original pode ser modificada"],
-      ["sorted(it)", "Não (nova list)", "O(n) extra de memória", "Para preservar a entrada ou ordenar tuplas/sets"],
-      ["key=lambda x: ...", "Depende do método", "1 chamada por elemento", "Critério derivado ou tupla de chaves"],
-      ["key=cmp_to_key(cmp)", "Depende do método", "Mais lenta (O(n log n) chamadas)", "Apenas quando não há chave direta (ex.: frações/ângulos)"],
+      [
+        "a.sort()",
+        "Sim (devolve None)",
+        "Mais rápida (sem cópia)",
+        "Quando a lista original pode ser modificada",
+      ],
+      [
+        "sorted(it)",
+        "Não (nova list)",
+        "O(n) extra de memória",
+        "Para preservar a entrada ou ordenar tuplas/sets",
+      ],
+      [
+        "key=lambda x: ...",
+        "Depende do método",
+        "1 chamada por elemento",
+        "Critério derivado ou tupla de chaves",
+      ],
+      [
+        "key=cmp_to_key(cmp)",
+        "Depende do método",
+        "Mais lenta (O(n log n) chamadas)",
+        "Apenas quando não há chave direta (ex.: frações/ângulos)",
+      ],
     ],
   },
 };
@@ -179,7 +199,8 @@ print()`,
       {
         kind: "steps",
         title: "Estabilidade do Timsort em items = [(2, 'a'), (1, 'b'), (2, 'c'), (1, 'd')]",
-        caption: "Ordenar só pela chave numérica t[0] preserva a ordem relativa original ('b' antes de 'd', 'a' antes de 'c').",
+        caption:
+          "Ordenar só pela chave numérica t[0] preserva a ordem relativa original ('b' antes de 'd', 'a' antes de 'c').",
         columns: ["Etapa", "Chave", "Estado da lista"],
         rows: [
           { cells: ["Entrada", "—", "[(2, 'a'), (1, 'b'), (2, 'c'), (1, 'd')]"] },
@@ -217,8 +238,14 @@ print(v)`,
         explain:
           "Ordenar primeiro por nome crescente e depois por pontuação decrescente produz a mesma ordem que a tupla `(-t[1], t[0])`.",
         annotations: [
-          { code: "key=lambda t: (-t[1], t[0])", note: "Inverte a pontuação com sinal negativo e desempata por nome." },
-          { code: "v.sort(key=lambda t: t[0]); v.sort(key=lambda t: t[1], reverse=True)", note: "Duas passadas estáveis evitam precisar negar strings." },
+          {
+            code: "key=lambda t: (-t[1], t[0])",
+            note: "Inverte a pontuação com sinal negativo e desempata por nome.",
+          },
+          {
+            code: "v.sort(key=lambda t: t[0]); v.sort(key=lambda t: t[1], reverse=True)",
+            note: "Duas passadas estáveis evitam precisar negar strings.",
+          },
         ],
       },
     ],
