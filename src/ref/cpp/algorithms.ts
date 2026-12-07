@@ -4,7 +4,22 @@ const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
 
 /** Editorial metadata for Section 4 (`algorithms`). */
-export const ALGORITHMS_META: SectionMeta = {};
+export const ALGORITHMS_META: SectionMeta = {
+  summary: "Ordenação, busca binária em intervalos [begin, end), remoção de duplicatas e prefixos.",
+  intro:
+    "Quase todos os algoritmos da STL operam sobre intervalos semiabertos [begin, end). Dominar sort, lower_bound/upper_bound, unique + erase, nth_element e partial_sum evita reescrever buscas e ordenações manuais e mantém a complexidade previsível.",
+  comparison: {
+    caption: "Algoritmos essenciais de <algorithm> e <numeric>",
+    head: ["Algoritmo", "Pré-condição", "Complexidade", "Resultado"],
+    rows: [
+      ["sort", "Iterador de acesso aleatório", "O(n log n)", "Ordena sem garantir estabilidade"],
+      ["stable_sort", "Iterador de acesso aleatório", "O(n log n)", "Preserva ordem relativa de iguais"],
+      ["nth_element", "Iterador de acesso aleatório", "O(n) médio", "Coloca o k-ésimo elemento no lugar"],
+      ["lower_bound / upper_bound", "Intervalo já ordenado", "O(log n)", "Primeiro >= x / primeiro > x"],
+      ["unique + erase", "Iguais adjacentes (ordenado)", "O(n)", "Remove duplicatas do vetor"],
+    ],
+  },
+};
 
 /** Section 4: the algorithms of <algorithm> and <numeric> used in contests. */
 export const ALGORITHMS: readonly EntryDraft[] = [
@@ -41,6 +56,28 @@ int main() {
   sort(v.rbegin(), v.rend());
   cout << v.front() << ' ' << v.back() << '\n';
 }`,
+        explain:
+          "Após ordenar em O(n log n), a menor diferença absoluta está obrigatoriamente entre dois elementos adjacentes.",
+        annotations: [
+          { code: "sort(v.begin(), v.end());", note: "Ordena o intervalo semiaberto [begin, end) em ordem crescente." },
+          { code: "sort(v.rbegin(), v.rend());", note: "Iteradores reversos ordenam em ordem decrescente sem comparador." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Intervalo semiaberto [begin, end) no sort",
+        caption: "end() aponta uma posição além do último elemento; o intervalo inclui begin() e exclui end().",
+        diagram: {
+          type: "range",
+          items: ["11", "15", "28", "40", "73"],
+          ranges: [{ from: 0, to: 5, label: "[begin(), end())", halfOpen: true, tone: "accent" }],
+          markers: [
+            { index: 0, label: "begin()", tone: "correct", position: "bottom" },
+            { index: 5, label: "end()", tone: "warning", position: "bottom" },
+          ],
+        },
       },
     ],
     explain:
@@ -160,6 +197,30 @@ int main() {
   for (int x : fim) cout << x << ' ';
   cout << '\n';
 }`,
+        explain:
+          "fim mantém para cada comprimento i+1 o menor valor final possível de uma subsequência crescente; lower_bound mantém fim ordenado.",
+        annotations: [
+          { code: "auto it = lower_bound(fim.begin(), fim.end(), x);", note: "Encontra a primeira posição com elemento >= x." },
+          { code: "*it = x;", note: "Substitui o antigo final por x, melhorando a cauda sem mudar o tamanho." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "lower_bound vs upper_bound para x = 3",
+        caption: "No vetor ordenado [1, 3, 3, 5, 8], lower_bound(3) aponta para o primeiro 3 e upper_bound(3) para o 5.",
+        diagram: {
+          type: "range",
+          items: ["1", "3", "3", "5", "8"],
+          ranges: [
+            { from: 1, to: 3, label: "iguais a 3 (2 itens)", halfOpen: true, tone: "accent", position: "top" },
+          ],
+          markers: [
+            { index: 1, label: "lower_bound(3)", tone: "correct", position: "bottom" },
+            { index: 3, label: "upper_bound(3)", tone: "warning", position: "bottom" },
+          ],
+        },
       },
     ],
     explain:
@@ -304,6 +365,50 @@ int main() {
   for (int x : v) cout << lower_bound(xs.begin(), xs.end(), x) - xs.begin() << ' ';
   cout << '\n';
 }`,
+        explain:
+          "Copiar v para xs, ordenar e remover duplicatas cria um dicionário ordenado de valores distintos indexado por lower_bound.",
+        annotations: [
+          { code: "xs.erase(unique(xs.begin(), xs.end()), xs.end());", note: "unique retorna o novo fim lógico; erase encurta o vetor." },
+          { code: "lower_bound(xs.begin(), xs.end(), x) - xs.begin()", note: "Mapeia cada valor original para seu índice comprimido." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "steps",
+        title: "Passo a passo de sort + unique + erase",
+        caption: "unique compacta os elementos distintos no início e devolve o iterador onde começa a cauda descartável.",
+        columns: ["Etapa", "Vetor", "Observação"],
+        rows: [
+          {
+            cells: [
+              "entrada",
+              { text: "[3, 1, 3, 2, 1]", code: true },
+              "duplicatas espalhadas",
+            ],
+          },
+          {
+            cells: [
+              { text: "sort", code: true },
+              { text: "[1, 1, 2, 3, 3]", code: true, tone: "accent" },
+              "iguais ficam adjacentes",
+            ],
+          },
+          {
+            cells: [
+              { text: "it = unique", code: true },
+              { text: "[1, 2, 3 | 3, 3]", code: true, tone: "warning" },
+              "it aponta para índice 3; size ainda é 5",
+            ],
+          },
+          {
+            cells: [
+              { text: "erase(it, end)", code: true },
+              { text: "[1, 2, 3]", code: true, tone: "correct" },
+              "remove a cauda e reduz size para 3",
+            ],
+          },
+        ],
       },
     ],
     explain:
