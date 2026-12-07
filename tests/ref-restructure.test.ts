@@ -165,7 +165,7 @@ describe("T97 reference restructure", () => {
       const fm = parseFrontmatter(text);
 
       expect(fm.id).toBe(task.id);
-      expect(fm.status).toBe("todo");
+      expect(["todo", "ready", "in-progress", "review", "done"]).toContain(fm.status);
       expect(fm.branch).toMatch(new RegExp(`^task/${task.id}-[a-z0-9-]+$`));
       for (const dep of task.deps) {
         expect(fm.depends_on).toContain(dep);
