@@ -32,3 +32,31 @@ export function search(entries: readonly Entry[], query: string): readonly Entry
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map((x) => x.entry);
 }
+
+/** Quick filters for C++ and Python reference entries (T101 AC-5). */
+export type RefFilter = {
+  readonly query?: string;
+  readonly section?: string;
+  readonly tag?: string;
+  readonly since?: string;
+  readonly judgeOnly?: boolean;
+};
+
+/** Filters entries by section, tag, minimum version, WF badge and search query. */
+export function filterEntries(entries: readonly Entry[], filter: RefFilter): readonly Entry[] {
+  void entries;
+  void filter;
+  throw new Error("todo");
+}
+
+/** Distinct minimum language versions present in `entries`, sorted in ascending order. */
+export function availableVersions(entries: readonly Entry[]): readonly string[] {
+  void entries;
+  throw new Error("todo");
+}
+
+/** Distinct tags present in `entries`, sorted alphabetically. */
+export function availableTags(entries: readonly Entry[]): readonly string[] {
+  void entries;
+  throw new Error("todo");
+}

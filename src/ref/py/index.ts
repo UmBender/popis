@@ -1,4 +1,4 @@
-import type { Entry, EntryDraft, Section } from "../model";
+import type { Entry, EntryDraft, Section, SectionMeta } from "../model";
 import { IO } from "./io";
 import { ITER_FUNC } from "./iter_func";
 import { NUMBERS } from "./numbers";
@@ -12,8 +12,13 @@ import { STRUCTURES } from "./structures";
 import { CLASSES } from "./classes";
 import { joinEntry } from "../join";
 
-/** Each section in reading order, with its drafts. */
-const TABLE: readonly (readonly [id: string, title: string, drafts: readonly EntryDraft[]])[] = [
+/** Each section in reading order, with its drafts and optional editorial metadata. */
+const TABLE: readonly (readonly [
+  id: string,
+  title: string,
+  drafts: readonly EntryDraft[],
+  meta?: SectionMeta,
+])[] = [
   ["io", "Entrada e saída rápidas", IO],
   ["perf", "Desempenho", PERF],
   ["recursion", "Recursão", RECURSION],
@@ -26,10 +31,11 @@ const TABLE: readonly (readonly [id: string, title: string, drafts: readonly Ent
 ];
 
 /** The sections of the Python reference, in reading order (ADR-T47-1). */
-export const PY_SECTIONS: readonly Section[] = TABLE.map(([id, title]) => ({
+export const PY_SECTIONS: readonly Section[] = TABLE.map(([id, title, , meta]) => ({
   id,
   lang: "py",
   title,
+  ...meta,
 }));
 
 /**

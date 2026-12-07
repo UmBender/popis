@@ -1,6 +1,6 @@
 /** Rows, summaries, views and search over the KACTL data (T63). */
 import { normalize } from "../search";
-import type { KactlData, KactlEntry, KactlRow, KactlTopic, KactlView } from "./model";
+import type { EntryLicense, KactlData, KactlEntry, KactlRow, KactlTopic, KactlView } from "./model";
 
 const SUMMARY_LIMIT = 120;
 
@@ -72,4 +72,30 @@ export function searchKactl(rows: readonly KactlRow[], query: string): readonly 
     .filter((x): x is { row: KactlRow; index: number; score: number } => x.score !== null)
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map((x) => x.row);
+}
+
+/** License filter value for KACTL entries, including link-only entries (T101 AC-5). */
+export type KactlLicenseFilter = EntryLicense | "link";
+
+/** Quick filters for KACTL rows (T101 AC-5). */
+export type KactlFilter = {
+  readonly query?: string;
+  readonly topic?: string;
+  readonly license?: KactlLicenseFilter;
+};
+
+/** Filters KACTL rows by topic, license/link status and search query. */
+export function filterKactlRows(
+  rows: readonly KactlRow[],
+  filter: KactlFilter,
+): readonly KactlRow[] {
+  void rows;
+  void filter;
+  throw new Error("todo");
+}
+
+/** Distinct license or link values present in `rows`, in display order. */
+export function availableKactlLicenses(rows: readonly KactlRow[]): readonly KactlLicenseFilter[] {
+  void rows;
+  throw new Error("todo");
 }
