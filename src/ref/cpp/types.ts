@@ -1,7 +1,41 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for Section 2 (`types`). */
+export const TYPES_META: SectionMeta = {
+  summary:
+    "Faixas de inteiros e reais, prevenção de overflow com 1LL / __int128 e limites numéricos.",
+  intro:
+    "Quase todo erro silencioso de aritmética em C++ nasce de overflow em int de 32 bits ou perda de precisão em ponto flutuante. Escolher long long para somas e produtos, usar 1LL nos deslocamentos de bits e conhecer __int128 e long double evita respostas erradas em casos grandes.",
+  comparison: {
+    caption: "Tipos numéricos mais usados em maratona e suas faixas típicas (x86_64 GCC)",
+    head: ["Tipo", "Tamanho", "Faixa / precisão", "Quando usar"],
+    rows: [
+      ["int", "32 bits", "-2,1·10^9 a 2,1·10^9", "Índices, contadores e valores pequenos"],
+      [
+        "long long",
+        "64 bits",
+        "-9,2·10^18 a 9,2·10^18",
+        "Somas, produtos e potências de 2 até 2^62",
+      ],
+      ["__int128", "128 bits", "±1,7·10^38", "Produto intermediário antes de % m (GCC)"],
+      [
+        "double",
+        "64 bits",
+        "~15 dígitos significativos",
+        "Geometria e reais com tolerância padrão",
+      ],
+      [
+        "long double",
+        "80/128 bits",
+        "~18-19 dígitos (x86_64)",
+        "Precisão extra em geometria ou DP real",
+      ],
+    ],
+  },
+};
 
 /** Section 2: integer and real types and their limits. */
 export const TYPES: readonly EntryDraft[] = [
@@ -66,6 +100,12 @@ int main() {
   cout << a * b << '\n';
   cout << LLONG_MAX / b << '\n';
 }`,
+        explain:
+          "Multiplicar por 1000000LL promove cada parcela para 64 bits antes da soma; sem o sufixo LL, i * 1000000 estouraria int.",
+        annotations: [
+          { code: "soma += i * 1000000LL;", note: "Sufixo LL força multiplicação em 64 bits." },
+          { code: "LLONG_MAX / b", note: "Testa o maior fator seguro antes de multiplicar a * b." },
+        ],
       },
     ],
     explain:
@@ -252,6 +292,31 @@ int main() {
   }
   cout << '\n' << (1LL << 62) << '\n';
 }`,
+        explain:
+          "Cada bit i da máscara m indica se o elemento v[i] entra no subconjunto; para k >= 31, o literal 1 precisa virar 1LL.",
+        annotations: [
+          { code: "(1 << v.size())", note: "2^3 = 8 máscaras possíveis para 3 elementos." },
+          { code: "if (m >> i & 1)", note: "Testa se o bit i está ligado na máscara m." },
+          { code: "(1LL << 62)", note: "Sem LL, 1 << 62 causaria overflow/UB em int de 32 bits." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Bits ligados por deslocamento e máscara de subconjunto",
+        caption:
+          "Cada 1 << i liga exatamente o bit i (índice 0 à direita); acima do bit 30 use 1LL << i.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "1 << 0", bits: "00000001", highlight: [0], tone: "accent" },
+            { label: "1 << 2", bits: "00000100", highlight: [2], tone: "accent" },
+            { label: "m = {0,2}", bits: "00000101", highlight: [0, 2], tone: "correct" },
+            { label: "1LL << 6", bits: "01000000", highlight: [6], tone: "warning" },
+          ],
+        },
       },
     ],
     explain:

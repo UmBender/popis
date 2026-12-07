@@ -1,7 +1,43 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for Section 3 (`containers`). */
+export const CONTAINERS_META: SectionMeta = {
+  summary: "Estruturas padrão da STL: sequências, pilhas/filas, heaps, conjuntos ordenados e hash.",
+  intro:
+    "Escolher o contêiner certo define a complexidade e o uso de memória da solução. Prefira vector como padrão por localidade de cache; recorra a deque para duas pontas, priority_queue para máximo/mínimo dinâmico, set/map para ordem e vizinhos em O(log n), e unordered_map (com cuidado contra anti-hash) quando a ordem não importa.",
+  comparison: {
+    caption: "Comparação rápida dos contêineres mais usados da STL",
+    head: ["Contêiner", "Acesso / busca", "Inserção / remoção", "Ordem", "Uso típico"],
+    rows: [
+      ["vector", "O(1) por índice", "O(1) amort. no fim", "Sequência", "Lista padrão, grafos, DP"],
+      [
+        "deque",
+        "O(1) por índice",
+        "O(1) nas duas pontas",
+        "Sequência",
+        "BFS 0-1, janela deslizante",
+      ],
+      [
+        "priority_queue",
+        "O(1) no topo",
+        "O(log n)",
+        "Heap (máximo)",
+        "Dijkstra, guloso com maior/menor",
+      ],
+      ["set / map", "O(log n)", "O(log n)", "Ordenado", "Predecessor/sucessor, coordenadas"],
+      [
+        "unordered_map",
+        "O(1) médio / O(n) pior",
+        "O(1) médio / O(n) pior",
+        "Nenhuma",
+        "Contagem rápida (usar hash seguro)",
+      ],
+    ],
+  },
+};
 
 /** Section 3: the standard containers, each with a table of costs. */
 export const CONTAINERS: readonly EntryDraft[] = [
@@ -46,6 +82,40 @@ int main() {
   cout << '\n' << v.size() << ' ' << v.back() << '\n';
 }`,
         input: "6\n5 2 5 9 2 5\n",
+        explain:
+          "Ordenar coloca valores iguais lado a lado, permitindo que unique + erase removam duplicatas em O(n log n) no total.",
+        annotations: [
+          {
+            code: "v.erase(unique(v.begin(), v.end()), v.end());",
+            note: "Remove a cauda duplicada deixada por unique.",
+          },
+          {
+            code: "v.insert(v.begin(), 0);",
+            note: "Desloca todos os elementos para a direita em O(n).",
+          },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Memória contígua: size() vs capacity()",
+        caption:
+          "push_back usa os slots livres até esgotar capacity(); quando dobra, realoca em bloco contíguo.",
+        diagram: {
+          type: "memory",
+          cells: [
+            { value: "2", label: "0", state: "used" },
+            { value: "5", label: "1", state: "used" },
+            { value: "9", label: "2", state: "active" },
+            { value: "livre", label: "3", state: "free" },
+          ],
+          ranges: [
+            { from: 0, to: 3, label: "size() = 3", tone: "correct", position: "top" },
+            { from: 0, to: 4, label: "capacity() = 4", tone: "muted", position: "bottom" },
+          ],
+          markers: [{ index: 3, label: "end()", tone: "accent", position: "top" }],
+        },
       },
     ],
     explain:
@@ -180,6 +250,35 @@ int main() {
   }
   cout << '\n';
 }`,
+        explain:
+          "O deque mantém índices em ordem decrescente de v[idx]; a frente sempre guarda o índice do maior elemento da janela atual.",
+        annotations: [
+          {
+            code: "while (!d.empty() && v[d.back()] <= v[i]) d.pop_back();",
+            note: "Descarta por trás quem nunca mais será máximo.",
+          },
+          {
+            code: "if (d.front() <= i - k) d.pop_front();",
+            note: "Remove pela frente o índice que saiu da janela.",
+          },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Operações O(1) nas duas pontas do deque",
+        caption:
+          "Diferente do vector, o deque insere e remove tanto na frente quanto atrás em tempo constante.",
+        diagram: {
+          type: "sequence",
+          mode: "deque",
+          items: ["1", "2", "3", "4"],
+          ops: [
+            { label: "push_front / pop_front", side: "front", tone: "accent" },
+            { label: "push_back / pop_back", side: "back", tone: "correct" },
+          ],
+        },
       },
     ],
     explain:
@@ -326,6 +425,36 @@ int main() {
   }
   cout << "| " << (pq.empty() ? 0 : pq.top()) << '\n';
 }`,
+        explain:
+          "Construir o heap a partir dos iteradores custa O(n); a cada passo saem os dois maiores e a diferença positiva volta para a fila.",
+        annotations: [
+          {
+            code: "priority_queue<int> pq(pedras.begin(), pedras.end());",
+            note: "Heapify em O(n) no construtor.",
+          },
+          {
+            code: "if (a > b) pq.push(a - b);",
+            note: "Reinsere o resto apenas quando as pedras têm pesos distintos.",
+          },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Heap binário de máximo (priority_queue)",
+        caption:
+          "O maior elemento fica sempre na raiz (top()); filhos são menores ou iguais ao pai.",
+        diagram: {
+          type: "tree",
+          nodes: [
+            { id: "n8", label: "8", note: "top()", tone: "accent" },
+            { id: "n7", label: "7", parent: "n8", side: "left", tone: "correct" },
+            { id: "n4", label: "4", parent: "n8", side: "right" },
+            { id: "n2", label: "2", parent: "n7", side: "left" },
+            { id: "n1", label: "1", parent: "n7", side: "right" },
+          ],
+        },
       },
     ],
     explain:
@@ -419,6 +548,41 @@ int main() {
   m.insert(30);
   cout << m.count(30) << '\n';
 }`,
+        explain:
+          "Os sentinelas -1000 e 1000 garantem que lower_bound(x) e prev(it) sempre apontem para elementos válidos sem checar begin()/end().",
+        annotations: [
+          {
+            code: "auto it = s.lower_bound(x);",
+            note: "Primeiro elemento >= x na árvore em O(log n).",
+          },
+          {
+            code: "antes = *prev(it);",
+            note: "Maior elemento < x, imediatamente anterior em ordem.",
+          },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Árvore balanceada do set e consulta de vizinhos",
+        caption:
+          "Ao consultar x = 31 no conjunto {10, 30, 50}, lower_bound(31) acha 50 e prev(it) acha 30.",
+        diagram: {
+          type: "tree",
+          nodes: [
+            { id: "n30", label: "30", note: "prev(it)", tone: "correct" },
+            { id: "n10", label: "10", parent: "n30", side: "left" },
+            {
+              id: "n50",
+              label: "50",
+              parent: "n30",
+              side: "right",
+              note: "lower_bound(31)",
+              tone: "accent",
+            },
+          ],
+        },
       },
     ],
     explain:

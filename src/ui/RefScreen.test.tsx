@@ -475,6 +475,7 @@ describe("RefScreen T101 coverage and edge navigation", () => {
         };
       }
       if (e.id === "sort") return { ...e, visuals: [] };
+      if (e.id === "lower_bound") return { ...e, visuals: undefined };
       return e;
     });
     vi.spyOn(langs, "entriesOf").mockReturnValue(withVisuals);

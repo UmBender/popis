@@ -1,7 +1,39 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for Section 1 (`io`). */
+export const IO_META: SectionMeta = {
+  summary: "Template de prova, I/O rápido com cin/cout, getline após >> e formatação numérica.",
+  intro:
+    "Em problemas de maratona, leitura e escrita mal configuradas causam TLE antes mesmo de o algoritmo rodar. Desligar a sincronização com stdio e evitar endl resolve quase todos os casos; para texto com espaços ou precisão decimal fixa, getline e fixed/setprecision evitam armadilhas clássicas de buffer.",
+  comparison: {
+    caption: "Quando usar cada forma de entrada e saída em C++",
+    head: ["Mecanismo", "Velocidade", "Melhor uso", "Cuidado"],
+    rows: [
+      [
+        "cin / cout (com fast I/O)",
+        "Alta",
+        "Leitura e escrita genérica",
+        "Não misturar com scanf/printf",
+      ],
+      [
+        "scanf / printf",
+        "Alta",
+        "Formatação C ou leitura rígida",
+        "Especificador errado (%d vs %lld) é UB",
+      ],
+      [
+        "getline(cin, s)",
+        "Média",
+        "Linhas inteiras com espaços",
+        "Descartar o '\\n' deixado por >>",
+      ],
+      ["std::print (C++23)", "Alta", "Saída formatada tipada", "Exige compilador/juiz com C++23"],
+    ],
+  },
+};
 
 /** Section 1: the contest template and input/output. */
 export const IO: readonly EntryDraft[] = [
@@ -76,6 +108,37 @@ int main() {
   cout << soma << '\n';
 }`,
         input: "4\n1000000000 1000000000 1000000000 5\n",
+        explain:
+          "As duas chamadas no topo de main() desligam o vínculo com stdio e evitam flush automático antes de cada cin >> x.",
+        annotations: [
+          {
+            code: "ios::sync_with_stdio(false);",
+            note: "Usa buffer próprio de C++, sem sincronizar com stdin/stdout.",
+          },
+          { code: "cin.tie(nullptr);", note: "Impede que cin dê flush em cout a cada leitura." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Anatomia do fast I/O em C++",
+        caption: "As três escolhas que mantêm leitura e escrita rápidas em loops grandes.",
+        lang: "cpp",
+        rows: [
+          {
+            code: "ios::sync_with_stdio(false);",
+            note: "Separa os buffers do C++ dos buffers de scanf/printf.",
+          },
+          {
+            code: "cin.tie(nullptr);",
+            note: "Desacopla cin de cout para não esvaziar a saída a cada leitura.",
+          },
+          {
+            code: "cout << soma << '\\n';",
+            note: "Quebra de linha sem flush imediato (ao contrário de endl).",
+          },
+        ],
       },
     ],
     explain:
@@ -224,6 +287,44 @@ int main() {
   }
 }`,
         input: "2\nAda Lovelace\nAlan Turing\n",
+        explain:
+          "Após cin >> n, o caractere '\\n' continua no buffer de entrada; cin.ignore() consome esse caractere para que o primeiro getline leia 'Ada Lovelace'.",
+        annotations: [
+          { code: "cin >> n;", note: "Lê 2 e para exatamente antes do '\\n'." },
+          { code: "cin.ignore();", note: "Descarta o '\\n' residual no buffer." },
+          { code: "getline(cin, nome);", note: "Lê a linha inteira, preservando espaços." },
+        ],
+      },
+    ],
+    visuals: [
+      {
+        kind: "steps",
+        title: "Estado do buffer de entrada em getline após >>",
+        caption: "Por que cin.ignore() (ou cin >> ws) é necessário entre cin >> n e getline.",
+        columns: ["Chamada", "Buffer restante", "Valor lido"],
+        rows: [
+          {
+            cells: [
+              { text: "cin >> n;", code: true },
+              { text: '"\\nAda Lovelace\\nAlan Turing\\n"', code: true, tone: "warning" },
+              { text: "n = 2", code: true, tone: "accent" },
+            ],
+          },
+          {
+            cells: [
+              { text: "cin.ignore();", code: true },
+              { text: '"Ada Lovelace\\nAlan Turing\\n"', code: true, tone: "correct" },
+              { text: "descarta '\\n'", tone: "muted" },
+            ],
+          },
+          {
+            cells: [
+              { text: "getline(cin, nome);", code: true },
+              { text: '"Alan Turing\\n"', code: true },
+              { text: '"Ada Lovelace"', code: true, tone: "correct" },
+            ],
+          },
+        ],
       },
     ],
     explain:
