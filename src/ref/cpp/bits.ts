@@ -1,7 +1,45 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ bits topic. */
+export const BITS_META: SectionMeta = {
+  summary: "Manipulação de bits, builtins do GCC e funções portáveis de <bit> em C++20.",
+  intro:
+    "Operações bit a bit transformam conjuntos pequenos e contagens de potências de 2 em instruções O(1). Os builtins do GCC (__builtin_*) funcionam em qualquer versão usada em maratona, enquanto <bit> (C++20, disponível na World Finals) oferece equivalentes portáveis e seguros para zero, exigindo tipos sem sinal.",
+  comparison: {
+    caption: "Builtins do GCC vs. biblioteca padrão <bit> (C++20)",
+    head: ["Operação", "GCC builtin", "C++20 (<bit>)", "Comportamento com 0"],
+    rows: [
+      ["Contar bits ligados", "__builtin_popcount(ll)", "std::popcount(x)", "Devolve 0 em ambos"],
+      [
+        "Zeros à esquerda",
+        "__builtin_clz(ll)",
+        "std::countl_zero(x)",
+        "Indefinido no builtin; largura em <bit>",
+      ],
+      [
+        "Zeros à direita",
+        "__builtin_ctz(ll)",
+        "std::countr_zero(x)",
+        "Indefinido no builtin; largura em <bit>",
+      ],
+      [
+        "Piso de log2 / bits",
+        "__lg(x)",
+        "std::bit_width(x) - 1",
+        "__lg(0) indefinido; bit_width(0u) == 0",
+      ],
+      [
+        "Potência de 2",
+        "(x & (x - 1)) == 0 && x",
+        "std::has_single_bit(x)",
+        "has_single_bit(0u) == false",
+      ],
+    ],
+  },
+};
 
 /** Section 6: bit tricks and the GCC builtins. */
 export const BITS: readonly EntryDraft[] = [
@@ -72,6 +110,22 @@ int main() {
     ],
     explain:
       "31 menos os zeros à esquerda é o índice do bit mais alto: 0, 2 e 9, ou seja, 1, 4 e 512. Para 10^12, 64 menos os zeros dá os 40 bits necessários. Com x igual a 0 o resultado é indefinido.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Zeros à esquerda em uint8_t (MSB → LSB)",
+        caption: "Para x = 5 (00000101), há 5 zeros à esquerda; o bit mais alto está no índice 2.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "x = 5", bits: "00000101", highlight: [2], tone: "accent" },
+            { label: "x = 8", bits: "00001000", highlight: [3], tone: "correct" },
+            { label: "x = 1", bits: "00000001", highlight: [0], tone: "warning" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "ctz",
@@ -105,6 +159,22 @@ int main() {
     ],
     explain:
       "ctz dá o índice do bit mais baixo, e r &= r - 1 o apaga, então o laço roda uma vez por bit: 2, 4, 5 e 7. Já x & -x devolve o valor desse bit: 8, 4 e 1.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Bit mais baixo e remoção com r &= r - 1",
+        caption: "Em m = 10110100, ctz(m) = 2; apagar o bit mais baixo avança para o índice 4.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "m", bits: "10110100", highlight: [2], tone: "accent" },
+            { label: "m & -m", bits: "00000100", highlight: [2], tone: "correct" },
+            { label: "m & (m-1)", bits: "10110000", highlight: [4], tone: "warning" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "lg",
@@ -217,6 +287,54 @@ int main() {
     ],
     explain:
       "Para cada máscara, o laço testa cada submáscara como o último grupo. Somando todas as máscaras são 3^n passos. Os pesos totalizam 20, e dois grupos de 10 bastam.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Submáscaras de m = 1010 (em ordem decrescente)",
+        caption: "Apenas os bits ligados em m (índices 3 e 1) variam em s = (s - 1) & m.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "m", bits: "1010", highlight: [3, 1], tone: "accent" },
+            { label: "s1", bits: "1010", highlight: [3, 1], tone: "correct" },
+            { label: "s2", bits: "1000", highlight: [3], tone: "correct" },
+            { label: "s3", bits: "0010", highlight: [1], tone: "correct" },
+          ],
+        },
+      },
+      {
+        kind: "steps",
+        title: "Passo a passo de s = (s - 1) & m para m = 0b101",
+        columns: ["Iteração", "s (bin)", "s - 1 (bin)", "(s - 1) & 101"],
+        rows: [
+          {
+            cells: [
+              "1",
+              { text: "101 (5)", code: true },
+              { text: "100", code: true },
+              { text: "100 (4)", code: true },
+            ],
+          },
+          {
+            cells: [
+              "2",
+              { text: "100 (4)", code: true },
+              { text: "011", code: true },
+              { text: "001 (1)", code: true },
+            ],
+          },
+          {
+            cells: [
+              "3",
+              { text: "001 (1)", code: true },
+              { text: "000", code: true },
+              { text: "000 (para)", code: true, tone: "muted" },
+            ],
+          },
+        ],
+      },
+    ],
   },
   {
     id: "bit_ops",
@@ -255,6 +373,23 @@ int main() {
     ],
     explain:
       "O XOR inverte o bit da letra a cada aparição, então sobram só as de contagem ímpar: c e d. Depois o OU liga o bit do z e o E com a negação desliga o do c.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Ligar, inverter e desligar o bit i",
+        caption: "Cada operação age apenas na coluna do bit escolhido sem alterar os demais.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "m = 0", bits: "0000", tone: "muted" },
+            { label: "m |= 1<<3", bits: "1000", highlight: [3], tone: "correct" },
+            { label: "m ^= 1<<0", bits: "1001", highlight: [0], tone: "accent" },
+            { label: "m &= ~(1<<3)", bits: "0001", highlight: [3], tone: "wrong" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "std_popcount",
@@ -392,6 +527,23 @@ int main() {
     ],
     explain:
       "bit_ceil(45) é 64. A cada volta, bit_floor pega a maior potência que ainda cabe, e a soma 32 + 8 + 4 + 1 reconstrói 45, exatamente os bits ligados do número.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "bit_floor vs. bit_ceil para x = 5 (00000101)",
+        caption:
+          "bit_floor(5) = 4 mantém só o bit mais alto (índice 2); bit_ceil(5) = 8 sobe para o índice 3.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "x = 5", bits: "00000101", highlight: [2, 0], tone: "accent" },
+            { label: "bit_floor", bits: "00000100", highlight: [2], tone: "correct" },
+            { label: "bit_ceil", bits: "00001000", highlight: [3], tone: "warning" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "has_single_bit",
@@ -458,5 +610,21 @@ int main() {
     ],
     explain:
       "As 8 rotações são testadas e a menor junta os dois uns no fim, valendo 3. Em 32 bits o bit que sai de um lado volta do outro, e um deslocamento negativo gira no sentido contrário.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Rotação circular de 8 bits (x = 10110001)",
+        caption: "Os bits que saem por uma extremidade reaparecem na outra sem perda.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "x", bits: "10110001", highlight: [7, 6], tone: "accent" },
+            { label: "rotl(x,2)", bits: "11000110", highlight: [1, 0], tone: "correct" },
+            { label: "rotr(x,2)", bits: "01101100", highlight: [7, 6], tone: "warning" },
+          ],
+        },
+      },
+    ],
   },
 ];

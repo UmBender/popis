@@ -1,14 +1,14 @@
 import type { Entry, EntryDraft, Section, SectionMeta } from "../model";
 import { ALGORITHMS, ALGORITHMS_META } from "./algorithms";
-import { BITS } from "./bits";
+import { BITS, BITS_META } from "./bits";
 import { CONTAINERS, CONTAINERS_META } from "./containers";
-import { EXTRAS } from "./extras";
-import { GNU } from "./gnu";
+import { EXTRAS, EXTRAS_META } from "./extras";
+import { GNU, GNU_META } from "./gnu";
 import { IO, IO_META } from "./io";
-import { MATH } from "./math";
+import { MATH, MATH_META } from "./math";
 import { CPP_EXAMPLE_OUTPUTS, CPP_OUTPUTS } from "./outputs";
-import { PB_DS } from "./pb_ds";
-import { RANDOM } from "./random";
+import { PB_DS, PB_DS_META } from "./pb_ds";
+import { RANDOM, RANDOM_META } from "./random";
 import { STRINGS, STRINGS_META } from "./strings";
 import { TYPES, TYPES_META } from "./types";
 import { CLASSES } from "./classes";
@@ -26,12 +26,12 @@ const TABLE: readonly (readonly [
   ["containers", "Contêineres", [...CONTAINERS, ...CLASSES.containers], CONTAINERS_META],
   ["algorithms", "Algoritmos", ALGORITHMS, ALGORITHMS_META],
   ["strings", "Strings", STRINGS, STRINGS_META],
-  ["bits", "Bits", BITS],
-  ["math", "Matemática", MATH],
-  ["random", "Aleatório e tempo", RANDOM],
-  ["pb_ds", "pb_ds", PB_DS],
-  ["gnu", "Extensões GNU", GNU],
-  ["extras", "Extras", [...EXTRAS, ...CLASSES.extras]],
+  ["bits", "Bits", BITS, BITS_META],
+  ["math", "Matemática", MATH, MATH_META],
+  ["random", "Aleatório e tempo", RANDOM, RANDOM_META],
+  ["pb_ds", "pb_ds", PB_DS, PB_DS_META],
+  ["gnu", "Extensões GNU", GNU, GNU_META],
+  ["extras", "Extras", [...EXTRAS, ...CLASSES.extras], EXTRAS_META],
 ];
 
 /** The sections of the C++ reference, in reading order. */

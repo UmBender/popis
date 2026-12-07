@@ -1,7 +1,51 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ extras topic. */
+export const EXTRAS_META: SectionMeta = {
+  summary:
+    "Depuração local (-D_GLIBCXX_DEBUG, sanitizers, dbg), lambdas recursivas e views do C++20/C++23.",
+  intro:
+    "Este tópico reúne ferramentas de uso apenas local para depuração (-D_GLIBCXX_DEBUG, -fsanitize=address,undefined e a macro dbg) — nunca envie flags de debug ou sanitizers na submissão — além de utilitários como lambdas recursivas (C++14) e ranges. Atenção à versão do juiz: views::iota e views::filter são C++20, mas recursos de C++23 como views::enumerate e views::zip não existem na World Finals (WF).",
+  comparison: {
+    caption: "Ferramentas de depuração local vs. recursos de linguagem",
+    head: ["Recurso", "Onde usar", "O que detecta / entrega", "Status na WF"],
+    rows: [
+      [
+        "-D_GLIBCXX_DEBUG",
+        "Apenas local (nunca submeter)",
+        "Índices fora do limite e iteradores inválidos na STL",
+        "Desativado na submissão",
+      ],
+      [
+        "-fsanitize=address,undefined",
+        "Apenas local (nunca submeter)",
+        "Buffer overflow, use-after-free, signed overflow, shift inválido",
+        "Desativado na submissão",
+      ],
+      [
+        "dbg(x) com #ifdef LOCAL",
+        "Local (inócuo se protegido)",
+        "Imprime expressão e valor no cerr",
+        "Zero custo com -DLOCAL fora",
+      ],
+      [
+        "Lambda recursiva (auto&& self)",
+        "Submissão (C++14+)",
+        "DFS/DP recursivo local mais rápido que std::function",
+        "Disponível (C++14+)",
+      ],
+      [
+        "views::enumerate / views::zip",
+        "Apenas juízes C++23",
+        "Iteração com índice ou múltiplos vetores",
+        "Indisponível na WF (C++20)",
+      ],
+    ],
+  },
+};
 
 /** Section 11: debugging aids, pragmas and the newer standard library. */
 export const EXTRAS: readonly EntryDraft[] = [
@@ -116,6 +160,27 @@ int main() {
     ],
     explain:
       "Com a macro antes dos includes, v[i] fora do tamanho e iteradores inválidos abortam com uma mensagem, em vez de passar em silêncio. O código correto roda igual; o at lança exceção mesmo sem o modo debug.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Ativação local de -D_GLIBCXX_DEBUG",
+        lang: "cpp",
+        rows: [
+          {
+            code: "g++ -std=gnu++20 -D_GLIBCXX_DEBUG -O2 sol.cpp",
+            note: "Ative pela linha de comando (ou #define _GLIBCXX_DEBUG antes de todos os includes) apenas localmente.",
+          },
+          {
+            code: "v[i]  // fora de [0, v.size())",
+            note: "Sem a flag é UB silencioso; com _GLIBCXX_DEBUG aborta imediatamente apontando o índice.",
+          },
+          {
+            code: "sort(v.begin(), v.end());",
+            note: "Também verifica se comparadores cumprem ordem estrita fraca e se iteradores não foram invalidados.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "regex",
@@ -196,6 +261,27 @@ int main() {
     ],
     explain:
       "A lambda recebe a si mesma no parâmetro self, porque seu nome ainda não existe dentro do corpo. O tipo de retorno precisa ser declarado. A raiz tem 5 vértices e o filho 1 tem 3.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Anatomia da lambda recursiva em C++14+",
+        lang: "cpp",
+        rows: [
+          {
+            code: "auto dfs = [&](auto&& self, int u) -> int {",
+            note: "auto&& self permite que a lambda se chame sem overhead de std::function; o retorno -> int é obrigatório na recursão.",
+          },
+          {
+            code: "for (int v : filhos[u]) tam[u] += self(self, v);",
+            note: "Passe self como primeiro argumento na chamada recursiva.",
+          },
+          {
+            code: "dfs(dfs, 0);",
+            note: "Na chamada inicial, passe a própria lambda para iniciar a recursão.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "views_iota",
@@ -262,6 +348,23 @@ int main() {
     ],
     explain:
       "Cada passo entrega o índice e uma referência ao elemento, então a soma altera o vetor, sem precisar de auto&. Os valores viram 10 21 32.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "views::enumerate (C++23 — ausente na World Finals)",
+        lang: "cpp",
+        rows: [
+          {
+            code: "for (auto [i, x] : std::views::enumerate(v)) x += i;",
+            note: "i é o índice (ptrdiff_t) e x é uma referência ao elemento de v; modifica v no lugar.",
+          },
+          {
+            code: "// Alternativa C++20 (WF): for (int i = 0; i < (int)v.size(); i++)",
+            note: "Em juízes C++20 como a World Finals, use um laço com índice explícito.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "dbg_macro",
@@ -298,6 +401,27 @@ int main() {
     ],
     explain:
       "O #x vira o texto da própria expressão, e a macro escreve no cerr. Na saída padrão aparece só o mdc, 6; as linhas de depuração vão para o outro canal.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Macro dbg protegida para submissão",
+        lang: "cpp",
+        rows: [
+          {
+            code: "#ifdef LOCAL",
+            note: "Compile localmente com -DLOCAL para ativar os logs sem precisar apagar linhas antes de enviar.",
+          },
+          {
+            code: "#define dbg(x) cerr << #x << \" = \" << (x) << '\\n'",
+            note: "#x transforma a expressão em string; cerr não interfere no stdout julgado pelo juiz.",
+          },
+          {
+            code: "#else\n#define dbg(x) ((void)0)\n#endif",
+            note: "No juiz (sem -DLOCAL), a macro vira no-op e evita TLE por excesso de escrita em cerr.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "fsanitize",
@@ -334,6 +458,27 @@ int main() {
     ],
     explain:
       "Com as flags, o executável para e aponta a linha se um índice passar do fim, se um int estourar ou se bloco for lido depois do delete. Um programa sem esses erros imprime o mesmo, só mais devagar.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Flags recomendadas de sanitizer para teste local",
+        lang: "cpp",
+        rows: [
+          {
+            code: "-fsanitize=address,undefined",
+            note: "ASan detecta acesso fora dos limites e use-after-free; UBSan detecta signed overflow e shifts inválidos.",
+          },
+          {
+            code: "-fno-sanitize-recover=all",
+            note: "Faz o programa abortar imediatamente no primeiro erro de UB em vez de continuar executando.",
+          },
+          {
+            code: "-g -O2",
+            note: "Inclui nomes de função e números de linha no stack trace mantendo velocidade próxima à do juiz.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "pretty_function",
@@ -411,5 +556,22 @@ int main() {
     ],
     explain:
       "O zip para na sequência mais curta, então o quarto preço é ignorado e fica como estava. Os elementos são referências, e a segunda volta altera o vetor original.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "views::zip (C++23 — ausente na World Finals)",
+        lang: "cpp",
+        rows: [
+          {
+            code: "for (auto [q, p] : std::views::zip(qtd, preco)) p += q;",
+            note: "Para automaticamente no menor tamanho entre qtd e preco; q e p são referências aos elementos.",
+          },
+          {
+            code: "// Alternativa C++20 (WF): for (size_t i = 0; i < min(a.size(), b.size()); i++)",
+            note: "Na World Finals (C++20), itere com índice até min(a.size(), b.size()).",
+          },
+        ],
+      },
+    ],
   },
 ];

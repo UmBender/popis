@@ -1,7 +1,42 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ GNU extensions topic. */
+export const GNU_META: SectionMeta = {
+  summary:
+    "Extensões do GCC e libstdc++: __int128, rope, _Find_first, __builtin_* e #pragma GCC target.",
+  intro:
+    'Estes recursos são extensões do GCC/libstdc++ (__gnu_cxx, __builtin_* e #pragma GCC target), fora do padrão ISO C++. A maioria funciona no juiz da World Finals (GCC em x86_64/64 bits), mas depende do compilador e das flags do juiz: __int128 exige arquitetura 64 bits e #pragma GCC target("avx2") pode falhar com SIGILL em CPUs antigas.',
+  comparison: {
+    caption: "Extensões GNU mais usadas e suas condições",
+    head: ["Extensão", "O que resolve", "Dependência / risco"],
+    rows: [
+      ["__int128", "Inteiros até ~1.7·10^38 sem BigInt", "Exige alvo 64 bits; sem cout/cin direto"],
+      [
+        "__builtin_mul_overflow",
+        "Detectar estouro sem UB",
+        "GCC/Clang; alternativa portátil a __int128 em checagens",
+      ],
+      [
+        "bitset::_Find_first / _Find_next",
+        "Pular palavras zeradas de bitset",
+        "Extensão libstdc++ (não existe na libc++)",
+      ],
+      [
+        "__gnu_cxx::rope",
+        "Inserir/fatiar em O(log n) e cópia O(1)",
+        "Extensão libstdc++; mais lenta que treap manual",
+      ],
+      [
+        '#pragma GCC target("avx2,popcnt")',
+        "Vetorização SIMD e popcnt em hardware",
+        "Juízes podem bloquear pragmas ou CPU não ter AVX2",
+      ],
+    ],
+  },
+};
 
 /** Section 10: GCC/libstdc++ extensions beyond the C++ standard. */
 export const GNU: readonly EntryDraft[] = [
@@ -67,6 +102,42 @@ int main() {
     ],
     explain:
       "O rope guarda a string como uma árvore balanceada de blocos: as folhas têm pedaços de texto e os nós internos só dizem como concatená-los. Inserir, apagar e fatiar cortam e religam a árvore em vez de mover os caracteres, por isso custam O(log n), contra O(n) da std::string. Os nós não são alterados no lugar, então a cópia (= r) só duplica o ponteiro da raiz em O(1) e as versões antigas seguem válidas. Na saída, old continua abcdef depois das edições em r, e no segundo exemplo cada versão guardada em v mostra o texto de quando foi salva.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Persistência O(1) e edições O(log n) em rope",
+        caption:
+          "Copiar r para old compartilha os nós imutáveis da árvore; alterações em r criam apenas o caminho modificado.",
+        columns: ["Operação", "r", "old", "Custo"],
+        rows: [
+          { cells: ['rope<char> r("abcdef");', { text: '"abcdef"', code: true }, "—", "O(n)"] },
+          {
+            cells: [
+              "auto old = r;",
+              { text: '"abcdef"', code: true },
+              { text: '"abcdef"', code: true, tone: "correct" },
+              "O(1)",
+            ],
+          },
+          {
+            cells: [
+              'r.insert(2, "XY");',
+              { text: '"abXYcdef"', code: true },
+              { text: '"abcdef"', code: true, tone: "correct" },
+              "O(log n)",
+            ],
+          },
+          {
+            cells: [
+              "r.erase(0, 1);",
+              { text: '"bXYcdef"', code: true },
+              { text: '"abcdef"', code: true, tone: "correct" },
+              "O(log n)",
+            ],
+          },
+        ],
+      },
+    ],
   },
   {
     id: "bitset_find_first",
@@ -105,6 +176,24 @@ int main() {
     ],
     explain:
       "_Find_first dá o primeiro bit ligado e _Find_next o seguinte depois de uma posição, devolvendo size() quando acaba. O salto é de uma palavra de 64 bits por vez. Há 25 primos abaixo de 100, e os maiores que 80 são 83, 89 e 97.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: 'Saltando bits desligados em bitset<8>("01001010")',
+        caption:
+          "_Find_first() vai direto ao índice 1; _Find_next(1) salta para 3 e _Find_next(3) para 6.",
+        diagram: {
+          type: "bitmask",
+          showIndices: true,
+          rows: [
+            { label: "bitset", bits: "01001010", highlight: [6, 3, 1], tone: "accent" },
+            { label: "first=1", bits: "00000010", highlight: [1], tone: "correct" },
+            { label: "next(1)=3", bits: "00001000", highlight: [3], tone: "correct" },
+            { label: "next(3)=6", bits: "01000000", highlight: [6], tone: "correct" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "builtin_parity_ffs",
@@ -231,6 +320,27 @@ int main() {
     ],
     explain:
       "Os dígitos são acumulados e depois extraídos do fim para o começo. Usar o valor absoluto de cada resto evita negar o número inteiro, o que estouraria no mínimo do tipo.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Conversão segura de __int128 para string",
+        lang: "cpp",
+        rows: [
+          {
+            code: 'if (x == 0) return "0";',
+            note: "Trata zero à parte porque o laço x != 0 não executaria nenhuma iteração.",
+          },
+          {
+            code: "for (; x != 0; x /= 10) s += char('0' + abs(int(x % 10)));",
+            note: "Extrai dígitos pelo resto sem negar x inteiro, evitando UB caso x seja -2^127.",
+          },
+          {
+            code: "if (neg) s += '-';",
+            note: "Adiciona o sinal no fim antes de inverter os caracteres.",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "pragma_target",
@@ -308,5 +418,26 @@ int main() {
     ],
     explain:
       "A função devolve verdadeiro quando o resultado não cabe no tipo de destino, e o laço para na última potência de 7 que cabe, a 22ª. No estouro, o destino fica com o valor que deu a volta.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Multiplicação segura com __builtin_mul_overflow",
+        lang: "cpp",
+        rows: [
+          {
+            code: "long long prox;",
+            note: "O tipo da variável de saída define o intervalo verificado pelo builtin.",
+          },
+          {
+            code: "if (__builtin_mul_overflow(r, 7LL, &prox)) break;",
+            note: "Retorna true se r * 7 não couber em long long, sem causar comportamento indefinido.",
+          },
+          {
+            code: "r = prox;",
+            note: "Só atualiza r quando não houve estouro.",
+          },
+        ],
+      },
+    ],
   },
 ];

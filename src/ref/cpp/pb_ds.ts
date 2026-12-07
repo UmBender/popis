@@ -1,7 +1,45 @@
-import type { EntryDraft } from "../model";
+import type { EntryDraft, SectionMeta } from "../model";
 
 const c = String.raw;
 const REF = "https://en.cppreference.com/w/cpp/";
+
+/** Editorial metadata for the C++ pb_ds topic. */
+export const PB_DS_META: SectionMeta = {
+  summary:
+    "Estruturas baseadas em política da libstdc++: árvore de estatísticas de ordem, trie e tabelas hash.",
+  intro:
+    "As estruturas __gnu_pbds não são C++ padrão: são uma extensão exclusiva do GCC/libstdc++ (não compilam com Clang/libc++ nem MSVC). Estão disponíveis no ambiente GCC da ICPC World Finals (WF) e dos principais juízes, oferecendo ordered_set (k-ésimo e contagem de menores em O(log n)), trie com prefixos e gp_hash_table mais rápida que unordered_map.",
+  comparison: {
+    caption: "Estruturas do pb_ds vs. equivalentes da STL",
+    head: ["Estrutura pb_ds", "Operação extra", "Equivalente STL", "Observação"],
+    rows: [
+      [
+        "tree<..., tree_order_statistics_node_update>",
+        "find_by_order(k), order_of_key(x)",
+        "std::set / std::map (sem k-ésimo)",
+        "Para multiset use pair<T, int>, nunca less_equal",
+      ],
+      [
+        "gp_hash_table<K, V, H>",
+        "Endereçamento aberto rápido",
+        "std::unordered_map",
+        "Não tem count(); use hash splitmix64",
+      ],
+      [
+        "cc_hash_table<K, V, H>",
+        "Encadeamento separado",
+        "std::unordered_map",
+        "Útil se houver muitas remoções",
+      ],
+      [
+        "trie<..., pat_trie_tag, ...>",
+        "prefix_range(s)",
+        "Trie manual / std::set",
+        "Alto consumo de memória em strings longas",
+      ],
+    ],
+  },
+};
 
 /** Section 9: GNU policy-based data structures (pb_ds). */
 export const PB_DS: readonly EntryDraft[] = [
@@ -49,6 +87,24 @@ int main() {
     ],
     explain:
       "order_of_key diz quantos elementos são estritamente menores, mesmo que x ainda não esteja no conjunto. find_by_order conta a partir de 0: o menor é 20, a mediana 50, e um índice fora devolve end().",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Árvore rubro-negra com tamanho de subárvore (ordered_set)",
+        caption:
+          "Cada nó guarda quantos elementos há em sua subárvore, permitindo find_by_order(k) e order_of_key(x) em O(log n).",
+        diagram: {
+          type: "tree",
+          nodes: [
+            { id: "n50", label: "50", note: "sz=5", tone: "accent" },
+            { id: "n20", label: "20", parent: "n50", side: "left", note: "sz=2", tone: "correct" },
+            { id: "n80", label: "80", parent: "n50", side: "right", note: "sz=2" },
+            { id: "n30", label: "30", parent: "n20", side: "right", note: "sz=1" },
+            { id: "n60", label: "60", parent: "n80", side: "left", note: "sz=1" },
+          ],
+        },
+      },
+    ],
   },
   {
     id: "ordered_map",
@@ -144,6 +200,46 @@ int main() {
     ],
     explain:
       "O índice no segundo campo torna cada elemento único, o que permite apagar exatamente o que saiu da janela. A mediana de cada trio é o elemento de posição 1: 5 5 5 5 2.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Janela deslizante de tamanho k = 3 com pares (valor, id)",
+        caption:
+          "O par {v[i], i} distingue valores iguais (ex.: dois 5) e permite erase exato ao sair da janela.",
+        columns: ["i", "Insere", "Remove", "Conjunto ordenado", "Mediana (pos 1)"],
+        rows: [
+          { cells: ["0", "{5, 0}", "—", "{5,0}", "—"] },
+          { cells: ["1", "{5, 1}", "—", "{5,0}, {5,1}", "—"] },
+          {
+            cells: [
+              "2",
+              "{1, 2}",
+              "—",
+              "{1,2}, {5,0}, {5,1}",
+              { text: "5", code: true, tone: "correct" },
+            ],
+          },
+          {
+            cells: [
+              "3",
+              "{9, 3}",
+              "{5, 0}",
+              "{1,2}, {5,1}, {9,3}",
+              { text: "5", code: true, tone: "correct" },
+            ],
+          },
+          {
+            cells: [
+              "4",
+              "{5, 4}",
+              "{5, 1}",
+              "{1,2}, {5,4}, {9,3}",
+              { text: "5", code: true, tone: "correct" },
+            ],
+          },
+        ],
+      },
+    ],
   },
   {
     id: "pbds_split_join",
@@ -187,6 +283,32 @@ int main() {
     ],
     explain:
       "split deixa em s as chaves até 45 e leva as maiores para a outra árvore. O join só vale quando os intervalos de chaves não se cruzam; depois dele s volta a ter 8 elementos e a outra fica vazia.",
+    visuals: [
+      {
+        kind: "steps",
+        title: "Corte e junção de árvores com split(45, altos) e join(altos)",
+        columns: ["Operação", "Árvore s", "Árvore altos", "Observação"],
+        rows: [
+          { cells: ["Inicial", "{10, 20, 30, 40, 50, 60, 70, 80}", "∅", "8 elementos em s"] },
+          {
+            cells: [
+              "s.split(45, altos)",
+              "{10, 20, 30, 40}",
+              "{50, 60, 70, 80}",
+              "Chaves > 45 vão para altos (O(log n))",
+            ],
+          },
+          {
+            cells: [
+              "s.join(altos)",
+              "{10, 20, 30, 40, 50, 60, 70, 80}",
+              "∅",
+              "Exige max(s) < min(altos)",
+            ],
+          },
+        ],
+      },
+    ],
   },
   {
     id: "pbds_trie",
@@ -385,6 +507,26 @@ int main() {
     ],
     explain:
       "Um trecho soma k quando um prefixo anterior vale a soma atual menos k, e a tabela guarda quantas vezes cada prefixo apareceu. Para este vetor há 4 trechos com soma 7.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Endereçamento aberto (probing linear) em gp_hash_table",
+        caption:
+          "Sem listas encadeadas: colisões avançam para o próximo slot livre na memória contígua, favorecendo cache.",
+        diagram: {
+          type: "memory",
+          cells: [
+            { label: "0", value: "s=0:1", state: "used" },
+            { label: "1", value: "s=7:1", state: "used" },
+            { label: "2", value: "—", state: "free" },
+            { label: "3", value: "s=3:2", state: "active" },
+            { label: "4", value: "s=1:1", state: "warning" },
+            { label: "5", value: "—", state: "free" },
+          ],
+          markers: [{ index: 4, label: "probe", tone: "warning", position: "top" }],
+        },
+      },
+    ],
   },
   {
     id: "gp_hash_table_hash",
@@ -430,5 +572,26 @@ int main() {
     ],
     explain:
       "O hash padrão devolve a própria chave, e múltiplos de 2^20 cairiam quase todos no mesmo lugar. O splitmix64 espalha os bits, e as 100000 inserções terminam rápido.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Por que splitmix64 com semente aleatória impede colisões",
+        lang: "cpp",
+        rows: [
+          {
+            code: "static const uint64_t s = chrono::steady_clock::now().time_since_epoch().count();",
+            note: "Semente por execução impede que um caso de teste conheça os baldes antecipadamente.",
+          },
+          {
+            code: "x += s + 0x9e3779b97f4a7c15;",
+            note: "Soma constante áurea de 64 bits para quebrar padrões como múltiplos de 2^20.",
+          },
+          {
+            code: "x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;",
+            note: "Mistura bits altos nos baixos (avalanche), essencial porque gp_hash_table usa máscara de potência de 2.",
+          },
+        ],
+      },
+    ],
   },
 ];
