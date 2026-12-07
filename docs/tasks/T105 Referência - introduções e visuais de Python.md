@@ -1,7 +1,7 @@
 ---
 id: T105
 title: Referência - introduções e visuais de Python
-status: in-progress
+status: review
 wave: 0
 branch: task/T105-py-ref-visuals
 depends_on: [T102]
@@ -97,15 +97,17 @@ e nos contratos definidos na
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T105): specify Python reference intros and visuals acceptance criteria`
-- [ ] tests — `test(T105): add failing tests for Python section intros and visuals`
-- [ ] models — `feat(T105): export Python section metadata stubs in index`
-- [ ] behaviour — `feat(T105): add Python intros, comparisons, annotations and visuals`
-- [ ] quality — `chore(T105): pass lint, format and coverage`
-- [ ] docs — `docs(T105): record Python reference visuals log`
+- [x] spec — `docs(T105): specify Python reference intros and visuals acceptance criteria`
+- [x] tests — `test(T105): add failing tests for Python section intros and visuals`
+- [x] models — `feat(T105): export Python section metadata stubs in index`
+- [x] behaviour — `feat(T105): add Python intros, comparisons, annotations and visuals`
+- [x] quality — `chore(T105): pass lint, format and coverage`
+- [x] docs — `docs(T105): record Python reference visuals log`
 
 ## Log
 
 - 2026-12-06: nota criada a partir da [[T97 Referência - reestruturação da documentação|T97]].
 - 2026-12-07: branch `task/T105-py-ref-visuals` criada a partir de `task/T102-reference-visuals` e spec detalhada com AC-1..AC-5.
 - 2026-12-07 — UNATTENDED CHOICE: incluir `src/ref/py/classes.ts` em *Files owned* (além dos 9 módulos principais) porque seus verbetes integram os tópicos `structures`, `sorting` e `iter_func` em `src/ref/py/index.ts`, sem sobreposição com nenhuma outra task; e usar `src/ref/py/visuals.test.ts` para os testes específicos da `T105` sem alterar `src/ui/`.
+- 2026-12-07: testes (`src/ref/py/visuals.test.ts`), stubs de metadados (`src/ref/py/index.ts`), introduções/tabelas comparativas/exemplos enriquecidos/visuais declarativos nos 9 tópicos (`io`, `perf`, `recursion`, `structures`, `sorting`, `iter_func`, `numbers`, `strings`, `pitfalls`) implementados e validados no passo de qualidade (`npm run check` e `npm run coverage`).
+- 2026-12-07 — Manual checks: revisar visualmente no navegador (`#py` e páginas `#py/<tópico>`) a legibilidade das introduções, tabelas comparativas e diagramas SVG renderizados.
