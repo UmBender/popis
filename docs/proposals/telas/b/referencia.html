@@ -606,7 +606,9 @@
       <strong>Protótipo T97 · Referência reestruturada (Direção B)</strong>
       <div class="proto-switch" role="group" aria-label="Visões do protótipo">
         <button type="button" data-target="cover" aria-pressed="true">1. Capa (C++)</button>
-        <button type="button" data-target="topic" aria-pressed="false">2. Tópico (Contêineres)</button>
+        <button type="button" data-target="topic" aria-pressed="false">
+          2. Tópico (Contêineres)
+        </button>
         <button type="button" data-target="entry" aria-pressed="false">3. Verbete (vector)</button>
         <button type="button" data-target="kactl" aria-pressed="false">4. KACTL (Dinic)</button>
       </div>
@@ -803,7 +805,11 @@
             </div>
             <div class="entry-links">
               <a href="#py/list">em Python</a>
-              <a href="https://en.cppreference.com/w/cpp/container/vector" target="_blank" rel="noreferrer">
+              <a
+                href="https://en.cppreference.com/w/cpp/container/vector"
+                target="_blank"
+                rel="noreferrer"
+              >
                 cppreference
               </a>
             </div>
@@ -823,7 +829,9 @@
               <div class="code-box-bar">
                 <span>assinatura e operações principais</span>
               </div>
-              <pre class="code"><span class="ty">vector</span>&lt;<span class="ty">T</span>&gt; v(n, valor);   v.<span class="fn">push_back</span>(x);   v.<span class="fn">reserve</span>(n);   v.<span class="fn">assign</span>(n, x);</pre>
+              <pre
+                class="code"
+              ><span class="ty">vector</span>&lt;<span class="ty">T</span>&gt; v(n, valor);   v.<span class="fn">push_back</span>(x);   v.<span class="fn">reserve</span>(n);   v.<span class="fn">assign</span>(n, x);</pre>
             </div>
             <div class="code-box">
               <div class="code-box-bar">
@@ -878,29 +886,173 @@ cout &lt;&lt; v.<span class="fn">size</span>() &lt;&lt; <span class="st">' '</sp
                   role="img"
                   aria-label="Vetor com 4 elementos ocupados e 4 posições livres de capacidade"
                 >
-                  <rect x="12" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
-                  <rect x="88" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
-                  <rect x="164" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
-                  <rect x="240" y="28" width="72" height="44" rx="6" fill="var(--selection)" stroke="var(--accent)" />
-                  <rect x="316" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
-                  <rect x="392" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
-                  <rect x="468" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
-                  <rect x="544" y="28" width="72" height="44" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-dasharray="4 4" />
+                  <rect
+                    x="12"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--selection)"
+                    stroke="var(--accent)"
+                  />
+                  <rect
+                    x="88"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--selection)"
+                    stroke="var(--accent)"
+                  />
+                  <rect
+                    x="164"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--selection)"
+                    stroke="var(--accent)"
+                  />
+                  <rect
+                    x="240"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--selection)"
+                    stroke="var(--accent)"
+                  />
+                  <rect
+                    x="316"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--surface)"
+                    stroke="var(--muted)"
+                    stroke-dasharray="4 4"
+                  />
+                  <rect
+                    x="392"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--surface)"
+                    stroke="var(--muted)"
+                    stroke-dasharray="4 4"
+                  />
+                  <rect
+                    x="468"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--surface)"
+                    stroke="var(--muted)"
+                    stroke-dasharray="4 4"
+                  />
+                  <rect
+                    x="544"
+                    y="28"
+                    width="72"
+                    height="44"
+                    rx="6"
+                    fill="var(--surface)"
+                    stroke="var(--muted)"
+                    stroke-dasharray="4 4"
+                  />
 
-                  <text x="48" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">0</text>
-                  <text x="124" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">2</text>
-                  <text x="200" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">5</text>
-                  <text x="276" y="55" text-anchor="middle" fill="var(--selection-text)" font-family="Hack, monospace" font-size="15">9</text>
-                  <text x="352" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
-                  <text x="428" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
-                  <text x="504" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
-                  <text x="580" y="55" text-anchor="middle" fill="var(--muted)" font-family="Hack, monospace" font-size="13">livre</text>
+                  <text
+                    x="48"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--selection-text)"
+                    font-family="Hack, monospace"
+                    font-size="15"
+                  >
+                    0
+                  </text>
+                  <text
+                    x="124"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--selection-text)"
+                    font-family="Hack, monospace"
+                    font-size="15"
+                  >
+                    2
+                  </text>
+                  <text
+                    x="200"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--selection-text)"
+                    font-family="Hack, monospace"
+                    font-size="15"
+                  >
+                    5
+                  </text>
+                  <text
+                    x="276"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--selection-text)"
+                    font-family="Hack, monospace"
+                    font-size="15"
+                  >
+                    9
+                  </text>
+                  <text
+                    x="352"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--muted)"
+                    font-family="Hack, monospace"
+                    font-size="13"
+                  >
+                    livre
+                  </text>
+                  <text
+                    x="428"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--muted)"
+                    font-family="Hack, monospace"
+                    font-size="13"
+                  >
+                    livre
+                  </text>
+                  <text
+                    x="504"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--muted)"
+                    font-family="Hack, monospace"
+                    font-size="13"
+                  >
+                    livre
+                  </text>
+                  <text
+                    x="580"
+                    y="55"
+                    text-anchor="middle"
+                    fill="var(--muted)"
+                    font-family="Hack, monospace"
+                    font-size="13"
+                  >
+                    livre
+                  </text>
 
                   <line x1="12" y1="88" x2="312" y2="88" stroke="var(--correct)" stroke-width="2" />
-                  <text x="162" y="108" text-anchor="middle" fill="var(--correct)" font-size="13">size() = 4</text>
+                  <text x="162" y="108" text-anchor="middle" fill="var(--correct)" font-size="13">
+                    size() = 4
+                  </text>
 
                   <line x1="12" y1="14" x2="616" y2="14" stroke="var(--accent)" stroke-width="2" />
-                  <text x="314" y="10" text-anchor="middle" fill="var(--accent)" font-size="12">capacity() = 8 (dobra ao encher)</text>
+                  <text x="314" y="10" text-anchor="middle" fill="var(--accent)" font-size="12">
+                    capacity() = 8 (dobra ao encher)
+                  </text>
                 </svg>
                 <p class="visual-caption">
                   <code>reserve(n)</code> aloca a capacidade sem alterar <code>size()</code>,
@@ -950,15 +1102,24 @@ cout &lt;&lt; v.<span class="fn">size</span>() &lt;&lt; <span class="st">' '</sp
                 <div class="annotated-list">
                   <div class="annotated-row">
                     <code>v.erase(unique(v.begin(), v.end()), v.end());</code>
-                    <p>Remove a cauda duplicada deixada por <code>unique</code>; restam <code>2 5 9</code>.</p>
+                    <p>
+                      Remove a cauda duplicada deixada por <code>unique</code>; restam
+                      <code>2 5 9</code>.
+                    </p>
                   </div>
                   <div class="annotated-row">
                     <code>v.insert(v.begin(), 0);</code>
-                    <p>Desloca os 3 elementos uma casa à direita (<code>O(n)</code>) e grava <code>0</code> no índice 0.</p>
+                    <p>
+                      Desloca os 3 elementos uma casa à direita (<code>O(n)</code>) e grava
+                      <code>0</code> no índice 0.
+                    </p>
                   </div>
                   <div class="annotated-row">
                     <code>saída: 0 2 5 9 / 4 9</code>
-                    <p><code>size()</code> vira 4 e <code>back()</code> segue sendo o último elemento (9).</p>
+                    <p>
+                      <code>size()</code> vira 4 e <code>back()</code> segue sendo o último elemento
+                      (9).
+                    </p>
                   </div>
                 </div>
               </div>
@@ -989,19 +1150,22 @@ cout &lt;&lt; v.<span class="fn">size</span>() &lt;&lt; <span class="st">' '</sp
               <div class="io-grid">
                 <div class="code-box">
                   <div class="code-box-bar"><span>entrada</span></div>
-                  <pre class="code">6
+                  <pre class="code">
+6
 5 2 5 9 2 5</pre>
                 </div>
                 <div class="code-box">
                   <div class="code-box-bar"><span>saída</span></div>
-                  <pre class="code">0 2 5 9 
+                  <pre class="code">
+0 2 5 9 
 4 9</pre>
                 </div>
               </div>
               <p class="explain-note">
-                O <code>unique</code> junta os iguais vizinhos no começo e o <code>erase</code>
-                corta a sobra, restando <code>2 5 9</code>. O <code>insert</code> no início desloca
-                todos os elementos (<code>O(n)</code>), gerando <code>0 2 5 9</code>.
+                O <code>unique</code> junta os iguais vizinhos no começo e o
+                <code>erase</code> corta a sobra, restando <code>2 5 9</code>. O
+                <code>insert</code> no início desloca todos os elementos (<code>O(n)</code>),
+                gerando <code>0 2 5 9</code>.
               </p>
             </div>
           </article>
@@ -1060,8 +1224,8 @@ cout &lt;&lt; v.<span class="fn">size</span>() &lt;&lt; <span class="st">' '</sp
             </div>
             <p style="margin: 0">
               Algoritmo padrão de fluxo máximo em provas. Na prática roda muito mais rápido que o
-              pior caso <code>O(V²E)</code> e chega a <code>O(E √V)</code> em grafos bipartidos
-              com capacidades unitárias.
+              pior caso <code>O(V²E)</code> e chega a <code>O(E √V)</code> em grafos bipartidos com
+              capacidades unitárias.
             </p>
           </article>
 
