@@ -1,11 +1,11 @@
 ---
 id: T96
 title: Maratona - redesenho das páginas
-status: todo
+status: in-progress
 wave: 0
 branch: task/T96-contest-prep-pages
 depends_on: [T85, T90, T91, T94]
-adrs: []
+adrs: [ADR-T96-1]
 tags: [task]
 ---
 
@@ -32,7 +32,7 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
 | Placar | rodada e resultado centrados (T85); interruptor em "CE conta penalidade" (T91) |
 | Guia | quadradinho com ✓ nos itens (T91) |
 
-## Spec (rascunho; o passo de spec nomeia os testes)
+## Spec
 
 - **AC-1**: Ler o erro, Caça ao WA, STL e Placar adotam o fluxo de duas páginas
   da T87/T90:
@@ -44,40 +44,49 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
     consulta e Desempenho; mostra a rodada com dica antes da primeira ação e, ao
     terminar, `<Result>` com **Jogar de novo** (`Enter`) e **Configurar**; `Esc`
     ou **Configurar** descarta a rodada inacabada e volta à página 1.
+  - Testes: `src/ui/maratona/pages.test.tsx` (`it.each` nos 4 treinos: `opens on the config page…`, `Começar and Enter start the round…`, `Esc and Configurar discard…`, `results offer Jogar de novo and Configurar…`); `src/ui/CompileScreen.test.tsx`, `WaScreen.test.tsx`, `StlScreen.test.tsx`, `IcpcScreen.test.tsx` (rodada só depois de **Começar**).
 - **AC-2**: `<h1>Maratona</h1>` + `<GroupTabs>` une as cinco páginas
   (`Ler o erro | Caça ao WA | STL | Placar | Guia`) na página de configuração
   dos quatro treinos e no Guia; a barra some na rodada e na impressão do Guia.
+  - Testes: `src/ui/maratona/pages.test.tsx` (`tabs unite the five Maratona pages…`, `tabs disappear during the round…`); `src/ui/GuideScreen.test.tsx` (`guide shows Maratona tabs…`); `src/ui/App.test.tsx` (`Maratona tabs switch between the five pages…`).
 - **AC-3**: Em **Ler o erro**, a Configuração tem `Segmented` **Duração**
   (`60 s | 90 s | 120 s` / `1 min | 1 min 30 | 2 min`) e a seção recolhida
   **Grupos de erro** (`"N de 6 marcados"`) com `ChoiceCard`s (último grupo
   marcado desabilitado, sem níveis); consulta recolhida **Como ler as saídas** e
   `PerformanceBlock` em `acertos`.
+  - Testes: `src/ui/CompileScreen.test.tsx` (`config page has Duração segmented and collapsed Grupos de erro…`, `group cards keep the last checked disabled…`).
 - **AC-4**: Em **Caça ao WA**, a Configuração mostra as 8 classes de bug em
   `ChoiceCard`s abertas diretamente no cartão, com a contagem no rótulo
   (`"N de 8 marcados"`, última classe marcada desabilitada, sem níveis);
   consulta recolhida **Checklist antes de submeter**.
+  - Testes: `src/ui/WaScreen.test.tsx` (`config card shows the 8 bug classes open with N de 8 marcados…`, `class cards keep the last checked disabled…`).
 - **AC-5**: O `PerformanceBlock` de **Caça ao WA** mede o tempo da rodada em
   segundos (`unit="s"`, `lowerIsBetter={true}`) apenas nas rodadas completas
   (`5/5`); rodadas incompletas aparecem numa frase à parte (`perf-note`), no
   mesmo padrão do Regex na T90.
+  - Testes: `src/ui/WaScreen.test.tsx` (`performance block measures complete 5/5 rounds in seconds and notes incomplete rounds…`).
 - **AC-6**: Em **STL**, a Configuração tem `Segmented` **Duração** e o seletor
   de nível no estilo `VimLevelPicker` (`1 · Vetor e ordenação` …
   `4 · Bits, sinal e tipos` + **Todos** da T94) com tooltip no hover e no foco
   mostrando os assuntos do nível (e os 19 assuntos por igual em **Todos**), sem
   nível automático; consulta recolhida **Armadilhas comuns** e
   `PerformanceBlock` em `acertos`.
+  - Testes: `src/ui/StlScreen.test.tsx` (`level picker offers 1..4 and Todos with tooltips…`, `Todos persists level all and isolates its summary…`, `no auto-level switch…`).
 - **AC-7**: Em **Placar**, a Configuração tem `Segmented` **Duração**,
   `Segmented` **Tipo** (`Todos | Penalidade | Nova posição | Ultrapassar |
   Escolher problema`) e `Switch` **CE conta penalidade**; consulta recolhida
   **Regras do placar ICPC / SBC** e `PerformanceBlock` em `acertos`.
+  - Testes: `src/ui/IcpcScreen.test.tsx` (`config page has Duração, Tipo segmented and CE switch…`).
 - **AC-8**: **Guia** permanece em 1 página, centrado em `.screen.config`
   (`55rem`), com `<GroupTabs>`, frase introdutória, barra de ações
   (`N/M marcados`, **Nova prova**, **Imprimir**) e cada seção dentro de um
   `<Card>`, mantendo os quadradinhos com ✓ da T91; `@media print` oculta
   `<GroupTabs>` e a barra de ações e remove bordas/espaços dos cartões para
   continuar cabendo em 1 página A4.
+  - Testes: `src/ui/GuideScreen.test.tsx` (`guide sections are cards and the action bar keeps N/M marcados…`); `tests/maratona-print.test.ts` (`print CSS hides tabs and action bar and flattens cards…`).
 - **AC-9**: Nenhum `<select>` ou caixa `[x]` nas páginas de Maratona; sem
   rolagem horizontal em 390 px.
+  - Testes: `src/ui/maratona/pages.test.tsx` (`no select or [x] on any Maratona page…`); E2E em `tests/e2e/maratona.spec.ts` (390 px sem rolagem horizontal; passo de qualidade).
 
 ## Decisões do dono (2026-12-06)
 
@@ -117,7 +126,7 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T96): …`
+- [x] spec — `docs(T96): specify Maratona two-page redesign`
 - [ ] tests — `test(T96): …`
 - [ ] models — `feat(T96): …`
 - [ ] behaviour — `feat(T96): …`
@@ -132,3 +141,8 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
   `docs/proposals/telas/b/configuracao-maratona.html`.
 - 2026-12-06: protótipo aprovado pelo dono; pronta para virar `ready` assim que
   T91 e T94 estiverem `done`.
+- 2026-12-08: spec: ACs com testes nomeados e `ADR-T96-1` (abas
+  compartilhadas em `src/ui/maratona/tabs.ts`, armazenamento sem mudança de
+  versão, WA completo = `correct === count`). Os specs E2E antigos
+  (`compile`, `wa`, `stl`, `icpc`, `guide`) e o novo `maratona.spec.ts`
+  precisam de navegador e entram no passo de qualidade.
