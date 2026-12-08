@@ -450,3 +450,23 @@ describe("daily plan (AC-4) and weekly experiment comparison (AC-6)", () => {
     expect(regexBlock?.level).toBeLessThanOrEqual(5);
   });
 });
+
+describe("recommendAll event routing", () => {
+  it.each([
+    ["gdb-commands", "gdb.cmd"],
+    ["gdb-output", "gdb.out"],
+    ["shell-commands", "shell.cmd"],
+    ["regex-practice", "regex.practice"],
+  ] as const)("%s is judged only by its own events", (id, drill) => {
+    const own = Array.from({ length: 10 }, (_, i) => makeEvent(drill, "kc", false, 1000, i));
+    const others = Array.from({ length: 40 }, (_, i) => makeEvent("calc", "kc", true, 1000, i));
+
+    const map = recommendAll(
+      [{ id, label: id, configs: [], kcs: [], kcCurve: [], bigrams: [], charErrors: [] }],
+      [...own, ...others],
+      NOW,
+    );
+
+    expect(map[id]?.map((r) => r.kind)).toEqual(["low-accuracy"]);
+  });
+});
