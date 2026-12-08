@@ -1,6 +1,6 @@
 import type { LevelTipItem } from "../ui/common/LevelPicker";
 import type { RegexDialect } from "./compile";
-import { REGEX_FAMILIES } from "./drill";
+import { REGEX_FAMILIES } from "./drill/generate";
 import type { RegexItem } from "./types";
 
 /** The 5 cumulative levels of Regex Prática (ADR-T100-1). */
