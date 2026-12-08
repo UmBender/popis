@@ -44,26 +44,27 @@ export const GDB_OUT_LEVEL_DETAILS: Readonly<Record<GdbOutDrillLevel, string>> =
   6: "graus internos 2–3 de todos os 9 tipos",
 };
 
-export const GDB_OUT_LEVEL_TIP_ITEMS: Readonly<Record<GdbOutDrillLevel, readonly LevelTipItem[]>> = {
-  1: [
-    { code: "formato", text: "p/x, p/u, p/t, p/o e complemento de dois" },
-    { code: "char", text: "caracteres com p e p/c" },
-  ],
-  2: [{ code: "expressao", text: "divisão inteira C, resto, casts e promoções" }],
-  3: [
-    { code: "array", text: "fatias com @ e compactação <repeats>" },
-    { code: "string", text: "char[] com \\000 e leitura de strings" },
-  ],
-  4: [
-    { code: "struct", text: "campos nomeados e structs aninhadas" },
-    { code: "ponteiro", text: "navegação com * e ->, whatis e nullptr" },
-  ],
-  5: [
-    { code: "sizeof", text: "tamanho em bytes com alinhamento e padding" },
-    { code: "memoria", text: "x/Nxb, x/Ndw e x/s em little-endian" },
-  ],
-  6: [{ code: "graus 2–3", text: "todos os 9 tipos com maior profundidade" }],
-};
+export const GDB_OUT_LEVEL_TIP_ITEMS: Readonly<Record<GdbOutDrillLevel, readonly LevelTipItem[]>> =
+  {
+    1: [
+      { code: "formato", text: "p/x, p/u, p/t, p/o e complemento de dois" },
+      { code: "char", text: "caracteres com p e p/c" },
+    ],
+    2: [{ code: "expressao", text: "divisão inteira C, resto, casts e promoções" }],
+    3: [
+      { code: "array", text: "fatias com @ e compactação <repeats>" },
+      { code: "string", text: "char[] com \\000 e leitura de strings" },
+    ],
+    4: [
+      { code: "struct", text: "campos nomeados e structs aninhadas" },
+      { code: "ponteiro", text: "navegação com * e ->, whatis e nullptr" },
+    ],
+    5: [
+      { code: "sizeof", text: "tamanho em bytes com alinhamento e padding" },
+      { code: "memoria", text: "x/Nxb, x/Ndw e x/s em little-endian" },
+    ],
+    6: [{ code: "graus 2–3", text: "todos os 9 tipos com maior profundidade" }],
+  };
 
 export function kindsForGdbOutLevel(level: GdbOutDrillLevel): readonly GdbOutKind[] {
   return GDB_OUT_LEVEL_KINDS[level];
@@ -95,12 +96,7 @@ export function gdbOutLevelOfKind(kind: GdbOutKind): GdbOutDrillLevel {
 }
 
 export function isGdbOutDrillLevel(value: unknown): value is GdbOutDrillLevel {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 6
-  );
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 6;
 }
 
 export function isGdbOutSelection(value: unknown): value is GdbOutSelection {

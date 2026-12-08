@@ -5,12 +5,7 @@ import { DAY_MS } from "../stats/summary";
 import { backupFileName, exportData, importData } from "./backup";
 import { loadDaily } from "./daily";
 import { loadEvents, recordEvents } from "./events";
-import {
-  loadGdbOutResults,
-  loadGdbOutSettings,
-  loadGdbResults,
-  loadGdbSettings,
-} from "./gdb";
+import { loadGdbOutResults, loadGdbOutSettings, loadGdbResults, loadGdbSettings } from "./gdb";
 import {
   appendSession,
   DEFAULT_SETTINGS,

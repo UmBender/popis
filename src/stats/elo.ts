@@ -15,13 +15,7 @@ export const TARGET_ACCURACY_STEPS = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95] as const;
 export const TARGET_TIME_WINDOW_MS = 14 * DAY_MS;
 
 export type AutoLevelDrill =
-  | "vim-motion"
-  | "vim-edit"
-  | "gdb-commands"
-  | "gdb-output"
-  | "arithmetic"
-  | "estimation"
-  | "sums";
+  "vim-motion" | "vim-edit" | "gdb-commands" | "gdb-output" | "arithmetic" | "estimation" | "sums";
 
 export const AUTO_LEVEL_DRILLS: readonly AutoLevelDrill[] = [
   "vim-motion",

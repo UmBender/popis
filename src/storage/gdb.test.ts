@@ -183,13 +183,13 @@ describe("gdb settings and results storage (AC-7, AC-8)", () => {
       durationS: 30,
       level: 1,
     });
-    expect(
-      parseGdbOutSettings({ version: 2, durationS: 30, level: 4, kinds: ["sizeof"] }),
-    ).toEqual({
-      version: 2,
-      durationS: 30,
-      level: 1,
-    });
+    expect(parseGdbOutSettings({ version: 2, durationS: 30, level: 4, kinds: ["sizeof"] })).toEqual(
+      {
+        version: 2,
+        durationS: 30,
+        level: 1,
+      },
+    );
     const store = memoryStore({
       [GDB_OUT_KEY]: JSON.stringify({ durationS: 120, level: 2, kinds: ["ponteiro"] }),
     });
@@ -226,12 +226,7 @@ describe("gdb settings and results storage (AC-7, AC-8)", () => {
       finishedAt: 1000,
     };
     const corrupt = memoryStore({
-      [GDB_OUT_RESULTS_KEY]: JSON.stringify([
-        legacyV1,
-        sample(1),
-        { version: 2, level: 9 },
-        null,
-      ]),
+      [GDB_OUT_RESULTS_KEY]: JSON.stringify([legacyV1, sample(1), { version: 2, level: 9 }, null]),
     });
     expect(loadGdbOutResults(corrupt)).toEqual([sample(1)]);
     expect(loadGdbOutResults(memoryStore({ [GDB_OUT_RESULTS_KEY]: "{" }))).toEqual([]);
