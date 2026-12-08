@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { JsonValue } from "../core/problem";
 import { ALL_ARITHMETIC, DEFAULT_ARITHMETIC } from "../gen/arithmetic";
+import type { GdbCmdResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
 import type { VimEditResult, VimResult } from "../storage/vim";
 import { DAY_MS } from "./summary";
@@ -294,6 +295,51 @@ describe("computeProgress", () => {
       expect.arrayContaining(["Todos · 120 s", "Nível 7 · 120 s"]),
     );
     expect(configs).toHaveLength(2);
+  });
+
+  it("computeProgress groups gdb-commands by level, duration, and Todos", () => {
+    const now = BASE + 10 * DAY_MS;
+    const gdbCmd: GdbCmdResult[] = [
+      {
+        version: 2,
+        level: 1,
+        durationS: 60,
+        seed: 1,
+        correct: 6,
+        wrong: 1,
+        skipped: 0,
+        finishedAt: BASE,
+      },
+      {
+        version: 2,
+        level: 4,
+        durationS: 30,
+        seed: 2,
+        correct: 4,
+        wrong: 0,
+        skipped: 0,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 2,
+        level: "all",
+        durationS: 60,
+        seed: 3,
+        correct: 8,
+        wrong: 2,
+        skipped: 0,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      { sessions: [], typing: [], text: [], vimMotion: [], vimEdit: [], gdbCmd, events: [] },
+      now,
+    );
+    const section = progress.find((d) => d.id === "gdb-commands");
+    expect(section?.label).toBe("GDB: Comandos");
+    expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
+      new Set(["Nível 1 · 60 s", "Nível 4 · 30 s", "Todos · 60 s"]),
+    );
   });
 
   it("computeProgress includes typing.weak events in typing pair statistics", () => {

@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Attempt } from "../session/engine";
 import type { EditResult } from "../vim/edit-round";
 import type { TargetResult } from "../vim/round";
-import { editEvents, mainCommand, motionEventConfig, motionEvents, sessionEvents } from "./derive";
+import {
+  editEvents,
+  gdbCmdEventConfig,
+  mainCommand,
+  motionEventConfig,
+  motionEvents,
+  sessionEvents,
+} from "./derive";
 import { eventKey } from "./event";
 
 const problem = (skill: string, seed: number) => ({
@@ -157,6 +164,15 @@ describe("editEvents", () => {
     expect(editEvents({ config: { level: "all" }, results: [result] }, 9000)[0]?.config).toBe(
       "all",
     );
+  });
+});
+
+describe("gdbCmdEventConfig", () => {
+  it("tags levels L1..L7, all, and legacy cmd", () => {
+    expect(gdbCmdEventConfig(undefined)).toBe("cmd");
+    expect(gdbCmdEventConfig(1)).toBe("L1");
+    expect(gdbCmdEventConfig(7)).toBe("L7");
+    expect(gdbCmdEventConfig("all")).toBe("all");
   });
 });
 

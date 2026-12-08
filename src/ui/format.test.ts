@@ -31,6 +31,12 @@ describe("format", () => {
     expect(skillLabel("sums.loop")).toBe("Laços");
   });
 
+  it("skillLabel names gdb command kinds", () => {
+    expect(skillLabel("gdb.cmd.break-cond")).toBe("Break condicional (if)");
+    expect(skillLabel("gdb.cmd.andar")).toBe("Andar (next, step, finish, until)");
+    expect(skillLabel("gdb.cmd.unknown")).toBe("gdb.cmd.unknown");
+  });
+
   it("seconds uses two decimals and a decimal comma", () => {
     expect(seconds(1500)).toBe("1,50 s");
     expect(seconds(0)).toBe("0,00 s");

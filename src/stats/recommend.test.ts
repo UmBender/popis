@@ -401,4 +401,16 @@ describe("daily plan (AC-4) and weekly experiment comparison (AC-6)", () => {
     expect(editBlock?.level).toBeGreaterThanOrEqual(1);
     expect(editBlock?.level).toBeLessThanOrEqual(7);
   });
+
+  it("assigns a level in 1..7 for gdb-commands daily blocks", () => {
+    const events: TrainingEvent[] = Array.from({ length: 10 }, (_, i) =>
+      makeEvent("gdb.cmd", "gdb.cmd.break-cond", i < 8, 1500, i, NOW - DAY_MS, "L5"),
+    );
+    const elo = replayElo(events, NOW);
+    const plan = buildDailyPlan({ dueCards: [], events, elo, mode: "interleaved" });
+    const gdbBlock = plan.blocks.find((b) => b.drill === "gdb-commands");
+    expect(gdbBlock).toBeDefined();
+    expect(gdbBlock?.level).toBeGreaterThanOrEqual(1);
+    expect(gdbBlock?.level).toBeLessThanOrEqual(7);
+  });
 });

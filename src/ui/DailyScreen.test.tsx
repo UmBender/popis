@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { loadAdaptiveSettings } from "../storage/adaptive";
+import { recordEvents } from "../storage/events";
 import { DEFAULT_SETTINGS, memoryStore, saveSettings } from "../storage/history";
 import { DailyScreen } from "./DailyScreen";
 
@@ -69,5 +70,30 @@ describe("DailyScreen completed blocks (T88 AC-4)", () => {
     const openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
     fireEvent.click(openButtons[0]!);
     expect(onChooseItem).toHaveBeenCalledWith("arithmetic", 2);
+  });
+
+  it("opens gdb-commands daily block at the recommended level (T95 AC-6)", () => {
+    const store = memoryStore();
+    recordEvents(
+      store,
+      Array.from({ length: 10 }, (_, i) => ({
+        at: NOW - (10 - i) * 60_000,
+        drill: "gdb.cmd" as const,
+        config: "L5",
+        kc: "gdb.cmd.break-cond",
+        ok: i < 8,
+        timeMs: 1400,
+        extra: { seed: 1, i, kind: "break-cond", skipped: false },
+      })),
+      NOW,
+    );
+    const onChooseItem = vi.fn();
+    render(
+      <DailyScreen store={store} clock={clock} newSeed={() => SEED} onChooseItem={onChooseItem} />,
+    );
+
+    const openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
+    fireEvent.click(openButtons[0]!);
+    expect(onChooseItem).toHaveBeenCalledWith("gdb-commands", expect.any(Number));
   });
 });

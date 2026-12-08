@@ -150,6 +150,23 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     });
     expect(loadAdaptiveSettings(store).autoLevel["vim-edit"]).toBe(true);
   });
+
+  it("defaults gdb-commands autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["gdb-commands"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["gdb-commands"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["gdb-commands"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "gdb-commands": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["gdb-commands"]).toBe(true);
+  });
 });
 
 describe("daily typing settings (T33 AC-4)", () => {

@@ -5,6 +5,7 @@ import { DAY_MS } from "../stats/summary";
 import { backupFileName, exportData, importData } from "./backup";
 import { loadDaily } from "./daily";
 import { loadEvents, recordEvents } from "./events";
+import { loadGdbResults, loadGdbSettings } from "./gdb";
 import {
   appendSession,
   DEFAULT_SETTINGS,
@@ -286,6 +287,35 @@ describe("export and import", () => {
     const fresh = memoryStore();
     expect(importData(fresh, legacyBackup, NOW)).toEqual({ ok: true, added: 0 });
     expect(loadVimEditSettings(fresh)).toEqual({ drill: "edit", durationS: 30, level: 1 });
+  });
+
+  it("importing a legacy gdb backup ignores kinds, keeps durationS at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.gdb": {
+          durationS: 120,
+          kinds: ["andar", "pilha"],
+        },
+        "popis.gdb-results": [
+          {
+            version: 1,
+            durationS: 120,
+            seed: 5,
+            correct: 6,
+            wrong: 1,
+            skipped: 0,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadGdbSettings(fresh)).toEqual({ durationS: 120, level: 1 });
+    expect(loadGdbResults(fresh)).toEqual([]);
   });
 
   it("import joins the unlocked lessons", () => {
