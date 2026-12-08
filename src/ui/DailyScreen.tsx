@@ -78,7 +78,13 @@ function paramsForBlock(
     if (dueCalc.length === 0) return null;
     return { mode: "review", params: { items: dueCalc.map((c) => c.item) } };
   }
-  if (block.drill === "vim-motion" || block.drill === "vim-edit") return null;
+  if (
+    block.drill === "vim-motion" ||
+    block.drill === "vim-edit" ||
+    block.drill === "gdb-commands"
+  ) {
+    return null;
+  }
   if (block.drill === "arithmetic" && block.level !== null) {
     return { mode: "arithmetic", params: arithmeticForLevel(block.level, settings.arithmetic) };
   }

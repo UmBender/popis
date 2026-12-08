@@ -1,4 +1,4 @@
-import { GDB_CMD_KINDS, type GdbCmdKind } from "../gdb/cmd-drill";
+import { isGdbCmdSelection, type GdbCmdSelection } from "../gdb/cmd-levels";
 import { GDB_OUT_KINDS, type GdbOutKind, type GdbOutLevel } from "../gdb/out-drill";
 import { GDB_DURATIONS_S } from "../gdb/round";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
@@ -34,17 +34,18 @@ export type GdbOutResult = {
 
 export type GdbSettings = {
   readonly durationS: number;
-  readonly kinds: readonly GdbCmdKind[];
+  readonly level: GdbCmdSelection;
 };
 
 export const DEFAULT_GDB_SETTINGS: GdbSettings = {
   durationS: 60,
-  kinds: GDB_CMD_KINDS,
+  level: 1,
 };
 
 export type GdbCmdResult = {
-  readonly version: 1;
+  readonly version: 2;
   readonly durationS: number;
+  readonly level: GdbCmdSelection;
   readonly seed: number;
   readonly correct: number;
   readonly wrong: number;
@@ -58,11 +59,9 @@ const isDuration = (value: unknown): value is number =>
 /** GDB Comandos settings from parsed JSON; invalid fields fall back to defaults. */
 export function parseGdbSettings(value: unknown): GdbSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  const wanted = Array.isArray(raw["kinds"]) ? raw["kinds"] : [];
-  const kinds = GDB_CMD_KINDS.filter((kind) => wanted.includes(kind));
   return {
     durationS: isDuration(raw["durationS"]) ? raw["durationS"] : DEFAULT_GDB_SETTINGS.durationS,
-    kinds: kinds.length > 0 ? kinds : GDB_CMD_KINDS,
+    level: isGdbCmdSelection(raw["level"]) ? raw["level"] : DEFAULT_GDB_SETTINGS.level,
   };
 }
 
@@ -80,7 +79,8 @@ function isGdbCmdResult(value: unknown): value is GdbCmdResult {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (
-    r["version"] === 1 &&
+    r["version"] === 2 &&
+    isGdbCmdSelection(r["level"]) &&
     RESULT_NUMBERS.every((k) => typeof r[k] === "number" && Number.isFinite(r[k]))
   );
 }

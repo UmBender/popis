@@ -63,6 +63,11 @@ const KIND_FAMILIES: readonly { readonly title: string; readonly kinds: readonly
     },
   ];
 
+export type GdbCmdPracticeFocus = {
+  readonly title: string;
+  readonly kinds: readonly GdbCmdKind[];
+};
+
 type Props = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
@@ -70,6 +75,9 @@ type Props = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
+  readonly onProgress?: (sectionId: "gdb-commands") => void;
+  readonly practiceFocus?: GdbCmdPracticeFocus | null;
+  readonly onExitPractice?: () => void;
   readonly onSelectTab?: (tab: GdbDrill) => void;
   readonly autoFocusTab?: boolean;
 };
@@ -86,7 +94,7 @@ function newRun(settings: GdbSettings, seed: number, run: number): Run {
     round: startGdbRound({
       durationMs: settings.durationS * 1000,
       seed,
-      kinds: settings.kinds,
+      kinds: GDB_CMD_KINDS,
     }),
     run,
   };
@@ -102,10 +110,16 @@ export function CommandDrill({
   onBack,
   onRunning,
   onLearn,
+  onProgress,
+  practiceFocus,
+  onExitPractice,
   onSelectTab,
   autoFocusTab,
 }: Props): ReactNode {
   void onBack;
+  void onProgress;
+  void practiceFocus;
+  void onExitPractice;
   const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadGdbSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly GdbCmdResult[]>(() => loadGdbResults(store));
@@ -127,8 +141,9 @@ export function CommandDrill({
         const stats = gdbRoundStats(round);
         const at = clock.wallTime();
         appendGdbResult(store, {
-          version: 1,
+          version: 2,
           durationS: round.config.durationMs / 1000,
+          level: run.settings.level,
           seed: round.config.seed,
           correct: stats.correct,
           wrong: stats.wrong,
@@ -279,12 +294,10 @@ export function CommandDrill({
               title="Tipos de comando"
               testId="gdb-kinds-details"
               allKinds={GDB_CMD_KINDS}
-              selected={settings.kinds}
+              selected={GDB_CMD_KINDS}
               families={KIND_FAMILIES}
               labels={GDB_CMD_KIND_LABELS}
-              onChange={(kinds) => {
-                change({ kinds });
-              }}
+              onChange={() => {}}
             />
           </div>
 

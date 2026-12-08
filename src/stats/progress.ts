@@ -1,5 +1,6 @@
 import type { JsonValue } from "../core/problem";
 import { MODE_IDS, MODES } from "../modes";
+import type { GdbCmdResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
 import type { TextResult } from "../storage/text-typing";
 import type { TypingResult } from "../storage/typing";
@@ -55,6 +56,7 @@ export type ProgressInput = {
   readonly text: readonly TextResult[];
   readonly vimMotion: readonly VimResult[];
   readonly vimEdit: readonly VimEditResult[];
+  readonly gdbCmd?: readonly GdbCmdResult[];
   readonly events: readonly TrainingEvent[];
 };
 

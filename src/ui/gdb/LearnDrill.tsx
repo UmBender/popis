@@ -12,14 +12,7 @@ import {
 } from "../../gdb/curriculum";
 import { programById } from "../../gdb/programs";
 import { nextFadingStep, nextUncompleted, type ExerciseStep } from "../../learn/curriculum";
-import {
-  loadGdbOutSettings,
-  loadGdbSettings,
-  parseGdbOutSettings,
-  parseGdbSettings,
-  saveGdbOutSettings,
-  saveGdbSettings,
-} from "../../storage/gdb";
+import { loadGdbOutSettings, parseGdbOutSettings, saveGdbOutSettings } from "../../storage/gdb";
 import { completeGdbLesson, loadGdbCompleted } from "../../storage/gdb-learn";
 import type { KeyValueStore } from "../../storage/history";
 import { GroupTabs } from "../common/GroupTabs";
@@ -28,6 +21,7 @@ import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
 import { CodeView } from "./CodeView";
+import type { GdbCmdPracticeFocus } from "./CommandDrill";
 
 /** One gdb command step every 1200 ms in the animated session. */
 const STEP_MS = 1200;
@@ -35,7 +29,7 @@ const STEP_MS = 1200;
 type Props = {
   readonly store: KeyValueStore;
   readonly onBack: () => void;
-  readonly onPractice?: () => void;
+  readonly onPractice?: (focus?: GdbCmdPracticeFocus) => void;
   readonly onPracticeOutput?: () => void;
   readonly initialLesson?: string | null;
   readonly onSelectTab?: (tab: GdbDrill) => void;
@@ -80,12 +74,7 @@ export function LearnDrill({
       onPracticeOutput?.();
       return;
     }
-    const updated = parseGdbSettings({
-      ...loadGdbSettings(store),
-      kinds: lesson.practiceKinds,
-    });
-    saveGdbSettings(store, updated);
-    onPractice?.();
+    onPractice?.({ title: lesson.title, kinds: lesson.practiceKinds });
   };
 
   const activeLesson = open !== null ? gdbLessonById(open) : undefined;

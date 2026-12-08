@@ -1,9 +1,16 @@
+import type { GdbCmdSelection } from "../gdb/cmd-levels";
 import type { Attempt } from "../session/engine";
 import type { EditSelection } from "../vim/edit-levels";
 import type { EditRound, EditRoundConfig } from "../vim/edit-round";
 import type { MotionSelection } from "../vim/levels";
 import type { Round } from "../vim/round";
 import type { TrainingEvent } from "./event";
+
+/** Event `config` tag for a GDB Comandos round or stored result. */
+export function gdbCmdEventConfig(level?: GdbCmdSelection): string {
+  void level;
+  throw new Error("todo");
+}
 
 /** What `sessionEvents` needs of a stored session. */
 export type SessionLike = {

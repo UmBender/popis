@@ -1,13 +1,15 @@
 import type { TrainingEvent } from "../stats/event";
 import { checkCommand } from "./check";
 import { generateCommandItem, type GdbCmdKind, type GdbCommandItem } from "./cmd-drill";
+import { generateCommandItemForLevel, type GdbCmdSelection } from "./cmd-levels";
 
 export const GDB_DURATIONS_S = [30, 60, 120] as const;
 
 export type GdbRoundConfig = {
   readonly durationMs: number;
   readonly seed: number;
-  readonly kinds: readonly GdbCmdKind[];
+  readonly level?: GdbCmdSelection;
+  readonly kinds?: readonly GdbCmdKind[];
 };
 
 export type GdbItemResult = {
@@ -57,7 +59,10 @@ export function startGdbRound(config: GdbRoundConfig): GdbRound {
     startedAt: null,
     itemStartedAt: null,
     finished: false,
-    current: generateCommandItem(config.seed, 0, config.kinds),
+    current:
+      config.kinds !== undefined
+        ? generateCommandItem(config.seed, 0, config.kinds)
+        : generateCommandItemForLevel(config.seed, 0, config.level ?? 1),
     results: [],
     last: null,
   };
@@ -98,7 +103,9 @@ function advance(round: GdbRound, item: GdbItemResult, now: number): GdbRound {
     finished: expired,
     current: expired
       ? round.current
-      : generateCommandItem(round.config.seed, nextIndex, round.config.kinds),
+      : round.config.kinds !== undefined
+        ? generateCommandItem(round.config.seed, nextIndex, round.config.kinds)
+        : generateCommandItemForLevel(round.config.seed, nextIndex, round.config.level ?? 1),
     results: [...round.results, item],
     last: item,
   };

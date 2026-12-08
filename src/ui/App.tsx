@@ -80,6 +80,7 @@ import type { EditPracticeFocus } from "./vim/EditDrill";
 import { chooseVimDrill, VimScreen } from "./VimScreen";
 import { WeakTypingScreen } from "./WeakTypingScreen";
 import { GdbScreen, type GdbDrill } from "./GdbScreen";
+import type { GdbCmdPracticeFocus } from "./gdb/CommandDrill";
 import { ShellScreen, type ShellDrill } from "./ShellScreen";
 import { CompileScreen } from "./CompileScreen";
 import { WaScreen } from "./WaScreen";
@@ -261,6 +262,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [progressFocus, setProgressFocus] = useState<string | null>(null);
   // Ephemeral lesson focus when opening Edição via Aprender -> Treinar (T92 AC-5).
   const [editPractice, setEditPractice] = useState<EditPracticeFocus | null>(null);
+  const [gdbCmdPractice, setGdbCmdPractice] = useState<GdbCmdPracticeFocus | null>(null);
   const isNarrow = useMedia("(max-width: 48rem)", narrow);
   const touch = useMedia("(hover: none) and (pointer: coarse)");
 
@@ -381,6 +383,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     if (id !== "regex-learn") setRegexLesson(null);
     if (id !== "progress") setProgressFocus(null);
     setEditPractice(null);
+    setGdbCmdPractice(null);
     setFocusTypingTab(false);
     setItem(id);
     setHome(false);
@@ -696,11 +699,20 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             setGdbLesson(lessonId ?? null);
             choose("gdb-learn");
           }}
-          onPractice={() => {
+          onPractice={(focus) => {
             choose("gdb-commands");
+            if (focus !== undefined) setGdbCmdPractice(focus);
           }}
           onPracticeOutput={() => {
             choose("gdb-output");
+          }}
+          onProgress={(sectionId) => {
+            setProgressFocus(sectionId);
+            choose("progress");
+          }}
+          commandPractice={gdbCmdPractice}
+          onExitCommandPractice={() => {
+            setGdbCmdPractice(null);
           }}
           initialLesson={gdbLesson}
           onSelectTab={(tab) => {
