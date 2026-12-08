@@ -10,7 +10,15 @@ import {
 import type { Clock } from "../../core/clock";
 import { SHELL_COMMAND_TABLE } from "../../shell/check";
 import { shellLessonForCommand } from "../../shell/curriculum";
-import { SHELL_DRILL_KINDS, SHELL_DRILL_KIND_LABELS, type ShellDrillKind } from "../../shell/drill";
+import { SHELL_DRILL_KIND_LABELS, type ShellDrillKind } from "../../shell/drill";
+import {
+  isShellLevel,
+  SHELL_LEVEL_NAMES,
+  SHELL_LEVEL_TIP_ITEMS,
+  SHELL_LEVELS,
+  type ShellLevel,
+  type ShellSelection,
+} from "../../shell/levels";
 import {
   isShellRoundFinished,
   SHELL_DURATIONS_S,
@@ -24,7 +32,23 @@ import {
   touchShellRound,
   type ShellRound,
 } from "../../shell/round";
-import { recordEvents } from "../../storage/events";
+import {
+  chooseNextLevel,
+  defaultLevelRatings,
+  INITIAL_ELO,
+  replayElo,
+  TARGET_ACCURACY_STEPS,
+} from "../../stats/elo";
+import type { TrainingEvent } from "../../stats/event";
+import { kcStats } from "../../stats/kc";
+import { detectPlateau } from "../../stats/learning";
+import { recommendForDrill } from "../../stats/recommend";
+import {
+  loadAdaptiveSettings,
+  saveAdaptiveSettings,
+  type AdaptiveSettings,
+} from "../../storage/adaptive";
+import { loadEvents, recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
 import {
   appendShellResult,
@@ -36,12 +60,13 @@ import {
   type ShellSettings,
 } from "../../storage/shell";
 import { Card } from "../common/Card";
-import { Segmented, StartButton } from "../common/Form";
+import { Segmented, StartButton, Switch } from "../common/Form";
 import { GroupTabs } from "../common/GroupTabs";
+import { LevelPicker, type LevelOption } from "../common/LevelPicker";
 import { PerformanceBlock } from "../common/PerformanceBlock";
+import { skillLabel } from "../format";
 import { matchTrainingKey } from "../keys";
 import { CommandList } from "../shell/CommandList";
-import { KindsDetails } from "../shell/KindsDetails";
 import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
@@ -49,16 +74,6 @@ import { SHELL_TABS, type ShellDrill } from "../ShellScreen";
 import { TerminalView } from "./TerminalView";
 
 const TICK_MS = 100;
-
-const KIND_FAMILIES: readonly {
-  readonly title: string;
-  readonly kinds: readonly ShellDrillKind[];
-}[] = [
-  { title: "Dia a dia da prova", kinds: ["arquivos", "compilar", "rodar"] },
-  { title: "Testar e estressar", kinds: ["comparar", "stress"] },
-  { title: "Limites, texto e setup", kinds: ["limites", "texto", "setup"] },
-  { title: "Scripts", kinds: ["scripts"] },
-];
 
 export type ShellPracticeFocus = {
   readonly title: string;
@@ -83,18 +98,22 @@ type Run = {
   readonly settings: ShellSettings;
   readonly round: ShellRound;
   readonly run: number;
+  readonly focused: boolean;
 };
 
-function newRun(settings: ShellSettings, seed: number, run: number): Run {
-  return {
-    settings,
-    round: startShellRound({
-      durationMs: settings.durationS * 1000,
-      seed,
-      kinds: SHELL_DRILL_KINDS,
-    }),
-    run,
-  };
+function newRun(
+  settings: ShellSettings,
+  practiceFocus: ShellPracticeFocus | null | undefined,
+  seed: number,
+  run: number,
+): Run {
+  const focused = practiceFocus != null;
+  const round = startShellRound(
+    focused
+      ? { durationMs: settings.durationS * 1000, seed, kinds: practiceFocus.kinds }
+      : { durationMs: settings.durationS * 1000, seed, level: settings.level },
+  );
+  return { settings, round, run, focused };
 }
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
@@ -114,16 +133,25 @@ export function CommandDrill({
   autoFocusTab,
 }: CommandDrillProps): ReactNode {
   void onBack;
-  void onProgress;
-  void practiceFocus;
-  void onExitPractice;
   const [phase, setPhase] = useState<"config" | "round">("config");
-  const [current, setCurrent] = useState<Run>(() => newRun(loadShellSettings(store), newSeed(), 0));
+  const [current, setCurrent] = useState<Run>(() =>
+    newRun(loadShellSettings(store), practiceFocus, newSeed(), 0),
+  );
   const [results, setResults] = useState<readonly ShellCmdResult[]>(() => loadShellResults(store));
+  const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
+  const [shellEvents, setShellEvents] = useState<readonly TrainingEvent[]>(() =>
+    loadEvents(store).filter((e) => e.drill === "shell.cmd"),
+  );
   const [text, setText] = useState("");
   const [now, setNow] = useState(() => clock.now());
   const latest = useRef(current);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const updateAdaptive = (patch: Partial<AdaptiveSettings>) => {
+    const next: AdaptiveSettings = { ...adaptive, ...patch };
+    saveAdaptiveSettings(store, next);
+    setAdaptive(next);
+  };
 
   const show = useCallback((next: Run) => {
     latest.current = next;
@@ -134,7 +162,7 @@ export function CommandDrill({
     (round: ShellRound) => {
       const run = latest.current;
       if (round === run.round) return;
-      if (!isShellRoundFinished(run.round) && isShellRoundFinished(round)) {
+      if (!isShellRoundFinished(run.round) && isShellRoundFinished(round) && !run.focused) {
         const stats = shellRoundStats(round);
         const at = clock.wallTime();
         appendShellResult(store, {
@@ -148,7 +176,29 @@ export function CommandDrill({
           finishedAt: at,
         });
         recordEvents(store, shellCommandEvents(round, at), at);
+        const nextEvents = loadEvents(store).filter((e) => e.drill === "shell.cmd");
+        const curAdaptive = loadAdaptiveSettings(store);
+        let nextSettings = run.settings;
+        if (curAdaptive.autoLevel["shell-commands"] && isShellLevel(round.config.level)) {
+          const elo = replayElo(nextEvents, at);
+          const vals = Object.values(elo.users).map((u) => u.rating);
+          const userRating =
+            vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : INITIAL_ELO;
+          const nextLevel = chooseNextLevel({
+            currentLevel: round.config.level,
+            userRating,
+            levelRatings: defaultLevelRatings(SHELL_LEVELS.length),
+            targetAccuracy: curAdaptive.targetAccuracy,
+          }) as ShellLevel;
+          if (nextLevel !== run.settings.level) {
+            nextSettings = { ...run.settings, level: nextLevel };
+            saveShellSettings(store, nextSettings);
+          }
+        }
         setResults(loadShellResults(store));
+        setShellEvents(nextEvents);
+        show({ ...run, settings: nextSettings, round });
+        return;
       }
       show({ ...run, round });
     },
@@ -176,13 +226,22 @@ export function CommandDrill({
     };
   }, [apply, clock, running]);
 
+  const prevFocus = useRef(practiceFocus);
+  useEffect(() => {
+    if (prevFocus.current === practiceFocus) return;
+    prevFocus.current = practiceFocus;
+    setText("");
+    setNow(clock.now());
+    show(newRun(latest.current.settings, practiceFocus, newSeed(), latest.current.run + 1));
+  }, [practiceFocus, clock, newSeed, show]);
+
   const restart = useCallback(
     (nextSettings = latest.current.settings) => {
       setText("");
       setNow(clock.now());
-      show(newRun(nextSettings, newSeed(), latest.current.run + 1));
+      show(newRun(nextSettings, practiceFocus, newSeed(), latest.current.run + 1));
     },
-    [clock, newSeed, show],
+    [clock, newSeed, practiceFocus, show],
   );
 
   const exitToConfig = useCallback(() => {
@@ -190,10 +249,10 @@ export function CommandDrill({
     const nextSeedVal = isShellRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     setText("");
     setNow(clock.now());
-    show(newRun(run.settings, nextSeedVal, run.run + 1));
+    show(newRun(run.settings, practiceFocus, nextSeedVal, run.run + 1));
     inputRef.current?.blur();
     setPhase("config");
-  }, [clock, newSeed, show]);
+  }, [clock, newSeed, practiceFocus, show]);
 
   const startRound = useCallback(() => {
     setNow(clock.now());
@@ -233,12 +292,29 @@ export function CommandDrill({
   };
 
   const historyMatched = useMemo(
-    () => results.filter((r) => r.durationS === settings.durationS),
-    [results, settings.durationS],
+    () => results.filter((r) => r.level === settings.level && r.durationS === settings.durationS),
+    [results, settings.level, settings.durationS],
   );
   const historyPoints = useMemo(
     () => historyMatched.map((r) => ({ at: r.finishedAt, score: r.correct })),
     [historyMatched],
+  );
+  const historyRatePoints = useMemo(
+    () => historyMatched.map((r) => ({ at: r.finishedAt, score: (r.correct / r.durationS) * 60 })),
+    [historyMatched],
+  );
+  const historyPlateau = useMemo(() => detectPlateau(historyRatePoints), [historyRatePoints]);
+  const shellRecs = useMemo(
+    () =>
+      recommendForDrill({
+        drillId: "shell-commands",
+        plateau: historyPlateau,
+        events: shellEvents,
+        kcs: kcStats(shellEvents),
+        now: clock.wallTime(),
+        labelOfKc: skillLabel,
+      }),
+    [historyPlateau, shellEvents, clock],
   );
   const historyScores = useMemo(() => historyMatched.map((r) => r.correct), [historyMatched]);
 
@@ -248,6 +324,24 @@ export function CommandDrill({
   const correctCount = round.results.filter((r) => r.ok).length;
   const stats = useMemo(() => (finished ? shellRoundStats(round) : null), [finished, round]);
   const best = historyScores.length > 0 ? Math.max(...historyScores) : correctCount;
+
+  const levelOptions: readonly LevelOption<ShellSelection>[] = useMemo(
+    () => [
+      ...SHELL_LEVELS.map((lv) => ({
+        value: lv,
+        label: `${String(lv)} · ${SHELL_LEVEL_NAMES[lv]}`,
+        tipTitle: lv === 1 ? "O nível 1 tem" : `O nível ${String(lv)} acrescenta`,
+        items: SHELL_LEVEL_TIP_ITEMS[lv],
+      })),
+      {
+        value: "all",
+        label: "Todos",
+        tipTitle: "Todos os tipos",
+        items: [{ text: "Os 9 tipos de comando com a mesma chance, sem foco em nível." }],
+      },
+    ],
+    [],
+  );
 
   const commandEntries = useMemo(
     () =>
@@ -260,6 +354,8 @@ export function CommandDrill({
   );
 
   if (phase === "config") {
+    const isAll = settings.level === "all";
+    const autoOn = !isAll && adaptive.autoLevel["shell-commands"];
     return (
       <form className="screen config shell-drill" onSubmit={submit}>
         <GroupTabs
@@ -275,6 +371,59 @@ export function CommandDrill({
 
         <Card title="Configuração" className="config-card">
           <div className="fields" data-panel="options">
+            {practiceFocus != null ? (
+              <div className="vim-practice-focus" data-testid="shell-practice-focus">
+                <span>{`Praticando: ${practiceFocus.title}`}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExitPractice?.();
+                  }}
+                >
+                  Voltar aos níveis
+                </button>
+              </div>
+            ) : (
+              <>
+                <Switch
+                  label="Nível automático"
+                  detail={autoOn ? `· agora no nível ${String(settings.level)}` : undefined}
+                  hint="Ajusta o nível depois de cada rodada para chegar à meta de acerto."
+                  checked={autoOn}
+                  disabled={isAll}
+                  onChange={(checked) => {
+                    updateAdaptive({
+                      autoLevel: { ...adaptive.autoLevel, "shell-commands": checked },
+                    });
+                  }}
+                />
+                {autoOn && (
+                  <Segmented
+                    legend="Meta de acerto"
+                    name="shell-cmd-goal"
+                    options={TARGET_ACCURACY_STEPS.map((step) => ({
+                      value: String(step),
+                      label: `${String(Math.round(step * 100))}%`,
+                    }))}
+                    value={String(adaptive.targetAccuracy)}
+                    onChange={(v) => {
+                      updateAdaptive({ targetAccuracy: Number(v) });
+                    }}
+                  />
+                )}
+                <LevelPicker
+                  options={levelOptions}
+                  value={settings.level}
+                  disabled={autoOn}
+                  tipTestId="shell-level-tip"
+                  hint="Passe o mouse num nível para ver os comandos acrescentados."
+                  onChange={(level) => {
+                    change({ level });
+                  }}
+                />
+              </>
+            )}
+
             <Segmented
               legend="Duração"
               name="shell-duration"
@@ -286,16 +435,6 @@ export function CommandDrill({
               onChange={(v) => {
                 change({ durationS: Number(v) });
               }}
-            />
-
-            <KindsDetails
-              title="Tipos de comando"
-              testId="shell-kinds-details"
-              allKinds={SHELL_DRILL_KINDS}
-              selected={SHELL_DRILL_KINDS}
-              families={KIND_FAMILIES}
-              labels={SHELL_DRILL_KIND_LABELS}
-              onChange={() => {}}
             />
           </div>
 
@@ -316,6 +455,15 @@ export function CommandDrill({
           now={clock.wallTime()}
           unit="acertos"
           subtitle="Rodadas com esta mesma configuração."
+          plateau={historyPlateau}
+          recommendations={shellRecs}
+          onProgress={
+            onProgress !== undefined
+              ? () => {
+                  onProgress("shell-commands");
+                }
+              : undefined
+          }
           testId="shell-summary"
         />
       </form>

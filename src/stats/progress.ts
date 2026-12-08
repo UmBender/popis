@@ -259,7 +259,7 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     });
   }
 
-  pushGdbSection(
+  pushLeveledSection(
     result,
     "gdb-commands",
     "GDB: Comandos",
@@ -267,7 +267,7 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     input.events.filter((e) => e.drill === "gdb.cmd"),
     now,
   );
-  pushGdbSection(
+  pushLeveledSection(
     result,
     "gdb-output",
     "GDB: Saída",
@@ -275,15 +275,23 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     input.events.filter((e) => e.drill === "gdb.out"),
     now,
   );
+  pushLeveledSection(
+    result,
+    "shell-commands",
+    "Shell: Comandos",
+    input.shellCmd ?? [],
+    input.events.filter((e) => e.drill === "shell.cmd"),
+    now,
+  );
 
   return result;
 }
 
-function pushGdbSection(
+function pushLeveledSection(
   result: DrillProgress[],
-  id: "gdb-commands" | "gdb-output",
+  id: "gdb-commands" | "gdb-output" | "shell-commands",
   label: string,
-  results: readonly (GdbCmdResult | GdbOutResult)[],
+  results: readonly (GdbCmdResult | GdbOutResult | ShellCmdResult)[],
   events: readonly TrainingEvent[],
   now: number,
 ): void {

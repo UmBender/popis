@@ -399,6 +399,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     setEditPractice(null);
     setGdbCmdPractice(null);
     setGdbOutPractice(null);
+    setShellCmdPractice(null);
     setFocusTypingTab(false);
     setItem(id);
     setHome(false);

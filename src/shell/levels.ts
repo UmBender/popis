@@ -1,5 +1,11 @@
+import { createRng, deriveSeed } from "../core/rng";
 import type { LevelTipItem } from "../ui/common/LevelPicker";
-import { SHELL_DRILL_KINDS, type ShellDrillItem, type ShellDrillKind } from "./drill";
+import {
+  generateShellItem,
+  SHELL_DRILL_KINDS,
+  type ShellDrillItem,
+  type ShellDrillKind,
+} from "./drill";
 
 /** The 5 cumulative levels of Shell Comandos (ADR-T99-1). */
 export type ShellLevel = 1 | 2 | 3 | 4 | 5;
@@ -53,49 +59,61 @@ export const SHELL_LEVEL_TIP_ITEMS: Readonly<Record<ShellLevel, readonly LevelTi
   ],
 };
 
+const LEVEL_BY_KIND = new Map<ShellDrillKind, ShellLevel>(
+  SHELL_LEVELS.flatMap((level) =>
+    SHELL_LEVEL_KINDS[level].map((kind) => [kind, level] as const),
+  ),
+);
+
 export function kindsForShellLevel(level: ShellLevel): readonly ShellDrillKind[] {
-  void level;
-  throw new Error("todo");
+  return SHELL_LEVEL_KINDS[level];
 }
 
 export function kindsBeforeShellLevel(level: ShellLevel): readonly ShellDrillKind[] {
-  void level;
-  throw new Error("todo");
+  return SHELL_LEVELS.filter((lv) => lv < level).flatMap((lv) => SHELL_LEVEL_KINDS[lv]);
 }
 
 export function kindsUpToShellLevel(level: ShellLevel): readonly ShellDrillKind[] {
-  void level;
-  throw new Error("todo");
+  return SHELL_LEVELS.filter((lv) => lv <= level).flatMap((lv) => SHELL_LEVEL_KINDS[lv]);
 }
 
 export function shellLevelOfKind(kind: ShellDrillKind): ShellLevel {
-  void kind;
-  throw new Error("todo");
+  return LEVEL_BY_KIND.get(kind)!;
 }
 
 export function isShellLevel(value: unknown): value is ShellLevel {
-  void value;
-  return false;
+  return SHELL_LEVELS.includes(value as ShellLevel);
 }
 
 export function isShellSelection(value: unknown): value is ShellSelection {
-  void value;
-  return false;
+  return value === "all" || isShellLevel(value);
 }
 
 export function shellSelectionLabel(selection: ShellSelection): string {
-  void selection;
-  throw new Error("todo");
+  return selection === "all"
+    ? "Todos"
+    : `Nível ${String(selection)} · ${SHELL_LEVEL_NAMES[selection]}`;
 }
 
+/**
+ * Generates one Shell Comandos item for `selection` deterministically by `(seed, index, selection)`.
+ * Level 1 draws uniformly from level 1; levels 2..5 draw ~50% from level N and ~50% from 1..N-1;
+ * "all" draws uniformly across all 9 kinds (ADR-T99-1).
+ */
 export function generateShellItemForLevel(
   seed: number,
   index: number,
   selection: ShellSelection,
 ): ShellDrillItem {
-  void seed;
-  void index;
-  void selection;
-  void SHELL_DRILL_KINDS;
-  throw new Error("todo");
+  const rng = createRng(deriveSeed(deriveSeed(seed, index), 1));
+  let pool: readonly ShellDrillKind[];
+  if (selection === "all") {
+    pool = SHELL_DRILL_KINDS;
+  } else if (selection === 1) {
+    pool = kindsForShellLevel(1);
+  } else {
+    pool = rng.next() < 0.5 ? kindsForShellLevel(selection) : kindsBeforeShellLevel(selection);
+  }
+  const kind = rng.pick(pool);
+  return generateShellItem(seed, index, [kind]);
 }

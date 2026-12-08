@@ -22,8 +22,8 @@ export function gdbOutEventConfig(level?: GdbOutSelection): string {
 
 /** Event `config` tag for a Shell Comandos round or stored result. */
 export function shellEventConfig(level?: ShellSelection): string {
-  void level;
-  throw new Error("todo");
+  if (level === undefined) return "cmd";
+  return level === "all" ? "all" : `L${String(level)}`;
 }
 
 /** What `sessionEvents` needs of a stored session. */
