@@ -257,33 +257,55 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     });
   }
 
-  const gdbCmd = input.gdbCmd ?? [];
-  const gdbCmdEvents = input.events.filter((e) => e.drill === "gdb.cmd");
-  if (gdbCmd.length > 0 || gdbCmdEvents.length > 0) {
-    result.push({
-      id: "gdb-commands",
-      label: "GDB: Comandos",
-      configs: groupByConfig(
-        gdbCmd,
-        (r) =>
-          `gdb-commands|${r.level === "all" ? "all" : `L${String(r.level)}`}|${String(r.durationS)}s`,
-        (r) =>
-          `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${String(r.durationS)} s`,
-        "acertos/min",
-        (r) => ({
-          at: r.finishedAt,
-          score: (r.correct / r.durationS) * 60,
-        }),
-        now,
-      ),
-      kcs: kcStats(gdbCmdEvents),
-      kcCurve: kcCurve(gdbCmdEvents),
-      bigrams: [],
-      charErrors: [],
-    });
-  }
+  pushGdbSection(
+    result,
+    "gdb-commands",
+    "GDB: Comandos",
+    input.gdbCmd ?? [],
+    input.events.filter((e) => e.drill === "gdb.cmd"),
+    now,
+  );
+  pushGdbSection(
+    result,
+    "gdb-output",
+    "GDB: Saída",
+    input.gdbOut ?? [],
+    input.events.filter((e) => e.drill === "gdb.out"),
+    now,
+  );
 
   return result;
+}
+
+function pushGdbSection(
+  result: DrillProgress[],
+  id: "gdb-commands" | "gdb-output",
+  label: string,
+  results: readonly (GdbCmdResult | GdbOutResult)[],
+  events: readonly TrainingEvent[],
+  now: number,
+): void {
+  if (results.length === 0 && events.length === 0) return;
+  result.push({
+    id,
+    label,
+    configs: groupByConfig(
+      results,
+      (r) => `${id}|${r.level === "all" ? "all" : `L${String(r.level)}`}|${String(r.durationS)}s`,
+      (r) =>
+        `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${String(r.durationS)} s`,
+      "acertos/min",
+      (r) => ({
+        at: r.finishedAt,
+        score: (r.correct / r.durationS) * 60,
+      }),
+      now,
+    ),
+    kcs: kcStats(events),
+    kcCurve: kcCurve(events),
+    bigrams: [],
+    charErrors: [],
+  });
 }
 
 /** Formats a signed weekly rate with decimal comma: "+1,3" or "-0,4". */

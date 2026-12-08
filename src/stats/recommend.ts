@@ -172,6 +172,7 @@ function eventsForDrill(drillId: string, allEvents: readonly TrainingEvent[]): T
   if (drillId === "vim-motion") return allEvents.filter((e) => e.drill === "vim.motion");
   if (drillId === "vim-edit") return allEvents.filter((e) => e.drill === "vim.edit");
   if (drillId === "gdb-commands") return allEvents.filter((e) => e.drill === "gdb.cmd");
+  if (drillId === "gdb-output") return allEvents.filter((e) => e.drill === "gdb.out");
   if (drillId === "typing") return allEvents.filter((e) => e.drill === "typing.code");
   if (drillId === "text") return allEvents.filter((e) => e.drill === "typing.text");
   return allEvents.filter(
@@ -215,6 +216,7 @@ function drillOfEvent(
   if (event.drill === "vim.motion") return "vim-motion";
   if (event.drill === "vim.edit") return "vim-edit";
   if (event.drill === "gdb.cmd") return "gdb-commands";
+  if (event.drill === "gdb.out") return "gdb-output";
   const m = modeOfSkill(event.kc);
   return isMode(m) && m !== "review" ? m : "arithmetic";
 }
@@ -224,6 +226,7 @@ function isAutoLevelDrill(drill: string): drill is AutoLevelDrill {
     drill === "vim-motion" ||
     drill === "vim-edit" ||
     drill === "gdb-commands" ||
+    drill === "gdb-output" ||
     drill === "arithmetic" ||
     drill === "estimation" ||
     drill === "sums"
@@ -264,7 +267,8 @@ export function buildDailyPlan({
       e.drill === "calc" ||
       e.drill === "vim.motion" ||
       e.drill === "vim.edit" ||
-      e.drill === "gdb.cmd",
+      e.drill === "gdb.cmd" ||
+      e.drill === "gdb.out",
   );
   const weakKcs = kcStats(trainable).slice(0, 3);
   const sampleByKc = new Map<string, TrainingEvent>();

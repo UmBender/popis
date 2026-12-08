@@ -1,5 +1,13 @@
+import { createRng, deriveSeed } from "../core/rng";
 import type { LevelTipItem } from "../ui/common/LevelPicker";
-import { GDB_OUT_KINDS, type GdbOutKind, type GdbOutputItem } from "./out-drill";
+import {
+  GDB_OUT_KINDS,
+  GDB_OUT_LEVELS,
+  generateOutputItem,
+  type GdbOutKind,
+  type GdbOutLevel,
+  type GdbOutputItem,
+} from "./out-drill";
 
 /** The 6 cumulative levels of GDB Saída (ADR-T98-1). */
 export type GdbOutDrillLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -58,38 +66,50 @@ export const GDB_OUT_LEVEL_TIP_ITEMS: Readonly<Record<GdbOutDrillLevel, readonly
 };
 
 export function kindsForGdbOutLevel(level: GdbOutDrillLevel): readonly GdbOutKind[] {
-  void level;
-  throw new Error("todo");
+  return GDB_OUT_LEVEL_KINDS[level];
 }
 
 export function kindsBeforeGdbOutLevel(level: GdbOutDrillLevel): readonly GdbOutKind[] {
-  void level;
-  throw new Error("todo");
+  if (level === 1) return [];
+  const out: GdbOutKind[] = [];
+  for (let lv = 1; lv < level; lv += 1) {
+    out.push(...GDB_OUT_LEVEL_KINDS[lv as GdbOutDrillLevel]);
+  }
+  return out;
 }
 
 export function kindsUpToGdbOutLevel(level: GdbOutDrillLevel): readonly GdbOutKind[] {
-  void level;
-  throw new Error("todo");
+  if (level === 6) return GDB_OUT_KINDS;
+  const out: GdbOutKind[] = [];
+  for (let lv = 1; lv <= level; lv += 1) {
+    out.push(...GDB_OUT_LEVEL_KINDS[lv as GdbOutDrillLevel]);
+  }
+  return out;
 }
 
 export function gdbOutLevelOfKind(kind: GdbOutKind): GdbOutDrillLevel {
-  void kind;
-  throw new Error("todo");
+  for (const lv of [1, 2, 3, 4, 5] as const) {
+    if (GDB_OUT_LEVEL_KINDS[lv].includes(kind)) return lv;
+  }
+  throw new Error(`Unknown GDB output kind: ${String(kind)}`);
 }
 
 export function isGdbOutDrillLevel(value: unknown): value is GdbOutDrillLevel {
-  void value;
-  return false;
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 6
+  );
 }
 
 export function isGdbOutSelection(value: unknown): value is GdbOutSelection {
-  void value;
-  return false;
+  return value === "all" || isGdbOutDrillLevel(value);
 }
 
 export function gdbOutSelectionLabel(selection: GdbOutSelection): string {
-  void selection;
-  throw new Error("todo");
+  if (selection === "all") return "Todos";
+  return `Nível ${selection} · ${GDB_OUT_LEVEL_NAMES[selection]}`;
 }
 
 export function generateOutputItemForLevel(
@@ -97,8 +117,26 @@ export function generateOutputItemForLevel(
   index: number,
   selection: GdbOutSelection,
 ): GdbOutputItem {
-  void seed;
-  void index;
-  void selection;
-  throw new Error("todo");
+  const rng = createRng(deriveSeed(deriveSeed(seed, index), 1));
+  let kind: GdbOutKind;
+  let degree: GdbOutLevel;
+
+  if (selection === "all") {
+    kind = rng.pick(GDB_OUT_KINDS);
+    degree = rng.pick(GDB_OUT_LEVELS);
+  } else if (selection === 1) {
+    kind = rng.pick(kindsForGdbOutLevel(1));
+    degree = 1;
+  } else if (selection === 6) {
+    kind = rng.pick(GDB_OUT_KINDS);
+    degree = rng.pick([2, 3] as const);
+  } else if (rng.next() < 0.5) {
+    kind = rng.pick(kindsForGdbOutLevel(selection));
+    degree = 1;
+  } else {
+    kind = rng.pick(kindsBeforeGdbOutLevel(selection));
+    degree = rng.pick([1, 2] as const);
+  }
+
+  return generateOutputItem(seed, index, degree, [kind]);
 }

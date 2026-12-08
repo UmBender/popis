@@ -15,8 +15,8 @@ export function gdbCmdEventConfig(level?: GdbCmdSelection): string {
 
 /** Event `config` tag for a GDB Saída round or stored result. */
 export function gdbOutEventConfig(level?: GdbOutSelection): string {
-  void level;
-  throw new Error("todo");
+  if (level === undefined) return "out";
+  return level === "all" ? "all" : `L${String(level)}`;
 }
 
 /** What `sessionEvents` needs of a stored session. */

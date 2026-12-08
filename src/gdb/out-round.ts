@@ -1,7 +1,9 @@
+import { createRng, deriveSeed } from "../core/rng";
 import { gdbOutEventConfig } from "../stats/derive";
 import type { TrainingEvent } from "../stats/event";
 import { checkOutput } from "./check-output";
 import {
+  GDB_OUT_LEVELS,
   generateOutputItem,
   type GdbOutKind,
   type GdbOutLevel,
@@ -59,16 +61,23 @@ export type GdbOutRoundStats = {
   readonly wrongItems: readonly GdbOutItemResult[];
 };
 
+function generateRoundItem(config: GdbOutRoundConfig, index: number): GdbOutputItem {
+  if (config.kinds !== undefined) {
+    const degree =
+      config.degree ??
+      createRng(deriveSeed(deriveSeed(config.seed, index), 2)).pick(GDB_OUT_LEVELS);
+    return generateOutputItem(config.seed, index, degree, config.kinds);
+  }
+  return generateOutputItemForLevel(config.seed, index, config.level ?? 1);
+}
+
 export function startGdbOutRound(config: GdbOutRoundConfig): GdbOutRound {
   return {
     config,
     startedAt: null,
     itemStartedAt: null,
     finished: false,
-    current:
-      config.kinds !== undefined
-        ? generateOutputItem(config.seed, 0, config.degree ?? 1, config.kinds)
-        : generateOutputItemForLevel(config.seed, 0, config.level ?? 1),
+    current: generateRoundItem(config, 0),
     results: [],
     last: null,
   };
@@ -106,16 +115,7 @@ function advance(round: GdbOutRound, item: GdbOutItemResult, now: number): GdbOu
     startedAt,
     itemStartedAt: now,
     finished: expired,
-    current: expired
-      ? round.current
-      : round.config.kinds !== undefined
-        ? generateOutputItem(
-            round.config.seed,
-            nextIndex,
-            round.config.degree ?? 1,
-            round.config.kinds,
-          )
-        : generateOutputItemForLevel(round.config.seed, nextIndex, round.config.level ?? 1),
+    current: expired ? round.current : generateRoundItem(round.config, nextIndex),
     results: [...round.results, item],
     last: item,
   };
