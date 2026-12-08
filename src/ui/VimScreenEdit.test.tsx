@@ -536,7 +536,7 @@ describe("VimScreen edit drill", () => {
         name: "1 · Setas",
       }),
     ).toBeTruthy();
-    expect(screen.queryByRole("radio", { name: "Todos" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "1 · Operadores" })).toBeNull();
     expect(loadVimEditSettings(store).drill).toBe("motion");
   });
 

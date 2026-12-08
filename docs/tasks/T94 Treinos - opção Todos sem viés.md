@@ -180,3 +180,5 @@ quem quer que jogue.
   criado `ALL_ARITHMETIC` com as 4 `OPERATIONS` mantendo `DEFAULT_ARITHMETIC`
   intacto, e normalizada a ordem das operações em `ArithmeticFields` para que
   selecionar as 4 operações manualmente divida o mesmo histórico de **Todos**.
+- 2026-12-07 — TEST REPAIR: `src/ui/VimScreenEdit.test.tsx` ("the Movimento item goes back to the motion drill"), ainda verificava ausência de `radio` `"Todos"` ao voltar para Vim Movimento (o commit de testes atualizou apenas o primeiro caso na linha 114 e deixou a linha 539), trocado para verificar ausência de `"1 · Operadores"` conforme AC-1 (Vim Movimento também oferece **Todos**).
+- 2026-12-07 — TEST REPAIR: `src/ui/App.test.tsx` ("toggling Todos on/off preserves manual config..."), lia `loadEvents(store)` (`popis.events.v1`, que não recebe sessões de cálculo) em vez de `loadAllEvents(store)` para verificar eventos de uma rodada de Aritmética, trocado para `loadAllEvents(store)` conforme AC-8 (rodadas de cálculo contam eventos via histórico como as outras).

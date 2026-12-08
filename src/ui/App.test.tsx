@@ -17,7 +17,7 @@ import { estimation, type EstimationSettings } from "../gen/estimation";
 import { primes, type PrimesSettings } from "../gen/primes";
 import { sums, type SumsSettings } from "../gen/sums";
 import { arithmeticForLevel, estimationForLevel, sumsForLevel } from "../stats/elo";
-import { loadEvents } from "../storage/events";
+import { loadAllEvents } from "../storage/events";
 import {
   appendSession,
   DEFAULT_SETTINGS,
@@ -1283,7 +1283,7 @@ describe("T94 AC-5..AC-9: Todos in App", () => {
     // Records history, events, and review cards; Elo does not overwrite arithmetic or turn off Todos.
     expect(loadHistory(store)).toHaveLength(1);
     expect(loadHistory(store)[0]?.params).toEqual(ALL_ARITHMETIC);
-    expect(loadEvents(store).length).toBeGreaterThanOrEqual(2);
+    expect(loadAllEvents(store).length).toBeGreaterThanOrEqual(2);
     expect(loadReviewCards(store).length).toBeGreaterThanOrEqual(1);
     expect(loadSettings(store).all.arithmetic).toBe(true);
     expect(loadSettings(store).arithmetic).toEqual(ONE_PLUS_ONE);
