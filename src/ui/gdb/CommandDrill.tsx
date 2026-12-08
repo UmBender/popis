@@ -415,7 +415,7 @@ export function CommandDrill({
                   value={settings.level}
                   disabled={autoOn}
                   tipTestId="gdb-level-tip"
-                  hint="Nos níveis 1–7, cerca de metade das questões é do nível escolhido e o resto revisa os anteriores. Em Todos, o sorteio é uniforme."
+                  hint="Passe o mouse num nível para ver os comandos acrescentados."
                   onChange={(level) => {
                     change({ level });
                   }}

@@ -524,6 +524,7 @@ const COMMON_COMPONENTS = [
   "ContestCard",
   "Form",
   "GroupTabs",
+  "LevelPicker",
   "Notice",
   "PerformanceBlock",
   "Table",

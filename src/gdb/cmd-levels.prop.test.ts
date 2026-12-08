@@ -2,11 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkCommand } from "./check";
 import { GDB_CMD_KINDS } from "./cmd-drill";
-import {
-  GDB_CMD_LEVELS,
-  generateCommandItemForLevel,
-  kindsUpToGdbCmdLevel,
-} from "./cmd-levels";
+import { GDB_CMD_LEVELS, generateCommandItemForLevel, kindsUpToGdbCmdLevel } from "./cmd-levels";
 
 // T95 AC-2, AC-9: property tests for leveled and Todos GDB Comandos generation.
 

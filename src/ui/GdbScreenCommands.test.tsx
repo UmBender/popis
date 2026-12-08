@@ -419,7 +419,7 @@ describe("GdbScreen Commands mode (T25, T95)", () => {
       finishedAt: now - DAY_MS,
     });
 
-    setup(store, false);
+    const { onProgress } = setup(store, false);
     const summary = () => screen.getByTestId("gdb-summary");
     expect(summary().textContent).toContain("10");
     expect(summary().textContent).not.toContain("25");
@@ -432,6 +432,9 @@ describe("GdbScreen Commands mode (T25, T95)", () => {
 
     fireEvent.click(within(levelGroup).getByRole("radio", { name: "Todos" }));
     expect(summary().textContent).toContain("18");
+
+    fireEvent.click(within(summary()).getByRole("button", { name: "Ver Evolução →" }));
+    expect(onProgress).toHaveBeenCalledWith("gdb-commands");
 
     fireEvent.click(
       within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {

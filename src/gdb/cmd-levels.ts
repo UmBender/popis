@@ -94,9 +94,7 @@ export function kindsUpToGdbCmdLevel(level: GdbCmdLevel): readonly GdbCmdKind[] 
 }
 
 export function gdbCmdLevelOfKind(kind: GdbCmdKind): GdbCmdLevel {
-  const level = LEVEL_BY_KIND.get(kind);
-  if (level === undefined) throw new Error(`Unknown gdb command kind: ${kind}`);
-  return level;
+  return LEVEL_BY_KIND.get(kind)!;
 }
 
 export function isGdbCmdLevel(value: unknown): value is GdbCmdLevel {
