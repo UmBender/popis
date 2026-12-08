@@ -60,9 +60,7 @@ export const SHELL_LEVEL_TIP_ITEMS: Readonly<Record<ShellLevel, readonly LevelTi
 };
 
 const LEVEL_BY_KIND = new Map<ShellDrillKind, ShellLevel>(
-  SHELL_LEVELS.flatMap((level) =>
-    SHELL_LEVEL_KINDS[level].map((kind) => [kind, level] as const),
-  ),
+  SHELL_LEVELS.flatMap((level) => SHELL_LEVEL_KINDS[level].map((kind) => [kind, level] as const)),
 );
 
 export function kindsForShellLevel(level: ShellLevel): readonly ShellDrillKind[] {
