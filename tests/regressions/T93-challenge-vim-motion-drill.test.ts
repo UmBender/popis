@@ -33,7 +33,7 @@ describe("regression T93 challenge-vim-motion-drill", () => {
     window.location.hash = hash;
     render(createElement(App, { clock: manualClock(0), store, newSeed: () => 1 }));
     fireEvent.click(screen.getByRole("button", { name: "Começar desafio" }));
-    expect(screen.queryByText(/Leve o cursor até o alvo/)).not.toBeNull();
-    expect(screen.queryByText(/Deixe o texto igual ao depois/)).toBeNull();
+    expect(screen.queryByTestId("vim-target")).not.toBeNull();
+    expect(screen.queryByTestId("vim-code")).toBeNull();
   });
 });
