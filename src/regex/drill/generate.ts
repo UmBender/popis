@@ -19,12 +19,23 @@ type FamilyBuilder = (
   id: string,
 ) => RegexItem;
 
-const FAMILY_BUILDERS: ReadonlyMap<string, readonly [RegexItemKind, FamilyBuilder]> = new Map([
+const FAMILY_BUILDERS: ReadonlyMap<string, readonly [RegexItemKind, FamilyBuilder]> = new Map<
+  string,
+  readonly [RegexItemKind, FamilyBuilder]
+>([
   ...CASAR_BUILDERS.map(
-    ([family, build]) => [family, ["casar", build] as const] satisfies readonly [string, readonly [RegexItemKind, FamilyBuilder]],
+    ([family, build]) =>
+      [family, ["casar", build] as const] satisfies readonly [
+        string,
+        readonly [RegexItemKind, FamilyBuilder],
+      ],
   ),
   ...LER_FAMILIES.map(
-    (family, i) => [family, ["ler", LER_BUILDERS[i]!] as const] satisfies readonly [string, readonly [RegexItemKind, FamilyBuilder]],
+    (family, i) =>
+      [family, ["ler", LER_BUILDERS[i]!] as const] satisfies readonly [
+        string,
+        readonly [RegexItemKind, FamilyBuilder],
+      ],
   ),
   ...EXTRAIR_FAMILIES.map(
     (family, i) =>

@@ -78,9 +78,7 @@ export function familiesUpToRegexLevel(level: RegexLevel): readonly string[] {
 }
 
 const FAMILY_TO_LEVEL: ReadonlyMap<string, RegexLevel> = new Map([
-  ...REGEX_LEVELS.flatMap((lv) =>
-    REGEX_LEVEL_FAMILIES[lv].map((f) => [f, lv] as const),
-  ),
+  ...REGEX_LEVELS.flatMap((lv) => REGEX_LEVEL_FAMILIES[lv].map((f) => [f, lv] as const)),
   ["posix-class", 2] as const,
 ]);
 

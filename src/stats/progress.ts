@@ -310,8 +310,7 @@ function pushRegexPracticeSection(
     label: "Regex: Prática",
     configs: groupByConfig(
       complete,
-      (r) =>
-        `regex-practice|${r.level === "all" ? "all" : `L${String(r.level)}`}|${r.dialect}`,
+      (r) => `regex-practice|${r.level === "all" ? "all" : `L${String(r.level)}`}|${r.dialect}`,
       (r) =>
         `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${REGEX_DIALECT_LABELS[r.dialect]}`,
       "s",
