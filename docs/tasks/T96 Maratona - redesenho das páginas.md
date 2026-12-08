@@ -1,7 +1,7 @@
 ---
 id: T96
 title: Maratona - redesenho das páginas
-status: in-progress
+status: review
 wave: 0
 branch: task/T96-contest-prep-pages
 depends_on: [T85, T90, T91, T94]
@@ -127,11 +127,11 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T96): specify Maratona two-page redesign`
-- [ ] tests — `test(T96): …`
-- [ ] models — `feat(T96): …`
-- [ ] behaviour — `feat(T96): …`
-- [ ] quality — `chore(T96): …`
-- [ ] docs — `docs(T96): …`
+- [x] tests — `test(T96): add Maratona two-page, tabs, level picker and print tests`
+- [x] models — `feat(T96): add Maratona tab models and screen props`
+- [x] behaviour — `feat(T96): turn the Maratona pages into two-page flows`
+- [x] quality — `chore(T96): pass lint, coverage and update E2E specs`
+- [x] docs — `docs(T96): record Maratona two-page redesign log`
 
 ## Log
 
@@ -152,3 +152,6 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
 - 2026-12-08 — TEST REPAIR: `tests/maratona-print.test.ts` escolhia o bloco com `.guide-bar` via `split("@media print").find(...)`, que devolve o trecho de CSS de tela anterior ao bloco de impressão (a regra de tela `.guide-bar` vem antes); agora usa o último `@media print` e checa que ele cita `.guide-bar` (mesmo número de asserções, AC-8).
 - 2026-12-08 — Testes antigos ajustados ao fluxo de duas páginas (fora da lista de ACs): `Highlight.test.tsx` (STL abre a rodada com **Começar**), `coherence.test.tsx` (as cinco páginas têm h1 "Maratona" + aba ativa), `Shell.test.tsx` (ordem dos painéis das quatro páginas de configuração = `title, options, reference, history`; o teste de tokens aceita `box-shadow: none`, exigido pelo AC-8). Nenhuma asserção removida.
 - 2026-12-08 — Aviso: os commits `test(T96): repair …` de WA, STL e impressão levaram junto, por engano (`git add -A`), as edições de `CompileScreen`, `WaScreen`, `StlScreen`, `IcpcScreen`, `GuideScreen`, `App` e `maratona/format.ts`; o histórico não pode ser reescrito.
+- 2026-12-08 — Comportamento: `CompileScreen`, `WaScreen`, `StlScreen` e `IcpcScreen` ganharam `phase` (`config` | `round`) com `useTwoPageKeys`, `<GroupTabs title="Maratona">`, cartão **Configuração**, consulta recolhida e `PerformanceBlock`; `GuideScreen` virou `.screen.config.guide` com um `<Card>` por seção; `App` liga `onSelectTab={selectGroupTab}`; `maratona/format.ts` (`formatMinutes`) rotula as durações `1 min | 1 min 30 | 2 min`; `app.css` oculta abas e barra e achata os cartões na impressão. Os rótulos longos do Tipo do Placar (`Nova posição`, `Escolher problema`) ficam num mapa local; `ICPC_KIND_LABELS` segue nas tabelas de resultado.
+- 2026-12-08 — Qualidade: `npm run check` verde (6165 testes); cobertura de `src/ui` em 100% de linhas nos arquivos tocados (removido o ramo `exit` do tratador de teclas, que a Esc da página 2 já cobre). E2E rodados no navegador: `maratona`, `compile`, `wa`, `stl`, `icpc`, `guide`, `menu`, `coherence`, `remaining-checkboxes`, `centered-screens`, `regression-T49-independent-scroll` (a impressão do Guia segue em 1 página A4). A suíte E2E completa fica para a integração na `main`.
+- 2026-12-08 — Manual checks (dono): ver no navegador o cartão Configuração e o seletor de nível do STL (tooltip no hover) em 390 px e em desktop; conferir o visual dos cartões do Guia na tela e na pré-visualização de impressão.
