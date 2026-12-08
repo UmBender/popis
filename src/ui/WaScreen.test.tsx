@@ -318,7 +318,7 @@ describe("WaScreen (AC-4)", () => {
 
     const summary = screen.getByTestId("wa-summary");
     expect(summary.textContent).toContain("Melhor22s");
-    expect(summary.textContent).toContain("Média das últimas 231s");
+    expect(summary.textContent).toContain("Média das últimas 1031s");
     expect(
       within(summary).getByRole("img", { name: "Segundos nas últimas 30 rodadas" }),
     ).toBeTruthy();

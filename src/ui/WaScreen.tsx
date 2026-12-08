@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
@@ -34,12 +35,14 @@ import {
   waRoundStats,
   type WaRound,
 } from "../wa/round";
-import { ChoiceCard } from "./common/Form";
-import type { MaratonaTabId } from "./maratona/tabs";
+import { Card } from "./common/Card";
+import { ChoiceCard, StartButton } from "./common/Form";
+import { GroupTabs } from "./common/GroupTabs";
+import { PerformanceBlock } from "./common/PerformanceBlock";
+import { MARATONA_TABS, type MaratonaTabId } from "./maratona/tabs";
 import { matchTrainingKey } from "./keys";
 import { ChoiceGrid, CodeLinePicker } from "./maratona/LineChoicePicker";
-import { RoundHistory } from "./shell/History";
-import { PanelTitle, Reference, useRunning } from "./shell/panel";
+import { Reference, useRunning, useTwoPageKeys } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
@@ -76,8 +79,44 @@ const diffPrefix = (kind: "context" | "removed" | "added"): string =>
 
 const stripTrailingNewline = (text: string): string => text.replace(/\r?\n$/, "");
 
+const CHECKLIST = (
+  <ul>
+    <li>
+      <strong>Overflow:</strong> somas em <code>long long</code>, <code>1LL * a * b</code> antes de{" "}
+      <code>% MOD</code>, <code>1LL &lt;&lt; k</code> e <code>accumulate</code> com <code>0LL</code>
+      .
+    </li>
+    <li>
+      <strong>Limite e borda:</strong> revise <code>&lt; n</code> contra <code>&lt;= n</code>,
+      tamanho de <code>MAXN</code>, <code>n == 1</code>, todos iguais, resposta vazia e{" "}
+      <code>%</code> de negativos.
+    </li>
+    <li>
+      <strong>Multitest e leitura:</strong> zere estado global entre casos, nunca dê{" "}
+      <code>break</code> antes de ler toda a entrada, cuidado com <code>getline</code>, espaços
+      finais e <code>Case #i:</code>.
+    </li>
+    <li>
+      <strong>Precisão, STL e TLE:</strong> evite <code>==</code> em <code>double</code>, ajuste{" "}
+      <code>sqrt</code> inteiro, passe vetores por referência (<code>&amp;</code>), troque{" "}
+      <code>lower_bound</code>/<code>upper_bound</code> e <code>multiset::erase</code> com cuidado e
+      nunca faça <code>s.size() - 1</code> sem cast.
+    </li>
+  </ul>
+);
+
 /** Untimed 5-case competitive-programming bug hunt (T41 AC-4, ADR-T41-1). */
-export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenProps): ReactNode {
+export function WaScreen({
+  clock,
+  store,
+  newSeed,
+  onBack,
+  onRunning,
+  onSelectTab,
+  autoFocusTab,
+}: WaScreenProps): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadWaSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly WaRoundResult[]>(() => loadWaResults(store));
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
@@ -130,8 +169,8 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
 
   const { settings, round } = current;
   const finished = isWaRoundFinished(round);
-  const running = round.startedAt !== null && !finished;
-  useRunning(onRunning, running);
+  const running = phase === "round" && round.startedAt !== null && !finished;
+  useRunning(onRunning, phase === "round");
 
   const [now, setNow] = useTimer(clock, running);
 
@@ -146,9 +185,33 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
 
   const exit = useCallback(() => {
     const run = latest.current;
+    const seed = isWaRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     resetSelection();
-    show(newRun(run.settings, run.round.config.seed, run.run));
-  }, [resetSelection, show]);
+    setNow(clock.now());
+    show(newRun(run.settings, seed, run.run + 1));
+    setPhase("config");
+  }, [clock, newSeed, resetSelection, setNow, show]);
+
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock, setNow]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exit,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   const pickLine = useCallback(
     (lineNo: number) => {
@@ -273,9 +336,10 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
     [continueAfterReview, exit, pickClass, pickLine, restart, skipCurrent],
   );
 
-  // While a round is running (tree hidden), listen at window level so shortcuts 1-4, Enter and Esc always work.
+  // While the round page is open (tree hidden), listen at window level so shortcuts 1-4, Enter and Esc always work.
+  const inRound = phase === "round" && !finished;
   useEffect(() => {
-    if (!running) return;
+    if (!inRound) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isField(e.target)) return;
       handleDrillKey(e);
@@ -284,25 +348,7 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [handleDrillKey, running]);
-
-  // Enter on results starts a new round; Esc exits to options.
-  useEffect(() => {
-    if (!finished) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        restart();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        exit();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [exit, finished, restart]);
+  }, [handleDrillKey, inRound]);
 
   const toggleClass = (bugClass: WaClass, on: boolean) => {
     const updated = parseWaSettings({
@@ -315,6 +361,14 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
   };
 
   const historyScores = useMemo(() => results.map((r) => r.correct), [results]);
+  const completePoints = useMemo(
+    () =>
+      results
+        .filter((r) => r.correct === r.count)
+        .map((r) => ({ at: r.finishedAt, score: r.elapsedMs / 1000 })),
+    [results],
+  );
+  const incompleteCount = results.length - completePoints.length;
   const elapsedMs = waElapsedMs(round, now);
   const elapsedS = Math.floor(elapsedMs / 1000);
   const correctCount = round.results.filter((r) => r.ok).length;
@@ -343,37 +397,77 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
     handleDrillKey(e);
   };
 
+  if (phase === "config") {
+    return (
+      <form className="screen config wa" onSubmit={submit}>
+        <GroupTabs
+          title="Maratona"
+          tabs={MARATONA_TABS}
+          active="wa-hunt"
+          onSelect={onSelectTab}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">
+          Leia o enunciado e o código C++ que passa no exemplo, e aponte a linha e a classe do bug.
+          Rodada de 5 casos, sem limite de tempo.
+        </p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <div role="group" aria-label="Classes de bug" data-testid="wa-classes">
+              <p className="muted">
+                <span>{`${String(settings.classes.length)} de ${String(WA_CLASSES.length)} marcados`}</span>
+              </p>
+              <div className="choice-grid">
+                {WA_CLASSES.map((bugClass) => {
+                  const on = settings.classes.includes(bugClass);
+                  const only = on && settings.classes.length === 1;
+                  return (
+                    <ChoiceCard
+                      key={bugClass}
+                      label={WA_CLASS_LABELS[bugClass]}
+                      checked={on}
+                      disabled={only}
+                      onChange={(checked) => {
+                        toggleClass(bugClass, checked);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <Reference
+          id="wa-checklist"
+          title="Checklist antes de submeter"
+          className="card reference-card"
+        >
+          {CHECKLIST}
+        </Reference>
+
+        <PerformanceBlock
+          rounds={completePoints}
+          now={clock.wallTime()}
+          unit="s"
+          lowerIsBetter
+          subtitle="Apenas rodadas completas (5/5)."
+          note={
+            incompleteCount > 0
+              ? `${String(incompleteCount)} ${incompleteCount === 1 ? "rodada incompleta ficou" : "rodadas incompletas ficaram"} fora das métricas.`
+              : undefined
+          }
+          testId="wa-summary"
+        />
+      </form>
+    );
+  }
+
   return (
     <div className="screen wa">
-      <PanelTitle title="Caça ao WA">
-        Leia o enunciado e o código C++ que passa no exemplo, e aponte a linha e a classe do bug.
-      </PanelTitle>
-
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          <details data-testid="wa-classes-details">
-            <summary>Classes de bug</summary>
-            <div className="choice-grid">
-              {WA_CLASSES.map((bugClass) => {
-                const on = settings.classes.includes(bugClass);
-                const only = on && settings.classes.length === 1;
-                return (
-                  <ChoiceCard
-                    key={bugClass}
-                    label={WA_CLASS_LABELS[bugClass]}
-                    checked={on}
-                    disabled={only}
-                    onChange={(checked) => {
-                      toggleClass(bugClass, checked);
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </details>
-        </div>
-      )}
-
       <div className="compile-area" data-panel="area" onKeyDown={onAreaKeyDown}>
         {finished && stats !== null ? (
           <Result
@@ -429,6 +523,11 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
             onPlayAgain={() => {
               restart();
             }}
+            actions={
+              <button type="button" onClick={exit}>
+                Configurar
+              </button>
+            }
           />
         ) : (
           <>
@@ -573,45 +672,9 @@ export function WaScreen({ clock, store, newSeed, onBack, onRunning }: WaScreenP
                 </p>
               )
             )}
+            {!running && <p className="muted typing-round-hint">O tempo começa na primeira ação</p>}
           </>
         )}
-      </div>
-
-      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="wa-summary" />}
-
-      {!running && (
-        <Reference id="wa-checklist" title="Checklist antes de submeter" className="vim-commands">
-          <ul>
-            <li>
-              <strong>Overflow:</strong> somas em <code>long long</code>, <code>1LL * a * b</code>{" "}
-              antes de <code>% MOD</code>, <code>1LL &lt;&lt; k</code> e <code>accumulate</code> com{" "}
-              <code>0LL</code>.
-            </li>
-            <li>
-              <strong>Limite e borda:</strong> revise <code>&lt; n</code> contra{" "}
-              <code>&lt;= n</code>, tamanho de <code>MAXN</code>, <code>n == 1</code>, todos iguais,
-              resposta vazia e <code>%</code> de negativos.
-            </li>
-            <li>
-              <strong>Multitest e leitura:</strong> zere estado global entre casos, nunca dê{" "}
-              <code>break</code> antes de ler toda a entrada, cuidado com <code>getline</code>,
-              espaços finais e <code>Case #i:</code>.
-            </li>
-            <li>
-              <strong>Precisão, STL e TLE:</strong> evite <code>==</code> em <code>double</code>,
-              ajuste <code>sqrt</code> inteiro, passe vetores por referência (<code>&amp;</code>),
-              troque <code>lower_bound</code>/<code>upper_bound</code> e{" "}
-              <code>multiset::erase</code> com cuidado e nunca faça <code>s.size() - 1</code> sem
-              cast.
-            </li>
-          </ul>
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );

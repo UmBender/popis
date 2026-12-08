@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
@@ -40,12 +41,15 @@ import {
 } from "../storage/compile";
 import { recordEvents } from "../storage/events";
 import type { KeyValueStore } from "../storage/history";
-import { ChoiceCard } from "./common/Form";
-import type { MaratonaTabId } from "./maratona/tabs";
+import { Card } from "./common/Card";
+import { ChoiceCard, Segmented, StartButton } from "./common/Form";
+import { GroupTabs } from "./common/GroupTabs";
+import { PerformanceBlock } from "./common/PerformanceBlock";
+import { formatMinutes } from "./maratona/format";
+import { MARATONA_TABS, type MaratonaTabId } from "./maratona/tabs";
 import { matchTrainingKey } from "./keys";
 import { ChoiceGrid, CodeLinePicker } from "./maratona/LineChoicePicker";
-import { RoundHistory } from "./shell/History";
-import { PanelTitle, Reference, useRunning } from "./shell/panel";
+import { Reference, useRunning, useTwoPageKeys } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { isControl, isField } from "./shell/Shell";
@@ -81,6 +85,28 @@ function newRun(settings: CompileSettings, seed: number, run: number): Run {
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
+const REFERENCE = (
+  <ul>
+    <li>
+      <code>-Wall -Wextra -Wshadow</code> — ativa avisos de sombra, formato no <code>printf</code>,
+      variável não inicializada e comparação com sinal.
+    </li>
+    <li>
+      <code>-g -fsanitize=address,undefined</code> — ASan mostra o tipo de erro, o frame em{" "}
+      <code>sol.cpp:linha</code> e <code>SUMMARY</code>; UBSan aponta overflow, divisão por zero,
+      shift inválido e ponteiro nulo.
+    </li>
+    <li>
+      <code>-g -D_GLIBCXX_DEBUG</code> — checa índices e iteradores da STL em tempo de execução.
+    </li>
+    <li>
+      <code>TLE / MLE / RTE</code> — <code>SIGSEGV</code> (memória inválida), <code>SIGFPE</code>{" "}
+      (divisão/resto por zero) e <code>SIGABRT</code> (<code>assert</code> ou <code>bad_alloc</code>
+      ).
+    </li>
+  </ul>
+);
+
 /** Compiler & sanitizer output reading drill (T40 AC-4, ADR-T40-1). */
 export function CompileScreen({
   clock,
@@ -88,7 +114,11 @@ export function CompileScreen({
   newSeed,
   onBack,
   onRunning,
+  onSelectTab,
+  autoFocusTab,
 }: CompileScreenProps): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() =>
     newRun(loadCompileSettings(store), newSeed(), 0),
   );
@@ -143,8 +173,8 @@ export function CompileScreen({
 
   const { settings, round } = current;
   const finished = isCompileRoundFinished(round);
-  const running = round.startedAt !== null && !finished;
-  useRunning(onRunning, running);
+  const running = phase === "round" && round.startedAt !== null && !finished;
+  useRunning(onRunning, phase === "round");
 
   const [now, setNow] = useTimer(clock, running, (t) => {
     apply(tickCompileRound(latest.current.round, t));
@@ -161,9 +191,33 @@ export function CompileScreen({
 
   const exit = useCallback(() => {
     const run = latest.current;
+    const seed = isCompileRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     resetSelection();
-    show(newRun(run.settings, run.round.config.seed, run.run));
-  }, [resetSelection, show]);
+    setNow(clock.now());
+    show(newRun(run.settings, seed, run.run + 1));
+    setPhase("config");
+  }, [clock, newSeed, resetSelection, setNow, show]);
+
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock, setNow]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exit,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   const pickLine = useCallback(
     (lineNo: number) => {
@@ -288,9 +342,10 @@ export function CompileScreen({
     [continueAfterReview, exit, pickCause, pickLine, restart, skipCurrent],
   );
 
-  // While a round is running (tree hidden), listen at window level so shortcuts 1-4 and Esc always work.
+  // While the round page is open (tree hidden), listen at window level so shortcuts 1-4 and Esc always work.
+  const inRound = phase === "round" && !finished;
   useEffect(() => {
-    if (!running) return;
+    if (!inRound) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isField(e.target)) return;
       handleDrillKey(e);
@@ -299,25 +354,7 @@ export function CompileScreen({
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [handleDrillKey, running]);
-
-  // Enter on results starts a new round; Esc exits to options.
-  useEffect(() => {
-    if (!finished) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        restart();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        exit();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [exit, finished, restart]);
+  }, [handleDrillKey, inRound]);
 
   const change = (patch: Readonly<Record<string, unknown>>) => {
     const updated = parseCompileSettings({ ...latest.current.settings, ...patch });
@@ -333,9 +370,14 @@ export function CompileScreen({
     });
   };
 
-  const historyScores = useMemo(
-    () => results.filter((r) => r.durationS === settings.durationS).map((r) => r.correct),
+  const historyRounds = useMemo(
+    () => results.filter((r) => r.durationS === settings.durationS),
     [results, settings.durationS],
+  );
+  const historyScores = useMemo(() => historyRounds.map((r) => r.correct), [historyRounds]);
+  const historyPoints = useMemo(
+    () => historyRounds.map((r) => ({ at: r.finishedAt, score: r.correct })),
+    [historyRounds],
   );
 
   const remainingS = Math.ceil(
@@ -361,54 +403,79 @@ export function CompileScreen({
     handleDrillKey(e);
   };
 
-  return (
-    <div className="screen compile">
-      <PanelTitle title="Ler o erro">
-        Leia a saída real do g++, sanitizer ou juiz e aponte a linha e a causa em dois cliques.
-      </PanelTitle>
+  if (phase === "config") {
+    return (
+      <form className="screen config compile" onSubmit={submit}>
+        <GroupTabs
+          title="Maratona"
+          tabs={MARATONA_TABS}
+          active="compile-read"
+          onSelect={onSelectTab}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">
+          Leia a saída real do g++, sanitizer ou juiz e aponte a linha e a causa em dois cliques.
+        </p>
 
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          <div className="vim-options" role="group" aria-label="Opções">
-            <label htmlFor="compile-duration">Duração</label>
-            <select
-              id="compile-duration"
-              value={settings.durationS}
-              onChange={(e) => {
-                change({ durationS: Number(e.target.value) });
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <Segmented
+              legend="Duração"
+              name="compile-duration"
+              options={COMPILE_DURATIONS_S.map((d) => ({
+                value: String(d),
+                label: formatMinutes(d),
+              }))}
+              value={String(settings.durationS)}
+              onChange={(v) => {
+                change({ durationS: Number(v) });
               }}
-            >
-              {COMPILE_DURATIONS_S.map((s) => (
-                <option key={s} value={s}>
-                  {`${String(s)} s`}
-                </option>
-              ))}
-            </select>
+            />
+
+            <details data-testid="compile-groups-details">
+              <summary>
+                Grupos de erro{" "}
+                <span className="muted">{`${String(settings.groups.length)} de ${String(COMPILE_GROUPS.length)} marcados`}</span>
+              </summary>
+              <div className="choice-grid">
+                {COMPILE_GROUPS.map((group) => {
+                  const on = settings.groups.includes(group);
+                  const only = on && settings.groups.length === 1;
+                  return (
+                    <ChoiceCard
+                      key={group}
+                      label={COMPILE_GROUP_LABELS[group]}
+                      checked={on}
+                      disabled={only}
+                      onChange={(checked) => {
+                        toggleGroup(group, checked);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </details>
           </div>
 
-          <details data-testid="compile-groups-details">
-            <summary>Grupos de erro</summary>
-            <div className="choice-grid">
-              {COMPILE_GROUPS.map((group) => {
-                const on = settings.groups.includes(group);
-                const only = on && settings.groups.length === 1;
-                return (
-                  <ChoiceCard
-                    key={group}
-                    label={COMPILE_GROUP_LABELS[group]}
-                    checked={on}
-                    disabled={only}
-                    onChange={(checked) => {
-                      toggleGroup(group, checked);
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </details>
-        </div>
-      )}
+          <StartButton />
+        </Card>
 
+        <Reference id="compile-flags" title="Como ler as saídas" className="card reference-card">
+          {REFERENCE}
+        </Reference>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="acertos"
+          testId="compile-summary"
+        />
+      </form>
+    );
+  }
+
+  return (
+    <div className="screen compile">
       <div className="compile-area" data-panel="area" onKeyDown={onAreaKeyDown}>
         {finished && stats !== null ? (
           <Result
@@ -466,6 +533,11 @@ export function CompileScreen({
             onPlayAgain={() => {
               restart();
             }}
+            actions={
+              <button type="button" onClick={exit}>
+                Configurar
+              </button>
+            }
           />
         ) : (
           <>
@@ -575,41 +647,9 @@ export function CompileScreen({
                 </p>
               )
             )}
+            {!running && <p className="muted typing-round-hint">O tempo começa na primeira ação</p>}
           </>
         )}
-      </div>
-
-      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="compile-summary" />}
-
-      {!running && (
-        <Reference id="compile-flags" title="Como ler as saídas" className="vim-commands">
-          <ul>
-            <li>
-              <code>-Wall -Wextra -Wshadow</code> — ativa avisos de sombra, formato no{" "}
-              <code>printf</code>, variável não inicializada e comparação com sinal.
-            </li>
-            <li>
-              <code>-g -fsanitize=address,undefined</code> — ASan mostra o tipo de erro, o frame em{" "}
-              <code>sol.cpp:linha</code> e <code>SUMMARY</code>; UBSan aponta overflow, divisão por
-              zero, shift inválido e ponteiro nulo.
-            </li>
-            <li>
-              <code>-g -D_GLIBCXX_DEBUG</code> — checa índices e iteradores da STL em tempo de
-              execução.
-            </li>
-            <li>
-              <code>TLE / MLE / RTE</code> — <code>SIGSEGV</code> (memória inválida),{" "}
-              <code>SIGFPE</code> (divisão/resto por zero) e <code>SIGABRT</code> (
-              <code>assert</code> ou <code>bad_alloc</code>).
-            </li>
-          </ul>
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );

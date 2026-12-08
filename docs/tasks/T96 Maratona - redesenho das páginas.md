@@ -147,3 +147,4 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
   (`compile`, `wa`, `stl`, `icpc`, `guide`) e o novo `maratona.spec.ts`
   precisam de navegador e entram no passo de qualidade.
 - 2026-12-08 — TEST REPAIR: `CompileScreen.test.tsx` "group cards keep the last checked disabled…" esperava `summary.textContent` igual a `"Grupos de erro"`, mas o AC-3 e o outro teste exigem `"N de 6 marcados"` no mesmo resumo; trocado `toBe` por `toContain` (mesmo número de asserções).
+- 2026-12-08 — TEST REPAIR: `WaScreen.test.tsx` "performance block measures complete 5/5 rounds…" esperava `"Média das últimas 231s"`; o `PerformanceBlock` rotula sempre `Média das últimas 10` (como o Regex, `1031s`), então o `2` era erro de digitação (AC-5 manda o mesmo padrão do Regex na T90).
