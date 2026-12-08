@@ -232,9 +232,9 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T93): …` (inclui ADR-T93-1 sobre formato do link e checksum)
-- [ ] tests — `test(T93): …`
-- [ ] models — `feat(T93): …`
+- [x] spec — `docs(T93): …` (inclui ADR-T93-1 sobre formato do link e checksum)
+- [x] tests — `test(T93): …`
+- [x] models — `feat(T93): …`
 - [ ] behaviour — `feat(T93): …`
 - [ ] quality — `chore(T93): …` (`npm run check`, coverage e e2e)
 - [ ] docs — `docs(T93): …`
@@ -249,3 +249,14 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
   UNATTENDED CHOICE: `drills.ts` com adaptadores por treino; o `App` lê
   `window.location.hash` direto (como a `RefScreen`), sem mexer no
   `main.tsx`; `utcOffsetMin` é prop do painel (testes usam 0).
+- 2026-12-08: testes e modelos (batch, fase 1). Os testes novos falham só
+  por `todo` ou elemento ausente; `tsc` e `eslint` passam. Falta (fase 2):
+  - corpos de `src/challenge/*.ts` e dos três componentes de
+    `src/ui/challenge/`;
+  - adaptadores dos 19 treinos em `drills.ts` (Cálculo: configuração do
+    modo com `durationS` no mesmo objeto, como em
+    `App.challenge.test.tsx`);
+  - integração no `App` e prop `challenge` nas telas dos 19 treinos
+    (botão **Desafiar**, rodada com seed/config do desafio,
+    `ChallengeResult` no fim);
+  - E2E `tests/e2e/challenge.spec.ts`.
