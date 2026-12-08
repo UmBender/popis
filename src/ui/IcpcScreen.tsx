@@ -27,6 +27,7 @@ import {
   type IcpcSettings,
 } from "../storage/icpc";
 import { Switch } from "./common/Form";
+import type { MaratonaTabId } from "./maratona/tabs";
 import { matchTrainingKey } from "./keys";
 import { RoundHistory } from "./shell/History";
 import { PanelTitle, Reference, useRunning } from "./shell/panel";
@@ -60,6 +61,8 @@ export type IcpcScreenProps = {
   readonly newSeed: () => number;
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
+  readonly onSelectTab?: (tab: MaratonaTabId) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 type Run = {

@@ -9,11 +9,14 @@ import {
 } from "../storage/guide";
 import type { KeyValueStore } from "../storage/history";
 import { CheckLine } from "./common/CheckLine";
+import type { MaratonaTabId } from "./maratona/tabs";
 import { PanelTitle } from "./shell/panel";
 
 export type GuideScreenProps = {
   readonly store: KeyValueStore;
   readonly onOpenLink: (link: GuideLink) => void;
+  readonly onSelectTab?: (tab: MaratonaTabId) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 /** Printable contest guide with persistent checklists and links to drills (T44 AC-2, ADR-T44-1). */

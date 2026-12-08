@@ -27,6 +27,7 @@ import {
   type StlResult,
   type StlSettings,
 } from "../storage/stl";
+import type { MaratonaTabId } from "./maratona/tabs";
 import { matchTrainingKey } from "./keys";
 import { RoundHistory } from "./shell/History";
 import { PanelTitle, Reference, useRunning } from "./shell/panel";
@@ -56,6 +57,8 @@ export type StlScreenProps = {
   readonly newSeed: () => number;
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
+  readonly onSelectTab?: (tab: MaratonaTabId) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 type Run = {

@@ -41,6 +41,7 @@ import {
 import { recordEvents } from "../storage/events";
 import type { KeyValueStore } from "../storage/history";
 import { ChoiceCard } from "./common/Form";
+import type { MaratonaTabId } from "./maratona/tabs";
 import { matchTrainingKey } from "./keys";
 import { ChoiceGrid, CodeLinePicker } from "./maratona/LineChoicePicker";
 import { RoundHistory } from "./shell/History";
@@ -56,6 +57,8 @@ export type CompileScreenProps = {
   readonly newSeed: () => number;
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
+  readonly onSelectTab?: (tab: MaratonaTabId) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 type Run = {
