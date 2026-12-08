@@ -1,7 +1,7 @@
 ---
 id: T94
 title: Treinos - opção Todos sem viés
-status: in-progress
+status: review
 wave: 0
 branch: task/T94-unbiased-all
 depends_on: [T92, T90]
@@ -159,11 +159,11 @@ quem quer que jogue.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T94): specify unbiased Todos option acceptance criteria`
-- [ ] tests — `test(T94): …`
-- [ ] models — `feat(T94): …`
-- [ ] behaviour — `feat(T94): …`
-- [ ] quality — `chore(T94): …`
-- [ ] docs — `docs(T94): …`
+- [x] tests — `test(T94): add failing tests for unbiased Todos option`
+- [x] models — `feat(T94): add Todos models and type signatures`
+- [x] behaviour — `feat(T94): implement unbiased Todos option across six drills`
+- [x] quality — `chore(T94): pass lint, format, coverage and e2e gates`
+- [x] docs — `docs(T94): record unbiased Todos option log`
 
 ## Log
 
@@ -184,3 +184,5 @@ quem quer que jogue.
 - 2026-12-07 — TEST REPAIR: `src/ui/App.test.tsx` ("toggling Todos on/off preserves manual config..."), lia `loadEvents(store)` (`popis.events.v1`, que não recebe sessões de cálculo) em vez de `loadAllEvents(store)` para verificar eventos de uma rodada de Aritmética, trocado para `loadAllEvents(store)` conforme AC-8 (rodadas de cálculo contam eventos via histórico como as outras).
 - 2026-12-07 — TEST REPAIR: `src/vim/drills/target.test.ts` ("generateTarget in all mode samples levels 2..7 uniformly and requires the sampled level"), estourava o limite padrão de 20 s sob instrumentação de cobertura (`vitest run --coverage`) por executar 600 buscas BFS de `generateTarget`; adicionado `{ timeout: 120_000 }` conforme `ADR-T37-1` sem alterar iterações nem asserções (AC-2).
 - 2026-12-07 — TEST REPAIR: `tests/e2e/mobile.spec.ts` ("every mode fits a phone in config, game and results"), percorria os 8 modos × 3 telas dentro do timeout padrão de 30 s sob carga de 4 workers do Playwright; adicionado `test.setTimeout(120_000)` como em `coherence.spec.ts` sem alterar nenhuma asserção (AC-1).
+- 2026-12-07: opção **Todos** implementada nos seis treinos (`vim-motion`, `stl`, `factoring`, `arithmetic`, `estimation`, `sums`), com `ADR-T94-1` atualizado para `accepted` e status da task alterado para `review`. Gate `npm run check` verde após a etapa de qualidade (typecheck, lint, format, 315 arquivos / 6014 testes no Vitest e `vite build`); `prettier --check` verde nos docs editados.
+- Manual checks: alternar **Todos** ligado/desligado nos 6 treinos no navegador (Vim Movimento, STL, Fatoração, Aritmética, Estimativa e Somatórios) e conferir que as configurações manuais salvas são restauradas ao desligar.

@@ -1,7 +1,7 @@
 ---
 id: ADR-T94-1
 title: Opção Todos sem viés nos seis treinos
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-07
 task: T94
