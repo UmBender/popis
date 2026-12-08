@@ -1,5 +1,7 @@
 import type { JsonValue } from "../core/problem";
 import { MODE_IDS, MODES } from "../modes";
+import { REGEX_DIALECT_LABELS } from "../regex/compile";
+import { REGEX_ROUND_LENGTH } from "../regex/round";
 import type { GdbCmdResult, GdbOutResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
 import type { RegexRoundResult } from "../storage/regex";
@@ -285,8 +287,45 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     input.events.filter((e) => e.drill === "shell.cmd"),
     now,
   );
+  pushRegexPracticeSection(
+    result,
+    input.regexPractice ?? [],
+    input.events.filter((e) => e.drill === "regex.practice"),
+    now,
+  );
 
   return result;
+}
+
+function pushRegexPracticeSection(
+  result: DrillProgress[],
+  results: readonly RegexRoundResult[],
+  events: readonly TrainingEvent[],
+  now: number,
+): void {
+  const complete = results.filter((r) => r.correct === REGEX_ROUND_LENGTH);
+  if (complete.length === 0 && events.length === 0) return;
+  result.push({
+    id: "regex-practice",
+    label: "Regex: Prática",
+    configs: groupByConfig(
+      complete,
+      (r) =>
+        `regex-practice|${r.level === "all" ? "all" : `L${String(r.level)}`}|${r.dialect}`,
+      (r) =>
+        `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${REGEX_DIALECT_LABELS[r.dialect]}`,
+      "s",
+      (r) => ({
+        at: r.finishedAt,
+        score: r.timeMs / 1000,
+      }),
+      now,
+    ),
+    kcs: kcStats(events),
+    kcCurve: kcCurve(events),
+    bigrams: [],
+    charErrors: [],
+  });
 }
 
 function pushLeveledSection(

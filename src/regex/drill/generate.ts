@@ -13,6 +13,35 @@ export const REGEX_FAMILIES: readonly string[] = [
   ...TROCAR_FAMILIES,
 ];
 
+type FamilyBuilder = (
+  rng: ReturnType<typeof createRng>,
+  dialect: RegexDialect,
+  id: string,
+) => RegexItem;
+
+const FAMILY_BUILDERS: ReadonlyMap<string, readonly [RegexItemKind, FamilyBuilder]> = new Map([
+  ...CASAR_BUILDERS.map(
+    ([family, build]) => [family, ["casar", build] as const] satisfies readonly [string, readonly [RegexItemKind, FamilyBuilder]],
+  ),
+  ...LER_FAMILIES.map(
+    (family, i) => [family, ["ler", LER_BUILDERS[i]!] as const] satisfies readonly [string, readonly [RegexItemKind, FamilyBuilder]],
+  ),
+  ...EXTRAIR_FAMILIES.map(
+    (family, i) =>
+      [family, ["extrair", EXTRAIR_BUILDERS[i]!] as const] satisfies readonly [
+        string,
+        readonly [RegexItemKind, FamilyBuilder],
+      ],
+  ),
+  ...TROCAR_FAMILIES.map(
+    (family, i) =>
+      [family, ["trocar", TROCAR_BUILDERS[i]!] as const] satisfies readonly [
+        string,
+        readonly [RegexItemKind, FamilyBuilder],
+      ],
+  ),
+]);
+
 /** Deterministic generator for a specific named regex family. */
 export function generateRegexItemByFamily(
   seed: number,
@@ -20,11 +49,14 @@ export function generateRegexItemByFamily(
   dialect: RegexDialect,
   family: string,
 ): RegexItem {
-  void seed;
-  void index;
-  void dialect;
-  void family;
-  throw new Error("todo");
+  const entry = FAMILY_BUILDERS.get(family);
+  if (entry === undefined) {
+    throw new Error(`Unknown regex family: ${family}`);
+  }
+  const [kind, build] = entry;
+  const rng = createRng(deriveSeed(seed, index));
+  const id = `rx-${String(seed)}-${String(index)}-${kind}-${dialect}`;
+  return build(rng, dialect, id);
 }
 
 /** Deterministic generator for regex practice items (AC-3). */

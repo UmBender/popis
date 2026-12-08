@@ -1,6 +1,7 @@
+import { createRng, deriveSeed } from "../core/rng";
 import type { LevelTipItem } from "../ui/common/LevelPicker";
 import type { RegexDialect } from "./compile";
-import { REGEX_FAMILIES } from "./drill/generate";
+import { generateRegexItemByFamily, REGEX_FAMILIES } from "./drill/generate";
 import type { RegexItem } from "./types";
 
 /** The 5 cumulative levels of Regex Prática (ADR-T100-1). */
@@ -53,38 +54,55 @@ export const REGEX_LEVEL_TIP_ITEMS: Readonly<Record<RegexLevel, readonly LevelTi
 };
 
 export function familiesForRegexLevel(level: RegexLevel): readonly string[] {
-  void level;
-  throw new Error("todo");
+  return REGEX_LEVEL_FAMILIES[level];
 }
 
 export function familiesBeforeRegexLevel(level: RegexLevel): readonly string[] {
-  void level;
-  throw new Error("todo");
+  const out: string[] = [];
+  for (const lv of REGEX_LEVELS) {
+    if (lv < level) {
+      out.push(...REGEX_LEVEL_FAMILIES[lv]);
+    }
+  }
+  return out;
 }
 
 export function familiesUpToRegexLevel(level: RegexLevel): readonly string[] {
-  void level;
-  throw new Error("todo");
+  const out: string[] = [];
+  for (const lv of REGEX_LEVELS) {
+    if (lv <= level) {
+      out.push(...REGEX_LEVEL_FAMILIES[lv]);
+    }
+  }
+  return out;
 }
 
+const FAMILY_TO_LEVEL: ReadonlyMap<string, RegexLevel> = new Map([
+  ...REGEX_LEVELS.flatMap((lv) =>
+    REGEX_LEVEL_FAMILIES[lv].map((f) => [f, lv] as const),
+  ),
+  ["posix-class", 2] as const,
+]);
+
 export function regexLevelOfFamily(family: string): RegexLevel {
-  void family;
-  throw new Error("todo");
+  const level = FAMILY_TO_LEVEL.get(family);
+  if (level === undefined) {
+    throw new Error(`Unknown regex family: ${family}`);
+  }
+  return level;
 }
 
 export function isRegexLevel(value: unknown): value is RegexLevel {
-  void value;
-  return false;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
 }
 
 export function isRegexSelection(value: unknown): value is RegexSelection {
-  void value;
-  return false;
+  return value === "all" || isRegexLevel(value);
 }
 
 export function regexSelectionLabel(selection: RegexSelection): string {
-  void selection;
-  throw new Error("todo");
+  if (selection === "all") return "Todos";
+  return `Nível ${String(selection)} · ${REGEX_LEVEL_NAMES[selection]}`;
 }
 
 export function generateRegexItemForLevel(
@@ -93,10 +111,18 @@ export function generateRegexItemForLevel(
   dialect: RegexDialect,
   selection: RegexSelection,
 ): RegexItem {
-  void seed;
-  void index;
-  void dialect;
-  void selection;
-  void REGEX_FAMILIES;
-  throw new Error("todo");
+  const rng = createRng(deriveSeed(deriveSeed(seed, index), 1));
+  let family: string;
+  if (selection === "all") {
+    family = rng.pick(REGEX_FAMILIES);
+  } else if (selection === 1) {
+    family = rng.pick(REGEX_LEVEL_FAMILIES[1]);
+  } else {
+    const useCurrent = rng.next() < 0.5;
+    const pool = useCurrent
+      ? familiesForRegexLevel(selection)
+      : familiesBeforeRegexLevel(selection);
+    family = rng.pick(pool);
+  }
+  return generateRegexItemByFamily(seed, index, dialect, family);
 }

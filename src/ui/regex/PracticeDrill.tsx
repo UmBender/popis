@@ -19,6 +19,14 @@ import {
 import { REGEX_DIALECTS, REGEX_DIALECT_LABELS, type RegexDialect } from "../../regex/compile";
 import { REGEX_LESSONS, regexLessonForToken } from "../../regex/curriculum";
 import {
+  isRegexLevel,
+  REGEX_LEVEL_NAMES,
+  REGEX_LEVEL_TIP_ITEMS,
+  REGEX_LEVELS,
+  type RegexLevel,
+  type RegexSelection,
+} from "../../regex/levels";
+import {
   advanceSkippedRegexItem,
   isRegexRoundFinished,
   recordRegexAttempt,
@@ -31,13 +39,24 @@ import {
   touchRegexRound,
   type RegexRound,
 } from "../../regex/round";
+import { REGEX_KIND_LABELS, type RegexItem, type RegexItemKind } from "../../regex/types";
 import {
-  REGEX_ITEM_KINDS,
-  REGEX_KIND_LABELS,
-  type RegexItem,
-  type RegexItemKind,
-} from "../../regex/types";
-import { recordEvents } from "../../storage/events";
+  chooseNextLevel,
+  defaultLevelRatings,
+  INITIAL_ELO,
+  replayElo,
+  TARGET_ACCURACY_STEPS,
+} from "../../stats/elo";
+import type { TrainingEvent } from "../../stats/event";
+import { kcStats } from "../../stats/kc";
+import { detectPlateau } from "../../stats/learning";
+import { recommendForDrill } from "../../stats/recommend";
+import {
+  loadAdaptiveSettings,
+  saveAdaptiveSettings,
+  type AdaptiveSettings,
+} from "../../storage/adaptive";
+import { loadEvents, recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
 import {
   appendRegexResult,
@@ -49,13 +68,14 @@ import {
   type RegexSettings,
 } from "../../storage/regex";
 import { Card } from "../common/Card";
-import { Segmented, StartButton } from "../common/Form";
+import { Segmented, StartButton, Switch } from "../common/Form";
 import { GroupTabs } from "../common/GroupTabs";
+import { LevelPicker, type LevelOption } from "../common/LevelPicker";
 import { PerformanceBlock } from "../common/PerformanceBlock";
+import { skillLabel } from "../format";
 import { matchTrainingKey } from "../keys";
 import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
 import { CommandList } from "../shell/CommandList";
-import { KindsDetails } from "../shell/KindsDetails";
 import { Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
@@ -88,17 +108,25 @@ type Run = {
   readonly settings: RegexSettings;
   readonly round: RegexRound;
   readonly run: number;
+  readonly focused: boolean;
 };
 
-function newRun(settings: RegexSettings, seed: number, run: number): Run {
+function newRun(
+  settings: RegexSettings,
+  practiceFocus: RegexPracticeFocus | null | undefined,
+  seed: number,
+  run: number,
+): Run {
+  const focused = practiceFocus != null;
   return {
     settings,
-    round: startRegexRound({
-      seed,
-      dialect: settings.dialect,
-      kinds: REGEX_ITEM_KINDS,
-    }),
+    round: startRegexRound(
+      focused
+        ? { seed, dialect: practiceFocus.dialect, kinds: practiceFocus.kinds }
+        : { seed, dialect: settings.dialect, level: settings.level },
+    ),
     run,
+    focused,
   };
 }
 
@@ -130,13 +158,16 @@ export function PracticeDrill({
   autoFocusTab,
 }: PracticeDrillProps): ReactNode {
   void onBack;
-  void onProgress;
-  void practiceFocus;
-  void onExitPractice;
   const [phase, setPhase] = useState<"config" | "round">("config");
-  const [current, setCurrent] = useState<Run>(() => newRun(loadRegexSettings(store), newSeed(), 0));
+  const [current, setCurrent] = useState<Run>(() =>
+    newRun(loadRegexSettings(store), practiceFocus, newSeed(), 0),
+  );
   const [results, setResults] = useState<readonly RegexRoundResult[]>(() =>
     loadRegexResults(store),
+  );
+  const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
+  const [regexEvents, setRegexEvents] = useState<readonly TrainingEvent[]>(() =>
+    loadEvents(store).filter((e) => e.drill === "regex.practice"),
   );
   const [pattern, setPattern] = useState("");
   const [replacement, setReplacement] = useState("");
@@ -148,6 +179,12 @@ export function PracticeDrill({
 
   const latest = useRef(current);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const updateAdaptive = (patch: Partial<AdaptiveSettings>) => {
+    const next: AdaptiveSettings = { ...adaptive, ...patch };
+    saveAdaptiveSettings(store, next);
+    setAdaptive(next);
+  };
 
   const show = useCallback((next: Run) => {
     latest.current = next;
@@ -164,7 +201,8 @@ export function PracticeDrill({
   const apply = useCallback(
     (round: RegexRound) => {
       const run = latest.current;
-      if (!isRegexRoundFinished(run.round) && isRegexRoundFinished(round)) {
+      let nextSettings = run.settings;
+      if (!isRegexRoundFinished(run.round) && isRegexRoundFinished(round) && !run.focused) {
         const stats = regexRoundStats(round);
         const at = clock.wallTime();
         appendRegexResult(store, {
@@ -179,12 +217,31 @@ export function PracticeDrill({
           finishedAt: at,
         });
         recordEvents(store, regexPracticeEvents(round, at), at);
+        const nextEvents = loadEvents(store).filter((e) => e.drill === "regex.practice");
+        const curAdaptive = loadAdaptiveSettings(store);
+        if (curAdaptive.autoLevel["regex-practice"] && isRegexLevel(round.config.level)) {
+          const elo = replayElo(nextEvents, at);
+          const vals = Object.values(elo.users).map((u) => u.rating);
+          const userRating =
+            vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : INITIAL_ELO;
+          const nextLevel = chooseNextLevel({
+            currentLevel: round.config.level,
+            userRating,
+            levelRatings: defaultLevelRatings(REGEX_LEVELS.length),
+            targetAccuracy: curAdaptive.targetAccuracy,
+          }) as RegexLevel;
+          if (nextLevel !== run.settings.level) {
+            nextSettings = { ...run.settings, level: nextLevel };
+            saveRegexSettings(store, nextSettings);
+          }
+        }
         setResults(loadRegexResults(store));
+        setRegexEvents(nextEvents);
       }
       if (round.index !== run.round.index && !isRegexRoundFinished(round)) {
         resetInputs(round.items[round.index]!);
       }
-      show({ ...run, round });
+      show({ ...run, settings: nextSettings, round });
     },
     [clock, resetInputs, show, store],
   );
@@ -209,26 +266,36 @@ export function PracticeDrill({
     };
   }, [clock, running]);
 
+  const prevFocus = useRef(practiceFocus);
+  useEffect(() => {
+    if (prevFocus.current === practiceFocus) return;
+    prevFocus.current = practiceFocus;
+    const next = newRun(latest.current.settings, practiceFocus, newSeed(), latest.current.run + 1);
+    setNow(clock.now());
+    resetInputs(next.round.items[0]!);
+    show(next);
+  }, [practiceFocus, clock, newSeed, resetInputs, show]);
+
   const restart = useCallback(
     (nextSettings = latest.current.settings) => {
-      const next = newRun(nextSettings, newSeed(), latest.current.run + 1);
+      const next = newRun(nextSettings, practiceFocus, newSeed(), latest.current.run + 1);
       setNow(clock.now());
       resetInputs(next.round.items[0]!);
       show(next);
     },
-    [clock, newSeed, resetInputs, show],
+    [clock, newSeed, practiceFocus, resetInputs, show],
   );
 
   const exitToConfig = useCallback(() => {
     const run = latest.current;
     const nextSeedVal = isRegexRoundFinished(run.round) ? newSeed() : run.round.config.seed;
-    const reset = newRun(run.settings, nextSeedVal, run.run + 1);
+    const reset = newRun(run.settings, practiceFocus, nextSeedVal, run.run + 1);
     setNow(clock.now());
     resetInputs(reset.round.items[0]!);
     show(reset);
     inputRef.current?.blur();
     setPhase("config");
-  }, [clock, newSeed, resetInputs, show]);
+  }, [clock, newSeed, practiceFocus, resetInputs, show]);
 
   const startRound = useCallback(() => {
     setNow(clock.now());
@@ -343,8 +410,8 @@ export function PracticeDrill({
   };
 
   const dialectResults = useMemo(
-    () => results.filter((r) => r.dialect === settings.dialect),
-    [results, settings.dialect],
+    () => results.filter((r) => r.dialect === settings.dialect && r.level === settings.level),
+    [results, settings.dialect, settings.level],
   );
   const completePoints = useMemo(
     () =>
@@ -362,6 +429,39 @@ export function PracticeDrill({
   const stats = useMemo(() => (finished ? regexRoundStats(round) : null), [finished, round]);
   const best = historyScores.length > 0 ? Math.max(...historyScores) : (stats?.correct ?? 0);
 
+  const historyPlateau = useMemo(() => detectPlateau(completePoints), [completePoints]);
+  const regexRecs = useMemo(
+    () =>
+      recommendForDrill({
+        drillId: "regex-practice",
+        isVim: false,
+        plateau: historyPlateau,
+        events: regexEvents,
+        kcs: kcStats(regexEvents),
+        now: clock.wallTime(),
+        labelOfKc: skillLabel,
+      }),
+    [clock, historyPlateau, regexEvents],
+  );
+
+  const levelOptions: readonly LevelOption<RegexSelection>[] = useMemo(
+    () => [
+      ...REGEX_LEVELS.map((level) => ({
+        value: level,
+        label: `${String(level)} · ${REGEX_LEVEL_NAMES[level]}`,
+        tipTitle: level === 1 ? "O nível 1 tem" : `O nível ${String(level)} acrescenta`,
+        items: REGEX_LEVEL_TIP_ITEMS[level],
+      })),
+      {
+        value: "all",
+        label: "Todos",
+        tipTitle: "Todas as 31 famílias",
+        items: [{ text: "As 31 famílias de casar, ler, extrair e trocar com a mesma chance." }],
+      },
+    ],
+    [],
+  );
+
   const quickRefEntries = useMemo(
     () =>
       REGEX_LESSONS.flatMap((lesson) => lesson.tokens)
@@ -376,6 +476,8 @@ export function PracticeDrill({
   );
 
   if (phase === "config") {
+    const isAll = settings.level === "all";
+    const autoOn = !isAll && adaptive.autoLevel["regex-practice"];
     return (
       <form className="screen config regex" onSubmit={submit}>
         <GroupTabs
@@ -392,28 +494,70 @@ export function PracticeDrill({
 
         <Card title="Configuração" className="config-card">
           <div className="fields" data-panel="options">
-            <Segmented
-              legend="Dialeto"
-              name="regex-dialect"
-              options={REGEX_DIALECTS.map((d) => ({
-                value: d,
-                label: REGEX_DIALECT_LABELS[d],
-              }))}
-              value={settings.dialect}
-              onChange={(v) => {
-                change({ dialect: v });
-              }}
-            />
-
-            <KindsDetails
-              title="Tipos de item"
-              testId="regex-kinds-details"
-              allKinds={REGEX_ITEM_KINDS}
-              selected={REGEX_ITEM_KINDS}
-              families={[{ title: "Tipos", kinds: REGEX_ITEM_KINDS }]}
-              labels={REGEX_KIND_LABELS}
-              onChange={() => {}}
-            />
+            {practiceFocus != null ? (
+              <div className="vim-practice-focus" data-testid="regex-practice-focus">
+                <span>{`Praticando: ${practiceFocus.title}`}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExitPractice?.();
+                  }}
+                >
+                  Voltar aos níveis
+                </button>
+              </div>
+            ) : (
+              <>
+                <Segmented
+                  legend="Dialeto"
+                  name="regex-dialect"
+                  options={REGEX_DIALECTS.map((d) => ({
+                    value: d,
+                    label: REGEX_DIALECT_LABELS[d],
+                  }))}
+                  value={settings.dialect}
+                  onChange={(v) => {
+                    change({ dialect: v });
+                  }}
+                />
+                <Switch
+                  label="Nível automático"
+                  detail={autoOn ? `· agora no nível ${String(settings.level)}` : undefined}
+                  hint="Ajusta o nível depois de cada rodada para chegar à meta de acerto."
+                  checked={autoOn}
+                  disabled={isAll}
+                  onChange={(checked) => {
+                    updateAdaptive({
+                      autoLevel: { ...adaptive.autoLevel, "regex-practice": checked },
+                    });
+                  }}
+                />
+                {autoOn && (
+                  <Segmented
+                    legend="Meta de acerto"
+                    name="regex-goal"
+                    options={TARGET_ACCURACY_STEPS.map((step) => ({
+                      value: String(step),
+                      label: `${String(Math.round(step * 100))}%`,
+                    }))}
+                    value={String(adaptive.targetAccuracy)}
+                    onChange={(v) => {
+                      updateAdaptive({ targetAccuracy: Number(v) });
+                    }}
+                  />
+                )}
+                <LevelPicker
+                  options={levelOptions}
+                  value={settings.level}
+                  disabled={autoOn}
+                  tipTestId="regex-level-tip"
+                  hint="Passe o mouse num nível para ver as famílias acrescentadas."
+                  onChange={(level) => {
+                    change({ level });
+                  }}
+                />
+              </>
+            )}
           </div>
 
           <StartButton />
@@ -434,6 +578,15 @@ export function PracticeDrill({
           unit="s"
           lowerIsBetter
           subtitle="Apenas rodadas completas (5/5)."
+          plateau={historyPlateau}
+          recommendations={regexRecs}
+          onProgress={
+            onProgress !== undefined
+              ? () => {
+                  onProgress("regex-practice");
+                }
+              : undefined
+          }
           note={
             incompleteCount > 0
               ? `${String(incompleteCount)} ${incompleteCount === 1 ? "rodada incompleta ficou" : "rodadas incompletas ficaram"} fora das métricas.`

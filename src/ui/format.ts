@@ -1,6 +1,7 @@
 import type { Problem } from "../core/problem";
 import { GDB_CMD_KIND_LABELS, type GdbCmdKind } from "../gdb/cmd-drill";
 import { GDB_OUT_KIND_LABELS, type GdbOutKind } from "../gdb/out-drill";
+import { REGEX_KIND_LABELS, type RegexItemKind } from "../regex/types";
 import { SHELL_DRILL_KIND_LABELS, type ShellDrillKind } from "../shell/drill";
 import {
   DEFAULT_TEXT_SETTINGS,
@@ -61,6 +62,12 @@ export function skillLabel(skill: string): string {
     const kind = skill.slice("shell.".length);
     if (Object.hasOwn(SHELL_DRILL_KIND_LABELS, kind)) {
       return SHELL_DRILL_KIND_LABELS[kind as ShellDrillKind];
+    }
+  }
+  if (skill.startsWith("regex.")) {
+    const kind = skill.slice("regex.".length);
+    if (Object.hasOwn(REGEX_KIND_LABELS, kind)) {
+      return REGEX_KIND_LABELS[kind as RegexItemKind];
     }
   }
   return SKILL_LABELS[skill] ?? skill;

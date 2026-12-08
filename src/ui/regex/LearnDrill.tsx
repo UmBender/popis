@@ -16,7 +16,6 @@ import {
   type RegexLesson,
 } from "../../regex/curriculum";
 import type { KeyValueStore } from "../../storage/history";
-import { loadRegexSettings, parseRegexSettings, saveRegexSettings } from "../../storage/regex";
 import { completeRegexLesson, loadRegexCompleted } from "../../storage/regex-learn";
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
@@ -66,13 +65,11 @@ export function LearnDrill({
   };
 
   const practice = (lesson: RegexLesson) => {
-    const updated = parseRegexSettings({
-      ...loadRegexSettings(store),
+    onPractice?.({
+      title: lesson.title,
       dialect: lesson.practiceDialect,
       kinds: lesson.practiceKinds,
     });
-    saveRegexSettings(store, updated);
-    onPractice?.();
   };
 
   const activeLesson = open !== null ? regexLessonById(open) : undefined;

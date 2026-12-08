@@ -29,8 +29,8 @@ export function shellEventConfig(level?: ShellSelection): string {
 
 /** Event `config` tag for a Regex Prática round or stored result. */
 export function regexEventConfig(level?: RegexSelection): string {
-  void level;
-  throw new Error("todo");
+  if (level === undefined) return "practice";
+  return level === "all" ? "all" : `L${String(level)}`;
 }
 
 /** What `sessionEvents` needs of a stored session. */
