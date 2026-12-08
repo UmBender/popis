@@ -171,6 +171,7 @@ export function recommendForDrill(input: RecommendationInput): Recommendation[] 
 function eventsForDrill(drillId: string, allEvents: readonly TrainingEvent[]): TrainingEvent[] {
   if (drillId === "vim-motion") return allEvents.filter((e) => e.drill === "vim.motion");
   if (drillId === "vim-edit") return allEvents.filter((e) => e.drill === "vim.edit");
+  if (drillId === "gdb-commands") return allEvents.filter((e) => e.drill === "gdb.cmd");
   if (drillId === "typing") return allEvents.filter((e) => e.drill === "typing.code");
   if (drillId === "text") return allEvents.filter((e) => e.drill === "typing.text");
   return allEvents.filter(
@@ -220,6 +221,7 @@ function isAutoLevelDrill(drill: string): drill is AutoLevelDrill {
   return (
     drill === "vim-motion" ||
     drill === "vim-edit" ||
+    drill === "gdb-commands" ||
     drill === "arithmetic" ||
     drill === "estimation" ||
     drill === "sums"
@@ -256,7 +258,11 @@ export function buildDailyPlan({
   readonly labelOfKc?: (kc: string) => string;
 }): DailyPlan {
   const trainable = events.filter(
-    (e) => e.drill === "calc" || e.drill === "vim.motion" || e.drill === "vim.edit",
+    (e) =>
+      e.drill === "calc" ||
+      e.drill === "vim.motion" ||
+      e.drill === "vim.edit" ||
+      e.drill === "gdb.cmd",
   );
   const weakKcs = kcStats(trainable).slice(0, 3);
   const sampleByKc = new Map<string, TrainingEvent>();

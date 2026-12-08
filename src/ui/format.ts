@@ -1,4 +1,5 @@
 import type { Problem } from "../core/problem";
+import { GDB_CMD_KIND_LABELS, type GdbCmdKind } from "../gdb/cmd-drill";
 import {
   DEFAULT_TEXT_SETTINGS,
   textConfigLabel,
@@ -42,6 +43,12 @@ export function answerText(problem: Problem): string {
 }
 
 export function skillLabel(skill: string): string {
+  if (skill.startsWith("gdb.cmd.")) {
+    const kind = skill.slice("gdb.cmd.".length);
+    if (Object.hasOwn(GDB_CMD_KIND_LABELS, kind)) {
+      return GDB_CMD_KIND_LABELS[kind as GdbCmdKind];
+    }
+  }
   return SKILL_LABELS[skill] ?? skill;
 }
 

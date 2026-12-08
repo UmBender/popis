@@ -1,3 +1,4 @@
+import { gdbCmdEventConfig } from "../stats/derive";
 import type { TrainingEvent } from "../stats/event";
 import { checkCommand } from "./check";
 import { generateCommandItem, type GdbCmdKind, type GdbCommandItem } from "./cmd-drill";
@@ -192,12 +193,16 @@ export function gdbRoundStats(round: GdbRound): GdbRoundStats {
   };
 }
 
-/** One T22 TrainingEvent per attempted or skipped item in a GDB Comandos round (AC-5). */
-export function gdbCommandEvents(round: Pick<GdbRound, "results">, at: number): TrainingEvent[] {
+/** One T22 TrainingEvent per attempted or skipped item in a GDB Comandos round (AC-5, T95 AC-2). */
+export function gdbCommandEvents(
+  round: Pick<GdbRound, "results"> & { readonly config?: Pick<GdbRoundConfig, "level"> },
+  at: number,
+): TrainingEvent[] {
+  const config = gdbCmdEventConfig(round.config?.level);
   return round.results.map((r) => ({
     at,
     drill: "gdb.cmd",
-    config: "cmd",
+    config,
     kc: r.kc,
     ok: r.ok,
     timeMs: r.timeMs,

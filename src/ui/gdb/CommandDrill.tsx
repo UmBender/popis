@@ -8,7 +8,15 @@ import {
   type ReactNode,
 } from "react";
 import type { Clock } from "../../core/clock";
-import { GDB_CMD_KINDS, GDB_CMD_KIND_LABELS, type GdbCmdKind } from "../../gdb/cmd-drill";
+import { GDB_CMD_KIND_LABELS, type GdbCmdKind } from "../../gdb/cmd-drill";
+import {
+  GDB_CMD_LEVELS,
+  GDB_CMD_LEVEL_NAMES,
+  GDB_CMD_LEVEL_TIP_ITEMS,
+  isGdbCmdLevel,
+  type GdbCmdLevel,
+  type GdbCmdSelection,
+} from "../../gdb/cmd-levels";
 import { COMMAND_TABLE } from "../../gdb/commands";
 import { gdbLessonForCommand } from "../../gdb/curriculum";
 import {
@@ -24,7 +32,23 @@ import {
   touchGdbRound,
   type GdbRound,
 } from "../../gdb/round";
-import { recordEvents } from "../../storage/events";
+import {
+  chooseNextLevel,
+  defaultLevelRatings,
+  INITIAL_ELO,
+  replayElo,
+  TARGET_ACCURACY_STEPS,
+} from "../../stats/elo";
+import type { TrainingEvent } from "../../stats/event";
+import { kcStats } from "../../stats/kc";
+import { detectPlateau } from "../../stats/learning";
+import { recommendForDrill } from "../../stats/recommend";
+import {
+  loadAdaptiveSettings,
+  saveAdaptiveSettings,
+  type AdaptiveSettings,
+} from "../../storage/adaptive";
+import { loadEvents, recordEvents } from "../../storage/events";
 import {
   appendGdbResult,
   loadGdbResults,
@@ -36,32 +60,20 @@ import {
 } from "../../storage/gdb";
 import type { KeyValueStore } from "../../storage/history";
 import { Card } from "../common/Card";
-import { Segmented, StartButton } from "../common/Form";
+import { Segmented, StartButton, Switch } from "../common/Form";
 import { GroupTabs } from "../common/GroupTabs";
+import { LevelPicker, type LevelOption } from "../common/LevelPicker";
 import { PerformanceBlock } from "../common/PerformanceBlock";
+import { skillLabel } from "../format";
 import { GDB_TABS, type GdbDrill } from "../GdbScreen";
 import { matchTrainingKey } from "../keys";
 import { CommandList } from "../shell/CommandList";
-import { KindsDetails } from "../shell/KindsDetails";
 import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
 import { CodeView } from "./CodeView";
 
 const TICK_MS = 100;
-
-const KIND_FAMILIES: readonly { readonly title: string; readonly kinds: readonly GdbCmdKind[] }[] =
-  [
-    {
-      title: "Preparar e parar",
-      kinds: ["iniciar", "break-linha", "break-funcao", "tbreak", "gerir"],
-    },
-    { title: "Andar, olhar e pilha", kinds: ["andar", "olhar", "pilha"] },
-    {
-      title: "Condições, vigias, estado e crash",
-      kinds: ["break-cond", "condition", "ignore", "vigia", "mudar", "crash"],
-    },
-  ];
 
 export type GdbCmdPracticeFocus = {
   readonly title: string;
@@ -86,23 +98,27 @@ type Run = {
   readonly settings: GdbSettings;
   readonly round: GdbRound;
   readonly run: number;
+  readonly focused: boolean;
 };
 
-function newRun(settings: GdbSettings, seed: number, run: number): Run {
-  return {
-    settings,
-    round: startGdbRound({
-      durationMs: settings.durationS * 1000,
-      seed,
-      kinds: GDB_CMD_KINDS,
-    }),
-    run,
-  };
+function newRun(
+  settings: GdbSettings,
+  practiceFocus: GdbCmdPracticeFocus | null | undefined,
+  seed: number,
+  run: number,
+): Run {
+  const focused = practiceFocus != null;
+  const round = startGdbRound(
+    focused
+      ? { durationMs: settings.durationS * 1000, seed, kinds: practiceFocus.kinds }
+      : { durationMs: settings.durationS * 1000, seed, level: settings.level },
+  );
+  return { settings, round, run, focused };
 }
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
-/** GDB Comandos timed drill (T25 AC-5, ADR-T90-1). */
+/** GDB Comandos timed drill (T25 AC-5, ADR-T90-1, ADR-T95-1). */
 export function CommandDrill({
   clock,
   store,
@@ -117,16 +133,25 @@ export function CommandDrill({
   autoFocusTab,
 }: Props): ReactNode {
   void onBack;
-  void onProgress;
-  void practiceFocus;
-  void onExitPractice;
   const [phase, setPhase] = useState<"config" | "round">("config");
-  const [current, setCurrent] = useState<Run>(() => newRun(loadGdbSettings(store), newSeed(), 0));
+  const [current, setCurrent] = useState<Run>(() =>
+    newRun(loadGdbSettings(store), practiceFocus, newSeed(), 0),
+  );
   const [results, setResults] = useState<readonly GdbCmdResult[]>(() => loadGdbResults(store));
+  const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
+  const [gdbEvents, setGdbEvents] = useState<readonly TrainingEvent[]>(() =>
+    loadEvents(store).filter((e) => e.drill === "gdb.cmd"),
+  );
   const [text, setText] = useState("");
   const [now, setNow] = useState(() => clock.now());
   const latest = useRef(current);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const updateAdaptive = (patch: Partial<AdaptiveSettings>) => {
+    const next: AdaptiveSettings = { ...adaptive, ...patch };
+    saveAdaptiveSettings(store, next);
+    setAdaptive(next);
+  };
 
   const show = useCallback((next: Run) => {
     latest.current = next;
@@ -137,7 +162,7 @@ export function CommandDrill({
     (round: GdbRound) => {
       const run = latest.current;
       if (round === run.round) return;
-      if (!isGdbRoundFinished(run.round) && isGdbRoundFinished(round)) {
+      if (!isGdbRoundFinished(run.round) && isGdbRoundFinished(round) && !run.focused) {
         const stats = gdbRoundStats(round);
         const at = clock.wallTime();
         appendGdbResult(store, {
@@ -151,7 +176,29 @@ export function CommandDrill({
           finishedAt: at,
         });
         recordEvents(store, gdbCommandEvents(round, at), at);
+        const nextEvents = loadEvents(store).filter((e) => e.drill === "gdb.cmd");
+        const curAdaptive = loadAdaptiveSettings(store);
+        let nextSettings = run.settings;
+        if (curAdaptive.autoLevel["gdb-commands"] && isGdbCmdLevel(round.config.level)) {
+          const elo = replayElo(nextEvents, at);
+          const vals = Object.values(elo.users).map((u) => u.rating);
+          const userRating =
+            vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : INITIAL_ELO;
+          const nextLevel = chooseNextLevel({
+            currentLevel: round.config.level,
+            userRating,
+            levelRatings: defaultLevelRatings(GDB_CMD_LEVELS.length),
+            targetAccuracy: curAdaptive.targetAccuracy,
+          }) as GdbCmdLevel;
+          if (nextLevel !== run.settings.level) {
+            nextSettings = { ...run.settings, level: nextLevel };
+            saveGdbSettings(store, nextSettings);
+          }
+        }
         setResults(loadGdbResults(store));
+        setGdbEvents(nextEvents);
+        show({ ...run, settings: nextSettings, round });
+        return;
       }
       show({ ...run, round });
     },
@@ -179,13 +226,22 @@ export function CommandDrill({
     };
   }, [apply, clock, running]);
 
+  const prevFocus = useRef(practiceFocus);
+  useEffect(() => {
+    if (prevFocus.current === practiceFocus) return;
+    prevFocus.current = practiceFocus;
+    setText("");
+    setNow(clock.now());
+    show(newRun(latest.current.settings, practiceFocus, newSeed(), latest.current.run + 1));
+  }, [practiceFocus, clock, newSeed, show]);
+
   const restart = useCallback(
     (nextSettings = latest.current.settings) => {
       setText("");
       setNow(clock.now());
-      show(newRun(nextSettings, newSeed(), latest.current.run + 1));
+      show(newRun(nextSettings, practiceFocus, newSeed(), latest.current.run + 1));
     },
-    [clock, newSeed, show],
+    [clock, newSeed, practiceFocus, show],
   );
 
   const exitToConfig = useCallback(() => {
@@ -193,10 +249,10 @@ export function CommandDrill({
     const nextSeedVal = isGdbRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     setText("");
     setNow(clock.now());
-    show(newRun(run.settings, nextSeedVal, run.run + 1));
+    show(newRun(run.settings, practiceFocus, nextSeedVal, run.run + 1));
     inputRef.current?.blur();
     setPhase("config");
-  }, [clock, newSeed, show]);
+  }, [clock, newSeed, practiceFocus, show]);
 
   const startRound = useCallback(() => {
     setNow(clock.now());
@@ -236,12 +292,29 @@ export function CommandDrill({
   };
 
   const historyMatched = useMemo(
-    () => results.filter((r) => r.durationS === settings.durationS),
-    [results, settings.durationS],
+    () => results.filter((r) => r.level === settings.level && r.durationS === settings.durationS),
+    [results, settings.level, settings.durationS],
   );
   const historyPoints = useMemo(
     () => historyMatched.map((r) => ({ at: r.finishedAt, score: r.correct })),
     [historyMatched],
+  );
+  const historyRatePoints = useMemo(
+    () => historyMatched.map((r) => ({ at: r.finishedAt, score: (r.correct / r.durationS) * 60 })),
+    [historyMatched],
+  );
+  const historyPlateau = useMemo(() => detectPlateau(historyRatePoints), [historyRatePoints]);
+  const gdbRecs = useMemo(
+    () =>
+      recommendForDrill({
+        drillId: "gdb-commands",
+        plateau: historyPlateau,
+        events: gdbEvents,
+        kcs: kcStats(gdbEvents),
+        now: clock.wallTime(),
+        labelOfKc: skillLabel,
+      }),
+    [historyPlateau, gdbEvents, clock],
   );
   const historyScores = useMemo(() => historyMatched.map((r) => r.correct), [historyMatched]);
 
@@ -249,6 +322,24 @@ export function CommandDrill({
   const correctCount = round.results.filter((r) => r.ok).length;
   const stats = useMemo(() => (finished ? gdbRoundStats(round) : null), [finished, round]);
   const best = historyScores.length > 0 ? Math.max(...historyScores) : correctCount;
+
+  const levelOptions: readonly LevelOption<GdbCmdSelection>[] = useMemo(
+    () => [
+      ...GDB_CMD_LEVELS.map((lv) => ({
+        value: lv,
+        label: `${String(lv)} · ${GDB_CMD_LEVEL_NAMES[lv]}`,
+        tipTitle: lv === 1 ? "O nível 1 tem" : `O nível ${String(lv)} acrescenta`,
+        items: GDB_CMD_LEVEL_TIP_ITEMS[lv],
+      })),
+      {
+        value: "all",
+        label: "Todos",
+        tipTitle: "Todos os tipos",
+        items: [{ text: "Os 14 tipos de comando com a mesma chance, sem foco em nível." }],
+      },
+    ],
+    [],
+  );
 
   const commandEntries = useMemo(
     () =>
@@ -262,6 +353,8 @@ export function CommandDrill({
   );
 
   if (phase === "config") {
+    const isAll = settings.level === "all";
+    const autoOn = !isAll && adaptive.autoLevel["gdb-commands"];
     return (
       <form className="screen config gdb" onSubmit={submit}>
         <GroupTabs
@@ -277,6 +370,59 @@ export function CommandDrill({
 
         <Card title="Configuração" className="config-card">
           <div className="fields" data-panel="options">
+            {practiceFocus != null ? (
+              <div className="vim-practice-focus" data-testid="gdb-practice-focus">
+                <span>{`Praticando: ${practiceFocus.title}`}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onExitPractice?.();
+                  }}
+                >
+                  Voltar aos níveis
+                </button>
+              </div>
+            ) : (
+              <>
+                <Switch
+                  label="Nível automático"
+                  detail={autoOn ? `· agora no nível ${String(settings.level)}` : undefined}
+                  hint="Ajusta o nível depois de cada rodada para chegar à meta de acerto."
+                  checked={autoOn}
+                  disabled={isAll}
+                  onChange={(checked) => {
+                    updateAdaptive({
+                      autoLevel: { ...adaptive.autoLevel, "gdb-commands": checked },
+                    });
+                  }}
+                />
+                {autoOn && (
+                  <Segmented
+                    legend="Meta de acerto"
+                    name="gdb-cmd-goal"
+                    options={TARGET_ACCURACY_STEPS.map((step) => ({
+                      value: String(step),
+                      label: `${String(Math.round(step * 100))}%`,
+                    }))}
+                    value={String(adaptive.targetAccuracy)}
+                    onChange={(v) => {
+                      updateAdaptive({ targetAccuracy: Number(v) });
+                    }}
+                  />
+                )}
+                <LevelPicker
+                  options={levelOptions}
+                  value={settings.level}
+                  disabled={autoOn}
+                  tipTestId="gdb-level-tip"
+                  hint="Nos níveis 1–7, cerca de metade das questões é do nível escolhido e o resto revisa os anteriores. Em Todos, o sorteio é uniforme."
+                  onChange={(level) => {
+                    change({ level });
+                  }}
+                />
+              </>
+            )}
+
             <Segmented
               legend="Duração"
               name="gdb-duration"
@@ -288,16 +434,6 @@ export function CommandDrill({
               onChange={(v) => {
                 change({ durationS: Number(v) });
               }}
-            />
-
-            <KindsDetails
-              title="Tipos de comando"
-              testId="gdb-kinds-details"
-              allKinds={GDB_CMD_KINDS}
-              selected={GDB_CMD_KINDS}
-              families={KIND_FAMILIES}
-              labels={GDB_CMD_KIND_LABELS}
-              onChange={() => {}}
             />
           </div>
 
@@ -318,6 +454,15 @@ export function CommandDrill({
           now={clock.wallTime()}
           unit="acertos"
           subtitle="Rodadas com esta mesma configuração."
+          plateau={historyPlateau}
+          recommendations={gdbRecs}
+          onProgress={
+            onProgress !== undefined
+              ? () => {
+                  onProgress("gdb-commands");
+                }
+              : undefined
+          }
           testId="gdb-summary"
         />
       </form>

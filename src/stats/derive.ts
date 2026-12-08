@@ -8,8 +8,8 @@ import type { TrainingEvent } from "./event";
 
 /** Event `config` tag for a GDB Comandos round or stored result. */
 export function gdbCmdEventConfig(level?: GdbCmdSelection): string {
-  void level;
-  throw new Error("todo");
+  if (level === undefined) return "cmd";
+  return level === "all" ? "all" : `L${String(level)}`;
 }
 
 /** What `sessionEvents` needs of a stored session. */

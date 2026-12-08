@@ -256,6 +256,32 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     });
   }
 
+  const gdbCmd = input.gdbCmd ?? [];
+  const gdbCmdEvents = input.events.filter((e) => e.drill === "gdb.cmd");
+  if (gdbCmd.length > 0 || gdbCmdEvents.length > 0) {
+    result.push({
+      id: "gdb-commands",
+      label: "GDB: Comandos",
+      configs: groupByConfig(
+        gdbCmd,
+        (r) =>
+          `gdb-commands|${r.level === "all" ? "all" : `L${String(r.level)}`}|${String(r.durationS)}s`,
+        (r) =>
+          `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${String(r.durationS)} s`,
+        "acertos/min",
+        (r) => ({
+          at: r.finishedAt,
+          score: (r.correct / r.durationS) * 60,
+        }),
+        now,
+      ),
+      kcs: kcStats(gdbCmdEvents),
+      kcCurve: kcCurve(gdbCmdEvents),
+      bigrams: [],
+      charErrors: [],
+    });
+  }
+
   return result;
 }
 

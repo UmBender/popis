@@ -81,6 +81,7 @@ import { detectPlateau } from "../stats/learning";
 import { Card } from "./common/Card";
 import { Segmented, StartButton, Switch } from "./common/Form";
 import { GroupTabs, type GroupTab } from "./common/GroupTabs";
+import { LevelPicker, type LevelOption } from "./common/LevelPicker";
 import { PerformanceBlock } from "./common/PerformanceBlock";
 import { CommandList } from "./shell/CommandList";
 import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "./shell/panel";
@@ -88,7 +89,6 @@ import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { EditDrill, type EditPracticeFocus } from "./vim/EditDrill";
 import { LearnDrill } from "./vim/LearnDrill";
-import { VimLevelPicker, type VimLevelOption } from "./vim/LevelPicker";
 import { LessonModal, OptimalPreview } from "./vim/Preview";
 
 export const VIM_TABS: readonly GroupTab<VimDrill>[] = [
@@ -562,7 +562,7 @@ function MotionDrill({
   const allHelp = levelHelp(activeLevel);
   const currentHelp = allHelp.filter((h) => h.level === activeLevel);
   const earlierHelp = allHelp.filter((h) => h.level < activeLevel);
-  const levelOptions: readonly VimLevelOption<MotionSelection>[] = useMemo(
+  const levelOptions: readonly LevelOption<MotionSelection>[] = useMemo(
     () => [
       ...LEVELS.map((lv) => ({
         value: lv,
@@ -669,10 +669,11 @@ function MotionDrill({
                 }}
               />
             )}
-            <VimLevelPicker
+            <LevelPicker
               options={levelOptions}
               value={settings.level}
               disabled={autoOn}
+              tipTestId="vim-level-tip"
               hint="Passe o mouse num nível para ver os comandos dele."
               onChange={(level) => {
                 change({ level });

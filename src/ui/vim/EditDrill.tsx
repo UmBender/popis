@@ -90,13 +90,13 @@ import { detectPlateau } from "../../stats/learning";
 import { Card } from "../common/Card";
 import { Segmented, StartButton, Switch } from "../common/Form";
 import { GroupTabs } from "../common/GroupTabs";
+import { LevelPicker, type LevelOption } from "../common/LevelPicker";
 import { PerformanceBlock } from "../common/PerformanceBlock";
 import { CommandList } from "../shell/CommandList";
 import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "../shell/panel";
 import { Result } from "../shell/Result";
 import { RoundBar } from "../shell/RoundBar";
 import { VIM_TABS } from "../VimScreen";
-import { VimLevelPicker, type VimLevelOption } from "./LevelPicker";
 import { LessonModal, OptimalPreview } from "./Preview";
 
 export type EditPracticeFocus = {
@@ -562,7 +562,7 @@ export function EditDrill({
     [],
   );
 
-  const levelOptions: readonly VimLevelOption<EditSelection>[] = useMemo(
+  const levelOptions: readonly LevelOption<EditSelection>[] = useMemo(
     () => [
       ...EDIT_LEVELS.map((lv) => ({
         value: lv,
@@ -639,10 +639,11 @@ export function EditDrill({
                     }}
                   />
                 )}
-                <VimLevelPicker
+                <LevelPicker
                   options={levelOptions}
                   value={current.settings.level}
                   disabled={autoOn}
+                  tipTestId="vim-level-tip"
                   hint="Nos níveis 1–7, cerca de metade das edições é do nível escolhido e o resto revisa os anteriores. Em Todos, o sorteio é uniforme."
                   onChange={(level) => {
                     change({ level });

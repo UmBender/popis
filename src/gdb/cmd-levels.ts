@@ -1,5 +1,11 @@
+import { createRng, deriveSeed } from "../core/rng";
 import type { LevelTipItem } from "../ui/common/LevelPicker";
-import type { GdbCmdKind, GdbCommandItem } from "./cmd-drill";
+import {
+  GDB_CMD_KINDS,
+  generateCommandItem,
+  type GdbCmdKind,
+  type GdbCommandItem,
+} from "./cmd-drill";
 
 /** The 7 cumulative levels of GDB Comandos (ADR-T95-1). */
 export type GdbCmdLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -69,48 +75,63 @@ export const GDB_CMD_LEVEL_TIP_ITEMS: Readonly<Record<GdbCmdLevel, readonly Leve
   ],
 };
 
+const LEVEL_BY_KIND = new Map<GdbCmdKind, GdbCmdLevel>(
+  GDB_CMD_LEVELS.flatMap((level) =>
+    GDB_CMD_LEVEL_KINDS[level].map((kind) => [kind, level] as const),
+  ),
+);
+
 export function kindsForGdbCmdLevel(level: GdbCmdLevel): readonly GdbCmdKind[] {
-  void level;
-  throw new Error("todo");
+  return GDB_CMD_LEVEL_KINDS[level];
 }
 
 export function kindsBeforeGdbCmdLevel(level: GdbCmdLevel): readonly GdbCmdKind[] {
-  void level;
-  throw new Error("todo");
+  return GDB_CMD_LEVELS.filter((lv) => lv < level).flatMap((lv) => GDB_CMD_LEVEL_KINDS[lv]);
 }
 
 export function kindsUpToGdbCmdLevel(level: GdbCmdLevel): readonly GdbCmdKind[] {
-  void level;
-  throw new Error("todo");
+  return GDB_CMD_LEVELS.filter((lv) => lv <= level).flatMap((lv) => GDB_CMD_LEVEL_KINDS[lv]);
 }
 
 export function gdbCmdLevelOfKind(kind: GdbCmdKind): GdbCmdLevel {
-  void kind;
-  throw new Error("todo");
+  const level = LEVEL_BY_KIND.get(kind);
+  if (level === undefined) throw new Error(`Unknown gdb command kind: ${kind}`);
+  return level;
 }
 
 export function isGdbCmdLevel(value: unknown): value is GdbCmdLevel {
-  void value;
-  return false;
+  return GDB_CMD_LEVELS.includes(value as GdbCmdLevel);
 }
 
 export function isGdbCmdSelection(value: unknown): value is GdbCmdSelection {
-  void value;
-  return false;
+  return value === "all" || isGdbCmdLevel(value);
 }
 
 export function gdbCmdSelectionLabel(selection: GdbCmdSelection): string {
-  void selection;
-  throw new Error("todo");
+  return selection === "all"
+    ? "Todos"
+    : `Nível ${String(selection)} · ${GDB_CMD_LEVEL_NAMES[selection]}`;
 }
 
+/**
+ * Generates one GDB Comandos item for `selection` deterministically by `(seed, index, selection)`.
+ * Level 1 draws uniformly from level 1; levels 2..7 draw ~50% from level N and ~50% from 1..N-1;
+ * "all" draws uniformly across all 14 kinds (ADR-T95-1).
+ */
 export function generateCommandItemForLevel(
   seed: number,
   index: number,
   selection: GdbCmdSelection,
 ): GdbCommandItem {
-  void seed;
-  void index;
-  void selection;
-  throw new Error("todo");
+  const rng = createRng(deriveSeed(deriveSeed(seed, index), 1));
+  let pool: readonly GdbCmdKind[];
+  if (selection === "all") {
+    pool = GDB_CMD_KINDS;
+  } else if (selection === 1) {
+    pool = kindsForGdbCmdLevel(1);
+  } else {
+    pool = rng.next() < 0.5 ? kindsForGdbCmdLevel(selection) : kindsBeforeGdbCmdLevel(selection);
+  }
+  const kind = rng.pick(pool);
+  return generateCommandItem(seed, index, [kind]);
 }

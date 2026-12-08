@@ -52,6 +52,8 @@ import {
   type CalcReviewCard,
   type VimReviewCard,
 } from "../storage/review";
+import { isGdbCmdLevel } from "../gdb/cmd-levels";
+import { loadGdbSettings, saveGdbSettings } from "../storage/gdb";
 import {
   loadVimEditSettings,
   loadVimSettings,
@@ -886,6 +888,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
                 } else if (targetId === "vim-edit" && isEditLevel(level)) {
                   const cur = loadVimEditSettings(store);
                   saveVimEditSettings(store, { ...cur, level });
+                } else if (targetId === "gdb-commands" && isGdbCmdLevel(level)) {
+                  const cur = loadGdbSettings(store);
+                  saveGdbSettings(store, { ...cur, level });
                 } else if (targetId === "arithmetic") {
                   updateSettings((prev) => ({
                     ...prev,
