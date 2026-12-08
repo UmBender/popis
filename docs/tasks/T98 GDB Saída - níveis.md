@@ -1,7 +1,7 @@
 ---
 id: T98
 title: GDB Saída - níveis
-status: in-progress
+status: review
 wave: 0
 branch: task/T98-gdb-out-levels
 depends_on: [T95]
@@ -157,12 +157,12 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T98-1`):
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T98): …`
-- [ ] tests — `test(T98): …`
-- [ ] models — `feat(T98): …`
-- [ ] behaviour — `feat(T98): …`
-- [ ] quality — `chore(T98): …`
-- [ ] docs — `docs(T98): …`
+- [x] spec — `docs(T98): …`
+- [x] tests — `test(T98): …`
+- [x] models — `feat(T98): …`
+- [x] behaviour — `feat(T98): …`
+- [x] quality — `chore(T98): …`
+- [x] docs — `docs(T98): …`
 
 ## Log
 
@@ -180,3 +180,10 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T98-1`):
   efêmero por lição (`kinds` explícito sem `degree`), os graus internos `1..3`
   são sorteados uniformemente por seed para incluir tópicos avançados das
   lições (como `<repeats>`).
+- 2026-12-08: implementação concluída conforme `ADR-T98-1` (`out-levels.ts`,
+  `out-round.ts`, `derive.ts`, `progress.ts`, `recommend.ts`, `format.ts`,
+  `OutputDrill.tsx`). Gates: `npm run check` verde (319 arquivos, 6070 testes
+  passando, typecheck, eslint e prettier sem avisos, build ok) e
+  `npx playwright test tests/e2e/gdb.spec.ts` verde (8 passaram).
+- Manual checks: conferir visualmente os tooltips do `LevelPicker` e rodadas
+  de amostra nos níveis 1–6 e **Todos** em GDB Saída.
