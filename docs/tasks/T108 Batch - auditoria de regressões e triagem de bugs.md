@@ -1,7 +1,7 @@
 ---
 id: T108
 title: Batch - auditoria de regressões e triagem de bugs
-status: review
+status: done
 wave: 0
 branch: fix/batch-regression-audit
 depends_on: []
