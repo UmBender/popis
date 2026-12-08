@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { generateIcpcItem } from "../icpc/drill";
@@ -31,7 +31,12 @@ function advance(ms: number) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore()) {
+const start = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+};
+
+// T96 AC-1: the round opens on page 2 after Começar; `begin = false` stays on the config page.
+function setup(store: KeyValueStore = memoryStore(), begin = true) {
   const onRunning = vi.fn();
   const onBack = vi.fn();
   render(
@@ -43,6 +48,7 @@ function setup(store: KeyValueStore = memoryStore()) {
       onRunning={onRunning}
     />,
   );
+  if (begin) start();
   return { store, onRunning, onBack };
 }
 
@@ -74,13 +80,16 @@ describe("IcpcScreen (AC-3)", () => {
     expect(screen.getByTestId("icpc-feedback").getAttribute("data-outcome")).toBe("correct");
 
     // Switch to "escolher" (letter answer, case-insensitive).
-    // T76 AC-1: the options panel is gone while the round runs; Escape brings it back.
-    expect(screen.queryByRole("combobox", { name: "Tipo" })).toBeNull();
-    fireEvent.keyDown(input(), { key: "Escape" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Tipo" }), {
-      target: { value: "escolher" },
-    });
+    // T76 AC-1 / T96 AC-1: the options are gone while the round runs; Escape brings page 1 back.
+    expect(screen.queryByRole("radiogroup", { name: "Tipo" })).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Tipo" })).getByRole("radio", {
+        name: "Escolher problema",
+      }),
+    );
     expect(loadIcpcSettings(store).kind).toBe("escolher");
+    start();
     expect(input().inputMode).toBe("text");
     const chooseItem = generateIcpcItem(SEED, 0, { kind: "escolher", compileErrorCounts: false });
     submit(chooseItem.canonical.toLowerCase());
@@ -101,6 +110,7 @@ describe("IcpcScreen (AC-3)", () => {
         onRunning={vi.fn()}
       />,
     );
+    start();
     const posItem = generateIcpcItem(SEED, 0, { kind: "posicao", compileErrorCounts: false });
     expect(screen.getByTestId("icpc-new-submission")).toBeTruthy();
     submit("99");
@@ -122,6 +132,7 @@ describe("IcpcScreen (AC-3)", () => {
         onRunning={vi.fn()}
       />,
     );
+    start();
     const passItem = generateIcpcItem(SEED, 0, { kind: "ultrapassar", compileErrorCounts: false });
     expect(screen.getByTestId("icpc-board")).toBeTruthy();
     submit(passItem.canonical);
@@ -156,15 +167,21 @@ describe("IcpcScreen (AC-3)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Placar" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Placar" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Maratona" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Placar" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "60" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "1 min",
+      }),
+    );
     expect(loadIcpcSettings(store).durationS).toBe(60);
 
     fireEvent.click(screen.getByRole("checkbox", { name: /CE conta penalidade/i }));
     expect(loadIcpcSettings(store).compileErrorCounts).toBe(true);
+    start();
 
     // Empty Enter and plain keys do not submit.
     fireEvent.keyDown(input(), { key: "a" });
@@ -212,16 +229,45 @@ describe("IcpcScreen (AC-3)", () => {
     expect(screen.getByTestId("result")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("result")).toBeNull();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    start();
 
     // Esc while running exits the round and brings the tree back.
     fireEvent.change(input(), { target: { value: "1" } });
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
     fireEvent.keyDown(input(), { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+  });
+
+  it("config page has Duração, Tipo segmented and CE switch with the rules and summary (T96 AC-7)", () => {
+    const store = memoryStore();
+    setup(store, false);
+
+    expect(screen.queryByRole("combobox")).toBeNull();
+    const card = within(screen.getByRole("region", { name: "Configuração" }));
+    expect(
+      within(card.getByRole("radiogroup", { name: "Duração" }))
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual(["1 min", "1 min 30", "2 min"]);
+    const kinds = within(card.getByRole("radiogroup", { name: "Tipo" }));
+    expect(kinds.getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual([
+      "Todos",
+      "Penalidade",
+      "Nova posição",
+      "Ultrapassar",
+      "Escolher problema",
+    ]);
+    fireEvent.click(kinds.getByRole("radio", { name: "Ultrapassar" }));
+    expect(loadIcpcSettings(store).kind).toBe("ultrapassar");
+    expect(card.getByRole("checkbox", { name: "CE conta penalidade" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Regras do placar ICPC / SBC" })).toBeTruthy();
+    expect(screen.getByTestId("icpc-summary")).toBeTruthy();
   });
 
   it("CE conta penalidade renders as Switch", () => {
-    const { store } = setup();
+    const { store } = setup(undefined, false);
     const toggle = screen.getByRole<HTMLInputElement>("checkbox", { name: "CE conta penalidade" });
     expect(toggle.checked).toBe(false);
     expect(toggle.closest("label")?.classList.contains("switch")).toBe(true);

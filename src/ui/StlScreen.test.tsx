@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
-import { generateStlItem } from "../stl/drill";
+import {
+  STL_LEVEL_LABELS,
+  STL_LEVEL_MODELS,
+  STL_LEVELS,
+  STL_MODEL_LABELS,
+  STL_MODELS,
+  generateStlItem,
+} from "../stl/drill";
 import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import { appendStlResult, loadStlResults, loadStlSettings, STL_KEY } from "../storage/stl";
@@ -31,7 +38,12 @@ function advance(ms: number) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore()) {
+const start = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+};
+
+// T96 AC-1: the round opens on page 2 after Começar; `begin = false` stays on the config page.
+function setup(store: KeyValueStore = memoryStore(), begin = true) {
   const onRunning = vi.fn();
   const onBack = vi.fn();
   render(
@@ -43,6 +55,7 @@ function setup(store: KeyValueStore = memoryStore()) {
       onRunning={onRunning}
     />,
   );
+  if (begin) start();
   return { store, onRunning, onBack };
 }
 
@@ -117,15 +130,23 @@ describe("StlScreen (AC-5)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "STL" }));
-    expect(screen.getByRole("heading", { level: 1, name: "STL" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Maratona" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "STL" }).getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Nível" }), { target: { value: "4" } });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Nível" })).getByRole("radio", {
+        name: "4 · Bits, sinal e tipos",
+      }),
+    );
     expect(loadStlSettings(store).level).toBe(4);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "30" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "30 s",
+      }),
+    );
     expect(loadStlSettings(store).durationS).toBe(30);
+    start();
 
     // Empty Enter and plain keys do not submit.
     fireEvent.keyDown(input(), { key: "a" });
@@ -203,17 +224,19 @@ describe("StlScreen (AC-5)", () => {
       skipped: 0,
       finishedAt: 200,
     });
-    setup(store);
+    setup(store, false);
 
-    const levelSelect = screen.getByRole<HTMLSelectElement>("combobox", { name: "Nível" });
-    const options = Array.from(levelSelect.options);
-    expect(options.at(-1)?.value).toBe("all");
-    expect(options.at(-1)?.textContent).toBe("Todos");
+    const levels = within(screen.getByRole("radiogroup", { name: "Nível" })).getAllByRole("radio");
+    expect(levels.map((r) => r.closest("label")?.textContent)).toEqual([
+      ...STL_LEVELS.map((lv) => STL_LEVEL_LABELS[lv]),
+      "Todos",
+    ]);
 
-    fireEvent.change(levelSelect, { target: { value: "all" } });
+    fireEvent.click(levels.at(-1)!);
     expect(loadStlSettings(store).level).toBe("all");
     expect(screen.getByTestId("stl-summary").textContent).toContain("12");
     expect(screen.getByTestId("stl-summary").textContent).not.toContain("99");
+    start();
 
     const item0 = generateStlItem(SEED, 0, "all");
     submit(item0.canonical);
@@ -221,5 +244,34 @@ describe("StlScreen (AC-5)", () => {
 
     expect(loadStlResults(store).at(-1)?.level).toBe("all");
     expect(loadEvents(store).every((e) => e.config === "all")).toBe(true);
+  });
+
+  it("level picker offers 1..4 and Todos with tooltips on hover and focus, and has no auto-level switch (T96 AC-6)", () => {
+    setup(undefined, false);
+
+    const card = within(screen.getByRole("region", { name: "Configuração" }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(card.queryByRole("checkbox", { name: /Nível automático/ })).toBeNull();
+    expect(card.getByRole("radiogroup", { name: "Duração" })).toBeTruthy();
+    expect(
+      within(card.getByRole("radiogroup", { name: "Duração" }))
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual(["30 s", "1 min", "2 min"]);
+
+    const picker = within(card.getByRole("radiogroup", { name: "Nível" }));
+    expect(screen.queryByTestId("stl-level-tip")).toBeNull();
+    fireEvent.mouseEnter(
+      picker.getByRole("radio", { name: "2 · Busca e conjuntos" }).closest("label")!,
+    );
+    const tip = screen.getByTestId("stl-level-tip");
+    for (const model of STL_LEVEL_MODELS[2])
+      expect(tip.textContent).toContain(STL_MODEL_LABELS[model]);
+
+    fireEvent.focus(picker.getByRole("radio", { name: "Todos" }));
+    expect(screen.getByTestId("stl-level-tip").textContent).toContain(String(STL_MODELS.length));
+
+    expect(screen.getByRole("group", { name: "Armadilhas comuns" })).toBeTruthy();
+    expect(screen.getByTestId("stl-summary")).toBeTruthy();
   });
 });

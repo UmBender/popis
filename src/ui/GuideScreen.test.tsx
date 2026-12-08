@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
 import { GUIDE_ITEMS, GUIDE_SECTIONS } from "../guide/content";
@@ -20,7 +20,7 @@ describe("GuideScreen (AC-2)", () => {
     const onOpenLink = vi.fn();
     const view = render(<GuideScreen store={store} onOpenLink={onOpenLink} />);
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Guia");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Maratona");
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(
       GUIDE_SECTIONS.map((s) => s.title),
     );
@@ -85,7 +85,7 @@ describe("GuideScreen (AC-2)", () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 7} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Guia" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Guia" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Maratona" })).toBeTruthy();
 
     const estimativaLinks = screen.getAllByRole("button", { name: "Estimativa" });
     fireEvent.click(estimativaLinks[0] as HTMLElement);
@@ -133,5 +133,51 @@ describe("GuideScreen (AC-2)", () => {
     const firstItem = GUIDE_ITEMS[0]!;
     fireEvent.click(screen.getByText(firstItem.text));
     expect(loadGuideState(store).checked).toEqual([firstItem.id]);
+  });
+
+  it("guide shows Maratona tabs with Guia active and routes tab clicks (T96 AC-2)", () => {
+    const onSelectTab = vi.fn();
+    const { container } = render(
+      <GuideScreen store={memoryStore()} onOpenLink={vi.fn()} onSelectTab={onSelectTab} />,
+    );
+
+    const tabs = within(screen.getByRole("navigation", { name: "Maratona" })).getAllByRole(
+      "button",
+    );
+    expect(tabs.map((t) => t.textContent)).toEqual([
+      "Ler o erro",
+      "Caça ao WA",
+      "STL",
+      "Placar",
+      "Guia",
+    ]);
+    expect(tabs.map((t) => t.getAttribute("aria-pressed"))).toEqual([
+      "false",
+      "false",
+      "false",
+      "false",
+      "true",
+    ]);
+    fireEvent.click(tabs[2]!);
+    expect(onSelectTab).toHaveBeenCalledWith("stl");
+    expect(container.querySelector("select")).toBeNull();
+    expect(container.textContent).not.toMatch(/\[[x ]\]/);
+  });
+
+  it("guide sections are cards and the action bar keeps N/M marcados in the centered config screen (T96 AC-8)", () => {
+    const { container } = render(<GuideScreen store={memoryStore()} onOpenLink={vi.fn()} />);
+
+    expect(container.querySelector(".screen.config.guide")).not.toBeNull();
+    const cards = Array.from(container.querySelectorAll("section.card"));
+    expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual(
+      GUIDE_SECTIONS.map((s) => s.title),
+    );
+    expect(screen.getByText(/ marcados$/).textContent).toBe(
+      `0/${String(GUIDE_ITEMS.length)} marcados`,
+    );
+    expect(screen.getByRole("button", { name: "Nova prova" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Imprimir" })).toBeTruthy();
+    expect(container.querySelector(".guide-bar")).not.toBeNull();
+    expect(container.querySelector(".group-tabs-header")).not.toBeNull();
   });
 });

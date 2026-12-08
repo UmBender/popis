@@ -1406,3 +1406,44 @@ describe("T94 AC-5..AC-9: Todos in App", () => {
     expect(loadSettings(store2).sums).toEqual(sumsForLevel(blockLevel));
   });
 });
+
+describe("T96 AC-1 & AC-2: Maratona group tabs and two-page flow in App", () => {
+  it("Maratona tabs switch between the five pages and keep the tree in sync", () => {
+    setup();
+    const pages = [
+      ["Ler o erro", "Ler o erro"],
+      ["Caça ao WA", "Caça ao WA"],
+      ["STL", "STL"],
+      ["Placar", "Placar"],
+      ["Guia", "Guia"],
+    ] as const;
+    fireEvent.click(screen.getByRole("radio", { name: "Ler o erro" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Maratona");
+
+    for (const [tab, treeItem] of pages) {
+      const nav = screen.getByRole("navigation", { name: "Maratona" });
+      fireEvent.click(within(nav).getByRole("button", { name: tab }));
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Maratona");
+      expect(
+        screen
+          .getByRole("navigation", { name: "Maratona" })
+          .querySelector('button[aria-pressed="true"]')?.textContent,
+      ).toBe(tab);
+      expect(screen.getByRole<HTMLInputElement>("radio", { name: treeItem }).checked).toBe(true);
+    }
+  });
+
+  it("the four Maratona drills hide the tree on page 2 and bring it back on Esc", () => {
+    setup();
+    for (const item of ["Ler o erro", "Caça ao WA", "STL", "Placar"]) {
+      fireEvent.click(screen.getByRole("radio", { name: item }));
+      expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+      expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
+      expect(screen.queryByRole("navigation", { name: "Maratona" })).toBeNull();
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+      expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+    }
+  });
+});

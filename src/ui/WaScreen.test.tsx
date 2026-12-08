@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
-import { WA_KEY, loadWaResults, loadWaSettings } from "../storage/wa";
+import { WA_KEY, appendWaResult, loadWaResults, loadWaSettings } from "../storage/wa";
 import { WA_CLASSES, WA_CLASS_LABELS } from "../wa/classes";
 import { generateWaItem } from "../wa/drill";
 import { App } from "./App";
@@ -14,6 +14,7 @@ import { WaScreen } from "./WaScreen";
 // stopwatch, counterexample + wrong/expected output + fix diff on answer, popis.wa & wa.hunt events.
 
 const SEED = 41;
+const DAY_MS = 86_400_000;
 let clock: ManualClock;
 
 beforeEach(() => {
@@ -32,7 +33,12 @@ function advance(ms: number) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore()) {
+const start = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+};
+
+// T96 AC-1: the round opens on page 2 after Começar; `begin = false` stays on the config page.
+function setup(store: KeyValueStore = memoryStore(), begin = true) {
   const onRunning = vi.fn();
   const onBack = vi.fn();
   let seed = SEED;
@@ -50,6 +56,7 @@ function setup(store: KeyValueStore = memoryStore()) {
       onRunning={onRunning}
     />,
   );
+  if (begin) start();
   return { store, onRunning, onBack, newSeed };
 }
 
@@ -225,47 +232,48 @@ describe("WaScreen (AC-4)", () => {
     }
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("result")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(onBack).not.toHaveBeenCalled();
   });
 
-  it("class filter persists in popis.wa and opens from Maratona in App", () => {
+  it("config card shows the 8 bug classes open with N de 8 marcados and persists in popis.wa (T96 AC-4)", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Caça ao WA" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Caça ao WA" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Maratona" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Caça ao WA" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
 
-    // Toggle a class checkbox and confirm persistence in popis.wa.
-    fireEvent.click(screen.getByText("Classes de bug"));
-    const details = screen.getByTestId("wa-classes-details");
-    const stlBox = within(details).getByRole<HTMLInputElement>("checkbox", {
-      name: "Armadilha da STL",
-    });
-    fireEvent.click(stlBox);
+    const card = within(screen.getByRole("region", { name: "Configuração" }));
+    expect(screen.queryByTestId("wa-classes-details")).toBeNull();
+    expect(card.getAllByRole("checkbox")).toHaveLength(WA_CLASSES.length);
+    expect(card.getByText(/8 de 8 marcados/)).toBeTruthy();
+    fireEvent.click(card.getByRole("checkbox", { name: "Armadilha da STL" }));
     expect(loadWaSettings(store).classes).not.toContain("stl");
     expect(store.getItem(WA_KEY)).toBeTruthy();
+    expect(card.getByText(/7 de 8 marcados/)).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Checklist antes de submeter" })).toBeTruthy();
 
-    // Start round by picking line 1, then Esc restores tree.
+    // Start the round, pick line 1, then Esc restores the tree and the config page.
+    start();
     fireEvent.click(screen.getByRole("button", { name: "Linha 1" }));
     expect(screen.queryByRole("radiogroup", { name: "Treinos" })).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
   });
 
-  it("bug class checkboxes render as ChoiceCards inside wa-classes-details with last checked disabled", () => {
-    const { store } = setup();
-    const details = screen.getByTestId<HTMLDetailsElement>("wa-classes-details");
-    expect(details.open).toBe(false);
-    expect(details.querySelector("summary")?.textContent).toBe("Classes de bug");
-
-    fireEvent.click(details.querySelector("summary")!);
-    expect(details.querySelector(".choice-grid")).not.toBeNull();
-    expect(details.querySelectorAll("label.choice-card")).toHaveLength(WA_CLASSES.length);
+  it("class cards keep the last checked disabled in the config card (T96 AC-4)", () => {
+    const { store } = setup(undefined, false);
+    const card = within(screen.getByRole("region", { name: "Configuração" }));
+    expect(
+      card.getByRole("group", { name: "Classes de bug" }).querySelector(".choice-grid"),
+    ).not.toBeNull();
 
     for (const bugClass of WA_CLASSES.slice(0, -1)) {
-      const box = within(details).getByRole<HTMLInputElement>("checkbox", {
+      const box = card.getByRole<HTMLInputElement>("checkbox", {
         name: WA_CLASS_LABELS[bugClass],
       });
       expect(box.closest("label")?.classList.contains("choice-card")).toBe(true);
@@ -274,18 +282,47 @@ describe("WaScreen (AC-4)", () => {
     }
 
     const lastClass = WA_CLASSES[WA_CLASSES.length - 1]!;
-    const lastBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+    const lastBox = card.getByRole<HTMLInputElement>("checkbox", {
       name: WA_CLASS_LABELS[lastClass],
     });
     expect(loadWaSettings(store).classes).toEqual([lastClass]);
     expect(lastBox.checked).toBe(true);
     expect(lastBox.disabled).toBe(true);
+    expect(card.getByText(/1 de 8 marcados/)).toBeTruthy();
 
-    const firstBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+    const firstBox = card.getByRole<HTMLInputElement>("checkbox", {
       name: WA_CLASS_LABELS[WA_CLASSES[0]],
     });
     fireEvent.click(firstBox);
     expect(firstBox.checked).toBe(true);
     expect(lastBox.disabled).toBe(false);
+  });
+
+  it("performance block measures complete 5/5 rounds in seconds and notes incomplete rounds (T96 AC-5)", () => {
+    const now = clock.wallTime();
+    const store = memoryStore();
+    const round = (seed: number, correct: number, elapsedMs: number, finishedAt: number) => ({
+      version: 1 as const,
+      seed,
+      count: 5,
+      correct,
+      wrong: 5 - correct,
+      skipped: 0,
+      elapsedMs,
+      finishedAt,
+    });
+    appendWaResult(store, round(1, 3, 12_000, now - 3 * DAY_MS));
+    appendWaResult(store, round(2, 5, 40_000, now - 2 * DAY_MS));
+    appendWaResult(store, round(3, 5, 22_000, now));
+    setup(store, false);
+
+    const summary = screen.getByTestId("wa-summary");
+    expect(summary.textContent).toContain("Melhor22s");
+    expect(summary.textContent).toContain("Média das últimas 231s");
+    expect(
+      within(summary).getByRole("img", { name: "Segundos nas últimas 30 rodadas" }),
+    ).toBeTruthy();
+    expect(within(summary).getByTestId("perf-note").textContent).toContain("1 rodada incompleta");
+    expect(summary.textContent).not.toContain("12s");
   });
 });
