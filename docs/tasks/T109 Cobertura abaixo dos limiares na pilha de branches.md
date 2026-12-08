@@ -1,7 +1,7 @@
 ---
 id: T109
 title: Cobertura abaixo dos limiares na pilha de branches
-status: todo
+status: in-progress
 wave: 0
 branch: fix/coverage-thresholds
 depends_on: []
@@ -46,7 +46,16 @@ Arquivos incompletos nessas pastas: `regex/check.ts`, `regex/levels.ts`,
 
 ## Spec
 
-A detalhar no passo de spec. Critério: `npm run coverage` verde.
+- **AC-1** — `npm run coverage` passa sem mudar limiares. *Test:*
+  `regex/errors.test.ts`, `stats/recommend.test.ts` (*event routing*),
+  `ui/shell/History.test.tsx`, `ui/App.navigation.test.tsx`.
+- **AC-2** — `ui/shell/KindsDetails.tsx`, sem nenhum uso, é removido.
+  *Test:* `tsc --noEmit`.
+
+## Files owned
+
+- os quatro arquivos de teste do AC-1
+- `src/ui/shell/KindsDetails.tsx`
 
 ## Out of scope
 
