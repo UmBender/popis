@@ -260,3 +260,16 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
     (botão **Desafiar**, rodada com seed/config do desafio,
     `ChallengeResult` no fim);
   - E2E `tests/e2e/challenge.spec.ts`.
+- 2026-12-08: passo 5 commitado; `npm run check` verde (6298 testes) e
+  `tests/e2e/challenge.spec.ts` (chromium) passa. Falta:
+  - BUG: `startChallenge` (`App.tsx`) não chama `chooseVimDrill`; desafio
+    `vim-motion` abre Edição se esse foi o último treino Vim. Teste em
+    `tests/regressions/` (vermelho) antes da correção;
+  - passo 6: cobertura dos arquivos novos; limpar `Record_`, `WPM_SCORE`
+    e import duplicado de `../typing/text` em `drills.ts`;
+  - passo 7: subtasks, status `review` e registrar os desvios abaixo.
+  UNATTENDED CHOICE: as telas não ganharam a prop `challenge`; o `App`
+  entrega um `store`/`newSeed` do desafio, e **Desafiar** fica abaixo da
+  tela (não ao lado de **Começar**), com a configuração salva.
+  Conferência manual: duas abas ao vivo e link com placar; só a
+  Aritmética tem teste da rodada completa.
