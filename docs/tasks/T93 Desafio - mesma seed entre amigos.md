@@ -1,7 +1,7 @@
 ---
 id: T93
 title: Desafio - mesma seed entre amigos
-status: in-progress
+status: review
 wave: 0
 branch: task/T93-shared-challenge
 depends_on: [T90, T92, T94]
@@ -235,9 +235,9 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
 - [x] spec — `docs(T93): …` (inclui ADR-T93-1 sobre formato do link e checksum)
 - [x] tests — `test(T93): …`
 - [x] models — `feat(T93): …`
-- [ ] behaviour — `feat(T93): …`
-- [ ] quality — `chore(T93): …` (`npm run check`, coverage e e2e)
-- [ ] docs — `docs(T93): …`
+- [x] behaviour — `feat(T93): …`
+- [x] quality — `chore(T93): …` (`npm run check`, coverage e e2e)
+- [x] docs — `docs(T93): …`
 
 ## Log
 
@@ -273,3 +273,24 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
   tela (não ao lado de **Começar**), com a configuração salva.
   Conferência manual: duas abas ao vivo e link com placar; só a
   Aritmética tem teste da rodada completa.
+- 2026-12-08: passo 6–7 (batch). Bug achado no passo 5: `startChallenge`
+  não chamava `chooseVimDrill`, e um desafio `vim-motion` abria Edição se
+  esse fosse o último treino Vim usado. Causa: só `choose` (árvore) salvava
+  o treino Vim. Teste: `tests/regressions/T93-challenge-vim-motion-drill.test.ts`
+  (vermelho antes da correção `fix(T93)`).
+- 2026-12-08: TEST REPAIR: `tests/regressions/T93-challenge-vim-motion-drill.test.ts`,
+  a asserção original procurava `vim-target`/`vim-code`, que só existem
+  durante a rodada, e falhava também com a correção; agora confere o texto
+  de descrição do treino aberto (mesmo número de `expect(`). Commit
+  `test(T93): repair vim-motion regression assertion`.
+- 2026-12-08: qualidade: `drills.ts` limpo (`PlainRecord`, `wpmScore`
+  direto, import único de `../typing/text`); novos testes
+  `src/challenge/storage.test.ts` e `src/ui/challenge/session.test.ts`
+  (cobertura de `drills.ts` 99% linhas, `session.ts` 100%). `npm run check`
+  verde (6348 testes) e `tests/e2e/challenge.spec.ts` (chromium) passa.
+  A cobertura global e a suíte Playwright completa ficam para a integração.
+  Desvios do spec: as telas dos 19 treinos não ganharam a prop `challenge`
+  (o `App` entrega `store`/`newSeed` do desafio, ADR-T93-1 vale), e
+  **Desafiar** fica abaixo da tela de configuração, não ao lado de
+  **Começar**. Conferência manual: duas abas ao vivo (horário marcado) e
+  link com placar; só a Aritmética tem teste de rodada completa.
