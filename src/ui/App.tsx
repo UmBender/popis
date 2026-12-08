@@ -511,7 +511,6 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         const count = drillLevelCount(mode);
         const ratings = defaultLevelRatings(count);
         updateSettings((prev) => {
-          if (prev.all[mode]) return prev;
           const curLevel =
             mode === "arithmetic"
               ? levelOfArithmetic(prev.arithmetic)
