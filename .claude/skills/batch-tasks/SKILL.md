@@ -259,7 +259,11 @@ tmux new -d -s popis-batch '.claude/skills/batch-tasks/batch.sh run'
 
 Close interactive Claude sessions on this repo first (one session at a
 time). Optional limits: `BATCH_STOP_AT=$(date -d 'tomorrow 07:30' +%s)`,
-`BATCH_TASK_TIMEOUT=10800`.
+`BATCH_TASK_TIMEOUT=10800`. Desktop notifications (`notify-send`,
+override with `BATCH_NOTIFY_BIN`, disable with `BATCH_NOTIFY=off`) fire
+for tasks entering `review`/`skipped`/`blocked-*`/`failed`, network or
+usage-limit waits, stops, and batch completion (critical urgency for
+blockers, failures, unexpected stops, and completion).
 
 To stop a running batch gracefully without interrupting the current
 work:

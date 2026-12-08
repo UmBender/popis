@@ -55,6 +55,8 @@
 #                        batch (systemd scope MemoryHigh)    (default 3584M)
 #   BATCH_MEMORY_MAX     hard memory cap of the batch       (default 4608M)
 #                        "off" disables both.
+#   BATCH_NOTIFY         desktop notifications: on or off   (default on)
+#   BATCH_NOTIFY_BIN     notification command               (default notify-send)
 #   CLAUDE_BIN           claude executable                  (default claude)
 #   AGY_BIN              agy executable                     (default agy)
 #   BWRAP_BIN            bwrap executable                   (default bwrap)
@@ -100,6 +102,8 @@ MODEL=${BATCH_MODEL:-}
 EFFORT=${BATCH_EFFORT:-medium}
 LIMIT_WAIT=${BATCH_LIMIT_WAIT:-900}
 NET_WAIT=${BATCH_NET_WAIT:-120}
+NOTIFY=${BATCH_NOTIFY:-on}
+NOTIFY_BIN=${BATCH_NOTIFY_BIN:-notify-send}
 STOP_AT=${BATCH_STOP_AT:-}
 MIN_FREE_GB=${BATCH_MIN_FREE_GB:-5}
 if [[ $AGENT == agy ]]; then NET_URL=${BATCH_NET_URL:-https://www.googleapis.com}; else NET_URL=${BATCH_NET_URL:-https://api.anthropic.com}; fi
@@ -123,8 +127,15 @@ log() {
     printf '%s %s\n' "$(date -Is)" "$*" | tee -a "$B/runner.log" >&2
 }
 
+notify() { # notify URGENCY TITLE [BODY]: desktop notification via notify-send (best-effort)
+    [[ ${NOTIFY:-on} == off ]] && return 0
+    command -v "$NOTIFY_BIN" >/dev/null 2>&1 || return 0
+    "$NOTIFY_BIN" --app-name=popis-batch --urgency="$1" -- "$2" "${3:-}" >/dev/null 2>&1 || true
+}
+
 die() {
     log "ERROR: $*"
+    [[ -n ${BATCH_RUNNING_CMD:-} ]] && notify critical "Batch parou" "$*"
     exit 1
 }
 
@@ -159,6 +170,17 @@ finish() { # finish ID STATUS NOTE: the task's final state for this run
     set_state "$1" note "$3"
     set_state "$1" finished "$(date -Is)"
     log "$1: $2 — $3"
+    case $2 in
+        review | done)
+            notify normal "Batch: $1 pronta ($2)" "${3:-Sem nota}"
+            ;;
+        skipped)
+            notify normal "Batch: $1 pulada ($2)" "${3:-Dependência não concluída}"
+            ;;
+        *)
+            notify critical "Batch: $1 travou ($2)" "${3:-Verifique .batch/logs/$1-*}"
+            ;;
+    esac
 }
 
 # --- task notes ----------------------------------------------------------------
@@ -253,6 +275,7 @@ network_ok() { curl -sS -o /dev/null --max-time 15 "$NET_URL" 2>/dev/null; }
 wait_network() {
     network_ok && return 0
     log "network down; waiting"
+    notify normal "Batch aguardando rede" "Sem conexão com $NET_URL; tentando novamente a cada ${NET_WAIT}s"
     until network_ok; do
         (past_stop || stop_requested) && return 1
         sleep "$NET_WAIT"
@@ -340,6 +363,13 @@ cmd_check() {
     network_ok && say ok "network: $NET_URL reachable" || say FAIL "network: $NET_URL unreachable"
     (($(free_gb) >= MIN_FREE_GB)) && say ok "disk: $(free_gb) GB free" || say FAIL "disk: only $(free_gb) GB free (< $MIN_FREE_GB)"
     command -v systemd-inhibit >/dev/null && say ok "systemd-inhibit: sleep will be blocked" || say WARN "no systemd-inhibit: disable suspend yourself"
+    if [[ $NOTIFY == off ]]; then
+        say ok "notifications: disabled (BATCH_NOTIFY=off)"
+    elif command -v "$NOTIFY_BIN" >/dev/null 2>&1; then
+        say ok "notifications: $NOTIFY_BIN"
+    else
+        say WARN "notifications: $NOTIFY_BIN not found (desktop notifications disabled)"
+    fi
     [[ -d node_modules ]] && say ok "node_modules installed" || say FAIL "node_modules missing (run npm ci)"
     if [[ -f $B/requires ]]; then
         while read -r tool; do
@@ -404,8 +434,11 @@ wait_until_available() { # wait_until_available ID LOGFILE...: no cap
     reset=$(grep -ohE 'limit reached\|[0-9]{10}' "$@" 2>/dev/null | head -1 | cut -d'|' -f2)
     now=$(date +%s)
     if [[ -n $reset ]] && ((reset > now)); then
+        notify normal "Batch aguardando limite de uso ($task)" "Aguardando reset às $(date -d "@$reset" '+%H:%M')"
         log "usage limit: waiting until the printed reset, $(date -d "@$reset" -Is)"
         sleep $((reset - now + 60))
+    else
+        notify normal "Batch aguardando limite de uso ($task)" "Verificando novamente a cada ${LIMIT_WAIT}s"
     fi
     until service_ok "$task"; do
         (past_stop || stop_requested) && return 1
@@ -1002,6 +1035,26 @@ skip_reason() { # skip_reason ID BASE: why ID cannot run now, if a queued
     return 1
 }
 
+notify_batch_finished() {
+    local id base st ok=0 bad=0 skip=0 body extra=""
+    while read -r id base; do
+        st=$(get "$id" status)
+        case $st in
+            review | done) ok=$((ok + 1)) ;;
+            skipped) skip=$((skip + 1)) ;;
+            *) bad=$((bad + 1)) ;;
+        esac
+    done < <(queue)
+    ((skip > 0)) && extra=", $skip pulada(s)"
+    if ((bad > 0)); then
+        body="$ok pronta(s), $bad travada(s)/falha(s)$extra. Consulte .batch/report.md."
+        notify critical "Batch finalizado com pendências" "$body"
+    else
+        body="$ok pronta(s)$extra. Pronto para integração."
+        notify critical "Batch finalizado" "$body"
+    fi
+}
+
 cmd_run() {
     mkdir -p "$B"
     if [[ -z ${BATCH_SCOPED:-} && ${BATCH_MEMORY_MAX:-} != off ]] && command -v systemd-run >/dev/null; then
@@ -1016,6 +1069,7 @@ cmd_run() {
             --why="unattended task batch" bash "$0" run
     fi
     exec 9>"$B/lock"
+    BATCH_RUNNING_CMD=1
     flock -n 9 || die "another runner holds $B/lock"
     cmd_check >"$B/check.log" 2>&1 || die "pre-flight check failed (see $B/check.log)"
     # Every ref, outside the sessions' reach (.batch/ is read-only in the
@@ -1023,13 +1077,15 @@ cmd_run() {
     git bundle create "$B/backup.bundle" --all >/dev/null 2>&1 || log "warning: could not write $B/backup.bundle"
     rm -f "$B/stop"
     log "batch started (pid $$)"
-    local id base why
+    local id base why mode last_msg
     while read -r id base; do
         is_final "$(get "$id" status)" && continue
         if stop_requested; then
-            log "stop requested ($(stop_mode)); stopping before $id"
+            mode=$(stop_mode)
+            log "stop requested ($mode); stopping before $id"
             rm -f "$B/stop"
             cmd_report >/dev/null
+            notify normal "Batch pausado" "Parada solicitada ($mode) executada."
             exit 0
         fi
         if why=$(skip_reason "$id" "$base"); then
@@ -1038,13 +1094,17 @@ cmd_run() {
         fi
         if ! run_task "$id" "$base"; then
             if stop_requested; then
+                mode=$(stop_mode)
                 rm -f "$B/stop"
                 log "batch stopped as requested"
                 cmd_report >/dev/null
+                notify normal "Batch pausado" "Parada solicitada ($mode) executada."
                 exit 0
             fi
             log "batch stopped"
             cmd_report >/dev/null
+            last_msg=$(grep -v 'batch stopped$' "$B/runner.log" 2>/dev/null | tail -1 | cut -d' ' -f2-)
+            notify critical "Batch parou" "${last_msg:-Consulte .batch/runner.log}"
             exit 1
         fi
         if tree_clean && [[ $(current_branch) != main ]]; then rgit switch -q main; fi
@@ -1052,6 +1112,7 @@ cmd_run() {
     rm -f "$B/stop"
     log "batch finished"
     cmd_report
+    notify_batch_finished
 }
 
 # --- status, report, reset -------------------------------------------------------
