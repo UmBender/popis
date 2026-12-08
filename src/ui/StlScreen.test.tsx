@@ -194,6 +194,7 @@ describe("StlScreen (AC-5)", () => {
     expect(screen.getByTestId("result")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("result")).toBeNull();
+    start();
 
     // Esc while running exits the round and brings the tree back.
     fireEvent.change(input(), { target: { value: "1" } });

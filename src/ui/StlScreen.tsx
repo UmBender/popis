@@ -1,8 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Clock } from "../core/clock";
 import { tokenizeLines } from "../highlight/tokenize";
 import { Tokens } from "./Highlight";
-import { STL_LEVEL_LABELS, STL_LEVELS, STL_MODEL_LABELS } from "../stl/drill";
+import {
+  STL_LEVEL_LABELS,
+  STL_LEVEL_MODELS,
+  STL_LEVELS,
+  STL_MODEL_LABELS,
+  STL_MODELS,
+} from "../stl/drill";
 import {
   isStlRoundFinished,
   skipStlItem,
@@ -27,10 +41,14 @@ import {
   type StlResult,
   type StlSettings,
 } from "../storage/stl";
-import type { MaratonaTabId } from "./maratona/tabs";
+import { Card } from "./common/Card";
+import { Segmented, StartButton } from "./common/Form";
+import { GroupTabs } from "./common/GroupTabs";
+import { LevelPicker, type LevelOption } from "./common/LevelPicker";
+import { PerformanceBlock } from "./common/PerformanceBlock";
+import { MARATONA_TABS, type MaratonaTabId } from "./maratona/tabs";
 import { matchTrainingKey } from "./keys";
-import { RoundHistory } from "./shell/History";
-import { PanelTitle, Reference, useRunning } from "./shell/panel";
+import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
@@ -81,8 +99,33 @@ function newRun(settings: StlSettings, seed: number, run: number): Run {
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
+const LEVEL_OPTIONS: readonly LevelOption<number | "all">[] = [
+  ...STL_LEVELS.map((level) => ({
+    value: level,
+    label: STL_LEVEL_LABELS[level],
+    tipTitle: `Assuntos do nível ${String(level)}`,
+    items: STL_LEVEL_MODELS[level].map((model) => ({ text: STL_MODEL_LABELS[model] })),
+  })),
+  {
+    value: "all" as const,
+    label: "Todos",
+    tipTitle: `Todos os ${String(STL_MODELS.length)} assuntos`,
+    items: [{ text: "Os assuntos dos quatro níveis, com a mesma chance." }],
+  },
+];
+
 /** C++ and STL output prediction drill (T42 AC-5, ADR-T42-1). */
-export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScreenProps): ReactNode {
+export function StlScreen({
+  clock,
+  store,
+  newSeed,
+  onBack,
+  onRunning,
+  onSelectTab,
+  autoFocusTab,
+}: StlScreenProps): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadStlSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly StlResult[]>(() => loadStlResults(store));
   const [text, setText] = useState("");
@@ -121,12 +164,12 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
 
   const { settings, round } = current;
   const finished = isStlRoundFinished(round);
-  const running = round.startedAt !== null && !finished;
-  useRunning(onRunning, running);
+  const running = phase === "round" && round.startedAt !== null && !finished;
+  useRunning(onRunning, phase === "round");
 
   useEffect(() => {
-    if (!finished) inputRef.current?.focus();
-  }, [current.run, finished]);
+    if (phase === "round" && !finished) inputRef.current?.focus();
+  }, [phase, current.run, finished]);
 
   const [now, setNow] = useTimer(clock, running, (t) => {
     apply(tickStlRound(latest.current.round, t));
@@ -143,27 +186,34 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
 
   const exit = useCallback(() => {
     const run = latest.current;
+    const seed = isStlRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     setText("");
-    show(newRun(run.settings, run.round.config.seed, run.run));
+    setNow(clock.now());
+    show(newRun(run.settings, seed, run.run + 1));
     inputRef.current?.blur();
-  }, [show]);
+    setPhase("config");
+  }, [clock, newSeed, setNow, show]);
 
-  useEffect(() => {
-    if (!finished) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        restart();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        exit();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [exit, finished, restart]);
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock, setNow]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exit,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   const change = (patch: Readonly<Record<string, unknown>>) => {
     const updated = parseStlSettings({ ...latest.current.settings, ...patch });
@@ -180,12 +230,14 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
     apply(submitStlAnswer(latest.current.round, trimmed, t));
   };
 
-  const historyScores = useMemo(
-    () =>
-      results
-        .filter((r) => r.durationS === settings.durationS && r.level === settings.level)
-        .map((r) => r.correct),
+  const historyRounds = useMemo(
+    () => results.filter((r) => r.durationS === settings.durationS && r.level === settings.level),
     [results, settings.durationS, settings.level],
+  );
+  const historyScores = useMemo(() => historyRounds.map((r) => r.correct), [historyRounds]);
+  const historyPoints = useMemo(
+    () => historyRounds.map((r) => ({ at: r.finishedAt, score: r.correct })),
+    [historyRounds],
   );
 
   const remainingS = Math.ceil(stlRemainingMs(round, Math.max(now, round.startedAt ?? now)) / 1000);
@@ -193,51 +245,72 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
   const stats = useMemo(() => (finished ? stlRoundStats(round) : null), [finished, round]);
   const best = historyScores.length > 0 ? Math.max(...historyScores) : correctCount;
 
+  if (phase === "config") {
+    return (
+      <form className="screen config stl" onSubmit={submit}>
+        <GroupTabs
+          title="Maratona"
+          tabs={MARATONA_TABS}
+          active="stl"
+          onSelect={onSelectTab}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">
+          Leia o trecho de C++ (com <code>bits/stdc++.h</code> e <code>using namespace std;</code>)
+          e digite o que ele imprime.
+        </p>
+
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <Segmented
+              legend="Duração"
+              name="stl-duration"
+              options={STL_DURATIONS_S.map((d) => ({
+                value: String(d),
+                label: formatDurationOption(d),
+              }))}
+              value={String(settings.durationS)}
+              onChange={(v) => {
+                change({ durationS: Number(v) });
+              }}
+            />
+            <LevelPicker
+              legend="Nível"
+              options={LEVEL_OPTIONS}
+              value={settings.level}
+              tipTestId="stl-level-tip"
+              hint="Passe o mouse num nível para ver os assuntos."
+              onChange={(level) => {
+                change({ level });
+              }}
+            />
+          </div>
+
+          <StartButton />
+        </Card>
+
+        <Reference id="stl-cheatsheet" title="Armadilhas comuns" className="card reference-card">
+          <ul>
+            {STL_CHEATSHEET.map(([topic, desc]) => (
+              <li key={topic}>
+                <code>{topic}</code> — {desc}
+              </li>
+            ))}
+          </ul>
+        </Reference>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="acertos"
+          testId="stl-summary"
+        />
+      </form>
+    );
+  }
+
   return (
     <div className="screen stl">
-      <PanelTitle title="STL">
-        Leia o trecho de C++ (com <code>bits/stdc++.h</code> e <code>using namespace std;</code>) e
-        digite o que ele imprime.
-      </PanelTitle>
-
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          <div className="vim-options" role="group" aria-label="Opções">
-            <label htmlFor="stl-duration">Duração</label>
-            <select
-              id="stl-duration"
-              value={settings.durationS}
-              onChange={(e) => {
-                change({ durationS: Number(e.target.value) });
-              }}
-            >
-              {STL_DURATIONS_S.map((s) => (
-                <option key={s} value={s}>
-                  {`${String(s)} s`}
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor="stl-level">Nível</label>
-            <select
-              id="stl-level"
-              value={settings.level}
-              onChange={(e) => {
-                const raw = e.target.value;
-                change({ level: raw === "all" ? "all" : Number(raw) });
-              }}
-            >
-              {STL_LEVELS.map((lv) => (
-                <option key={lv} value={lv}>
-                  {STL_LEVEL_LABELS[lv]}
-                </option>
-              ))}
-              <option value="all">Todos</option>
-            </select>
-          </div>
-        </div>
-      )}
-
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
           <Result
@@ -296,6 +369,11 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
             onPlayAgain={() => {
               restart();
             }}
+            actions={
+              <button type="button" onClick={exit}>
+                Configurar
+              </button>
+            }
           />
         ) : (
           <>
@@ -389,6 +467,8 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
               </button>
             </form>
 
+            {!running && <p className="muted typing-round-hint">O tempo começa na primeira ação</p>}
+
             {round.last !== null && (
               <p
                 className={
@@ -418,26 +498,6 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
             )}
           </>
         )}
-      </div>
-
-      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="stl-summary" />}
-
-      {!running && (
-        <Reference id="stl-cheatsheet" title="Armadilhas comuns" className="vim-commands">
-          <ul>
-            {STL_CHEATSHEET.map(([topic, desc]) => (
-              <li key={topic}>
-                <code>{topic}</code> — {desc}
-              </li>
-            ))}
-          </ul>
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );
