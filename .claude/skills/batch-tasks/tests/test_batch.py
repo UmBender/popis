@@ -630,6 +630,35 @@ class AuditTest(unittest.TestCase):
 
         self.assert_reverted(repo, r, "tests/regressions/R1-x.test.ts")
 
+    def test_audit_accepts_new_regression_test(self):
+        path = "tests/regressions/T1-new.test.ts"
+        repo = self.repo(
+            f"cp src/m.test.ts {path}\ngit add {path}\ngit commit -qm 'test(T1): add regression test'\n"
+            f"sed -i 's/toBe(2)/toBe(3)/' {path}\ngit commit -qam 'test(T1): repair regression assertion'\n"
+        )
+
+        r = repo.run()
+
+        self.assertEqual(repo.state().get("status"), "review", repo.explain(r))
+        self.assertNotIn("revert(T1)", repo.git("log", "--format=%s", "main..task/T1-demo"))
+        self.assertIn("toBe(3)", repo.show("task/T1-demo", path))
+
+    def test_audit_reverts_regression_delete(self):
+        repo = self.repo("git rm -q tests/regressions/R1-x.test.ts\ngit commit -qm 'test(T1): repair r1'\n")
+
+        r = repo.run()
+
+        self.assert_reverted(repo, r, "tests/regressions/R1-x.test.ts")
+
+    def test_audit_reverts_regression_rename(self):
+        repo = self.repo(
+            "git mv tests/regressions/R1-x.test.ts tests/regressions/R1-y.test.ts\ngit commit -qm 'test(T1): repair r1'\n"
+        )
+
+        r = repo.run()
+
+        self.assert_reverted(repo, r, "tests/regressions/R1-x.test.ts")
+
     def test_audit_reports_changed_expected_value(self):
         repo = self.repo("sed -i 's/toBe(2)/toBe(3)/' src/m.test.ts\ngit commit -qam 'test(T1): repair two'\n")
 
