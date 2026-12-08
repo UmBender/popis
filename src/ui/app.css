@@ -2708,14 +2708,6 @@ th {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--selection);
-}
-
-.guide-section h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  color: var(--accent);
 }
 
 .guide-list {
@@ -2784,7 +2776,8 @@ th {
   .shell:has(.guide) .shell-bar,
   .shell:has(.guide) .tree,
   .shell:has(.guide) .shell-backdrop,
-  .guide .panel-title p,
+  .guide .group-tabs-header,
+  .guide .lead,
   .guide-bar,
   .guide-link {
     display: none;
@@ -2829,12 +2822,10 @@ th {
     text-decoration: none;
   }
 
-  .guide .panel-title h1 {
-    font-size: 13pt;
-    line-height: 1.15;
-    margin: 0;
-    padding-bottom: 3pt;
-    border-bottom: 1pt solid var(--surface);
+  .guide .card {
+    border: none;
+    padding: 0;
+    box-shadow: none;
   }
 
   .guide-sections {
