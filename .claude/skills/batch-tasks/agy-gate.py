@@ -55,11 +55,11 @@ SANDBOX = os.path.join(os.path.dirname(os.path.realpath(__file__)), "sandbox.sh"
 
 def poll_pace_seconds():
     """Delay applied to `manage_task(status)` calls to prevent tight polling loops."""
-    raw = os.environ.get("BATCH_POLL_PACE_SECONDS", "15")
+    raw = os.environ.get("BATCH_POLL_PACE_SECONDS", "25")
     try:
-        return max(0.0, min(25.0, float(raw)))
+        return max(0.0, min(50.0, float(raw)))
     except ValueError:
-        return 15.0
+        return 25.0
 
 
 def answer(decision, reason="", overwrite=None):

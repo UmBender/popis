@@ -137,6 +137,7 @@ class Repo:
             BATCH_SPEC_TESTS="",
             BATCH_LIMIT_WAIT="1",
             BATCH_NET_WAIT="1",
+            BATCH_NOTIFY="off",
         )
         for k in ("BATCH_AGENT", "BATCH_MODEL", "BATCH_STOP_AT", "TMUX"):
             env.pop(k, None)
@@ -201,6 +202,53 @@ class Repo:
         return f"\nstdout:\n{result.stdout[-3000:]}\nstderr:\n{result.stderr[-3000:]}\nrunner.log:\n" + (
             log.read_text()[-3000:] if log.exists() else "(none)"
         )
+
+    def enable_fake_notify(self):
+        script = self.home / "fake-notify"
+        log = self.home / "notifications.jsonl"
+        script.write_text(
+            textwrap.dedent(
+                f"""\
+                #!/usr/bin/env python3
+                import json, sys
+                app = urgency = ""
+                args = sys.argv[1:]
+                rest = []
+                i = 0
+                while i < len(args):
+                    a = args[i]
+                    if a == "--":
+                        rest.extend(args[i + 1:])
+                        break
+                    elif a.startswith("--app-name="):
+                        app = a.split("=", 1)[1]
+                    elif a.startswith("--urgency="):
+                        urgency = a.split("=", 1)[1]
+                    elif a in ("-a", "--app-name"):
+                        app = args[i + 1]
+                        i += 1
+                    elif a in ("-u", "--urgency"):
+                        urgency = args[i + 1]
+                        i += 1
+                    else:
+                        rest.append(a)
+                    i += 1
+                title = rest[0] if len(rest) > 0 else ""
+                body = rest[1] if len(rest) > 1 else ""
+                with open({str(log)!r}, "a") as f:
+                    f.write(json.dumps({{"app": app, "urgency": urgency, "title": title, "body": body}}) + "\\n")
+                """
+            )
+        )
+        script.chmod(0o755)
+        self.notify_log = log
+        return {"BATCH_NOTIFY": "on", "BATCH_NOTIFY_BIN": str(script)}
+
+    def notifications(self):
+        log = getattr(self, "notify_log", self.home / "notifications.jsonl")
+        if not log.exists():
+            return []
+        return [json.loads(line) for line in log.read_text().splitlines() if line.strip()]
 
 
 # --- AC-1, AC-2: the sandbox ------------------------------------------------
@@ -582,6 +630,35 @@ class AuditTest(unittest.TestCase):
 
         self.assert_reverted(repo, r, "tests/regressions/R1-x.test.ts")
 
+    def test_audit_accepts_new_regression_test(self):
+        path = "tests/regressions/T1-new.test.ts"
+        repo = self.repo(
+            f"cp src/m.test.ts {path}\ngit add {path}\ngit commit -qm 'test(T1): add regression test'\n"
+            f"sed -i 's/toBe(2)/toBe(3)/' {path}\ngit commit -qam 'test(T1): repair regression assertion'\n"
+        )
+
+        r = repo.run()
+
+        self.assertEqual(repo.state().get("status"), "review", repo.explain(r))
+        self.assertNotIn("revert(T1)", repo.git("log", "--format=%s", "main..task/T1-demo"))
+        self.assertIn("toBe(3)", repo.show("task/T1-demo", path))
+
+    def test_audit_reverts_regression_delete(self):
+        repo = self.repo("git rm -q tests/regressions/R1-x.test.ts\ngit commit -qm 'test(T1): repair r1'\n")
+
+        r = repo.run()
+
+        self.assert_reverted(repo, r, "tests/regressions/R1-x.test.ts")
+
+    def test_audit_reverts_regression_rename(self):
+        repo = self.repo(
+            "git mv tests/regressions/R1-x.test.ts tests/regressions/R1-y.test.ts\ngit commit -qm 'test(T1): repair r1'\n"
+        )
+
+        r = repo.run()
+
+        self.assert_reverted(repo, r, "tests/regressions/R1-x.test.ts")
+
     def test_audit_reports_changed_expected_value(self):
         repo = self.repo("sed -i 's/toBe(2)/toBe(3)/' src/m.test.ts\ngit commit -qam 'test(T1): repair two'\n")
 
@@ -772,7 +849,25 @@ class AgyGateTest(unittest.TestCase):
         repo.batch("check")
         hooks = json.loads((repo.root / ".agents/hooks.json").read_text())
         timeout = hooks["batch-gate"]["PreToolUse"][0]["hooks"][0]["timeout"]
-        self.assertGreaterEqual(timeout, 30)
+        self.assertGreaterEqual(timeout, 60)
+
+    def test_agy_gate_default_poll_pace_is_25s_and_caps_at_50s(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("agy_gate_mod", SKILL / "agy-gate.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        prev = os.environ.pop("BATCH_POLL_PACE_SECONDS", None)
+        try:
+            self.assertEqual(mod.poll_pace_seconds(), 25.0)
+            os.environ["BATCH_POLL_PACE_SECONDS"] = "120"
+            self.assertEqual(mod.poll_pace_seconds(), 50.0)
+        finally:
+            if prev is None:
+                os.environ.pop("BATCH_POLL_PACE_SECONDS", None)
+            else:
+                os.environ["BATCH_POLL_PACE_SECONDS"] = prev
 
 
 # --- AC-12: the permission prompt tool -------------------------------------
@@ -839,6 +934,81 @@ class CheckTest(unittest.TestCase):
 
         self.assertNotEqual(r.returncode, 0)
         self.assertRegex(r.stdout, r"FAIL.*bwrap")
+
+    def test_check_rejects_unknown_verify_option(self):
+        repo = Repo(self, queue="T1 main verify=bogus")
+
+        r = repo.batch("check")
+
+        self.assertNotEqual(r.returncode, 0)
+        self.assertRegex(r.stdout, r"FAIL.*verify")
+
+
+# --- ADR-0003: verify=full, changed-only spec gate, phase sessions ----------
+
+
+class FastBatchTest(unittest.TestCase):
+    def test_verify_full_uses_full_gate_and_normal_uses_fast_gate(self):
+        repo = Repo(self, tasks=("T1", "T2"), queue="T1 main\nT2 main verify=full")
+        repo.session(
+            1,
+            "git switch -q -c task/T1-demo main\n"
+            "echo ok > fast.txt; git add fast.txt; git commit -qm 'feat(T1): fast'\n"
+            + status("review", "done"),
+        )
+        repo.session(
+            2,
+            "git switch -q -c task/T2-demo main\n"
+            "echo ok > full.txt; git add full.txt; git commit -qm 'feat(T2): full'\n"
+            "printf 'review\\ndone\\n' > .batch/out/T2.status\n",
+        )
+
+        r = repo.run(BATCH_VERIFY="test -f fast.txt", BATCH_VERIFY_FULL="test -f full.txt")
+
+        self.assertEqual(repo.state("T1").get("status"), "review", repo.explain(r))
+        self.assertEqual(repo.state("T2").get("status"), "review", repo.explain(r))
+        s = repo.sessions()
+        self.assertEqual(len(s), 2)
+        self.assertNotIn("verify=full", s[0]["prompt"])
+        self.assertIn("verify=full", s[1]["prompt"])
+
+    def test_default_verify_commands_avoid_running_vitest_twice(self):
+        script = (SKILL / "batch.sh").read_text()
+        self.assertIn("VERIFY=${BATCH_VERIFY:-npm run check}", script)
+        self.assertIn("VERIFY_FULL=${BATCH_VERIFY_FULL:-npm run check:full && npm run test:e2e}", script)
+
+    def test_spec_gate_defaults_to_changed_base(self):
+        script = (SKILL / "batch.sh").read_text()
+        self.assertIn("--changed {base}", script)
+
+    def test_phase_mode_is_default_and_groups_steps_per_phase(self):
+        repo = Repo(self, queue="T1 main")
+        repo.session(
+            1,
+            "git switch -q -c task/T1-demo\ngit commit -q --allow-empty -m 'feat(T1): done'\n"
+            + status("review", "done"),
+        )
+
+        r = repo.run()
+
+        self.assertEqual(repo.state().get("status"), "review", repo.explain(r))
+        prompt = repo.sessions()[0]["prompt"]
+        self.assertIn("One phase per session", prompt)
+        self.assertNotIn("One step per session:", prompt)
+
+    def test_step_mode_override_preserves_one_step_per_session(self):
+        repo = Repo(self, queue="T1 main")
+        repo.session(
+            1,
+            "git switch -q -c task/T1-demo\ngit commit -q --allow-empty -m 'feat(T1): done'\n"
+            + status("review", "done"),
+        )
+
+        r = repo.run(BATCH_STEP_MODE="step")
+
+        self.assertEqual(repo.state().get("status"), "review", repo.explain(r))
+        prompt = repo.sessions()[0]["prompt"]
+        self.assertIn("One step per session:", prompt)
 
 
 # --- Graceful stop ----------------------------------------------------------
@@ -938,6 +1108,129 @@ class StopTest(unittest.TestCase):
         r_clear = repo.batch("stop", "--clear")
         self.assertEqual(r_clear.returncode, 0, r_clear.stdout + r_clear.stderr)
         self.assertFalse((repo.root / ".batch/stop").exists())
+
+
+class NotifyTest(unittest.TestCase):
+    def test_notify_on_review_and_batch_finished(self):
+        repo = Repo(self, tasks=("T1",), queue="T1 main")
+        nenv = repo.enable_fake_notify()
+        repo.session(
+            1,
+            SPEC_START + status("review", "all green"),
+        )
+
+        r = repo.run(**nenv)
+
+        self.assertEqual(r.returncode, 0, repo.explain(r))
+        notes = repo.notifications()
+        self.assertEqual(len(notes), 2, notes)
+        self.assertEqual(notes[0]["urgency"], "normal")
+        self.assertIn("T1", notes[0]["title"])
+        self.assertIn("review", notes[0]["title"])
+        self.assertIn("all green", notes[0]["body"])
+        self.assertEqual(notes[1]["urgency"], "critical")
+        self.assertIn("Batch finalizado", notes[1]["title"])
+        self.assertIn("1 pronta", notes[1]["body"])
+
+    def test_notify_critical_on_blocked_task_and_skipped_dependent(self):
+        repo = Repo(self, tasks=("T1", "T2"), queue="T1 main\nT2 after:T1")
+        nenv = repo.enable_fake_notify()
+        repo.session(1, status("blocked-owner", "need decision on API"))
+
+        r = repo.run(**nenv)
+
+        self.assertEqual(r.returncode, 0, repo.explain(r))
+        notes = repo.notifications()
+        self.assertEqual(len(notes), 3, notes)
+        self.assertEqual(notes[0]["urgency"], "critical")
+        self.assertIn("T1", notes[0]["title"])
+        self.assertIn("blocked-owner", notes[0]["title"])
+        self.assertIn("need decision on API", notes[0]["body"])
+        self.assertEqual(notes[1]["urgency"], "normal")
+        self.assertIn("T2", notes[1]["title"])
+        self.assertIn("skipped", notes[1]["title"])
+        self.assertEqual(notes[2]["urgency"], "critical")
+        self.assertIn("Batch finalizado", notes[2]["title"])
+        self.assertIn("pend", notes[2]["title"].lower() + " " + notes[2]["body"].lower())
+
+    def test_notify_critical_on_failed_task(self):
+        repo = Repo(self, tasks=("T1",), queue="T1 main")
+        nenv = repo.enable_fake_notify()
+        repo.session(1, "true\n")
+
+        r = repo.run(BATCH_MAX_ATTEMPTS="1", **nenv)
+
+        self.assertEqual(r.returncode, 0, repo.explain(r))
+        notes = repo.notifications()
+        self.assertEqual(len(notes), 2, notes)
+        self.assertEqual(notes[0]["urgency"], "critical")
+        self.assertIn("T1", notes[0]["title"])
+        self.assertIn("failed", notes[0]["title"])
+        self.assertEqual(notes[1]["urgency"], "critical")
+        self.assertIn("Batch finalizado", notes[1]["title"])
+
+    def test_notify_critical_on_unexpected_stop_and_normal_on_graceful_stop(self):
+        repo = Repo(self, tasks=("T1",), queue="T1 main")
+        nenv = repo.enable_fake_notify()
+        repo.session(
+            1,
+            """
+            touch .batch/out/step1-started
+            while [ ! -f .batch/out/go ]; do sleep 0.05; done
+            git switch -c task/T1-demo main
+            echo a > src/a.ts && git add src/a.ts && git commit -m 'feat(T1): step 1'
+            printf 'step-done\\nstep 1\\n' > .batch/out/T1.status
+            """,
+        )
+        result = {}
+        thread = threading.Thread(target=lambda: result.setdefault("r", repo.run(**nenv)))
+        thread.start()
+        started = repo.root / ".batch/out/step1-started"
+        deadline = time.monotonic() + 20
+        while not started.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(started.exists(), "step 1 never started")
+        repo.batch("stop", "--after-step")
+        (repo.root / ".batch/out/go").write_text("ok\n")
+        thread.join(timeout=30)
+        self.assertEqual(result["r"].returncode, 0, repo.explain(result["r"]))
+
+        notes_stop = repo.notifications()
+        self.assertEqual(len(notes_stop), 1, notes_stop)
+        self.assertEqual(notes_stop[0]["urgency"], "normal")
+        self.assertIn("Batch pausado", notes_stop[0]["title"])
+
+        # Now simulate an unexpected stop (disk below threshold while running)
+        repo.notify_log.unlink()
+        r_err = repo.run(BATCH_MIN_FREE_GB="999999999", **nenv)
+        self.assertNotEqual(r_err.returncode, 0)
+        notes_err = repo.notifications()
+        self.assertEqual(len(notes_err), 1, notes_err)
+        self.assertEqual(notes_err[0]["urgency"], "critical")
+        self.assertIn("Batch parou", notes_err[0]["title"])
+
+    def test_check_reports_notify_status_and_missing_binary_does_not_fail(self):
+        repo = Repo(self, tasks=("T1",), queue="T1 main")
+        repo.session(1, SPEC_START + status("review", "ok"))
+
+        chk = repo.batch("check", BATCH_NOTIFY="on", BATCH_NOTIFY_BIN="/nonexistent/notify-send")
+        self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+        self.assertIn("WARN", chk.stdout)
+        self.assertIn("notifications", chk.stdout)
+
+        r = repo.run(BATCH_NOTIFY="on", BATCH_NOTIFY_BIN="/nonexistent/notify-send")
+        self.assertEqual(r.returncode, 0, repo.explain(r))
+
+    def test_notify_disabled_with_off_flag(self):
+        repo = Repo(self, tasks=("T1",), queue="T1 main")
+        nenv = repo.enable_fake_notify()
+        nenv["BATCH_NOTIFY"] = "off"
+        repo.session(1, SPEC_START + status("review", "ok"))
+
+        r = repo.run(**nenv)
+
+        self.assertEqual(r.returncode, 0, repo.explain(r))
+        self.assertEqual(repo.notifications(), [])
 
 
 if __name__ == "__main__":
