@@ -772,7 +772,25 @@ class AgyGateTest(unittest.TestCase):
         repo.batch("check")
         hooks = json.loads((repo.root / ".agents/hooks.json").read_text())
         timeout = hooks["batch-gate"]["PreToolUse"][0]["hooks"][0]["timeout"]
-        self.assertGreaterEqual(timeout, 30)
+        self.assertGreaterEqual(timeout, 60)
+
+    def test_agy_gate_default_poll_pace_is_25s_and_caps_at_50s(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("agy_gate_mod", SKILL / "agy-gate.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        prev = os.environ.pop("BATCH_POLL_PACE_SECONDS", None)
+        try:
+            self.assertEqual(mod.poll_pace_seconds(), 25.0)
+            os.environ["BATCH_POLL_PACE_SECONDS"] = "120"
+            self.assertEqual(mod.poll_pace_seconds(), 50.0)
+        finally:
+            if prev is None:
+                os.environ.pop("BATCH_POLL_PACE_SECONDS", None)
+            else:
+                os.environ["BATCH_POLL_PACE_SECONDS"] = prev
 
 
 # --- AC-12: the permission prompt tool -------------------------------------
@@ -839,6 +857,81 @@ class CheckTest(unittest.TestCase):
 
         self.assertNotEqual(r.returncode, 0)
         self.assertRegex(r.stdout, r"FAIL.*bwrap")
+
+    def test_check_rejects_unknown_verify_option(self):
+        repo = Repo(self, queue="T1 main verify=bogus")
+
+        r = repo.batch("check")
+
+        self.assertNotEqual(r.returncode, 0)
+        self.assertRegex(r.stdout, r"FAIL.*verify")
+
+
+# --- ADR-0003: verify=full, changed-only spec gate, phase sessions ----------
+
+
+class FastBatchTest(unittest.TestCase):
+    def test_verify_full_uses_full_gate_and_normal_uses_fast_gate(self):
+        repo = Repo(self, tasks=("T1", "T2"), queue="T1 main\nT2 main verify=full")
+        repo.session(
+            1,
+            "git switch -q -c task/T1-demo main\n"
+            "echo ok > fast.txt; git add fast.txt; git commit -qm 'feat(T1): fast'\n"
+            + status("review", "done"),
+        )
+        repo.session(
+            2,
+            "git switch -q -c task/T2-demo main\n"
+            "echo ok > full.txt; git add full.txt; git commit -qm 'feat(T2): full'\n"
+            "printf 'review\\ndone\\n' > .batch/out/T2.status\n",
+        )
+
+        r = repo.run(BATCH_VERIFY="test -f fast.txt", BATCH_VERIFY_FULL="test -f full.txt")
+
+        self.assertEqual(repo.state("T1").get("status"), "review", repo.explain(r))
+        self.assertEqual(repo.state("T2").get("status"), "review", repo.explain(r))
+        s = repo.sessions()
+        self.assertEqual(len(s), 2)
+        self.assertNotIn("verify=full", s[0]["prompt"])
+        self.assertIn("verify=full", s[1]["prompt"])
+
+    def test_default_verify_commands_avoid_running_vitest_twice(self):
+        script = (SKILL / "batch.sh").read_text()
+        self.assertIn("VERIFY=${BATCH_VERIFY:-npm run check}", script)
+        self.assertIn("VERIFY_FULL=${BATCH_VERIFY_FULL:-npm run check:full && npm run test:e2e}", script)
+
+    def test_spec_gate_defaults_to_changed_base(self):
+        script = (SKILL / "batch.sh").read_text()
+        self.assertIn("--changed {base}", script)
+
+    def test_phase_mode_is_default_and_groups_steps_per_phase(self):
+        repo = Repo(self, queue="T1 main")
+        repo.session(
+            1,
+            "git switch -q -c task/T1-demo\ngit commit -q --allow-empty -m 'feat(T1): done'\n"
+            + status("review", "done"),
+        )
+
+        r = repo.run()
+
+        self.assertEqual(repo.state().get("status"), "review", repo.explain(r))
+        prompt = repo.sessions()[0]["prompt"]
+        self.assertIn("One phase per session", prompt)
+        self.assertNotIn("One step per session:", prompt)
+
+    def test_step_mode_override_preserves_one_step_per_session(self):
+        repo = Repo(self, queue="T1 main")
+        repo.session(
+            1,
+            "git switch -q -c task/T1-demo\ngit commit -q --allow-empty -m 'feat(T1): done'\n"
+            + status("review", "done"),
+        )
+
+        r = repo.run(BATCH_STEP_MODE="step")
+
+        self.assertEqual(repo.state().get("status"), "review", repo.explain(r))
+        prompt = repo.sessions()[0]["prompt"]
+        self.assertIn("One step per session:", prompt)
 
 
 # --- Graceful stop ----------------------------------------------------------
