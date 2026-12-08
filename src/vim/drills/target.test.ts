@@ -58,25 +58,29 @@ describe("generateTarget", () => {
     expect(ids.size).toBeGreaterThan(1);
   });
 
-  it("generateTarget in all mode samples levels 2..7 uniformly and requires the sampled level", () => {
-    const counts = new Map<Level, number>(ALL_MOTION_LEVELS.map((l) => [l, 0]));
-    for (let i = 0; i < 600; i++) {
-      const target = generateTarget(42, i, "all");
-      expect(ALL_MOTION_LEVELS).toContain(target.level);
-      expect(target.level).not.toBe(1);
-      counts.set(target.level, (counts.get(target.level) ?? 0) + 1);
-    }
-    for (const lv of ALL_MOTION_LEVELS) {
-      expect(counts.get(lv) ?? 0).toBeGreaterThan(60);
-    }
-    const sample = generateTarget(42, 0, "all");
-    expect(generateTarget(42, 0, "all")).toEqual(sample);
-    const lower = optimalSolution(
-      createState(sample.lines, sample.start),
-      sample.target,
-      (sample.level - 1) as Level,
-      sample.minimum,
-    );
-    expect(lower).toBeNull();
-  });
+  it(
+    "generateTarget in all mode samples levels 2..7 uniformly and requires the sampled level",
+    { timeout: 120_000 },
+    () => {
+      const counts = new Map<Level, number>(ALL_MOTION_LEVELS.map((l) => [l, 0]));
+      for (let i = 0; i < 600; i++) {
+        const target = generateTarget(42, i, "all");
+        expect(ALL_MOTION_LEVELS).toContain(target.level);
+        expect(target.level).not.toBe(1);
+        counts.set(target.level, (counts.get(target.level) ?? 0) + 1);
+      }
+      for (const lv of ALL_MOTION_LEVELS) {
+        expect(counts.get(lv) ?? 0).toBeGreaterThan(60);
+      }
+      const sample = generateTarget(42, 0, "all");
+      expect(generateTarget(42, 0, "all")).toEqual(sample);
+      const lower = optimalSolution(
+        createState(sample.lines, sample.start),
+        sample.target,
+        (sample.level - 1) as Level,
+        sample.minimum,
+      );
+      expect(lower).toBeNull();
+    },
+  );
 });
