@@ -1,7 +1,7 @@
 ---
 id: T100
 title: Regex Prática - níveis
-status: in-progress
+status: review
 wave: 0
 branch: task/T100-regex-levels
 depends_on: [T95]
@@ -168,11 +168,11 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T100-1`):
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T100): specify regex practice levels acceptance criteria`
-- [ ] tests — `test(T100): add failing tests for regex practice levels`
-- [ ] models — `feat(T100): add regex practice level models and signatures`
-- [ ] behaviour — `feat(T100): implement regex practice levels and focused practice`
-- [ ] quality — `chore(T100): pass lint, format and coverage ratchet`
-- [ ] docs — `docs(T100): record regex practice levels log`
+- [x] tests — `test(T100): add failing tests for regex practice levels`
+- [x] models — `feat(T100): add regex practice level models and signatures`
+- [x] behaviour — `feat(T100): implement regex practice levels and focused practice`
+- [x] quality — `chore(T100): pass lint, format and coverage ratchet`
+- [x] docs — `docs(T100): record regex practice levels log`
 
 ## Log
 
@@ -198,3 +198,15 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T100-1`):
   `EXTRAIR_FAMILIES`, `TROCAR_FAMILIES`, `REGEX_FAMILIES`) e
   `generateRegexItemByFamily` são importados diretamente dos submódulos em
   `src/regex/drill/`.
+- 2026-12-08: implementação concluída (fase 2): `generateRegexItemByFamily`,
+  partição de 31 famílias e sorteio 50/50 / Todos em `src/regex/levels.ts`,
+  `regexEventConfig`, agrupamento em segundos por `(level, dialect)` no
+  `computeProgress`, bloco diário `regex-practice`, rótulos `regex.<kind>` em
+  `skillLabel`, `LevelPicker` + nível automático + treino focado efêmero em
+  `PracticeDrill.tsx` e `LearnDrill.tsx`.
+  - Gates: `npm run check` verde (`tsc --noEmit`, `eslint .`, `prettier --check .`,
+    `vitest run`: 323 arquivos / 6128 testes, `vite build`);
+    `npx playwright test tests/e2e/regex.spec.ts tests/e2e/remaining-checkboxes.spec.ts`
+    verde (5/5).
+  - Manual checks: revisar a divisão das 21 famílias de `casar`/`ler` entre os
+    níveis 1–3 no `ADR-T100-1` e testar os dialetos `python` e `ere` no navegador.
