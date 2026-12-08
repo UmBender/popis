@@ -6,11 +6,13 @@ import { read } from "./source-files";
 
 const CSS = read("src/ui/app.css");
 
-/** The `@media print` block that styles the Guia (the block that mentions `.guide-bar`). */
+/** The last `@media print` block of app.css, the one that styles the Guia (`.guide-bar`). */
 function guidePrintBlock(): string {
-  const block = CSS.split("@media print").find((part) => part.includes(".guide-bar"));
-  expect(block, "a @media print block styles .guide-bar").toBeDefined();
-  return block ?? "";
+  const at = CSS.lastIndexOf("@media print");
+  expect(at, "app.css has a @media print block").toBeGreaterThanOrEqual(0);
+  const block = CSS.slice(at);
+  expect(block, "the @media print block styles .guide-bar").toContain(".guide-bar");
+  return block;
 }
 
 /** The declarations of the first rule in `block` whose selector list contains `selector`. */

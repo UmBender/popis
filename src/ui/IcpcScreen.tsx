@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Clock } from "../core/clock";
 import { ICPC_KIND_LABELS, ICPC_KINDS, type IcpcItem, type IcpcKind } from "../icpc/drill";
 import {
@@ -26,11 +34,14 @@ import {
   type IcpcResult,
   type IcpcSettings,
 } from "../storage/icpc";
-import { Switch } from "./common/Form";
-import type { MaratonaTabId } from "./maratona/tabs";
+import { Card } from "./common/Card";
+import { Segmented, StartButton, Switch } from "./common/Form";
+import { GroupTabs } from "./common/GroupTabs";
+import { PerformanceBlock } from "./common/PerformanceBlock";
+import { formatMinutes } from "./maratona/format";
+import { MARATONA_TABS, type MaratonaTabId } from "./maratona/tabs";
 import { matchTrainingKey } from "./keys";
-import { RoundHistory } from "./shell/History";
-import { PanelTitle, Reference, useRunning } from "./shell/panel";
+import { Reference, useRunning, useTwoPageKeys } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { useTimer } from "./useTimer";
@@ -355,6 +366,14 @@ function BoardView({ item }: { readonly item: IcpcItem }): ReactNode {
   }
 }
 
+/** Longer names for the Tipo picker (T96 AC-7); the result tables keep ICPC_KIND_LABELS. */
+const KIND_OPTION_LABELS: Readonly<Record<IcpcKind, string>> = {
+  penalidade: "Penalidade",
+  posicao: "Nova posição",
+  ultrapassar: "Ultrapassar",
+  escolher: "Escolher problema",
+};
+
 /** ICPC / Maratona SBC scoreboard and penalty drill screen (T43 AC-3, ADR-T43-1). */
 export function IcpcScreen({
   clock,
@@ -362,7 +381,11 @@ export function IcpcScreen({
   newSeed,
   onBack,
   onRunning,
+  onSelectTab,
+  autoFocusTab,
 }: IcpcScreenProps): ReactNode {
+  void onBack;
+  const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadIcpcSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly IcpcResult[]>(() => loadIcpcResults(store));
   const [text, setText] = useState("");
@@ -402,12 +425,12 @@ export function IcpcScreen({
 
   const { settings, round } = current;
   const finished = isIcpcRoundFinished(round);
-  const running = round.startedAt !== null && !finished;
-  useRunning(onRunning, running);
+  const running = phase === "round" && round.startedAt !== null && !finished;
+  useRunning(onRunning, phase === "round");
 
   useEffect(() => {
-    if (!finished) inputRef.current?.focus();
-  }, [current.run, finished]);
+    if (phase === "round" && !finished) inputRef.current?.focus();
+  }, [phase, current.run, finished]);
 
   const [now, setNow] = useTimer(clock, running, (t) => {
     apply(tickIcpcRound(latest.current.round, t));
@@ -424,27 +447,34 @@ export function IcpcScreen({
 
   const exit = useCallback(() => {
     const run = latest.current;
+    const seed = isIcpcRoundFinished(run.round) ? newSeed() : run.round.config.seed;
     setText("");
-    show(newRun(run.settings, run.round.config.seed, run.run));
+    setNow(clock.now());
+    show(newRun(run.settings, seed, run.run + 1));
     inputRef.current?.blur();
-  }, [show]);
+    setPhase("config");
+  }, [clock, newSeed, setNow, show]);
 
-  useEffect(() => {
-    if (!finished) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        restart();
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        exit();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [exit, finished, restart]);
+  const startRound = useCallback(() => {
+    setNow(clock.now());
+    setPhase("round");
+  }, [clock, setNow]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    startRound();
+  };
+
+  useTwoPageKeys({
+    phase,
+    canStart: true,
+    finished,
+    onStart: startRound,
+    onExit: exit,
+    onPlayAgain: () => {
+      restart();
+    },
+  });
 
   const change = (patch: Readonly<Record<string, unknown>>) => {
     const updated = parseIcpcSettings({ ...latest.current.settings, ...patch });
@@ -461,17 +491,20 @@ export function IcpcScreen({
     apply(submitIcpcAnswer(latest.current.round, trimmed, t));
   };
 
-  const historyScores = useMemo(
+  const historyRounds = useMemo(
     () =>
-      results
-        .filter(
-          (r) =>
-            r.durationS === settings.durationS &&
-            r.kind === settings.kind &&
-            r.compileErrorCounts === settings.compileErrorCounts,
-        )
-        .map((r) => r.correct),
+      results.filter(
+        (r) =>
+          r.durationS === settings.durationS &&
+          r.kind === settings.kind &&
+          r.compileErrorCounts === settings.compileErrorCounts,
+      ),
     [results, settings.durationS, settings.kind, settings.compileErrorCounts],
+  );
+  const historyScores = useMemo(() => historyRounds.map((r) => r.correct), [historyRounds]);
+  const historyPoints = useMemo(
+    () => historyRounds.map((r) => ({ at: r.finishedAt, score: r.correct })),
+    [historyRounds],
   );
 
   const remainingS = Math.ceil(
@@ -485,47 +518,47 @@ export function IcpcScreen({
   const kindLabel =
     settings.kind === "all" ? "todos" : ICPC_KIND_LABELS[settings.kind].toLowerCase();
 
-  return (
-    <div className="screen icpc">
-      <PanelTitle title="Placar">
-        Calcule penalidade, nova posição, minuto limite para ultrapassar e qual problema atacar nas
-        regras do ICPC e da Maratona SBC.
-      </PanelTitle>
+  if (phase === "config") {
+    return (
+      <form className="screen config icpc" onSubmit={submit}>
+        <GroupTabs
+          title="Maratona"
+          tabs={MARATONA_TABS}
+          active="icpc"
+          onSelect={onSelectTab}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">
+          Calcule penalidade, nova posição, minuto limite para ultrapassar e qual problema atacar
+          nas regras do ICPC e da Maratona SBC.
+        </p>
 
-      {!running && (
-        <div className="vim-options-block" data-panel="options">
-          <div className="vim-options" role="group" aria-label="Opções">
-            <label htmlFor="icpc-duration">Duração</label>
-            <select
-              id="icpc-duration"
-              value={settings.durationS}
-              onChange={(e) => {
-                change({ durationS: Number(e.target.value) });
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <Segmented
+              legend="Duração"
+              name="icpc-duration"
+              options={ICPC_DURATIONS_S.map((d) => ({
+                value: String(d),
+                label: formatMinutes(d),
+              }))}
+              value={String(settings.durationS)}
+              onChange={(v) => {
+                change({ durationS: Number(v) });
               }}
-            >
-              {ICPC_DURATIONS_S.map((s) => (
-                <option key={s} value={s}>
-                  {`${String(s)} s`}
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor="icpc-kind">Tipo</label>
-            <select
-              id="icpc-kind"
+            />
+            <Segmented
+              legend="Tipo"
+              name="icpc-kind"
+              options={[
+                { value: "all", label: "Todos" },
+                ...ICPC_KINDS.map((k) => ({ value: k as string, label: KIND_OPTION_LABELS[k] })),
+              ]}
               value={settings.kind}
-              onChange={(e) => {
-                change({ kind: e.target.value });
+              onChange={(v) => {
+                change({ kind: v });
               }}
-            >
-              <option value="all">Todos</option>
-              {ICPC_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {ICPC_KIND_LABELS[k]}
-                </option>
-              ))}
-            </select>
-
+            />
             <Switch
               label="CE conta penalidade"
               checked={settings.compileErrorCounts}
@@ -534,9 +567,36 @@ export function IcpcScreen({
               }}
             />
           </div>
-        </div>
-      )}
 
+          <StartButton />
+        </Card>
+
+        <Reference
+          id="icpc-rules"
+          title="Regras do placar ICPC / SBC"
+          className="card reference-card"
+        >
+          <ul>
+            {ICPC_RULES.map(([topic, desc]) => (
+              <li key={topic}>
+                <strong>{topic}</strong> — {desc}
+              </li>
+            ))}
+          </ul>
+        </Reference>
+
+        <PerformanceBlock
+          rounds={historyPoints}
+          now={clock.wallTime()}
+          unit="acertos"
+          testId="icpc-summary"
+        />
+      </form>
+    );
+  }
+
+  return (
+    <div className="screen icpc">
       <div className="gdb-area" data-panel="area">
         {finished && stats !== null ? (
           <Result
@@ -595,6 +655,11 @@ export function IcpcScreen({
             onPlayAgain={() => {
               restart();
             }}
+            actions={
+              <button type="button" onClick={exit}>
+                Configurar
+              </button>
+            }
           />
         ) : (
           <>
@@ -679,6 +744,8 @@ export function IcpcScreen({
               </button>
             </form>
 
+            {!running && <p className="muted typing-round-hint">O tempo começa na primeira ação</p>}
+
             {round.last !== null && (
               <p
                 className={
@@ -708,26 +775,6 @@ export function IcpcScreen({
             )}
           </>
         )}
-      </div>
-
-      {!running && <RoundHistory scores={historyScores} unit="acertos" testId="icpc-summary" />}
-
-      {!running && (
-        <Reference id="icpc-rules" title="Regras do placar ICPC / SBC" className="vim-commands">
-          <ul>
-            {ICPC_RULES.map(([topic, desc]) => (
-              <li key={topic}>
-                <strong>{topic}</strong> — {desc}
-              </li>
-            ))}
-          </ul>
-        </Reference>
-      )}
-
-      <div className="actions">
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
       </div>
     </div>
   );

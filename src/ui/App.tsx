@@ -830,6 +830,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             newSeed={newSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "wa-hunt":
@@ -840,6 +842,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             newSeed={newSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "typing":
@@ -987,6 +991,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             newSeed={newSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "guide": {
@@ -1000,7 +1006,14 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           if (link.kind === "lesson") lessonSetters[link.item](link.lesson);
           choose(link.item);
         };
-        return <GuideScreen store={store} onOpenLink={openGuideLink} />;
+        return (
+          <GuideScreen
+            store={store}
+            onOpenLink={openGuideLink}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
+          />
+        );
       }
       case "icpc":
         return (
@@ -1010,6 +1023,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             newSeed={newSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       default: {
