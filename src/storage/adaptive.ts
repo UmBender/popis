@@ -54,6 +54,7 @@ export const DEFAULT_ADAPTIVE_SETTINGS: AdaptiveSettings = {
     "vim-edit": false,
     "gdb-commands": false,
     "gdb-output": false,
+    "shell-commands": false,
     arithmetic: false,
     estimation: false,
     sums: false,

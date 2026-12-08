@@ -1,13 +1,16 @@
+import { shellEventConfig } from "../stats/derive";
 import type { TrainingEvent } from "../stats/event";
 import { checkShellCommand } from "./check";
 import { generateShellItem, type ShellDrillItem, type ShellDrillKind } from "./drill";
+import { generateShellItemForLevel, type ShellSelection } from "./levels";
 
 export const SHELL_DURATIONS_S = [30, 60, 120] as const;
 
 export type ShellRoundConfig = {
   readonly durationMs: number;
   readonly seed: number;
-  readonly kinds: readonly ShellDrillKind[];
+  readonly level?: ShellSelection;
+  readonly kinds?: readonly ShellDrillKind[];
 };
 
 export type ShellItemResult = {
@@ -51,13 +54,18 @@ export type ShellRoundStats = {
   readonly wrongItems: readonly ShellItemResult[];
 };
 
+function drawItem(config: ShellRoundConfig, index: number): ShellDrillItem {
+  if (config.kinds !== undefined) return generateShellItem(config.seed, index, config.kinds);
+  return generateShellItemForLevel(config.seed, index, config.level ?? 1);
+}
+
 export function startShellRound(config: ShellRoundConfig): ShellRound {
   return {
     config,
     startedAt: null,
     itemStartedAt: null,
     finished: false,
-    current: generateShellItem(config.seed, 0, config.kinds),
+    current: drawItem(config, 0),
     results: [],
     last: null,
   };
@@ -96,9 +104,7 @@ function advance(round: ShellRound, item: ShellItemResult, now: number): ShellRo
     startedAt,
     itemStartedAt: now,
     finished: expired,
-    current: expired
-      ? round.current
-      : generateShellItem(round.config.seed, nextIndex, round.config.kinds),
+    current: expired ? round.current : drawItem(round.config, nextIndex),
     results: [...round.results, item],
     last: item,
   };
@@ -187,13 +193,14 @@ export function shellRoundStats(round: ShellRound): ShellRoundStats {
 
 /** One T22 TrainingEvent per attempted or skipped item in a Shell Comandos round (AC-5). */
 export function shellCommandEvents(
-  round: Pick<ShellRound, "results">,
+  round: Pick<ShellRound, "results"> & { readonly config?: Pick<ShellRoundConfig, "level"> },
   at: number,
 ): TrainingEvent[] {
+  const config = round.config?.level === undefined ? "cmd" : shellEventConfig(round.config.level);
   return round.results.map((r) => ({
     at,
     drill: "shell.cmd",
-    config: "cmd",
+    config,
     kc: r.kc,
     ok: r.ok,
     timeMs: r.timeMs,

@@ -54,12 +54,14 @@ import {
 } from "../storage/review";
 import { isGdbCmdLevel } from "../gdb/cmd-levels";
 import { isGdbOutDrillLevel } from "../gdb/out-levels";
+import { isShellLevel } from "../shell/levels";
 import {
   loadGdbOutSettings,
   loadGdbSettings,
   saveGdbOutSettings,
   saveGdbSettings,
 } from "../storage/gdb";
+import { loadShellSettings, saveShellSettings } from "../storage/shell";
 import {
   loadVimEditSettings,
   loadVimSettings,
@@ -91,6 +93,7 @@ import { GdbScreen, type GdbDrill } from "./GdbScreen";
 import type { GdbCmdPracticeFocus } from "./gdb/CommandDrill";
 import type { GdbOutPracticeFocus } from "./gdb/OutputDrill";
 import { ShellScreen, type ShellDrill } from "./ShellScreen";
+import type { ShellPracticeFocus } from "./shell-drill/CommandDrill";
 import { CompileScreen } from "./CompileScreen";
 import { WaScreen } from "./WaScreen";
 import { StlScreen } from "./StlScreen";
@@ -273,6 +276,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [editPractice, setEditPractice] = useState<EditPracticeFocus | null>(null);
   const [gdbCmdPractice, setGdbCmdPractice] = useState<GdbCmdPracticeFocus | null>(null);
   const [gdbOutPractice, setGdbOutPractice] = useState<GdbOutPracticeFocus | null>(null);
+  const [shellCmdPractice, setShellCmdPractice] = useState<ShellPracticeFocus | null>(null);
   const isNarrow = useMedia("(max-width: 48rem)", narrow);
   const touch = useMedia("(hover: none) and (pointer: coarse)");
 
@@ -755,8 +759,17 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             setShellLesson(lessonId ?? null);
             choose("shell-learn");
           }}
-          onPractice={() => {
+          onPractice={(focus) => {
             choose("shell-commands");
+            if (focus !== undefined) setShellCmdPractice(focus);
+          }}
+          onProgress={(sectionId) => {
+            setProgressFocus(sectionId);
+            choose("progress");
+          }}
+          commandPractice={shellCmdPractice}
+          onExitCommandPractice={() => {
+            setShellCmdPractice(null);
           }}
           initialLesson={shellLesson}
           onSelectTab={(tab) => {
@@ -908,6 +921,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
                 } else if (targetId === "gdb-output" && isGdbOutDrillLevel(level)) {
                   const cur = loadGdbOutSettings(store);
                   saveGdbOutSettings(store, { ...cur, level });
+                } else if (targetId === "shell-commands" && isShellLevel(level)) {
+                  const cur = loadShellSettings(store);
+                  saveShellSettings(store, { ...cur, level });
                 } else if (targetId === "arithmetic") {
                   updateSettings((prev) => ({
                     ...prev,

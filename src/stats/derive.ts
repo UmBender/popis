@@ -1,6 +1,7 @@
 import type { GdbCmdSelection } from "../gdb/cmd-levels";
 import type { GdbOutSelection } from "../gdb/out-levels";
 import type { Attempt } from "../session/engine";
+import type { ShellSelection } from "../shell/levels";
 import type { EditSelection } from "../vim/edit-levels";
 import type { EditRound, EditRoundConfig } from "../vim/edit-round";
 import type { MotionSelection } from "../vim/levels";
@@ -17,6 +18,12 @@ export function gdbCmdEventConfig(level?: GdbCmdSelection): string {
 export function gdbOutEventConfig(level?: GdbOutSelection): string {
   if (level === undefined) return "out";
   return level === "all" ? "all" : `L${String(level)}`;
+}
+
+/** Event `config` tag for a Shell Comandos round or stored result. */
+export function shellEventConfig(level?: ShellSelection): string {
+  void level;
+  throw new Error("todo");
 }
 
 /** What `sessionEvents` needs of a stored session. */

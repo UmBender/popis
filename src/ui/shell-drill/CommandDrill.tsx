@@ -60,13 +60,21 @@ const KIND_FAMILIES: readonly {
   { title: "Scripts", kinds: ["scripts"] },
 ];
 
-type Props = {
+export type ShellPracticeFocus = {
+  readonly title: string;
+  readonly kinds: readonly ShellDrillKind[];
+};
+
+export type CommandDrillProps = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
   readonly newSeed: () => number;
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
+  readonly onProgress?: (sectionId: "shell-commands") => void;
+  readonly practiceFocus?: ShellPracticeFocus | null;
+  readonly onExitPractice?: () => void;
   readonly onSelectTab?: (tab: ShellDrill) => void;
   readonly autoFocusTab?: boolean;
 };
@@ -83,7 +91,7 @@ function newRun(settings: ShellSettings, seed: number, run: number): Run {
     round: startShellRound({
       durationMs: settings.durationS * 1000,
       seed,
-      kinds: settings.kinds,
+      kinds: SHELL_DRILL_KINDS,
     }),
     run,
   };
@@ -91,7 +99,7 @@ function newRun(settings: ShellSettings, seed: number, run: number): Run {
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
-/** Shell Comandos timed drill (T39 AC-5, ADR-T39-1, ADR-T90-1). */
+/** Shell Comandos timed drill (T39 AC-5, ADR-T39-1, ADR-T90-1, ADR-T99-1). */
 export function CommandDrill({
   clock,
   store,
@@ -99,10 +107,16 @@ export function CommandDrill({
   onBack,
   onRunning,
   onLearn,
+  onProgress,
+  practiceFocus,
+  onExitPractice,
   onSelectTab,
   autoFocusTab,
-}: Props): ReactNode {
+}: CommandDrillProps): ReactNode {
   void onBack;
+  void onProgress;
+  void practiceFocus;
+  void onExitPractice;
   const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadShellSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly ShellCmdResult[]>(() => loadShellResults(store));
@@ -124,8 +138,9 @@ export function CommandDrill({
         const stats = shellRoundStats(round);
         const at = clock.wallTime();
         appendShellResult(store, {
-          version: 1,
+          version: 2,
           durationS: round.config.durationMs / 1000,
+          level: run.settings.level,
           seed: round.config.seed,
           correct: stats.correct,
           wrong: stats.wrong,
@@ -277,12 +292,10 @@ export function CommandDrill({
               title="Tipos de comando"
               testId="shell-kinds-details"
               allKinds={SHELL_DRILL_KINDS}
-              selected={settings.kinds}
+              selected={SHELL_DRILL_KINDS}
               families={KIND_FAMILIES}
               labels={SHELL_DRILL_KIND_LABELS}
-              onChange={(kinds) => {
-                change({ kinds });
-              }}
+              onChange={() => {}}
             />
           </div>
 
