@@ -50,7 +50,7 @@ function setup(store: KeyValueStore = memoryStore(), start = true) {
   const onLearn = vi.fn();
   const onRunning = vi.fn();
   const onProgress = vi.fn();
-  render(
+  const rendered = render(
     <GdbScreen
       drill="commands"
       clock={clock}
@@ -63,7 +63,7 @@ function setup(store: KeyValueStore = memoryStore(), start = true) {
     />,
   );
   if (start) startRound();
-  return { store, onLearn, onRunning, onProgress };
+  return { store, onLearn, onRunning, onProgress, unmount: rendered.unmount };
 }
 
 function startRound() {
@@ -172,9 +172,9 @@ describe("GdbScreen Commands mode (T25, T95)", () => {
     const radios = within(levelGroup).getAllByRole<HTMLInputElement>("radio");
     expect(radios).toHaveLength(8);
     expect(radios[0]?.checked).toBe(true);
-    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" }).checked).toBe(
-      false,
-    );
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" }).checked,
+    ).toBe(false);
 
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(onRunning).toHaveBeenLastCalledWith(true);

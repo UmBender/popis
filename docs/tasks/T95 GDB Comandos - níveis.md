@@ -161,3 +161,4 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (contrato detalhado em
   `src/ui/common/`, nível automático e blocos diários). `src/ui/format.ts`
   incluído em *Files owned* para traduzir `gdb.cmd.<kind>` no Diário e na
   Evolução; status atualizado para `in-progress`.
+- 2026-12-08 — TEST REPAIR: `src/ui/GdbScreenCommands.test.tsx` (`setup`), `setup` não retornava `unmount` usado pelo teste de nível automático e bloco diário (AC-6).
