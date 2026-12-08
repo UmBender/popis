@@ -1,7 +1,7 @@
 ---
 id: T109
 title: Cobertura abaixo dos limiares na pilha de branches
-status: in-progress
+status: review
 wave: 0
 branch: fix/coverage-thresholds
 depends_on: []
@@ -66,3 +66,7 @@ Arquivos incompletos nessas pastas: `regex/check.ts`, `regex/levels.ts`,
 
 - 2026-12-08: nota criada (ADR-T108-1). A branch `fix/coverage-thresholds`
   deve partir da pilha, não da `main`.
+- 2026-12-08: não há commit vermelho de testes nem passos de modelos e
+  comportamento: o código já existia, e o que falhava era o gate de
+  cobertura. `main` trazida para a branch por merge. `npm run check` e
+  `npm run coverage` verdes (6182 testes).
