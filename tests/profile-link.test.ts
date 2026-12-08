@@ -3,12 +3,26 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
+import * as profileRules from "../src/storage/profile";
 import { decodeProfile, type DeflateCodec, type Profile } from "../src/storage/profile";
+import { snappyDecompress } from "../src/storage/snappy";
+
+type CliRunner = (
+  argv: readonly string[],
+  deps: {
+    rules: typeof profileRules;
+    snappyDecompress: typeof snappyDecompress;
+    homedir: () => string;
+  },
+) => Promise<string>;
 
 const ROOT = resolve(import.meta.dirname, "..");
 const SCRIPT = join(ROOT, "scripts", "profile-link.mjs");
+const SCRIPT_URL = pathToFileURL(SCRIPT).href;
+const { runCli } = (await import(SCRIPT_URL)) as { runCli: CliRunner };
 const URL_PATTERN = /^https:\/\/umbender\.github\.io\/popis\/#perfil=(v1\.[A-Za-z0-9_-]+)\n$/;
 
 const zlibCodec: DeflateCodec = {
@@ -72,12 +86,29 @@ function writeOrigin(profile: string, originDir: string, rows: readonly Row[]): 
   db.close();
 }
 
-function run(args: readonly string[], home = tempDir()) {
+function runSubprocess(args: readonly string[], home = tempDir()) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: ROOT,
     encoding: "utf8",
     env: { ...process.env, HOME: home },
   });
+}
+
+async function run(args: readonly string[], home = tempDir()) {
+  try {
+    const stdout = await runCli(args, {
+      rules: profileRules,
+      snappyDecompress,
+      homedir: () => home,
+    });
+    return { status: 0, stdout, stderr: "" };
+  } catch (error) {
+    return {
+      status: 1,
+      stdout: "",
+      stderr: `${error instanceof Error ? error.message : String(error)}\n`,
+    };
+  }
 }
 
 async function profileOf(stdout: string): Promise<Profile | null> {
@@ -99,7 +130,7 @@ describe("profile-link cli", () => {
       { key: "other.key", value: "1" },
     ]);
 
-    const result = run(["--profile", profile, "--origin", "http://localhost:4173"]);
+    const result = await run(["--profile", profile, "--origin", "http://localhost:4173"]);
 
     expect(result.status, result.stderr).toBe(0);
     const decoded = await profileOf(result.stdout);
@@ -110,25 +141,25 @@ describe("profile-link cli", () => {
     const profile = tempDir();
     writeOrigin(profile, PUBLISHED, [{ key: "popis.typing-pace", value: JSON.stringify(PACE) }]);
 
-    const result = run(["--profile", profile]);
+    const result = runSubprocess(["--profile", profile]);
 
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toMatch(URL_PATTERN);
   });
 
-  it("cli exits non-zero when the origin has no popis keys", () => {
+  it("cli exits non-zero when the origin has no popis keys", async () => {
     const profile = tempDir();
     writeOrigin(profile, PUBLISHED, [{ key: "other.key", value: "1" }]);
 
-    const result = run(["--profile", profile]);
+    const result = await run(["--profile", profile]);
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe("");
     expect(result.stderr).toContain("nenhuma chave do popis em https://umbender.github.io");
   });
 
-  it("cli exits non-zero when the profile has no storage for the origin", () => {
-    const result = run(["--profile", tempDir()]);
+  it("cli exits non-zero when the profile has no storage for the origin", async () => {
+    const result = await run(["--profile", tempDir()]);
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe("");
@@ -170,7 +201,7 @@ describe("profile-link cli", () => {
       { key: "popis.settings.v1", value: JSON.stringify(SETTINGS) },
     ]);
 
-    const result = run([], home);
+    const result = await run([], home);
 
     expect(result.status, result.stderr).toBe(0);
     expect((await profileOf(result.stdout))?.data).toEqual({ "popis.settings.v1": SETTINGS });
@@ -193,7 +224,7 @@ describe("profile-link cli", () => {
       }),
     );
 
-    const result = run(["--backup", file]);
+    const result = await run(["--backup", file]);
 
     expect(result.status, result.stderr).toBe(0);
     const decoded = await profileOf(result.stdout);
@@ -201,11 +232,11 @@ describe("profile-link cli", () => {
     expect(decoded?.data).toEqual({ "popis.typing-pace": PACE });
   });
 
-  it("cli reports the reached size when the budget is too small", () => {
+  it("cli reports the reached size when the budget is too small", async () => {
     const profile = tempDir();
     writeOrigin(profile, PUBLISHED, [{ key: "popis.typing-pace", value: JSON.stringify(PACE) }]);
 
-    const result = run(["--profile", profile, "--budget", "50"]);
+    const result = await run(["--profile", profile, "--budget", "50"]);
 
     expect(result.status).not.toBe(0);
     expect(result.stdout).toBe("");

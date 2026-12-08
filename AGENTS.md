@@ -155,6 +155,17 @@ correção. Isso vale para bugs achados ao usar o app, por um teste de
 propriedade, em revisão ou durante outra task. Um bug sem task ganha uma
 nota nova em `docs/tasks/` (para ter um `<ID>`) e a branch `fix/<slug>`.
 
+**Bug achado durante uma task** (ADR-T108-1). Primeiro decida de quem ele é:
+se não aparece na base da branch, foi a task que o introduziu.
+
+- **Da própria feature:** corrija na branch da task, com o teste de
+  regressão antes da correção. Não crie task nova.
+- **De fora da feature:** crie uma task de correção dedicada (nota com
+  status `todo`: como reproduzir, esperado, obtido) e **não** o corrija na
+  branch da feature. O id é o maior de todas as branches mais um. Commit:
+  `docs(<ID novo>): record bug found during <ID>`. Se o bug impede os gates
+  da task, pare e informe o dono (no batch, `blocked-owner`).
+
 1. **Reproduza.** Todo problema carrega a `seed` e os parâmetros que o
    geraram, e a tela de resultado os mostra. Para bugs de sessão ou de
    tela, anote a sequência de teclas e o momento em que o bug aparece.
@@ -194,8 +205,16 @@ formato quebrar os dados de um deles, migre os dados e mantenha o teste.
 
 Fora do `check`:
 
-- `npm run test:e2e` roda o Playwright, antes de pedir review em tasks que
-  mexem em `src/ui/`.
+- `npm run check:full` roda `typecheck`, `lint`, `format:check`, `coverage` e
+  `build` executando o Vitest uma única vez (para tasks grandes e integração).
+- `npm run test:e2e` roda o Playwright completo (para tasks grandes ou
+  integração em `main`; em tasks pequenas e encapsuladas, rode apenas os specs
+  da tela alterada).
+- `npm run test:stress` roda testes de carga/estresse de longa duração
+  (`src/storage/size.test.ts`, ADR-0003), ao mexer em `src/storage/` ou na
+  integração.
+- `npm run test:timing` roda os limites de tempo em milissegundos
+  (`*.timing.test.ts`, ADR-T66-1).
 - `npm run test:fuzz` roda os testes de propriedade com muito mais casos
   (`FC_NUM_RUNS=20000`) e uma seed nova a cada execução; no `check` e na
   `coverage` a seed é fixa (ADR-T37-1). Para reproduzir uma falha, use

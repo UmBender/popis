@@ -67,10 +67,12 @@ describe("recordEvents", () => {
   it("recorded events load back in order", () => {
     const store = memoryStore();
 
-    recordEvents(store, [event(NOW - 2000, 1), event(NOW - 3000, 0)], NOW);
+    recordEvents(store, [event(NOW - 2000, 1, { ok: false }), event(NOW - 3000, 0)], NOW);
     recordEvents(store, [event(NOW - 1000, 2)], NOW);
 
-    expect(loadEvents(store).map((e) => e.extra["i"])).toEqual([0, 1, 2]);
+    const loaded = loadEvents(store);
+    expect(loaded.map((e) => e.extra["i"])).toEqual([0, 1, 2]);
+    expect(loaded.map((e) => e.ok)).toEqual([true, false, true]);
   });
 
   it("recording the same events twice keeps one copy", () => {

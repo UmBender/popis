@@ -23,7 +23,7 @@ runs in), `approve.py` (answers the permission prompts that remain),
 session's system prompt), `settings.template.json` (the deny list),
 `plan.template.md`, `tests/` (`python3 -m unittest discover -s
 .claude/skills/batch-tasks/tests`). State lives in `.batch/` (git-ignored).
-Decisions: ADR-T73-1, ADR-T81-1, ADR-T81-2, ADR-T81-3.
+Decisions: ADR-0003, ADR-T73-1, ADR-T81-1, ADR-T81-2, ADR-T81-3.
 
 ## Sandbox instead of an allow list (ADR-T81-1, ADR-T81-3)
 
@@ -79,12 +79,12 @@ sandbox mounts `.git` read-only), refuses file-tool writes outside the
 repository or into `.git/config`, `.git/hooks`, `.batch/` (except
 `.batch/out/`), denies asking the user, and logs every call to
 `.batch/logs/<ID>-tools.jsonl`. It also denies shell sleep/setTimeout
-polling loops and paces `manage_task(status)` calls (~15 s,
+polling loops and paces `manage_task(status)` calls (~25 s,
 `BATCH_POLL_PACE_SECONDS`) so waiting on long commands does not burn
 context re-reads. Verified with agy 1.5.22: a command ran
 with `BATCH_SANDBOX=1` and could not write to `$HOME`. The rules of
 `unattended.md` plus `unattended-agy.md` go in the first prompt; agy has
-no spending cap, only the one-step-per-session rule.
+no spending cap, only the phase-per-session rule.
 
 `run` and `check` re-exec from `.batch/runner/`, a copy of this folder
 extracted from `main`: task branches made before a runner change carry an
@@ -97,11 +97,13 @@ Commit runner changes to `main` before starting a run.
 Every tool call re-sends the whole context, so the cost of a session grows
 with its turns *and* its context (ADR-T73-1). So:
 
-- **One workflow step per session.** A session finds the next step from
-  git and the task note, does it, commits, writes `step-done` and stops;
-  the runner starts a fresh session with an empty context for the next
-  step. The last step writes `review` (or `spec-done` in a split task's
-  spec phase).
+- **One phase per session (default, ADR-0003).** With
+  `BATCH_STEP_MODE=phase`, phase 1 does steps 1–4 (branch+spec, failing
+  tests, models — still one atomic commit per step) and writes
+  `step-done` (or `spec-done` in a split task); phase 2 does steps 5–7
+  (behaviour, quality, docs — one commit per step) and writes `review`.
+  Set `BATCH_STEP_MODE=step` to fall back to one workflow step per
+  session.
 - **Spending cap per session** (`BATCH_SESSION_BUDGET`, `--max-budget-usd`,
   default 1.50 USD). A session that reaches it is cut off between two tool
   calls; if it left the repository different, a fresh session continues
@@ -126,12 +128,12 @@ A queue line with `impl=<model>[/<effort>]` runs the task in phases:
    runs the **spec gate** on the branch, in the sandbox:
    - at least two commits over the base and a clean tree;
    - `BATCH_SPEC_TYPECHECK` (default `npx tsc --noEmit`) green;
-   - `BATCH_SPEC_TESTS` (default `npx vitest run --reporter=junit
-     --outputFile={junit}`) writes a JUnit report that `junit-check.py`
-     reads: tests in files the spec did not change pass, and no test fails
-     by `BATCH_SPEC_BAD_FAILURES` (`document is not defined`, a missing
-     module, a syntax error, `is not a function`, …). Assertion, `todo`
-     and missing-element failures pass.
+   - `BATCH_SPEC_TESTS` (default `npx vitest run --changed {base}
+     --reporter=junit --outputFile={junit}`) writes a JUnit report that
+     `junit-check.py` reads: tests in files the spec did not change pass,
+     and no test fails by `BATCH_SPEC_BAD_FAILURES` (`document is not
+     defined`, a missing module, a syntax error, `is not a function`, …).
+     Assertion, `todo` and missing-element failures pass.
    A failed gate starts a new spec session (spec model) pointing at
    `.batch/logs/<ID>-spec-gate.log`, at most `BATCH_SPEC_RETRIES` (2)
    times; then `blocked-owner`. Green: `phase=impl`, `spec_tip` recorded.
@@ -141,8 +143,9 @@ A queue line with `impl=<model>[/<effort>]` runs the task in phases:
    **audits** each commit since `spec_tip` that touches test files
    (`BATCH_TEST_FILES`): the count of `BATCH_TEST_COUNT` (`expect(`,
    `it(`, `test(`) may not fall, no added line may match `BATCH_TEST_SKIP`
-   (`.skip`, `.only`, `.todo`, …), nothing under `BATCH_TEST_FROZEN`
-   (`tests/regressions/`) may change. A failing commit is reverted
+   (`.skip`, `.only`, `.todo`, …), no file under `BATCH_TEST_FROZEN`
+   (`tests/regressions/`) that the base branch has may change, be removed or
+   renamed (the task's own may, ADR-T108-1). A failing commit is reverted
    (`revert(<ID>): …`) and costs an attempt; changed expectations
    (`BATCH_TEST_EXPECT`) go to *Test changes to review* in the report.
 3. **repair**: an impl session that disagrees with a test about the
@@ -173,7 +176,7 @@ the gates.
 | Session commits on `main`, deletes a branch, adds a tag | The ref guard puts it back, keeps the session's work under `refs/batch/rescue/`, marks `blocked-env`. |
 | Spec with tests that can never pass | The spec gate rejects it; a new spec session fixes it (2 times), then `blocked-owner`. |
 | A wrong test found while implementing | Repaired in an audited `test(<ID>): repair` commit, or `repair` → the spec model decides. |
-| Session claims success wrongly | Runner re-runs `npm run check && npm run coverage` (`BATCH_VERIFY`) on the task branch in the sandbox; red or a dirty tree → a fresh session with the log, as a failed attempt. |
+| Session claims success wrongly | Runner re-runs `npm run check` (`BATCH_VERIFY`) — or `npm run check:full && npm run test:e2e` (`BATCH_VERIFY_FULL`) when the queue line sets `verify=full` — on the task branch in the sandbox; red or a dirty tree → a fresh session with the log, as a failed attempt. |
 | Session hangs or loops | Each attempt is killed after `BATCH_TASK_TIMEOUT` (4 h) and replaced by a fresh session; after 2 failed attempts the task is `failed`. |
 | Blocked or failed task | Recorded with the reason; the batch moves on. Queued tasks that depend on it become `skipped`. |
 | Two runners | `flock` on `.batch/lock`: the second one exits. |
@@ -231,7 +234,12 @@ Do this with the owner present; it is the only time questions are allowed.
      and effort that the task's risk allows (mechanical or content-heavy
      work → sonnet medium; tricky logic → sonnet high; broad design
      judgment → opus). `impl=<model>[/<effort>]` **splits** the task (see
-     *Split tasks*), e.g. `T32 main model=opus effort=high impl=haiku`;
+     *Split tasks*), e.g. `T32 main model=opus effort=high impl=haiku`.
+     Add `verify=full` on large or cross-cutting tasks to require full
+     global coverage (`npm run check:full`) and the full Playwright suite
+     (`npm run test:e2e`) in step 6 and on `review` (default `verify=check`
+     leaves global coverage and full E2E for large tasks and `main`
+     integration);
    - `.batch/settings.json`: a copy of `settings.template.json`. Add deny
      rules for anything the plan forbids; never add allow rules (they do
      nothing in `bypassPermissions`). Removing a deny rule (say, to let a
@@ -252,7 +260,11 @@ tmux new -d -s popis-batch '.claude/skills/batch-tasks/batch.sh run'
 
 Close interactive Claude sessions on this repo first (one session at a
 time). Optional limits: `BATCH_STOP_AT=$(date -d 'tomorrow 07:30' +%s)`,
-`BATCH_TASK_TIMEOUT=10800`.
+`BATCH_TASK_TIMEOUT=10800`. Desktop notifications (`notify-send`,
+override with `BATCH_NOTIFY_BIN`, disable with `BATCH_NOTIFY=off`) fire
+for tasks entering `review`/`skipped`/`blocked-*`/`failed`, network or
+usage-limit waits, stops, and batch completion (critical urgency for
+blockers, failures, unexpected stops, and completion).
 
 To stop a running batch gracefully without interrupting the current
 work:
