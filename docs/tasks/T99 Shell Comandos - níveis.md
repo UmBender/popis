@@ -1,7 +1,7 @@
 ---
 id: T99
 title: Shell Comandos - níveis
-status: in-progress
+status: review
 wave: 0
 branch: task/T99-shell-cmd-levels
 depends_on: [T95]
@@ -154,11 +154,11 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T99-1`):
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T99): …`
-- [ ] tests — `test(T99): …`
-- [ ] models — `feat(T99): …`
-- [ ] behaviour — `feat(T99): …`
-- [ ] quality — `chore(T99): …`
-- [ ] docs — `docs(T99): …`
+- [x] tests — `test(T99): …`
+- [x] models — `feat(T99): …`
+- [x] behaviour — `feat(T99): …`
+- [x] quality — `chore(T99): …`
+- [x] docs — `docs(T99): …`
 
 ## Log
 
@@ -173,3 +173,10 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T99-1`):
   `tests/e2e/shell-drill.spec.ts`; incluído `version: 2` explícito em
   `ShellSettings` (como na T98) e listados `src/ui/format.ts`,
   `src/ui/format.test.ts` e os testes de tela/e2e em *Files owned*.
+- 2026-12-08: implementação concluída na fase 2 (`src/shell/levels.ts`,
+  `src/stats/derive.ts`, `src/stats/progress.ts`, `src/stats/recommend.ts`,
+  `src/ui/format.ts`, `src/ui/shell-drill/CommandDrill.tsx`, `src/ui/App.tsx`).
+  `npx playwright test tests/e2e/shell-drill.spec.ts` (6 passed) e `npm run check`
+  verdes (321 arquivos, 6096 testes, build ok). Sem desvios do spec.
+  - Manual checks: conferir visualmente `LevelPicker` (tooltips no hover/foco) e
+    treino focado via botão "Treinar" das lições em Shell Comandos.
