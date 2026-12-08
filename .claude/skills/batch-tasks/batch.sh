@@ -496,7 +496,7 @@ phase_note() { # phase_note ID: what a session may do in its phase
             printf '\n\nSplit run, phase 2 of 2 (impl): an earlier session committed the spec on %s. Switch to that branch and do steps 5-7 (a spec written before the spec gate existed ends at step 3: then step 4, the models, comes first). The committed spec and tests are the contract. A test that is plainly wrong (a typo, a wrong import, a wrong environment) may be repaired in its own `test(%s): repair …` commit with a `TEST REPAIR:` line in the task Log; the runner audits it. If you disagree with a test about the behaviour itself, write the status `repair` with the reason instead. See "Split runs" in your rules.\n' "$(task_branch "$1")" "$1"
             ;;
         repair)
-            printf '\n\nSplit run, repair decision: you are on the spec model. The implementation session (on %s) stopped with status `repair`: %s\nOn %s, decide against the task note and .batch/plan.md who is right. Either repair the test in a `test(%s): repair …` commit with a `TEST REPAIR:` line in the task Log, or keep it and commit a `TEST UPHELD:` Log line saying what the implementation must do. Never add `.skip`/`.only`, remove an assertion or touch tests/regressions/ (the runner audits and reverts). Then write `step-done`; the implementation continues. If only the owner can decide, write `blocked-owner`. See "Split runs" in your rules.\n' "$(phase_model "$1" impl)" "$(get "$1" repair_reason)" "$(task_branch "$1")" "$1"
+            printf '\n\nSplit run, repair decision: you are on the spec model. The implementation session (on %s) stopped with status `repair`: %s\nOn %s, decide against the task note and .batch/plan.md who is right. Either repair the test in a `test(%s): repair …` commit with a `TEST REPAIR:` line in the task Log, or keep it and commit a `TEST UPHELD:` Log line saying what the implementation must do. Never add `.skip`/`.only`, remove an assertion or change a tests/regressions/ file that the base branch already has (the runner audits and reverts). Then write `step-done`; the implementation continues. If only the owner can decide, write `blocked-owner`. See "Split runs" in your rules.\n' "$(phase_model "$1" impl)" "$(get "$1" repair_reason)" "$(task_branch "$1")" "$1"
             ;;
     esac
 }
@@ -754,11 +754,13 @@ test_count() { # test_count REV FILE…: matches of TEST_COUNT in those files at
     echo "$total"
 }
 
-audit_commit() { # audit_commit COMMIT FILE…: problems on stdout
-    local c=$1 f before after
-    shift
+audit_commit() { # audit_commit FORK COMMIT FILE…: problems on stdout
+    local fork=$1 c=$2 f before after
+    shift 2
+    # Frozen files are those the task started with; its own may be repaired.
     for f in "$@"; do
-        [[ -n $TEST_FROZEN && $f == "$TEST_FROZEN"* ]] && echo "changes $f (under $TEST_FROZEN, never changed)"
+        [[ -n $TEST_FROZEN && $f == "$TEST_FROZEN"* ]] && git cat-file -e "$fork:$f" 2>/dev/null &&
+            echo "changes $f (under $TEST_FROZEN, never changed)"
     done
     if [[ -n $TEST_SKIP ]]; then
         git diff -U0 "$c^" "$c" -- "$@" | grep -E '^\+[^+]' | grep -E "$TEST_SKIP" | head -3 | sed 's/^/adds a skip: /'
@@ -770,20 +772,21 @@ audit_commit() { # audit_commit COMMIT FILE…: problems on stdout
     fi
 }
 
-audit_tests() { # audit_tests ID: 0 ok (or nothing to do), 1 a commit was reverted, 2 it could not be; reason on stdout
-    local id=$1 spec_tip branch tip from c subject problems
+audit_tests() { # audit_tests ID BASE: 0 ok (or nothing to do), 1 a commit was reverted, 2 it could not be; reason on stdout
+    local id=$1 spec_tip branch tip fork from c subject problems
     local -a files
     spec_tip=$(get "$id" spec_tip)
     [[ -n $spec_tip ]] || return 0
     branch=$(task_branch "$id")
     tip=$(git rev-parse -q --verify "$branch") || return 0
+    fork=$(git merge-base "$(base_branch "$2")" "$tip" 2>/dev/null) || fork=$spec_tip
     from=$(get "$id" audited)
     [[ -n $from ]] && git merge-base --is-ancestor "$from" "$tip" 2>/dev/null || from=$spec_tip
     for c in $(git rev-list --reverse "$from..$tip"); do
-        mapfile -t files < <(git diff --name-only "$c^" "$c" | grep -E "$TEST_FILES")
+        mapfile -t files < <(git diff --name-only --no-renames "$c^" "$c" | grep -E "$TEST_FILES")
         ((${#files[@]})) || continue
         subject=$(git log -1 --format=%s "$c")
-        problems=$(audit_commit "$c" "${files[@]}")
+        problems=$(audit_commit "$fork" "$c" "${files[@]}")
         if [[ -n $problems ]]; then
             problems=$(tr '\n' ';' <<<"$problems" | sed 's/;$//; s/;/; /g')
             echo "$(date -Is) test audit: ${c:0:7} \"$subject\": $problems" >>"$B/logs/$id-audit.log"
@@ -862,7 +865,7 @@ run_task() { # run_task ID BASE → 0 done (any final status), 1 stop the batch
             status=$(head -1 "$B/out/$id.status" | awk '{print $1}')
             note=$(sed -n '2,$p' "$B/out/$id.status" | tr '\n' ' ' | cut -c1-400)
             if [[ $phase == impl || $phase == repair ]]; then
-                result=$(audit_tests "$id")
+                result=$(audit_tests "$id" "$base")
                 case $? in
                     1)
                         set_state "$id" attempts $((attempts + 1))
