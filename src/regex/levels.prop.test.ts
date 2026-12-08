@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkCasar, checkExtrair, checkLer, checkTrocar } from "./check";
 import { REGEX_DIALECTS } from "./compile";
-import { REGEX_FAMILIES } from "./drill";
+import { REGEX_FAMILIES } from "./drill/generate";
 import {
   familiesUpToRegexLevel,
   generateRegexItemForLevel,

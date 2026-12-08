@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  CASAR_FAMILIES,
-  EXTRAIR_FAMILIES,
-  LER_FAMILIES,
-  REGEX_FAMILIES,
-  TROCAR_FAMILIES,
-} from "./drill";
+import { CASAR_FAMILIES } from "./drill/casar";
+import { EXTRAIR_FAMILIES } from "./drill/extrair";
+import { REGEX_FAMILIES } from "./drill/generate";
+import { LER_FAMILIES } from "./drill/ler";
+import { TROCAR_FAMILIES } from "./drill/trocar";
 import {
   familiesBeforeRegexLevel,
   familiesForRegexLevel,
