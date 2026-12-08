@@ -3,9 +3,10 @@
 // The Zen profile is only read: SQLite opens a temporary copy of the database.
 // The rules of the profile live in src/storage/profile.ts.
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { homedir as osHomedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { runnerImport } from "vite";
@@ -37,7 +38,7 @@ function parseIni(text) {
 }
 
 /** The profile Zen opens by default, as `profiles.ini` tells it. */
-function defaultProfile() {
+function defaultProfile(homedir = osHomedir) {
   const zen = join(homedir(), ".zen");
   const ini = join(zen, "profiles.ini");
   if (!existsSync(ini)) throw new Error(`não achei ${ini}; use --profile <dir>`);
@@ -107,8 +108,9 @@ function readBackup(file) {
   return { values: data, takenAt: exportedAt };
 }
 
-async function main() {
+export async function runCli(argv = process.argv.slice(2), deps = {}) {
   const { values: args } = parseArgs({
+    args: argv,
     options: {
       profile: { type: "string" },
       origin: { type: "string", default: DEFAULT_ORIGIN },
@@ -116,8 +118,9 @@ async function main() {
       budget: { type: "string" },
     },
   });
-  const rules = await load("/src/storage/profile.ts");
-  const { snappyDecompress } = await load("/src/storage/snappy.ts");
+  const rules = deps.rules ?? (await load("/src/storage/profile.ts"));
+  const snappyDecompress =
+    deps.snappyDecompress ?? (await load("/src/storage/snappy.ts")).snappyDecompress;
   const budget = args.budget === undefined ? rules.PROFILE_URL_BUDGET : Number(args.budget);
   if (!Number.isInteger(budget) || budget <= 0) {
     throw new Error(`--budget precisa ser um inteiro positivo: ${String(args.budget)}`);
@@ -125,7 +128,11 @@ async function main() {
   const { values, takenAt } =
     args.backup === undefined
       ? {
-          values: readOrigin(args.profile ?? defaultProfile(), args.origin, snappyDecompress),
+          values: readOrigin(
+            args.profile ?? defaultProfile(deps.homedir),
+            args.origin,
+            snappyDecompress,
+          ),
           takenAt: Date.now(),
         }
       : readBackup(args.backup);
@@ -139,12 +146,14 @@ async function main() {
       `perfil mínimo tem ${String(result.length)} caracteres; o limite é ${String(result.budget)}`,
     );
   }
-  process.stdout.write(`${result.url}\n`);
+  return `${result.url}\n`;
 }
 
-try {
-  await main();
-} catch (error) {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-  process.exitCode = 1;
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  try {
+    process.stdout.write(await runCli());
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  }
 }

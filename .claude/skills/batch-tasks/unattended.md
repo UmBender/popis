@@ -62,29 +62,31 @@ anything:
    (the spec gate, the review gates, the test audit), read the log it
    names first and fix exactly that.
 
-## One step per session
+## One phase per session
 
-Every tool call re-sends the whole context, so a session that does many
-steps gets more expensive with every turn. The runner therefore gives you
-**one workflow step** and an empty context.
+Every tool call re-sends the whole context, while starting too many empty
+sessions wastes tokens re-reading the same files. By default
+(`BATCH_STEP_MODE=phase`), the runner therefore gives you **one phase**
+and an empty context:
 
-- Find the next step from git and the task note (*Resume, never redo*),
-  do that one step, commit it, and stop. Do not "just also" start the next
-  step: a fresh session does it, cheaper. Branch creation goes with the
-  spec step; steps 1–4 of a split run are the spec phase, 5–7 the impl
-  phase.
+- **Phase 1 (steps 1–4):** branch + spec, failing tests, models — still
+  **one atomic commit per workflow step**. When step 4 is committed,
+  write `step-done` (or `spec-done` in a split run) and stop: a fresh
+  session runs phase 2.
+- **Phase 2 (steps 5–7):** behaviour, quality, docs — still **one atomic
+  commit per workflow step**. When step 7 is committed and gates are
+  green, write `review` and stop.
+- When `BATCH_STEP_MODE=step` is explicitly set, the prompt asks for one
+  workflow step per session instead: follow the prompt.
 - Your session has a spending cap (`--max-budget-usd`). If you reach it you
   are cut off between two tool calls and replaced by a fresh session that
-  sees only the repository. So work in small, finished pieces: write each
-  decision, test and file to disk as soon as it is settled, keep a short
-  *what is left* list in the task *Log* when a step is long, and never
-  hold state only in your head. Uncommitted work is picked up by the next
-  session.
+  sees only the repository. So work in small, finished pieces: commit each
+  workflow step as soon as it is settled, keep a short *what is left* list
+  in the task *Log* when a step is long, and never hold state only in your
+  head. Uncommitted work is picked up by the next session.
 - A step too big for one budget (it keeps hitting the cap) is a spec
   problem: split it in the task note, with its own commits, instead of
   pushing on.
-- When the step is done and committed, write the status file with
-  `step-done` (see the end of this file), then stop.
 
 ## Spend few tokens
 
@@ -103,11 +105,23 @@ Every tool call re-sends the whole context, so keep it small.
   not spawn subagents.
 - After an interruption, continue from the git state: do not re-derive
   what the last commit and the task note already say.
-- In step 7 (docs), when step 6 already passed `npm run check`,
-  `npm run coverage` and `npm run test:e2e` and step 7 only edits
-  markdown files, run `npx prettier --check` on the edited docs instead
-  of re-running the full coverage and E2E suites (the runner re-runs
-  `BATCH_VERIFY` on `review`).
+- Never run full `npm run check`, `npx vitest run`, `npm run coverage` or
+  `npm run test:e2e` during steps 1–5: iterate with targeted files
+  (`npx vitest run <changed tests>`, `npx tsc --noEmit`,
+  `npx eslint <changed files>`).
+- In step 6 (quality), follow the prompt's **Verification scope**:
+  - **Standard tasks (default):** run targeted coverage on changed files,
+    targeted E2E only for specs of changed screens (if any), and
+    `npm run check` **once** at the end. Leave full global coverage and
+    the full Playwright suite for `verify=full` tasks or integration on
+    `main`.
+  - **`verify=full` tasks:** run `npm run check:full` (single vitest pass
+    with coverage, instead of running `check` and `coverage` separately)
+    and `npm run test:e2e`.
+- In step 7 (docs), when step 6 already passed its gates and step 7 only
+  edits markdown files, run `npx prettier --check` on the edited docs
+  instead of re-running tests (the runner re-runs its verify gate on
+  `review`).
 
 ## Stay inside the lines
 
@@ -117,10 +131,11 @@ Every tool call re-sends the whole context, so keep it small.
   mentions anywhere. No new npm dependency: installing is denied.
 - Branch from the base branch the prompt names (`main`, or the branch of
   a task this one depends on that is in review). Do not merge it.
-- Finish with `npm run check` and `npm run coverage` green (and
-  `npm run test:e2e` when the task touches `src/ui/`). The runner re-runs
-  check and coverage on your branch; if either is red, a fresh session is
-  started to fix them (a failed attempt), so do not write `review` early.
+- Finish with the task's verification gate green (`npm run check` for
+  standard tasks; `npm run check:full` and `npm run test:e2e` for
+  `verify=full` tasks). The runner re-runs that gate on your branch; if
+  it is red, a fresh session is started to fix it (a failed attempt), so
+  do not write `review` early.
 - Leave the working tree clean (everything committed, or stashed with a
   note) on every exit path. A dirty tree on another branch stops the
   whole batch.
@@ -231,7 +246,7 @@ blocked-env
 ```
 
 Write it only when it is true: `review` with all steps committed,
-`npm run check` and `npm run coverage` green and the task note at
+the task's verification gates green and the task note at
 `status: review`; `spec-done` with steps 1–4 committed and a clean tree.
 If you are interrupted before that, write nothing: the runner starts a
 fresh session that continues from the repository.
