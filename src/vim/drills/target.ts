@@ -2,7 +2,7 @@ import { createRng, deriveSeed, retry, type Rng } from "../../core/rng";
 import { CORPUS } from "../../typing/corpus";
 import { pressKey } from "../engine";
 import { formatKeys, parseKeys } from "../keys";
-import { commandLevel, type Level, type MotionSelection } from "../levels";
+import { ALL_MOTION_LEVELS, commandLevel, type Level, type MotionSelection } from "../levels";
 import { optimalSolution } from "../optimal";
 import { createState, type Pos, type VimState } from "../state";
 
@@ -96,10 +96,9 @@ function walk(state: VimState, keys: string, level: Level): Pos | null {
 
 /** The `index`-th target of the round with `seed`. */
 export function generateTarget(seed: number, index: number, selection: MotionSelection): VimTarget {
-  if (selection === "all") throw new Error("todo");
-  const level = selection;
   const targetSeed = deriveSeed(seed, index);
   const rng = createRng(targetSeed);
+  const level = selection === "all" ? rng.pick(ALL_MOTION_LEVELS) : selection;
   const { snippet, lines } = rng.pick(ELIGIBLE);
   const { min, max } = targetLimits(level);
 

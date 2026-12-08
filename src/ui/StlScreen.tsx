@@ -220,7 +220,8 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
               id="stl-level"
               value={settings.level}
               onChange={(e) => {
-                change({ level: Number(e.target.value) });
+                const raw = e.target.value;
+                change({ level: raw === "all" ? "all" : Number(raw) });
               }}
             >
               {STL_LEVELS.map((lv) => (
@@ -228,6 +229,7 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
                   {STL_LEVEL_LABELS[lv]}
                 </option>
               ))}
+              <option value="all">Todos</option>
             </select>
           </div>
         </div>
@@ -287,7 +289,7 @@ export function StlScreen({ clock, store, newSeed, onBack, onRunning }: StlScree
                 </div>
               ) : undefined
             }
-            seed={`seed ${String(round.config.seed)} · N${String(settings.level)}`}
+            seed={`seed ${String(round.config.seed)} · ${settings.level === "all" ? "Todos" : `N${String(settings.level)}`}`}
             onPlayAgain={() => {
               restart();
             }}

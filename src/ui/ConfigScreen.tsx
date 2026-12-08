@@ -1,6 +1,7 @@
 import type { FormEvent, ReactNode } from "react";
 import type { AlgebraKind } from "../gen/algebra";
 import {
+  OPERATIONS,
   RANGE_LIMIT,
   type ArithmeticSettings,
   type Operation,
@@ -17,7 +18,7 @@ import { DURATIONS_S } from "../session/engine";
 import { TARGET_ACCURACY_STEPS } from "../stats/elo";
 import type { Plateau, RoundPoint } from "../stats/learning";
 import type { Recommendation } from "../stats/recommend";
-import type { StoredSettings } from "../storage/history";
+import { effectiveModeParams, isAllMode, type StoredSettings } from "../storage/history";
 import type { VimReviewCard as VimReviewCardData } from "../storage/review";
 import { Card } from "./common/Card";
 import { ChoiceCard, OptionGroup, Segmented, StartButton, Switch } from "./common/Form";
@@ -84,7 +85,7 @@ const SUMS_OPTIONS: readonly KindOption<SumsKind>[] = [
 
 /** Error codes of the chosen mode's settings. */
 function errorsOf<M extends Mode>(mode: M, settings: StoredSettings): readonly string[] {
-  return MODES[mode].validate(settings[mode]);
+  return MODES[mode].validate(effectiveModeParams(settings, mode));
 }
 
 /** Why the chosen mode cannot start now; empty when it can. */
@@ -164,6 +165,9 @@ export function ConfigScreen({
   onMarkVimCard,
 }: Props): ReactNode {
   const reviewing = settings.mode === "review";
+  const allMode = isAllMode(settings.mode) ? settings.mode : null;
+  const allOn = allMode !== null && settings.all[allMode];
+  const effectiveAutoLevel = autoLevel && !allOn;
   const errors = configErrors(settings, reviewCount);
   const generalErrors =
     settings.mode === "arithmetic" ? errors.filter((e) => e === "no-operation") : errors;
@@ -181,12 +185,25 @@ export function ConfigScreen({
 
       <Card title="Configuração" className="config-card">
         <div className="fields" data-panel="options">
+          {allMode !== null && (
+            <Switch
+              label="Todos"
+              hint="Sem foco em nível ou pontos fracos, igual para qualquer pessoa. Bom para competir."
+              checked={allOn}
+              onChange={(checked) => {
+                onChange({
+                  ...settings,
+                  all: { ...settings.all, [allMode]: checked },
+                });
+              }}
+            />
+          )}
           {supportsAutoLevel && onAutoLevelChange !== undefined && (
             <>
               <Switch
                 label="Nível automático"
                 detail={
-                  autoLevel && autoLevelCurrent !== undefined
+                  effectiveAutoLevel && autoLevelCurrent !== undefined
                     ? autoLevelTotal !== undefined
                       ? `· nível ${String(autoLevelCurrent)} de ${String(autoLevelTotal)}`
                       : `· nível ${String(autoLevelCurrent)}`
@@ -194,17 +211,18 @@ export function ConfigScreen({
                 }
                 hint={
                   settings.mode === "arithmetic"
-                    ? autoLevel
+                    ? effectiveAutoLevel
                       ? "Depois de cada rodada o app troca os intervalos para você acertar perto da meta."
                       : "Desligado: você escolhe os intervalos."
-                    : autoLevel
+                    : effectiveAutoLevel
                       ? "Depois de cada rodada o app ajusta os tipos para você acertar perto da meta."
                       : "Desligado: você escolhe os tipos."
                 }
-                checked={autoLevel}
+                checked={effectiveAutoLevel}
+                disabled={allOn}
                 onChange={onAutoLevelChange}
               />
-              {autoLevel && onTargetAccuracyChange !== undefined && (
+              {effectiveAutoLevel && onTargetAccuracyChange !== undefined && (
                 <Segmented
                   legend="Meta de acerto"
                   name="target-accuracy"
@@ -244,8 +262,9 @@ export function ConfigScreen({
 
           {settings.mode === "arithmetic" && (
             <ArithmeticFields
-              arithmetic={settings.arithmetic}
-              disabledRanges={autoLevel}
+              arithmetic={effectiveModeParams(settings, "arithmetic")}
+              disabledOps={allOn}
+              disabledRanges={effectiveAutoLevel || allOn}
               onChange={(arithmetic) => {
                 onChange({ ...settings, arithmetic });
               }}
@@ -253,7 +272,8 @@ export function ConfigScreen({
           )}
           {settings.mode === "factoring" && (
             <FactoringFields
-              factoring={settings.factoring}
+              factoring={effectiveModeParams(settings, "factoring")}
+              disabled={allOn}
               onChange={(factoring) => {
                 onChange({ ...settings, factoring });
               }}
@@ -271,8 +291,8 @@ export function ConfigScreen({
           {settings.mode === "sums" && (
             <KindFields
               options={SUMS_OPTIONS}
-              settings={settings.sums}
-              disabled={autoLevel}
+              settings={effectiveModeParams(settings, "sums")}
+              disabled={effectiveAutoLevel || allOn}
               onChange={(sums) => {
                 onChange({ ...settings, sums });
               }}
@@ -305,8 +325,8 @@ export function ConfigScreen({
           {settings.mode === "estimation" && (
             <KindFields
               options={ESTIMATION_OPTIONS}
-              settings={settings.estimation}
-              disabled={autoLevel}
+              settings={effectiveModeParams(settings, "estimation")}
+              disabled={effectiveAutoLevel || allOn}
               onChange={(estimation) => {
                 onChange({ ...settings, estimation });
               }}
@@ -394,10 +414,12 @@ const ARITHMETIC_PAIRS: readonly {
 
 function ArithmeticFields({
   arithmetic,
+  disabledOps,
   disabledRanges,
   onChange,
 }: {
   readonly arithmetic: ArithmeticSettings;
+  readonly disabledOps: boolean;
   readonly disabledRanges: boolean;
   readonly onChange: (arithmetic: ArithmeticSettings) => void;
 }): ReactNode {
@@ -408,9 +430,7 @@ function ArithmeticFields({
   const toggleOp = (op: Operation, enabled: boolean) => {
     patch({
       operations: enabled
-        ? arithmetic.operations.includes(op)
-          ? arithmetic.operations
-          : [...arithmetic.operations, op]
+        ? OPERATIONS.filter((o) => o === op || arithmetic.operations.includes(o))
         : arithmetic.operations.filter((o) => o !== op),
     });
   };
@@ -462,6 +482,7 @@ function ArithmeticFields({
                     label={label}
                     example={example}
                     checked={arithmetic.operations.includes(op)}
+                    disabled={disabledOps}
                     onChange={(checked) => {
                       toggleOp(op, checked);
                     }}
@@ -496,9 +517,11 @@ function ArithmeticFields({
 
 function FactoringFields({
   factoring,
+  disabled = false,
   onChange,
 }: {
   readonly factoring: FactoringSettings;
+  readonly disabled?: boolean;
   readonly onChange: (factoring: FactoringSettings) => void;
 }): ReactNode {
   return (
@@ -513,6 +536,7 @@ function FactoringFields({
               label={`Nível ${String(level)}: ${name}`}
               example={example}
               checked={enabled}
+              disabled={disabled}
               onChange={(checked) => {
                 onChange({
                   levels: checked

@@ -9,13 +9,11 @@ export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7];
 export const ALL_MOTION_LEVELS: readonly Level[] = [2, 3, 4, 5, 6, 7];
 
 export function isMotionLevel(value: unknown): value is Level {
-  void value;
-  throw new Error("todo");
+  return LEVELS.includes(value as Level);
 }
 
 export function isMotionSelection(value: unknown): value is MotionSelection {
-  void value;
-  throw new Error("todo");
+  return value === "all" || isMotionLevel(value);
 }
 
 /** Short name of each level, for the level picker (T90 AC-9). */

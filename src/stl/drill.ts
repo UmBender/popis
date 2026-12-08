@@ -34,13 +34,11 @@ export type StlLevel = (typeof STL_LEVELS)[number];
 export type StlSelection = StlLevel | "all";
 
 export function isStlLevel(value: unknown): value is StlLevel {
-  void value;
-  throw new Error("todo");
+  return STL_LEVELS.includes(value as StlLevel);
 }
 
 export function isStlSelection(value: unknown): value is StlSelection {
-  void value;
-  throw new Error("todo");
+  return value === "all" || isStlLevel(value);
 }
 
 export const STL_MODELS = [
@@ -709,9 +707,14 @@ const GENERATORS: Readonly<Record<StlModel, (rng: Rng) => Snippet>> = {
   accumulate_int: genAccumulateInt,
 };
 
+const MODEL_LEVEL_MAP = new Map<StlModel, StlLevel>(
+  STL_LEVELS.flatMap((lv) => STL_LEVEL_MODELS[lv].map((m) => [m, lv] as const)),
+);
+
 export function modelLevel(model: StlModel): StlLevel {
-  void model;
-  throw new Error("todo");
+  const level = MODEL_LEVEL_MAP.get(model);
+  if (level === undefined) throw new Error(`Unknown STL model: ${model}`);
+  return level;
 }
 
 /** Deterministically generates the `index`-th STL output item for `seed` and `selection`. */
@@ -721,12 +724,12 @@ export function generateStlItem(
   selection: StlSelection,
   models?: readonly StlModel[],
 ): StlItem {
-  if (selection === "all") throw new Error("todo");
-  const level = selection;
   const itemSeed = deriveSeed(seed, index);
   const rng = createRng(itemSeed);
-  const pool = models !== undefined && models.length > 0 ? models : STL_LEVEL_MODELS[level];
+  const defaultPool = selection === "all" ? STL_MODELS : STL_LEVEL_MODELS[selection];
+  const pool = models !== undefined && models.length > 0 ? models : defaultPool;
   const model = rng.pick(pool);
+  const level = selection === "all" ? modelLevel(model) : selection;
   const snippet = GENERATORS[model](rng);
   return {
     index,

@@ -205,7 +205,7 @@ export function stlOutputEvents(
   return round.results.map((r) => ({
     at,
     drill: "stl.out",
-    config: `stl-L${String(r.level)}`,
+    config: round.config?.level === "all" ? "all" : `stl-L${String(r.level)}`,
     kc: r.kc,
     ok: r.ok,
     timeMs: r.timeMs,

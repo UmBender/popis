@@ -1,5 +1,5 @@
 import { isEditSelection, type EditSelection } from "../vim/edit-levels";
-import { LEVELS, type Level, type MotionSelection } from "../vim/levels";
+import { isMotionSelection, type MotionSelection } from "../vim/levels";
 import { PREVIEW_MODES, type PreviewMode } from "../vim/preview";
 import { ROUND_DURATIONS_S } from "../vim/round";
 import type { KeyValueStore } from "./history";
@@ -91,8 +91,6 @@ function writeJson(store: KeyValueStore, key: string, value: unknown): void {
   }
 }
 
-const isLevel = (value: unknown): value is Level => LEVELS.includes(value as Level);
-
 const isDuration = (value: unknown): value is number =>
   ROUND_DURATIONS_S.includes(value as (typeof ROUND_DURATIONS_S)[number]);
 
@@ -104,7 +102,7 @@ export function parseVimSettings(value: unknown): VimSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
   const preview = isPreviewMode(raw["preview"]) ? raw["preview"] : undefined;
   return {
-    level: isLevel(raw["level"]) ? raw["level"] : DEFAULT_VIM_SETTINGS.level,
+    level: isMotionSelection(raw["level"]) ? raw["level"] : DEFAULT_VIM_SETTINGS.level,
     durationS: isDuration(raw["durationS"]) ? raw["durationS"] : DEFAULT_VIM_SETTINGS.durationS,
     ...(preview !== undefined ? { preview } : {}),
   };
@@ -131,7 +129,7 @@ function isVimResult(value: unknown): value is VimResult {
   return (
     r["version"] === 1 &&
     (kind === undefined || kind === "motion") &&
-    isLevel(r["level"]) &&
+    isMotionSelection(r["level"]) &&
     hasNumbers(r)
   );
 }

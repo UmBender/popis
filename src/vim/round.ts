@@ -119,8 +119,8 @@ function finishTarget(round: Round, now: number, keys: number, skipped: boolean)
 export function pressRoundKey(round: Round, key: Key, now: number): Round {
   if (round.finished || round.pausedAt !== null) return round;
   if (timeIsUp(round, now)) return { ...round, finished: true };
-  if (round.config.level === "all") throw new Error("todo");
-  const typed = pressKey(round.vim, key, round.config.level);
+  const activeLevel = round.config.level === "all" ? 7 : round.config.level;
+  const typed = pressKey(round.vim, key, activeLevel);
   const keys = round.keys + 1;
   const { cursor } = typed.state;
   const started = {

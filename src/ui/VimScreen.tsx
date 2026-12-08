@@ -46,7 +46,7 @@ import {
 } from "../storage/vim";
 import { lessonForHelpKey } from "../vim/curriculum";
 import { formatKeys, keyFromEvent, parseKeys, type Key } from "../vim/keys";
-import { LEVEL_NAMES, LEVELS, levelHelp, type Level } from "../vim/levels";
+import { LEVEL_NAMES, LEVELS, levelHelp, type Level, type MotionSelection } from "../vim/levels";
 import { recalculateOptimal } from "../vim/optimal";
 import {
   assistedSplit,
@@ -562,9 +562,9 @@ function MotionDrill({
   const allHelp = levelHelp(activeLevel);
   const currentHelp = allHelp.filter((h) => h.level === activeLevel);
   const earlierHelp = allHelp.filter((h) => h.level < activeLevel);
-  const levelOptions: readonly VimLevelOption<(typeof LEVELS)[number]>[] = useMemo(
-    () =>
-      LEVELS.map((lv) => ({
+  const levelOptions: readonly VimLevelOption<MotionSelection>[] = useMemo(
+    () => [
+      ...LEVELS.map((lv) => ({
         value: lv,
         label: `${String(lv)} · ${LEVEL_NAMES[lv]}`,
         tipTitle: lv === 1 ? "O nível 1 tem" : `O nível ${String(lv)} acrescenta`,
@@ -572,6 +572,17 @@ function MotionDrill({
           .filter((h) => h.level === lv)
           .map((h) => ({ code: h.keys, text: h.text })),
       })),
+      {
+        value: "all",
+        label: "Todos",
+        tipTitle: "Todos os níveis (2–7)",
+        items: [
+          {
+            text: "Níveis 2 a 7 com a mesma chance, sem foco em nível. Bom para competir.",
+          },
+        ],
+      },
+    ],
     [],
   );
   const currentEntries = useMemo(
@@ -617,7 +628,8 @@ function MotionDrill({
   }, [previewVisible, previewBlocks, plan.matchedKeys, vim, target.target, activeLevel]);
 
   if (phase === "config") {
-    const autoOn = adaptive.autoLevel["vim-motion"];
+    const isAll = settings.level === "all";
+    const autoOn = !isAll && adaptive.autoLevel["vim-motion"];
     return (
       <form className="screen config vim" onSubmit={submit}>
         <GroupTabs
@@ -636,6 +648,7 @@ function MotionDrill({
               detail={autoOn ? `· agora no nível ${String(settings.level)}` : undefined}
               hint="Ajusta o nível depois de cada rodada para chegar à meta de acerto."
               checked={autoOn}
+              disabled={isAll}
               onChange={(checked) => {
                 updateAdaptive({
                   autoLevel: { ...adaptive.autoLevel, "vim-motion": checked },
@@ -934,7 +947,7 @@ function VimResults({
       seed={
         <>
           <span data-testid="vim-config">
-            {`nível ${String(settings.level)} · ${String(settings.durationS)} s`}
+            {`${round.config.level === "all" ? "Todos" : `nível ${String(round.config.level)}`} · ${String(settings.durationS)} s`}
           </span>{" "}
           · seed <span data-testid="vim-seed">{round.config.seed}</span>
         </>

@@ -35,6 +35,7 @@ import {
 import { loadAllEvents } from "../storage/events";
 import {
   appendSession,
+  effectiveModeParams,
   loadHistory,
   loadSettings,
   saveSettings,
@@ -59,6 +60,7 @@ import {
   type VimDrill,
 } from "../storage/vim";
 import { isEditLevel } from "../vim/edit-levels";
+import { isMotionLevel } from "../vim/levels";
 import { skillLabel } from "./format";
 import { Brand } from "./Brand";
 import { ROUND_EXIT_HINT, VIM_EXIT_HINT, type Hint } from "./keys";
@@ -289,6 +291,17 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     [store],
   );
 
+  const updateSettings = useCallback(
+    (updater: StoredSettings | ((prev: StoredSettings) => StoredSettings)) => {
+      setSettings((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        saveSettings(store, next);
+        return next;
+      });
+    },
+    [store],
+  );
+
   const nowWall = clock.wallTime();
   // Read again each time the menu shows or the deck changes, so the last session counts.
   const history = useMemo(
@@ -312,7 +325,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const matched = matchingSessions(
     history,
     settings.mode,
-    settings[settings.mode],
+    effectiveModeParams(settings, settings.mode),
     settings.durationS * 1000,
   );
   const rounds: RoundPoint[] = matched.map((r) => ({
@@ -434,7 +447,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
 
   const start = () => {
     saveSettings(store, settings);
-    let params: JsonValue = settings[settings.mode];
+    let params: JsonValue = effectiveModeParams(settings, settings.mode);
     if (settings.mode === "review") {
       // Due FSRS calculation cards come from the deck at start, never from settings.
       const deck = syncReviewDeck(store, loadHistory(store), clock.wallTime());
@@ -481,9 +494,11 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
       const allEvents = loadAllEvents(store);
       recordSessionReview(store, record, allEvents, finishedAt);
       const currentAdaptive = loadAdaptiveSettings(store);
+      const currentSettings = loadSettings(store);
       if (
         (mode === "arithmetic" || mode === "estimation" || mode === "sums") &&
-        currentAdaptive.autoLevel[mode]
+        currentAdaptive.autoLevel[mode] &&
+        !currentSettings.all[mode]
       ) {
         const elo = replayElo(allEvents, finishedAt);
         const modeRatings = Object.entries(elo.users)
@@ -495,7 +510,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             : INITIAL_ELO;
         const count = drillLevelCount(mode);
         const ratings = defaultLevelRatings(count);
-        setSettings((prev) => {
+        updateSettings((prev) => {
+          if (prev.all[mode]) return prev;
           const curLevel =
             mode === "arithmetic"
               ? levelOfArithmetic(prev.arithmetic)
@@ -508,21 +524,18 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             levelRatings: ratings,
             targetAccuracy: currentAdaptive.targetAccuracy,
           });
-          const nextSettings: StoredSettings =
-            mode === "arithmetic"
-              ? { ...prev, arithmetic: arithmeticForLevel(nextLevel, prev.arithmetic) }
-              : mode === "estimation"
-                ? { ...prev, estimation: estimationForLevel(nextLevel) }
-                : { ...prev, sums: sumsForLevel(nextLevel) };
-          saveSettings(store, nextSettings);
-          return nextSettings;
+          return mode === "arithmetic"
+            ? { ...prev, arithmetic: arithmeticForLevel(nextLevel, prev.arithmetic) }
+            : mode === "estimation"
+              ? { ...prev, estimation: estimationForLevel(nextLevel) }
+              : { ...prev, sums: sumsForLevel(nextLevel) };
         });
       }
       setDeckRev((n) => n + 1);
       const best = Math.max(0, ...scoresOf(loadHistory(store), mode, params, durationMs));
       setScreen({ name: "results", mode, log: session.log, seed, durationMs, best });
     },
-    [clock, store, gameMode],
+    [clock, store, gameMode, updateSettings],
   );
 
   const abort = useCallback(() => {
@@ -856,21 +869,30 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             autoStart={autoStart}
             onChooseItem={(targetId, level) => {
               if (level !== undefined) {
-                if (targetId === "vim-motion") {
+                if (targetId === "vim-motion" && isMotionLevel(level)) {
                   const cur = loadVimSettings(store);
-                  saveVimSettings(store, { ...cur, level: level as typeof cur.level });
+                  saveVimSettings(store, { ...cur, level });
                 } else if (targetId === "vim-edit" && isEditLevel(level)) {
                   const cur = loadVimEditSettings(store);
                   saveVimEditSettings(store, { ...cur, level });
                 } else if (targetId === "arithmetic") {
-                  setSettings((prev) => ({
+                  updateSettings((prev) => ({
                     ...prev,
+                    all: { ...prev.all, arithmetic: false },
                     arithmetic: arithmeticForLevel(level, prev.arithmetic),
                   }));
                 } else if (targetId === "estimation") {
-                  setSettings((prev) => ({ ...prev, estimation: estimationForLevel(level) }));
+                  updateSettings((prev) => ({
+                    ...prev,
+                    all: { ...prev.all, estimation: false },
+                    estimation: estimationForLevel(level),
+                  }));
                 } else if (targetId === "sums") {
-                  setSettings((prev) => ({ ...prev, sums: sumsForLevel(level) }));
+                  updateSettings((prev) => ({
+                    ...prev,
+                    all: { ...prev.all, sums: false },
+                    sums: sumsForLevel(level),
+                  }));
                 }
               }
               choose(targetId);
@@ -941,7 +963,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           <ConfigScreen
             settings={settings}
             reviewCount={settings.mode === "review" ? dueCalcCards.length : reviewCount}
-            onChange={setSettings}
+            onChange={updateSettings}
             onStart={start}
             rounds={rounds}
             now={nowWall}

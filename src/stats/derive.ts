@@ -41,8 +41,7 @@ export function mainCommand(solution: string): string {
 
 /** Event `config` tag for a Vim motion round or stored result. */
 export function motionEventConfig(level: MotionSelection): string {
-  void level;
-  throw new Error("todo");
+  return level === "all" ? "all" : `L${String(level)}`;
 }
 
 /** One event per target of a Vim motion round. */
@@ -50,10 +49,11 @@ export function motionEvents(
   round: Pick<Round, "config" | "results">,
   at: number,
 ): TrainingEvent[] {
+  const config = motionEventConfig(round.config.level);
   return round.results.map((r) => ({
     at,
     drill: "vim.motion",
-    config: `L${String(round.config.level)}`,
+    config,
     kc: mainCommand(r.solution),
     ok: !r.skipped,
     timeMs: r.timeMs,

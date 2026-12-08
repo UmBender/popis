@@ -202,8 +202,10 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
       label: "Vim: Movimento",
       configs: groupByConfig(
         input.vimMotion,
-        (r) => `vim-motion|L${String(r.level)}|${String(r.durationS)}s`,
-        (r) => `Nível ${String(r.level)} · ${String(r.durationS)} s`,
+        (r) =>
+          `vim-motion|${r.level === "all" ? "all" : `L${String(r.level)}`}|${String(r.durationS)}s`,
+        (r) =>
+          `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${String(r.durationS)} s`,
         "alvos/min",
         (r) => ({
           at: r.finishedAt,
