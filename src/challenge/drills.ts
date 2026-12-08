@@ -11,7 +11,13 @@ import { generateRegexItemForLevel } from "../regex/levels";
 import { generateEditForLevel } from "../vim/drills/edit";
 import { generateTarget } from "../vim/drills/target";
 import { generateCodeSnippet } from "../typing/codegen";
-import { initialWords, parseTextSettings, textConfigLabel, timeLimitMs } from "../typing/text";
+import {
+  DEFAULT_TEXT_SETTINGS,
+  initialWords,
+  parseTextSettings,
+  textConfigLabel,
+  timeLimitMs,
+} from "../typing/text";
 import { LANGUAGES } from "../typing/corpus";
 import { generateStlItem } from "../stl/drill";
 import { generateIcpcItem } from "../icpc/drill";
@@ -63,13 +69,14 @@ import {
 } from "../storage/icpc";
 import { TYPING_KEY, TYPING_SETTINGS_KEY } from "../storage/typing";
 import { TEXT_TYPING_KEY, TEXT_TYPING_SETTINGS_KEY } from "../storage/text-typing";
-import { DEFAULT_TEXT_SETTINGS } from "../typing/text";
 import { CHALLENGE_DRILLS, type ChallengeDrillId } from "./types";
 
-type Record_ = Record<string, unknown>;
+type PlainRecord = Record<string, unknown>;
 
-function asRecord(raw: unknown): Record_ | null {
-  return typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record_) : null;
+function asRecord(raw: unknown): PlainRecord | null {
+  return typeof raw === "object" && raw !== null && !Array.isArray(raw)
+    ? (raw as PlainRecord)
+    : null;
 }
 
 const json = (value: unknown): JsonValue => value as JsonValue;
@@ -84,7 +91,7 @@ export type RoundScore = { readonly score: number; readonly detail: string };
 type Adapter = {
   readonly defaults: JsonValue;
   /** Normalized config from a plain object, or null. */
-  readonly parse: (raw: Record_) => JsonValue | null;
+  readonly parse: (raw: PlainRecord) => JsonValue | null;
   readonly prompts: (config: JsonValue, seed: number, k: number) => readonly string[];
   readonly durationMs: (config: JsonValue) => number;
   readonly label: (config: JsonValue) => string;
@@ -102,7 +109,7 @@ export type ChallengeStorage = {
   readonly scoreOf: (record: unknown) => RoundScore | null;
 };
 
-const num = (record: Record_, key: string): number => {
+const num = (record: PlainRecord, key: string): number => {
   const value = record[key];
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 };
@@ -379,8 +386,6 @@ const same = (settingsKey: string, resultKey: string, scoreOf: ChallengeStorage[
   scoreOf,
 });
 
-const WPM_SCORE = wpmScore;
-
 /** Storage of the non-calculation drills; null for the calculation modes (ADR-T93-1). */
 export function challengeStorage(drill: ChallengeDrillId): ChallengeStorage | null {
   switch (drill) {
@@ -421,10 +426,10 @@ export function challengeStorage(drill: ChallengeDrillId): ChallengeStorage | nu
         settingsKey: TYPING_SETTINGS_KEY,
         stored: (config) => json(field(config, "languages")),
         resultKey: TYPING_KEY,
-        scoreOf: WPM_SCORE,
+        scoreOf: wpmScore,
       };
     case "text":
-      return same(TEXT_TYPING_SETTINGS_KEY, TEXT_TYPING_KEY, WPM_SCORE);
+      return same(TEXT_TYPING_SETTINGS_KEY, TEXT_TYPING_KEY, wpmScore);
     default:
       return null;
   }
