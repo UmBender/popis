@@ -194,8 +194,16 @@ formato quebrar os dados de um deles, migre os dados e mantenha o teste.
 
 Fora do `check`:
 
-- `npm run test:e2e` roda o Playwright, antes de pedir review em tasks que
-  mexem em `src/ui/`.
+- `npm run check:full` roda `typecheck`, `lint`, `format:check`, `coverage` e
+  `build` executando o Vitest uma única vez (para tasks grandes e integração).
+- `npm run test:e2e` roda o Playwright completo (para tasks grandes ou
+  integração em `main`; em tasks pequenas e encapsuladas, rode apenas os specs
+  da tela alterada).
+- `npm run test:stress` roda testes de carga/estresse de longa duração
+  (`src/storage/size.test.ts`, ADR-0003), ao mexer em `src/storage/` ou na
+  integração.
+- `npm run test:timing` roda os limites de tempo em milissegundos
+  (`*.timing.test.ts`, ADR-T66-1).
 - `npm run test:fuzz` roda os testes de propriedade com muito mais casos
   (`FC_NUM_RUNS=20000`) e uma seed nova a cada execução; no `check` e na
   `coverage` a seed é fixa (ADR-T37-1). Para reproduzir uma falha, use
