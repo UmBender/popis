@@ -1,10 +1,31 @@
 import { createRng, deriveSeed } from "../../core/rng";
 import type { RegexDialect } from "../compile";
 import { REGEX_ITEM_KINDS, type RegexItem, type RegexItemKind } from "../types";
-import { CASAR_BUILDERS } from "./casar";
-import { EXTRAIR_BUILDERS } from "./extrair";
-import { LER_BUILDERS } from "./ler";
-import { TROCAR_BUILDERS } from "./trocar";
+import { CASAR_BUILDERS, CASAR_FAMILIES } from "./casar";
+import { EXTRAIR_BUILDERS, EXTRAIR_FAMILIES } from "./extrair";
+import { LER_BUILDERS, LER_FAMILIES } from "./ler";
+import { TROCAR_BUILDERS, TROCAR_FAMILIES } from "./trocar";
+
+export const REGEX_FAMILIES: readonly string[] = [
+  ...CASAR_FAMILIES,
+  ...LER_FAMILIES,
+  ...EXTRAIR_FAMILIES,
+  ...TROCAR_FAMILIES,
+];
+
+/** Deterministic generator for a specific named regex family. */
+export function generateRegexItemByFamily(
+  seed: number,
+  index: number,
+  dialect: RegexDialect,
+  family: string,
+): RegexItem {
+  void seed;
+  void index;
+  void dialect;
+  void family;
+  throw new Error("todo");
+}
 
 /** Deterministic generator for regex practice items (AC-3). */
 export function generateRegexItem(

@@ -12,6 +12,7 @@ import { compareDailyModes, recommendAll, type Recommendation } from "../../stat
 import { loadAdaptiveSettings } from "../../storage/adaptive";
 import { loadAllEvents, loadEvents } from "../../storage/events";
 import { loadGdbOutResults, loadGdbResults } from "../../storage/gdb";
+import { loadRegexResults } from "../../storage/regex";
 import { loadShellResults } from "../../storage/shell";
 import { loadGoals, removeGoal, saveGoal, type StoredGoals } from "../../storage/goals";
 import { loadHistory } from "../../storage/history";
@@ -58,6 +59,7 @@ export function ProgressScreen({
           gdbCmd: loadGdbResults(store),
           gdbOut: loadGdbOutResults(store),
           shellCmd: loadShellResults(store),
+          regexPractice: loadRegexResults(store),
           events: loadEvents(store),
         },
         now,

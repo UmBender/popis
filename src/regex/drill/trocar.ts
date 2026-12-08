@@ -33,6 +33,14 @@ function makeTrocar(
   };
 }
 
+export const TROCAR_FAMILIES: readonly string[] = [
+  "date-br",
+  "collapse-spaces",
+  "trim-trailing",
+  "swap-pair",
+  "case-to-caso",
+];
+
 export const TROCAR_BUILDERS: readonly TrocarBuilder[] = [
   (rng, dialect, id) => {
     const y1 = rng.int(2021, 2027);

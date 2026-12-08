@@ -55,12 +55,14 @@ import {
 import { isGdbCmdLevel } from "../gdb/cmd-levels";
 import { isGdbOutDrillLevel } from "../gdb/out-levels";
 import { isShellLevel } from "../shell/levels";
+import { isRegexLevel } from "../regex/levels";
 import {
   loadGdbOutSettings,
   loadGdbSettings,
   saveGdbOutSettings,
   saveGdbSettings,
 } from "../storage/gdb";
+import { loadRegexSettings, saveRegexSettings } from "../storage/regex";
 import { loadShellSettings, saveShellSettings } from "../storage/shell";
 import {
   loadVimEditSettings,
@@ -100,6 +102,7 @@ import { StlScreen } from "./StlScreen";
 import { GuideScreen } from "./GuideScreen";
 import { IcpcScreen } from "./IcpcScreen";
 import { RegexScreen, type RegexDrill } from "./RegexScreen";
+import type { RegexPracticeFocus } from "./regex/PracticeDrill";
 import type { GuideLearnItem, GuideLink } from "../guide/content";
 import { parseKactlHash } from "../ref/kactl/link";
 import { parseRefView } from "../ref/link";
@@ -277,6 +280,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [gdbCmdPractice, setGdbCmdPractice] = useState<GdbCmdPracticeFocus | null>(null);
   const [gdbOutPractice, setGdbOutPractice] = useState<GdbOutPracticeFocus | null>(null);
   const [shellCmdPractice, setShellCmdPractice] = useState<ShellPracticeFocus | null>(null);
+  const [regexPractice, setRegexPractice] = useState<RegexPracticeFocus | null>(null);
   const isNarrow = useMedia("(max-width: 48rem)", narrow);
   const touch = useMedia("(hover: none) and (pointer: coarse)");
 
@@ -400,6 +404,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     setGdbCmdPractice(null);
     setGdbOutPractice(null);
     setShellCmdPractice(null);
+    setRegexPractice(null);
     setFocusTypingTab(false);
     setItem(id);
     setHome(false);
@@ -771,6 +776,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           commandPractice={shellCmdPractice}
           onExitCommandPractice={() => {
             setShellCmdPractice(null);
+            setRegexPractice(null);
           }}
           initialLesson={shellLesson}
           onSelectTab={(tab) => {
@@ -795,8 +801,17 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             setRegexLesson(lessonId ?? null);
             choose("regex-learn");
           }}
-          onPractice={() => {
+          onPractice={(focus) => {
             choose("regex-practice");
+            if (focus !== undefined) setRegexPractice(focus);
+          }}
+          onProgress={(sectionId) => {
+            setProgressFocus(sectionId);
+            choose("progress");
+          }}
+          practiceFocus={regexPractice}
+          onExitPractice={() => {
+            setRegexPractice(null);
           }}
           initialLesson={regexLesson}
           onSelectTab={(tab) => {
@@ -925,6 +940,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
                 } else if (targetId === "shell-commands" && isShellLevel(level)) {
                   const cur = loadShellSettings(store);
                   saveShellSettings(store, { ...cur, level });
+                } else if (targetId === "regex-practice" && isRegexLevel(level)) {
+                  const cur = loadRegexSettings(store);
+                  saveRegexSettings(store, { ...cur, level });
                 } else if (targetId === "arithmetic") {
                   updateSettings((prev) => ({
                     ...prev,

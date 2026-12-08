@@ -24,7 +24,7 @@ import { useExampleStepper } from "../learn/useExampleStepper";
 import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
 import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
 import { CasarLines, ExtrairLines, HighlightedText, LerLines, TrocarLines } from "./MatchLines";
-import { canonicalDisplay } from "./PracticeDrill";
+import { canonicalDisplay, type RegexPracticeFocus } from "./PracticeDrill";
 import { useFrameValue } from "./useFrameValue";
 
 /** One regex example step every 1400 ms in the animated example. */
@@ -33,7 +33,7 @@ const STEP_MS = 1400;
 type Props = {
   readonly store: KeyValueStore;
   readonly onBack: () => void;
-  readonly onPractice?: () => void;
+  readonly onPractice?: (focus?: RegexPracticeFocus) => void;
   readonly initialLesson?: string | null;
   readonly onSelectTab?: (tab: RegexDrill) => void;
   readonly autoFocusTab?: boolean;

@@ -20,6 +20,7 @@ export type AutoLevelDrill =
   | "gdb-commands"
   | "gdb-output"
   | "shell-commands"
+  | "regex-practice"
   | "arithmetic"
   | "estimation"
   | "sums";
@@ -30,6 +31,7 @@ export const AUTO_LEVEL_DRILLS: readonly AutoLevelDrill[] = [
   "gdb-commands",
   "gdb-output",
   "shell-commands",
+  "regex-practice",
   "arithmetic",
   "estimation",
   "sums",
@@ -221,6 +223,8 @@ export function drillLevelCount(drill: AutoLevelDrill): number {
     case "gdb-output":
       return 6;
     case "shell-commands":
+      return 5;
+    case "regex-practice":
       return 5;
     case "arithmetic":
       return ARITHMETIC_LEVELS.length;

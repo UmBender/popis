@@ -16,7 +16,7 @@ import {
   type LerEval,
   type TrocarEval,
 } from "../../regex/check";
-import { REGEX_DIALECTS, REGEX_DIALECT_LABELS } from "../../regex/compile";
+import { REGEX_DIALECTS, REGEX_DIALECT_LABELS, type RegexDialect } from "../../regex/compile";
 import { REGEX_LESSONS, regexLessonForToken } from "../../regex/curriculum";
 import {
   advanceSkippedRegexItem,
@@ -31,7 +31,12 @@ import {
   touchRegexRound,
   type RegexRound,
 } from "../../regex/round";
-import { REGEX_ITEM_KINDS, REGEX_KIND_LABELS, type RegexItem } from "../../regex/types";
+import {
+  REGEX_ITEM_KINDS,
+  REGEX_KIND_LABELS,
+  type RegexItem,
+  type RegexItemKind,
+} from "../../regex/types";
 import { recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
 import {
@@ -59,13 +64,22 @@ import { useFrameValue } from "./useFrameValue";
 
 const TICK_MS = 100;
 
-type Props = {
+export type RegexPracticeFocus = {
+  readonly title: string;
+  readonly dialect: RegexDialect;
+  readonly kinds: readonly RegexItemKind[];
+};
+
+export type PracticeDrillProps = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
   readonly newSeed: () => number;
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
+  readonly onProgress?: (sectionId: "regex-practice") => void;
+  readonly practiceFocus?: RegexPracticeFocus | null;
+  readonly onExitPractice?: () => void;
   readonly onSelectTab?: (tab: RegexDrill) => void;
   readonly autoFocusTab?: boolean;
 };
@@ -82,7 +96,7 @@ function newRun(settings: RegexSettings, seed: number, run: number): Run {
     round: startRegexRound({
       seed,
       dialect: settings.dialect,
-      kinds: settings.kinds,
+      kinds: REGEX_ITEM_KINDS,
     }),
     run,
   };
@@ -101,7 +115,7 @@ function emptySelection(item: RegexItem): boolean[] {
   return item.kind === "ler" ? item.lines.map(() => false) : [];
 }
 
-/** Regex Prática screen: live-highlighted 5-item round with stopwatch (T45 AC-5, ADR-T90-1). */
+/** Regex Prática screen: live-highlighted 5-item round with stopwatch (T45 AC-5, ADR-T90-1, ADR-T100-1). */
 export function PracticeDrill({
   clock,
   store,
@@ -109,10 +123,16 @@ export function PracticeDrill({
   onBack,
   onRunning,
   onLearn,
+  onProgress,
+  practiceFocus,
+  onExitPractice,
   onSelectTab,
   autoFocusTab,
-}: Props): ReactNode {
+}: PracticeDrillProps): ReactNode {
   void onBack;
+  void onProgress;
+  void practiceFocus;
+  void onExitPractice;
   const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() => newRun(loadRegexSettings(store), newSeed(), 0));
   const [results, setResults] = useState<readonly RegexRoundResult[]>(() =>
@@ -148,8 +168,9 @@ export function PracticeDrill({
         const stats = regexRoundStats(round);
         const at = clock.wallTime();
         appendRegexResult(store, {
-          version: 1,
+          version: 2,
           dialect: round.config.dialect,
+          level: run.settings.level,
           seed: round.config.seed,
           correct: stats.correct,
           skipped: stats.skipped,
@@ -388,12 +409,10 @@ export function PracticeDrill({
               title="Tipos de item"
               testId="regex-kinds-details"
               allKinds={REGEX_ITEM_KINDS}
-              selected={settings.kinds}
+              selected={REGEX_ITEM_KINDS}
               families={[{ title: "Tipos", kinds: REGEX_ITEM_KINDS }]}
               labels={REGEX_KIND_LABELS}
-              onChange={(kinds) => {
-                change({ kinds });
-              }}
+              onChange={() => {}}
             />
           </div>
 

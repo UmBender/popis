@@ -2,6 +2,7 @@ import type { JsonValue } from "../core/problem";
 import { MODE_IDS, MODES } from "../modes";
 import type { GdbCmdResult, GdbOutResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
+import type { RegexRoundResult } from "../storage/regex";
 import type { ShellCmdResult } from "../storage/shell";
 import type { TextResult } from "../storage/text-typing";
 import type { TypingResult } from "../storage/typing";
@@ -60,6 +61,7 @@ export type ProgressInput = {
   readonly gdbCmd?: readonly GdbCmdResult[];
   readonly gdbOut?: readonly GdbOutResult[];
   readonly shellCmd?: readonly ShellCmdResult[];
+  readonly regexPractice?: readonly RegexRoundResult[];
   readonly events: readonly TrainingEvent[];
 };
 

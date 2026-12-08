@@ -1,5 +1,5 @@
 import { REGEX_DIALECTS, type RegexDialect } from "../regex/compile";
-import { REGEX_ITEM_KINDS, type RegexItemKind } from "../regex/types";
+import { isRegexSelection, type RegexSelection } from "../regex/levels";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
 
 export const REGEX_KEY = "popis.regex";
@@ -7,18 +7,21 @@ export const REGEX_RESULTS_KEY = "popis.regex-results";
 export const MAX_REGEX_RESULTS = 200;
 
 export type RegexSettings = {
+  readonly version: 2;
   readonly dialect: RegexDialect;
-  readonly kinds: readonly RegexItemKind[];
+  readonly level: RegexSelection;
 };
 
 export const DEFAULT_REGEX_SETTINGS: RegexSettings = {
+  version: 2,
   dialect: "python",
-  kinds: REGEX_ITEM_KINDS,
+  level: 1,
 };
 
 export type RegexRoundResult = {
-  readonly version: 1;
+  readonly version: 2;
   readonly dialect: RegexDialect;
+  readonly level: RegexSelection;
   readonly seed: number;
   readonly correct: number;
   readonly skipped: number;
@@ -30,14 +33,14 @@ export type RegexRoundResult = {
 const isDialect = (value: unknown): value is RegexDialect =>
   REGEX_DIALECTS.includes(value as RegexDialect);
 
-/** Regex Prática settings from parsed JSON; invalid fields fall back to defaults. */
+/** Regex Prática settings from parsed JSON; invalid or legacy configs fall back to level 1 preserving valid dialect. */
 export function parseRegexSettings(value: unknown): RegexSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  const wanted = Array.isArray(raw["kinds"]) ? raw["kinds"] : [];
-  const kinds = REGEX_ITEM_KINDS.filter((kind) => wanted.includes(kind));
+  const validV2 = raw["kinds"] === undefined;
   return {
+    version: 2,
     dialect: isDialect(raw["dialect"]) ? raw["dialect"] : DEFAULT_REGEX_SETTINGS.dialect,
-    kinds: kinds.length > 0 ? kinds : REGEX_ITEM_KINDS,
+    level: validV2 && isRegexSelection(raw["level"]) ? raw["level"] : DEFAULT_REGEX_SETTINGS.level,
   };
 }
 
@@ -55,8 +58,9 @@ function isRegexRoundResult(value: unknown): value is RegexRoundResult {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (
-    r["version"] === 1 &&
+    r["version"] === 2 &&
     isDialect(r["dialect"]) &&
+    isRegexSelection(r["level"]) &&
     RESULT_NUMBERS.every((k) => typeof r[k] === "number" && Number.isFinite(r[k]))
   );
 }

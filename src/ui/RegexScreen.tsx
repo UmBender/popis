@@ -3,7 +3,7 @@ import type { Clock } from "../core/clock";
 import type { KeyValueStore } from "../storage/history";
 import { type GroupTab } from "./common/GroupTabs";
 import { LearnDrill } from "./regex/LearnDrill";
-import { PracticeDrill } from "./regex/PracticeDrill";
+import { PracticeDrill, type RegexPracticeFocus } from "./regex/PracticeDrill";
 
 export type RegexDrill = "learn" | "practice";
 
@@ -20,7 +20,10 @@ export type RegexScreenProps = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
-  readonly onPractice?: () => void;
+  readonly onPractice?: (focus?: RegexPracticeFocus) => void;
+  readonly onProgress?: (sectionId: "regex-practice") => void;
+  readonly practiceFocus?: RegexPracticeFocus | null;
+  readonly onExitPractice?: () => void;
   readonly initialLesson?: string | null;
   readonly onSelectTab?: (tab: RegexDrill) => void;
   readonly autoFocusTab?: boolean;
@@ -48,6 +51,9 @@ export function RegexScreen(props: RegexScreenProps): ReactNode {
       onBack={props.onBack}
       onRunning={props.onRunning}
       onLearn={props.onLearn}
+      onProgress={props.onProgress}
+      practiceFocus={props.practiceFocus}
+      onExitPractice={props.onExitPractice}
       onSelectTab={props.onSelectTab}
       autoFocusTab={props.autoFocusTab}
     />

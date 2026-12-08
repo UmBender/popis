@@ -55,6 +55,7 @@ export const DEFAULT_ADAPTIVE_SETTINGS: AdaptiveSettings = {
     "gdb-commands": false,
     "gdb-output": false,
     "shell-commands": false,
+    "regex-practice": false,
     arithmetic: false,
     estimation: false,
     sums: false,

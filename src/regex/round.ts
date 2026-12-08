@@ -1,6 +1,8 @@
+import { regexEventConfig } from "../stats/derive";
 import type { TrainingEvent } from "../stats/event";
 import type { RegexDialect } from "./compile";
 import { generateRegexItem } from "./drill";
+import { generateRegexItemForLevel, type RegexSelection } from "./levels";
 import type { RegexItem, RegexItemKind } from "./types";
 
 export const REGEX_ROUND_LENGTH = 5;
@@ -8,7 +10,8 @@ export const REGEX_ROUND_LENGTH = 5;
 export type RegexRoundConfig = {
   readonly seed: number;
   readonly dialect: RegexDialect;
-  readonly kinds: readonly RegexItemKind[];
+  readonly level?: RegexSelection;
+  readonly kinds?: readonly RegexItemKind[];
 };
 
 export type RegexItemRecord = {
@@ -43,7 +46,9 @@ export type RegexRoundStats = {
 
 export function startRegexRound(config: RegexRoundConfig): RegexRound {
   const items = Array.from({ length: REGEX_ROUND_LENGTH }, (_, i) =>
-    generateRegexItem(config.seed, i, config.dialect, config.kinds),
+    config.kinds !== undefined && config.kinds.length > 0
+      ? generateRegexItem(config.seed, i, config.dialect, config.kinds)
+      : generateRegexItemForLevel(config.seed, i, config.dialect, config.level ?? 1),
   );
   return {
     config,
@@ -165,10 +170,11 @@ export function regexRoundStats(round: RegexRound): RegexRoundStats {
 
 /** One T22 TrainingEvent per item in a finished regex practice round (AC-5). */
 export function regexPracticeEvents(round: RegexRound, wallTimeMs: number): TrainingEvent[] {
+  const config = regexEventConfig(round.config.level);
   return round.records.map((r) => ({
     at: wallTimeMs,
     drill: "regex.practice",
-    config: round.config.dialect,
+    config,
     kc: r.item.kc,
     ok: r.ok,
     timeMs: r.timeMs,

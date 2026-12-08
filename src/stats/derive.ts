@@ -1,5 +1,6 @@
 import type { GdbCmdSelection } from "../gdb/cmd-levels";
 import type { GdbOutSelection } from "../gdb/out-levels";
+import type { RegexSelection } from "../regex/levels";
 import type { Attempt } from "../session/engine";
 import type { ShellSelection } from "../shell/levels";
 import type { EditSelection } from "../vim/edit-levels";
@@ -24,6 +25,12 @@ export function gdbOutEventConfig(level?: GdbOutSelection): string {
 export function shellEventConfig(level?: ShellSelection): string {
   if (level === undefined) return "cmd";
   return level === "all" ? "all" : `L${String(level)}`;
+}
+
+/** Event `config` tag for a Regex Prática round or stored result. */
+export function regexEventConfig(level?: RegexSelection): string {
+  void level;
+  throw new Error("todo");
 }
 
 /** What `sessionEvents` needs of a stored session. */
