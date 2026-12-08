@@ -107,4 +107,17 @@ describe("challenge flows outside Cálculo", () => {
     expect(decoded?.ok === true && decoded.challenge.startAt).toBe(START + 5 * 60_000);
     expect(screen.queryByRole("region", { name: "Desafio" })).toBeNull();
   });
+
+  it("refused clipboard leaves the result on screen", async () => {
+    writeText.mockImplementation(() => Promise.reject(new Error("denied")));
+    playRegexChallenge();
+    const result = screen.getByRole("region", { name: "Resultado do desafio" });
+
+    await act(async () => {
+      fireEvent.click(within(result).getByRole("button", { name: "Copiar resultado" }));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole("region", { name: "Resultado do desafio" })).toBeTruthy();
+  });
 });
