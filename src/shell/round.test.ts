@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SHELL_DRILL_KINDS } from "./drill";
+import { generateShellItemForLevel } from "./levels";
 import {
   isShellRoundFinished,
   SHELL_DURATIONS_S,
@@ -83,5 +84,23 @@ describe("shell round engine (AC-5)", () => {
     round = submitShellCommand(round, round.current.canonical, 31_000);
     expect(isShellRoundFinished(round)).toBe(true);
     expect(shellRoundStats(round).correct).toBe(1);
+  });
+
+  it("supports leveled and Todos shell rounds deterministically and emits leveled shell.cmd events", () => {
+    const r1 = startShellRound({ durationMs: 60_000, seed: 41, level: 3 });
+    const r1Again = startShellRound({ durationMs: 60_000, seed: 41, level: 3 });
+    expect(r1.current).toEqual(r1Again.current);
+    expect(r1.current).toEqual(generateShellItemForLevel(41, 0, 3));
+
+    const rNext = submitShellCommand(r1, r1.current.canonical, 2000);
+    expect(rNext.current).toEqual(generateShellItemForLevel(41, 1, 3));
+    const eventsL3 = shellCommandEvents(rNext, 5000);
+    expect(eventsL3).toHaveLength(1);
+    expect(eventsL3[0]?.config).toBe("L3");
+
+    const rAll = startShellRound({ durationMs: 60_000, seed: 41, level: "all" });
+    expect(rAll.current).toEqual(generateShellItemForLevel(41, 0, "all"));
+    const rAllDone = submitShellCommand(rAll, rAll.current.canonical, 2000);
+    expect(shellCommandEvents(rAllDone, 5000)[0]?.config).toBe("all");
   });
 });

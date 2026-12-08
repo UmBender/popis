@@ -40,6 +40,12 @@ describe("format", () => {
     expect(skillLabel("gdb.out.unknown")).toBe("gdb.out.unknown");
   });
 
+  it("skillLabel names shell command kinds", () => {
+    expect(skillLabel("shell.compilar")).toBe("Compilar (g++, avisos, sanitizers)");
+    expect(skillLabel("shell.scripts")).toBe("Scripts (if, for, função, exit)");
+    expect(skillLabel("shell.unknown")).toBe("shell.unknown");
+  });
+
   it("seconds uses two decimals and a decimal comma", () => {
     expect(seconds(1500)).toBe("1,50 s");
     expect(seconds(0)).toBe("0,00 s");

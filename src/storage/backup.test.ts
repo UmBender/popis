@@ -6,6 +6,7 @@ import { backupFileName, exportData, importData } from "./backup";
 import { loadDaily } from "./daily";
 import { loadEvents, recordEvents } from "./events";
 import { loadGdbOutResults, loadGdbOutSettings, loadGdbResults, loadGdbSettings } from "./gdb";
+import { loadShellResults, loadShellSettings } from "./shell";
 import {
   appendSession,
   DEFAULT_SETTINGS,
@@ -347,6 +348,35 @@ describe("export and import", () => {
     expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
     expect(loadGdbOutSettings(fresh)).toEqual({ version: 2, durationS: 120, level: 1 });
     expect(loadGdbOutResults(fresh)).toEqual([]);
+  });
+
+  it("importing a legacy shell backup ignores kinds, keeps durationS at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.shell": {
+          durationS: 120,
+          kinds: ["texto", "scripts"],
+        },
+        "popis.shell-results": [
+          {
+            version: 1,
+            durationS: 120,
+            seed: 5,
+            correct: 6,
+            wrong: 1,
+            skipped: 0,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadShellSettings(fresh)).toEqual({ version: 2, durationS: 120, level: 1 });
+    expect(loadShellResults(fresh)).toEqual([]);
   });
 
   it("import joins the unlocked lessons", () => {

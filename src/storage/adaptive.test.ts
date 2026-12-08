@@ -184,6 +184,23 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     });
     expect(loadAdaptiveSettings(store).autoLevel["gdb-output"]).toBe(true);
   });
+
+  it("defaults shell-commands autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["shell-commands"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["shell-commands"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["shell-commands"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "shell-commands": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["shell-commands"]).toBe(true);
+  });
 });
 
 describe("daily typing settings (T33 AC-4)", () => {

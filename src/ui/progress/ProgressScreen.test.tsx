@@ -7,6 +7,7 @@ import { DAY_MS } from "../../stats/summary";
 import { recordEvents } from "../../storage/events";
 import { appendGdbOutResult, appendGdbResult } from "../../storage/gdb";
 import { appendSession, memoryStore, type SessionRecord } from "../../storage/history";
+import { appendShellResult } from "../../storage/shell";
 import { appendTextResult } from "../../storage/text-typing";
 import { appendTypingResult } from "../../storage/typing";
 import { appendVimEditResult, appendVimResult } from "../../storage/vim";
@@ -390,6 +391,38 @@ describe("RoundHistory AC-5", () => {
 
     const section = screen.getByTestId("progress-section-gdb-output");
     expect(section.textContent).toContain("GDB: Saída");
+    expect(section.textContent).toContain("Nível 1 · 60 s");
+    expect(section.textContent).toContain("Todos · 60 s");
+  });
+
+  it("renders Evolução section for shell-commands grouped by level and Todos", () => {
+    const store = memoryStore();
+    appendShellResult(store, {
+      version: 2,
+      level: 1,
+      durationS: 60,
+      seed: 1,
+      correct: 5,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE,
+    });
+    appendShellResult(store, {
+      version: 2,
+      level: "all",
+      durationS: 60,
+      seed: 2,
+      correct: 8,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE + DAY_MS,
+    });
+
+    const clock = manualClock(BASE + 10 * DAY_MS);
+    render(<ProgressScreen store={store} clock={clock} />);
+
+    const section = screen.getByTestId("progress-section-shell-commands");
+    expect(section.textContent).toContain("Shell: Comandos");
     expect(section.textContent).toContain("Nível 1 · 60 s");
     expect(section.textContent).toContain("Todos · 60 s");
   });

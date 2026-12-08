@@ -10,6 +10,7 @@ import {
   motionEventConfig,
   motionEvents,
   sessionEvents,
+  shellEventConfig,
 } from "./derive";
 import { eventKey } from "./event";
 
@@ -183,6 +184,15 @@ describe("gdbOutEventConfig", () => {
     expect(gdbOutEventConfig(1)).toBe("L1");
     expect(gdbOutEventConfig(6)).toBe("L6");
     expect(gdbOutEventConfig("all")).toBe("all");
+  });
+});
+
+describe("shellEventConfig", () => {
+  it("tags levels L1..L5, all, and legacy cmd", () => {
+    expect(shellEventConfig(undefined)).toBe("cmd");
+    expect(shellEventConfig(1)).toBe("L1");
+    expect(shellEventConfig(5)).toBe("L5");
+    expect(shellEventConfig("all")).toBe("all");
   });
 });
 

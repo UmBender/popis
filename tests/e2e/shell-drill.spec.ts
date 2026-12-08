@@ -59,10 +59,11 @@ test("T39: complete a Shell Aprender lesson and play a Comandos round", async ({
   await box.press("Enter");
   await expect(page.getByTestId("learn-done")).toBeVisible();
 
-  // Jump to Comandos via Treinar -> opens Configuração page; Começar opens round.
+  // Jump to Comandos via Treinar -> opens ephemeral focused practice; Começar opens round.
   await page.getByRole("button", { name: "Treinar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Shell" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+  await expect(page.getByTestId("shell-practice-focus")).toContainText("Praticando:");
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("shell-files")).toBeVisible();
   await expect(page.getByTestId("shell-terminal")).toBeVisible();
@@ -123,7 +124,7 @@ test("T54: a script lesson shows the annotated file next to each line", async ({
   await expect(page.getByTestId("learn-step")).toContainText("3");
 });
 
-test("T90 AC-2 & AC-10: Shell config fits 1280x720 collapsed, scrolls when kinds open, and Tab+Enter opens Aprender", async ({
+test("T99 AC-3 & T90 AC-10: Shell config fits 1280x720, shows LevelPicker tooltip on hover/focus, and Tab+Enter opens Aprender", async ({
   page,
 }) => {
   if (test.info().project.name === "mobile") return;
@@ -135,11 +136,12 @@ test("T90 AC-2 & AC-10: Shell config fits 1280x720 collapsed, scrolls when kinds
   expect(startBox).not.toBeNull();
   expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
 
-  const kindsDetails = page.getByTestId("shell-kinds-details");
-  await kindsDetails.locator("summary").click();
-  const lastCard = kindsDetails.locator(".choice-card").last();
-  await lastCard.scrollIntoViewIfNeeded();
-  await expect(lastCard).toBeVisible();
+  const levelGroup = page.getByRole("radiogroup", { name: "Nível" });
+  const level2 = levelGroup.getByRole("radio", { name: /2 · Rodar e comparar/ });
+  await level2.locator("..").hover();
+  await expect(page.getByTestId("shell-level-tip")).toBeVisible();
+  await level2.focus();
+  await expect(page.getByTestId("shell-level-tip")).toBeVisible();
 
   const ref = page.getByRole("group", { name: "Comandos" });
   await ref.locator("summary").click();
