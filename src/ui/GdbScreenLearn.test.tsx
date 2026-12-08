@@ -219,7 +219,7 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-was-done")).toBeTruthy();
   });
 
-  it("Treinar opens Saída with the lesson kinds selected", () => {
+  it("Treinar opens Saída in ephemeral focused practice without changing saved level or recording history", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => 11} />);
 
@@ -250,7 +250,13 @@ describe("GdbScreen Learn mode (AC-6)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Saída" }).checked).toBe(true);
-    expect(loadGdbOutSettings(store).kinds).toEqual(lesson.practiceOutputKinds);
+    expect(screen.getByTestId("gdb-out-practice-focus").textContent).toContain(
+      `Praticando: ${lesson.title}`,
+    );
+    expect(loadGdbOutSettings(store).level).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar aos níveis" }));
+    expect(screen.queryByTestId("gdb-out-practice-focus")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Nível" })).toBeTruthy();
 
     // Open an examine output lesson (u14-endian) to verify non-print `>` prompt prefix.
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));

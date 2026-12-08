@@ -141,3 +141,23 @@ test("T95 AC-3 & T90 AC-10: GDB config fits 1280x720, shows LevelPicker tooltip 
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("learn-explanation")).toBeVisible();
 });
+
+test("T98 AC-3: GDB Saída config fits 1280x720 and shows LevelPicker tooltip on hover/focus", async ({
+  page,
+}) => {
+  if (test.info().project.name === "mobile") return;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await pickItem(page, "Saída");
+
+  const startBox = await page.getByRole("button", { name: "Começar" }).boundingBox();
+  expect(startBox).not.toBeNull();
+  expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
+
+  const levelGroup = page.getByRole("radiogroup", { name: "Nível" });
+  const level4 = levelGroup.getByRole("radio", { name: /4 · Structs e ponteiros/ });
+  await level4.locator("..").hover();
+  await expect(page.getByTestId("gdb-out-level-tip")).toBeVisible();
+  await level4.focus();
+  await expect(page.getByTestId("gdb-out-level-tip")).toBeVisible();
+});

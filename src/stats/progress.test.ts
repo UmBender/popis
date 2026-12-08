@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { JsonValue } from "../core/problem";
 import { ALL_ARITHMETIC, DEFAULT_ARITHMETIC } from "../gen/arithmetic";
-import type { GdbCmdResult } from "../storage/gdb";
+import type { GdbCmdResult, GdbOutResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
 import type { VimEditResult, VimResult } from "../storage/vim";
 import { DAY_MS } from "./summary";
@@ -339,6 +339,51 @@ describe("computeProgress", () => {
     expect(section?.label).toBe("GDB: Comandos");
     expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
       new Set(["Nível 1 · 60 s", "Nível 4 · 30 s", "Todos · 60 s"]),
+    );
+  });
+
+  it("computeProgress groups gdb-output by level, duration, and Todos", () => {
+    const now = BASE + 10 * DAY_MS;
+    const gdbOut: GdbOutResult[] = [
+      {
+        version: 2,
+        level: 1,
+        durationS: 60,
+        seed: 1,
+        correct: 5,
+        wrong: 1,
+        skipped: 0,
+        finishedAt: BASE,
+      },
+      {
+        version: 2,
+        level: 6,
+        durationS: 30,
+        seed: 2,
+        correct: 3,
+        wrong: 0,
+        skipped: 0,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 2,
+        level: "all",
+        durationS: 60,
+        seed: 3,
+        correct: 7,
+        wrong: 2,
+        skipped: 0,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      { sessions: [], typing: [], text: [], vimMotion: [], vimEdit: [], gdbOut, events: [] },
+      now,
+    );
+    const section = progress.find((d) => d.id === "gdb-output");
+    expect(section?.label).toBe("GDB: Saída");
+    expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
+      new Set(["Nível 1 · 60 s", "Nível 6 · 30 s", "Todos · 60 s"]),
     );
   });
 

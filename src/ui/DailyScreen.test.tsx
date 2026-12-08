@@ -96,4 +96,29 @@ describe("DailyScreen completed blocks (T88 AC-4)", () => {
     fireEvent.click(openButtons[0]!);
     expect(onChooseItem).toHaveBeenCalledWith("gdb-commands", expect.any(Number));
   });
+
+  it("opens gdb-output daily block at the recommended level (T98 AC-6)", () => {
+    const store = memoryStore();
+    recordEvents(
+      store,
+      Array.from({ length: 10 }, (_, i) => ({
+        at: NOW - (10 - i) * 60_000,
+        drill: "gdb.out" as const,
+        config: "L4",
+        kc: "gdb.out.ponteiro",
+        ok: i < 8,
+        timeMs: 1800,
+        extra: { seed: 1, i, kind: "ponteiro", skipped: false },
+      })),
+      NOW,
+    );
+    const onChooseItem = vi.fn();
+    render(
+      <DailyScreen store={store} clock={clock} newSeed={() => SEED} onChooseItem={onChooseItem} />,
+    );
+
+    const openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
+    fireEvent.click(openButtons[0]!);
+    expect(onChooseItem).toHaveBeenCalledWith("gdb-output", expect.any(Number));
+  });
 });

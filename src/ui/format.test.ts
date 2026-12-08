@@ -31,10 +31,13 @@ describe("format", () => {
     expect(skillLabel("sums.loop")).toBe("Laços");
   });
 
-  it("skillLabel names gdb command kinds", () => {
+  it("skillLabel names gdb command and output kinds", () => {
     expect(skillLabel("gdb.cmd.break-cond")).toBe("Break condicional (if)");
     expect(skillLabel("gdb.cmd.andar")).toBe("Andar (next, step, finish, until)");
     expect(skillLabel("gdb.cmd.unknown")).toBe("gdb.cmd.unknown");
+    expect(skillLabel("gdb.out.formato")).toBe("Formatos (p/x, /d, /u, /o, /t)");
+    expect(skillLabel("gdb.out.ponteiro")).toBe("Ponteiros (*, ->, nullptr, whatis)");
+    expect(skillLabel("gdb.out.unknown")).toBe("gdb.out.unknown");
   });
 
   it("seconds uses two decimals and a decimal comma", () => {

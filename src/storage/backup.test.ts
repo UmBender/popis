@@ -5,7 +5,12 @@ import { DAY_MS } from "../stats/summary";
 import { backupFileName, exportData, importData } from "./backup";
 import { loadDaily } from "./daily";
 import { loadEvents, recordEvents } from "./events";
-import { loadGdbResults, loadGdbSettings } from "./gdb";
+import {
+  loadGdbOutResults,
+  loadGdbOutSettings,
+  loadGdbResults,
+  loadGdbSettings,
+} from "./gdb";
 import {
   appendSession,
   DEFAULT_SETTINGS,
@@ -316,6 +321,37 @@ describe("export and import", () => {
     expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
     expect(loadGdbSettings(fresh)).toEqual({ durationS: 120, level: 1 });
     expect(loadGdbResults(fresh)).toEqual([]);
+  });
+
+  it("importing a legacy gdb-output backup ignores kinds and old level, keeps durationS at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.gdb-output": {
+          durationS: 120,
+          level: 3,
+          kinds: ["formato", "memoria"],
+        },
+        "popis.gdb-output-results": [
+          {
+            version: 1,
+            durationS: 120,
+            level: 3,
+            seed: 5,
+            correct: 6,
+            wrong: 1,
+            skipped: 0,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadGdbOutSettings(fresh)).toEqual({ version: 2, durationS: 120, level: 1 });
+    expect(loadGdbOutResults(fresh)).toEqual([]);
   });
 
   it("import joins the unlocked lessons", () => {

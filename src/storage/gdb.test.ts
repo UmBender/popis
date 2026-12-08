@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { GDB_OUT_KINDS } from "../gdb/out-drill";
 import { memoryStore, type KeyValueStore } from "./history";
 import {
   DEFAULT_GDB_OUT_SETTINGS,
@@ -133,40 +132,76 @@ describe("gdb settings and results storage (AC-7, AC-8)", () => {
     }).not.toThrow();
   });
 
-  it("loads, saves and validates GDB Saída settings and results", () => {
+  it("loads default GDB Saída settings on an empty store and saves version 2 settings", () => {
     const store = memoryStore();
     expect(loadGdbOutSettings(store)).toEqual(DEFAULT_GDB_OUT_SETTINGS);
     expect(DEFAULT_GDB_OUT_SETTINGS).toEqual({
+      version: 2,
       durationS: 60,
       level: 1,
-      kinds: GDB_OUT_KINDS,
     });
 
-    saveGdbOutSettings(store, { durationS: 120, level: 3, kinds: ["formato", "memoria"] });
+    saveGdbOutSettings(store, { version: 2, durationS: 120, level: 5 });
     expect(store.getItem(GDB_OUT_KEY)).toBeTruthy();
     expect(loadGdbOutSettings(store)).toEqual({
+      version: 2,
       durationS: 120,
-      level: 3,
-      kinds: ["formato", "memoria"],
+      level: 5,
+    });
+
+    saveGdbOutSettings(store, { version: 2, durationS: 30, level: "all" });
+    expect(loadGdbOutSettings(store)).toEqual({
+      version: 2,
+      durationS: 30,
+      level: "all",
     });
 
     expect(parseGdbOutSettings(null)).toEqual(DEFAULT_GDB_OUT_SETTINGS);
-    expect(parseGdbOutSettings({ durationS: 99, level: 9, kinds: ["bad"] })).toEqual(
+    expect(parseGdbOutSettings({ version: 2, durationS: 99, level: 9 })).toEqual(
       DEFAULT_GDB_OUT_SETTINGS,
     );
-    expect(parseGdbOutSettings({ durationS: 30, level: 2, kinds: ["sizeof", "bad"] })).toEqual({
+    expect(parseGdbOutSettings({ version: 2, durationS: 30, level: "bad" })).toEqual({
+      version: 2,
       durationS: 30,
-      level: 2,
-      kinds: ["sizeof"],
+      level: 1,
     });
     expect(loadGdbOutSettings(memoryStore({ [GDB_OUT_KEY]: "{bad" }))).toEqual(
       DEFAULT_GDB_OUT_SETTINGS,
     );
+  });
 
+  it("migrates legacy gdb-output settings with kinds or without version 2 to level 1 while keeping durationS", () => {
+    expect(
+      parseGdbOutSettings({ durationS: 120, level: 3, kinds: ["formato", "memoria"] }),
+    ).toEqual({
+      version: 2,
+      durationS: 120,
+      level: 1,
+    });
+    expect(parseGdbOutSettings({ durationS: 30, level: 2 })).toEqual({
+      version: 2,
+      durationS: 30,
+      level: 1,
+    });
+    expect(
+      parseGdbOutSettings({ version: 2, durationS: 30, level: 4, kinds: ["sizeof"] }),
+    ).toEqual({
+      version: 2,
+      durationS: 30,
+      level: 1,
+    });
+    const store = memoryStore({
+      [GDB_OUT_KEY]: JSON.stringify({ durationS: 120, level: 2, kinds: ["ponteiro"] }),
+    });
+    expect(loadGdbOutSettings(store)).toEqual({ version: 2, durationS: 120, level: 1 });
+  });
+
+  it("saves version 2 gdb-output results with level and discards legacy version 1 results on load", () => {
+    const store = memoryStore();
     const sample = (i: number): GdbOutResult => ({
-      version: 1,
+      version: 2,
       durationS: 60,
-      level: 2,
+      level: 4,
       seed: i,
       correct: 6,
       wrong: 1,
@@ -180,8 +215,23 @@ describe("gdb settings and results storage (AC-7, AC-8)", () => {
     expect(loaded).toHaveLength(MAX_GDB_RESULTS);
     expect(loaded[0]?.seed).toBe(3);
 
+    const legacyV1 = {
+      version: 1,
+      durationS: 60,
+      level: 2,
+      seed: 99,
+      correct: 5,
+      wrong: 0,
+      skipped: 0,
+      finishedAt: 1000,
+    };
     const corrupt = memoryStore({
-      [GDB_OUT_RESULTS_KEY]: JSON.stringify([sample(1), { version: 1, level: 9 }, null]),
+      [GDB_OUT_RESULTS_KEY]: JSON.stringify([
+        legacyV1,
+        sample(1),
+        { version: 2, level: 9 },
+        null,
+      ]),
     });
     expect(loadGdbOutResults(corrupt)).toEqual([sample(1)]);
     expect(loadGdbOutResults(memoryStore({ [GDB_OUT_RESULTS_KEY]: "{" }))).toEqual([]);

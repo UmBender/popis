@@ -2,15 +2,28 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
-import { generateOutputItem } from "../gdb/out-drill";
-import { loadEvents } from "../storage/events";
-import { GDB_OUT_KEY, loadGdbOutResults, loadGdbOutSettings } from "../storage/gdb";
+import { GDB_OUT_KIND_LABELS } from "../gdb/out-drill";
+import {
+  GDB_OUT_DRILL_LEVELS,
+  GDB_OUT_LEVEL_NAMES,
+  generateOutputItemForLevel,
+} from "../gdb/out-levels";
+import { DAY_MS } from "../stats/summary";
+import { DEFAULT_ADAPTIVE_SETTINGS, loadAdaptiveSettings } from "../storage/adaptive";
+import { loadEvents, recordEvents } from "../storage/events";
+import {
+  GDB_OUT_KEY,
+  appendGdbOutResult,
+  loadGdbOutResults,
+  loadGdbOutSettings,
+  saveGdbOutSettings,
+} from "../storage/gdb";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import { App } from "./App";
 import { GdbScreen } from "./GdbScreen";
 
-// T26 AC-7: GDB Saída screen — code, breakpoint, locals, accepted gdb output,
-// wrong output shows real output + reason, 60 s timer on fake clock, results and gdb.out events.
+// T26 AC-7 & T98 AC-1..AC-9: GDB Saída screen — 6 cumulative levels + Todos via LevelPicker,
+// auto-level, ephemeral focused practice, isolated version 2 metrics, and daily block support.
 
 const SEED = 29;
 let clock: ManualClock;
@@ -34,7 +47,8 @@ function advance(ms: number) {
 function setup(store: KeyValueStore = memoryStore(), start = true) {
   const onLearn = vi.fn();
   const onRunning = vi.fn();
-  render(
+  const onProgress = vi.fn();
+  const result = render(
     <GdbScreen
       drill="output"
       clock={clock}
@@ -43,10 +57,11 @@ function setup(store: KeyValueStore = memoryStore(), start = true) {
       onBack={vi.fn()}
       onRunning={onRunning}
       onLearn={onLearn}
+      onProgress={onProgress}
     />,
   );
   if (start) startRound();
-  return { store, onLearn, onRunning };
+  return { store, onLearn, onRunning, onProgress, unmount: result.unmount };
 }
 
 function startRound() {
@@ -61,14 +76,14 @@ function submit(val: string) {
   fireEvent.keyDown(box, { key: "Enter" });
 }
 
-describe("GdbScreen Output mode (AC-7)", () => {
+describe("GdbScreen Output mode (T26 AC-7, T98)", () => {
   it("typing the gdb value counts as correct", () => {
     const store = memoryStore({
-      [GDB_OUT_KEY]: JSON.stringify({ durationS: 60, level: 1, kinds: ["formato"] }),
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 60, level: 1 }),
     });
     setup(store);
 
-    const item0 = generateOutputItem(SEED, 0, 1, ["formato"]);
+    const item0 = generateOutputItemForLevel(SEED, 0, 1);
     expect(screen.getByTestId("gdb-out-command").textContent).toContain(item0.command);
     expect(screen.getByTestId("gdb-out-code").textContent).toContain("int main()");
 
@@ -78,18 +93,18 @@ describe("GdbScreen Output mode (AC-7)", () => {
     expect(screen.getByTestId("gdb-out-score").textContent).toBe("1");
     expect(screen.getByTestId("gdb-out-feedback").getAttribute("data-outcome")).toBe("correct");
 
-    const item1 = generateOutputItem(SEED, 1, 1, ["formato"]);
+    const item1 = generateOutputItemForLevel(SEED, 1, 1);
     expect(screen.getByTestId("gdb-out-command").textContent).toContain(item1.command);
   });
 
   it("a wrong value shows the real output and the reason", () => {
     const store = memoryStore({
-      [GDB_OUT_KEY]: JSON.stringify({ durationS: 60, level: 1, kinds: ["memoria"] }),
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 60, level: 5 }),
     });
     setup(store);
 
-    const item0 = generateOutputItem(SEED, 0, 1, ["memoria"]);
-    const item1 = generateOutputItem(SEED, 1, 1, ["memoria"]);
+    const item0 = generateOutputItemForLevel(SEED, 0, 5);
+    const item1 = generateOutputItemForLevel(SEED, 1, 5);
 
     submit("0xdeadbeef");
 
@@ -101,13 +116,13 @@ describe("GdbScreen Output mode (AC-7)", () => {
     expect(screen.getByTestId("gdb-out-command").textContent).toContain(item1.command);
   });
 
-  it("the round ends at 60 s on the fake clock", () => {
+  it("the round ends at 60 s on the fake clock and saves version 2 result + leveled events", () => {
     const store = memoryStore({
-      [GDB_OUT_KEY]: JSON.stringify({ durationS: 60, level: 2, kinds: ["formato", "sizeof"] }),
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 60, level: 2 }),
     });
     setup(store);
 
-    const item0 = generateOutputItem(SEED, 0, 2, ["formato", "sizeof"]);
+    const item0 = generateOutputItemForLevel(SEED, 0, 2);
     submit(item0.canonical);
     submit("errado");
 
@@ -117,18 +132,21 @@ describe("GdbScreen Output mode (AC-7)", () => {
     expect(screen.getByTestId("result")).toBeTruthy();
     expect(screen.getByTestId("gdb-out-kind-table")).toBeTruthy();
     expect(screen.getByTestId("gdb-out-wrong-list").textContent).toContain("errado");
-    expect(loadGdbOutResults(store)).toHaveLength(1);
+    const saved = loadGdbOutResults(store);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.version).toBe(2);
+    expect(saved[0]?.level).toBe(2);
 
     const events = loadEvents(store);
     expect(events).toHaveLength(2);
-    expect(events.every((e) => e.drill === "gdb.out")).toBe(true);
+    expect(events.every((e) => e.drill === "gdb.out" && e.config === "L2")).toBe(true);
     expect(events[0]?.kc).toBe(item0.kc);
     expect(events[0]?.ok).toBe(true);
     expect(events[1]?.ok).toBe(false);
   });
 
-  it("renders page 1 config with GroupTabs, collapsed kinds with count and disabled last kind, collapsed Formatos, and opens page 2", () => {
-    const { store, onRunning } = setup(memoryStore(), false);
+  it("renders page 1 config with GroupTabs, LevelPicker 1..6 + Todos without collapsed kinds, collapsed Formatos, and opens page 2", () => {
+    const { onRunning } = setup(memoryStore(), false);
     expect(document.querySelector("form.screen.config.gdb")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "GDB" })).toBeTruthy();
     expect(
@@ -146,20 +164,18 @@ describe("GdbScreen Output mode (AC-7)", () => {
     );
     expect(panels).toEqual(["title", "options", "reference", "history"]);
     expect(screen.queryByTestId("gdb-out-code")).toBeNull();
+    expect(screen.queryByTestId("gdb-out-kinds-details")).toBeNull();
 
-    const kindsDetails = screen.getByTestId<HTMLDetailsElement>("gdb-out-kinds-details");
-    expect(kindsDetails.open).toBe(false);
-    expect(kindsDetails.querySelector("summary")?.textContent).toContain("9 de 9 marcados");
-    fireEvent.click(kindsDetails.querySelector("summary")!);
-
-    const cards = Array.from(
-      kindsDetails.querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
-    );
-    expect(cards).toHaveLength(9);
-    for (let i = 0; i < 8; i++) fireEvent.click(cards[i]!);
-    expect(kindsDetails.querySelector("summary")?.textContent).toContain("1 de 9 marcados");
-    expect(cards[8]?.disabled).toBe(true);
-    expect(loadGdbOutSettings(store).kinds).toHaveLength(1);
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+    expect(within(levelGroup).getAllByRole("radio")).toHaveLength(7);
+    for (const lv of GDB_OUT_DRILL_LEVELS) {
+      expect(
+        within(levelGroup).getByRole("radio", {
+          name: `${String(lv)} · ${GDB_OUT_LEVEL_NAMES[lv]}`,
+        }),
+      ).toBeTruthy();
+    }
+    expect(within(levelGroup).getByRole("radio", { name: "Todos" })).toBeTruthy();
 
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(onRunning).toHaveBeenLastCalledWith(true);
@@ -169,26 +185,46 @@ describe("GdbScreen Output mode (AC-7)", () => {
     expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
   });
 
-  it("supports level and kind toggles, skip, restart, Esc exit, locals and opens from the app tree", () => {
+  it("shows level names and reveals added output types on hover and keyboard focus", () => {
+    setup(memoryStore(), false);
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+    const lv4Radio = within(levelGroup).getByRole("radio", {
+      name: `4 · ${GDB_OUT_LEVEL_NAMES[4]}`,
+    });
+
+    expect(screen.queryByTestId("gdb-out-level-tip")).toBeNull();
+    fireEvent.mouseEnter(lv4Radio.closest("label")!);
+    expect(screen.getByTestId("gdb-out-level-tip").textContent).toContain("struct");
+    expect(screen.getByTestId("gdb-out-level-tip").textContent).toContain("O nível 4 acrescenta");
+    fireEvent.mouseLeave(lv4Radio.closest("label")!);
+    expect(screen.queryByTestId("gdb-out-level-tip")).toBeNull();
+
+    fireEvent.focus(lv4Radio);
+    expect(screen.getByTestId("gdb-out-level-tip").textContent).toContain("ponteiro");
+    fireEvent.blur(lv4Radio);
+    expect(screen.queryByTestId("gdb-out-level-tip")).toBeNull();
+  });
+
+  it("allows selecting any level 1..6 or Todos freely and persists in popis.gdb-output", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Saída" }));
     expect(screen.getByRole("heading", { level: 1, name: "GDB" })).toBeTruthy();
 
-    // Change level to 2 via Segmented and persist in popis.gdb-output.
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
     fireEvent.click(
-      within(screen.getByRole("radiogroup", { name: "Nível" })).getByRole("radio", {
-        name: "Nível 2",
-      }),
+      within(levelGroup).getByRole("radio", { name: `6 · ${GDB_OUT_LEVEL_NAMES[6]}` }),
     );
-    expect(loadGdbOutSettings(store).level).toBe(2);
+    expect(loadGdbOutSettings(store).level).toBe(6);
 
-    // Open kind selector and uncheck formato.
-    fireEvent.click(screen.getByText("Tipos de saída"));
-    const fmtCheckbox = screen.getByRole<HTMLInputElement>("checkbox", { name: /Formatos/ });
-    fireEvent.click(fmtCheckbox);
-    expect(loadGdbOutSettings(store).kinds).not.toContain("formato");
+    fireEvent.click(within(levelGroup).getByRole("radio", { name: "Todos" }));
+    expect(loadGdbOutSettings(store).level).toBe("all");
+
+    fireEvent.click(
+      within(levelGroup).getByRole("radio", { name: `3 · ${GDB_OUT_LEVEL_NAMES[3]}` }),
+    );
+    expect(loadGdbOutSettings(store).level).toBe(3);
 
     // Start round via Começar, skip with Ctrl+Enter, exit with Esc.
     startRound();
@@ -202,6 +238,193 @@ describe("GdbScreen Output mode (AC-7)", () => {
     fireEvent.keyDown(box, { key: "Escape" });
     expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+  });
+
+  it("focused output practice draws only lesson kinds, shows Praticando banner and Voltar aos níveis, and skips saving results/events", () => {
+    const store = memoryStore({
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 30, level: 4 }),
+    });
+    const onExit = vi.fn();
+    render(
+      <GdbScreen
+        drill="output"
+        clock={clock}
+        store={store}
+        newSeed={() => SEED}
+        onBack={vi.fn()}
+        outputPractice={{ title: "sizeof, alinhamento e padding", kinds: ["sizeof"] }}
+        onExitOutputPractice={onExit}
+      />,
+    );
+
+    expect(screen.getByTestId("gdb-out-practice-focus").textContent).toContain(
+      "Praticando: sizeof, alinhamento e padding",
+    );
+    expect(screen.queryByRole("checkbox", { name: "Nível automático" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Nível" })).toBeNull();
+
+    startRound();
+    expect(screen.getByTestId("gdb-out-command").textContent).toContain("sizeof");
+    submit("4");
+    advance(31_000);
+
+    expect(screen.getByTestId("result")).toBeTruthy();
+    expect(loadGdbOutResults(store)).toEqual([]);
+    expect(loadEvents(store)).toEqual([]);
+    expect(loadGdbOutSettings(store)).toEqual({ version: 2, durationS: 30, level: 4 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar aos níveis" }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles auto-level and goal, updates level after round, and opens gdb-output daily block at recommended level", () => {
+    const now = clock.wallTime();
+    const store = memoryStore({
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 30, level: 4 }),
+    });
+    const { unmount } = setup(store, false);
+
+    const autoCheck = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoCheck.checked).toBe(false);
+    expect(loadAdaptiveSettings(store).autoLevel["gdb-output"]).toBe(false);
+    expect(screen.queryByRole("radiogroup", { name: "Meta de acerto" })).toBeNull();
+
+    fireEvent.click(autoCheck);
+    expect(autoCheck.checked).toBe(true);
+    expect(loadAdaptiveSettings(store).autoLevel["gdb-output"]).toBe(true);
+    expect(screen.getByRole("radiogroup", { name: "Nível" }).className).toContain("off");
+    const targetGroup = screen.getByRole("radiogroup", { name: "Meta de acerto" });
+    fireEvent.click(within(targetGroup).getByRole("radio", { name: "90%" }));
+    expect(loadAdaptiveSettings(store).targetAccuracy).toBe(0.9);
+
+    startRound();
+    for (let i = 0; i < 6; i++) {
+      fireEvent.keyDown(input(), { key: "Enter", ctrlKey: true });
+    }
+    advance(31_000);
+    expect(loadGdbOutSettings(store).level).toBe(3);
+    unmount();
+
+    // Daily block integration for gdb.out stalled/weak KC.
+    const dailyStore = memoryStore({
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 60, level: "all" }),
+    });
+    const events = Array.from({ length: 22 }, (_, i) => ({
+      at: now - (22 - i) * DAY_MS,
+      drill: "gdb.out" as const,
+      config: "L1",
+      kc: "gdb.out.ponteiro",
+      ok: i % 3 === 0,
+      timeMs: 3200,
+      extra: { seed: 1, i, kind: "ponteiro", skipped: i % 3 !== 0 },
+    }));
+    recordEvents(dailyStore, events, now);
+
+    render(<App clock={clock} store={dailyStore} newSeed={() => SEED} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));
+    const dailyList = screen.getByTestId("daily-blocks");
+    const blocks = within(dailyList).getAllByRole("listitem");
+    const gdbOutBlock = blocks.find((li) =>
+      (li.textContent ?? "").includes(GDB_OUT_KIND_LABELS.ponteiro),
+    );
+    expect(gdbOutBlock).toBeDefined();
+    fireEvent.click(within(gdbOutBlock!).getByRole("button", { name: "Abrir treino" }));
+    expect(screen.getByRole("heading", { level: 1, name: "GDB" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("navigation", { name: "GDB" }))
+        .getByRole("button", { name: "Saída" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    const chosenLevel = loadGdbOutSettings(dailyStore).level;
+    expect(typeof chosenLevel).toBe("number");
+    expect(chosenLevel).toBeGreaterThanOrEqual(1);
+    expect(chosenLevel).toBeLessThanOrEqual(6);
+  });
+
+  it("disables auto-level in Todos and keeps Todos after finishing a round", () => {
+    const store = memoryStore({
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 30, level: "all" }),
+    });
+    store.setItem(
+      "popis.adaptive.v1",
+      JSON.stringify({
+        ...DEFAULT_ADAPTIVE_SETTINGS,
+        autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "gdb-output": true },
+      }),
+    );
+    setup(store, false);
+
+    const autoCheck = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoCheck.disabled).toBe(true);
+    expect(autoCheck.checked).toBe(false);
+
+    startRound();
+    submit("zzz");
+    advance(31_000);
+    expect(loadGdbOutSettings(store).level).toBe("all");
+    expect(loadGdbOutResults(store)[0]?.level).toBe("all");
+    expect(loadEvents(store)[0]?.config).toBe("all");
+  });
+
+  it("isolates performance block best, mean and trend by level and duration, including Todos", () => {
+    const now = clock.wallTime();
+    const store = memoryStore();
+    saveGdbOutSettings(store, { version: 2, durationS: 60, level: 1 });
+    appendGdbOutResult(store, {
+      version: 2,
+      durationS: 60,
+      level: 1,
+      seed: 1,
+      correct: 10,
+      wrong: 0,
+      skipped: 0,
+      finishedAt: now - 3 * DAY_MS,
+    });
+    appendGdbOutResult(store, {
+      version: 2,
+      durationS: 60,
+      level: 2,
+      seed: 2,
+      correct: 25,
+      wrong: 0,
+      skipped: 0,
+      finishedAt: now - 2 * DAY_MS,
+    });
+    appendGdbOutResult(store, {
+      version: 2,
+      durationS: 60,
+      level: "all",
+      seed: 3,
+      correct: 18,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: now - DAY_MS,
+    });
+
+    const { onProgress } = setup(store, false);
+    const summary = () => screen.getByTestId("gdb-out-summary");
+    expect(summary().textContent).toContain("10");
+    expect(summary().textContent).not.toContain("25");
+
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+    fireEvent.click(
+      within(levelGroup).getByRole("radio", { name: `2 · ${GDB_OUT_LEVEL_NAMES[2]}` }),
+    );
+    expect(summary().textContent).toContain("25");
+
+    fireEvent.click(within(levelGroup).getByRole("radio", { name: "Todos" }));
+    expect(summary().textContent).toContain("18");
+
+    fireEvent.click(within(summary()).getByRole("button", { name: "Ver Evolução →" }));
+    expect(onProgress).toHaveBeenCalledWith("gdb-output");
+
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "30 s",
+      }),
+    );
+    expect(summary().textContent).not.toContain("18");
   });
 
   it("command button in the Formatos reference panel jumps to the output lesson", () => {
@@ -219,7 +442,7 @@ describe("GdbScreen Output mode (AC-7)", () => {
 
   it("handles duration change, form submit, restart shortcut, warning tone and results keyboard", () => {
     const store = memoryStore({
-      [GDB_OUT_KEY]: JSON.stringify({ durationS: 60, level: 1, kinds: ["ponteiro"] }),
+      [GDB_OUT_KEY]: JSON.stringify({ version: 2, durationS: 60, level: 1 }),
     });
     setup(store, false);
 
@@ -236,7 +459,7 @@ describe("GdbScreen Output mode (AC-7)", () => {
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(screen.queryByTestId("gdb-out-feedback")).toBeNull();
 
-    const item0 = generateOutputItem(SEED, 0, 1, ["ponteiro"]);
+    const item0 = generateOutputItemForLevel(SEED, 0, 1);
     fireEvent.change(input(), { target: { value: item0.canonical } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
     expect(screen.getByTestId("gdb-out-score").textContent).toBe("1");

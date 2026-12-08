@@ -5,6 +5,7 @@ import type { TargetResult } from "../vim/round";
 import {
   editEvents,
   gdbCmdEventConfig,
+  gdbOutEventConfig,
   mainCommand,
   motionEventConfig,
   motionEvents,
@@ -173,6 +174,15 @@ describe("gdbCmdEventConfig", () => {
     expect(gdbCmdEventConfig(1)).toBe("L1");
     expect(gdbCmdEventConfig(7)).toBe("L7");
     expect(gdbCmdEventConfig("all")).toBe("all");
+  });
+});
+
+describe("gdbOutEventConfig", () => {
+  it("tags levels L1..L6, all, and legacy out", () => {
+    expect(gdbOutEventConfig(undefined)).toBe("out");
+    expect(gdbOutEventConfig(1)).toBe("L1");
+    expect(gdbOutEventConfig(6)).toBe("L6");
+    expect(gdbOutEventConfig("all")).toBe("all");
   });
 });
 

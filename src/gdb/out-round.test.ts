@@ -19,7 +19,7 @@ describe("gdb output round engine (AC-7)", () => {
     let round = startGdbOutRound({
       durationMs: 60_000,
       seed: 19,
-      level: 2,
+      degree: 2,
       kinds: ["formato", "sizeof"],
     });
 
@@ -73,7 +73,7 @@ describe("gdb output round engine (AC-7)", () => {
     const events = gdbOutputEvents(round, at);
     expect(events).toHaveLength(3);
     expect(events.every((e) => e.drill === "gdb.out")).toBe(true);
-    expect(events[0]?.config).toBe("out-L2");
+    expect(events[0]?.config).toBe("out");
     expect(events[0]?.kc).toBe(item0.kc);
     expect(events[0]?.ok).toBe(true);
     expect(events[1]?.ok).toBe(false);
@@ -84,7 +84,7 @@ describe("gdb output round engine (AC-7)", () => {
     const empty = startGdbOutRound({
       durationMs: 30_000,
       seed: 3,
-      level: 1,
+      degree: 1,
       kinds: GDB_OUT_KINDS,
     });
     expect(gdbOutRoundStats(empty).accuracy).toBe(0);
@@ -93,5 +93,23 @@ describe("gdb output round engine (AC-7)", () => {
     r = submitGdbOutput(r, r.current.canonical, 30_000);
     expect(r.finished).toBe(true);
     expect(r.results).toHaveLength(1);
+  });
+
+  it("supports leveled and Todos output rounds deterministically and emits leveled gdb.out events", () => {
+    let r4a = startGdbOutRound({ durationMs: 60_000, seed: 91, level: 4 });
+    const r4b = startGdbOutRound({ durationMs: 60_000, seed: 91, level: 4 });
+    expect(r4a.current).toEqual(r4b.current);
+
+    r4a = submitGdbOutput(r4a, r4a.current.canonical, 2000);
+    expect(gdbOutputEvents(r4a, 5000)[0]?.config).toBe("L4");
+
+    let r6 = startGdbOutRound({ durationMs: 60_000, seed: 91, level: 6 });
+    expect([2, 3]).toContain(r6.current.level);
+    r6 = submitGdbOutput(r6, r6.current.canonical, 2000);
+    expect(gdbOutputEvents(r6, 5000)[0]?.config).toBe("L6");
+
+    let rAll = startGdbOutRound({ durationMs: 60_000, seed: 91, level: "all" });
+    rAll = submitGdbOutput(rAll, rAll.current.canonical, 2000);
+    expect(gdbOutputEvents(rAll, 5000)[0]?.config).toBe("all");
   });
 });
