@@ -1,7 +1,7 @@
 ---
 id: T95
 title: GDB Comandos - níveis
-status: in-progress
+status: review
 wave: 0
 branch: task/T95-gdb-cmd-levels
 depends_on: [T92, T90]
@@ -135,7 +135,7 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (contrato detalhado em
   `src/ui/GdbScreen.tsx`, `src/ui/GdbScreenCommands.test.tsx`,
   `src/ui/GdbScreenLearn.test.tsx`
 - `src/ui/App.tsx`, `src/ui/DailyScreen.tsx`, `src/ui/DailyScreen.test.tsx`,
-  `src/ui/format.ts`, `src/ui/format.test.ts`,
+  `src/ui/coherence.test.tsx`, `src/ui/format.ts`, `src/ui/format.test.ts`,
   `src/ui/progress/ProgressScreen.tsx`, `src/ui/progress/ProgressScreen.test.tsx`
 - `tests/e2e/gdb.spec.ts`, `docs/tasks/T95 GDB Comandos - níveis.md`,
   `docs/decisions/ADR-T95-1 GDB Comandos com sete níveis, sorteio ponderado, Todos, versão 2 e LevelPicker compartilhado.md`
@@ -143,11 +143,11 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (contrato detalhado em
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T95): specify gdb command levels acceptance criteria`
-- [ ] tests — `test(T95): …`
-- [ ] models — `feat(T95): …`
-- [ ] behaviour — `feat(T95): …`
-- [ ] quality — `chore(T95): …`
-- [ ] docs — `docs(T95): …`
+- [x] tests — `test(T95): add failing tests for gdb command levels`
+- [x] models — `feat(T95): add gdb command level models and signatures`
+- [x] behaviour — `feat(T95): implement gdb command levels and shared LevelPicker`
+- [x] quality — `chore(T95): pass coherence, formatting, full check and E2E`
+- [x] docs — `docs(T95): mark task ready for review and update log`
 
 ## Log
 
@@ -162,3 +162,18 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (contrato detalhado em
   incluído em *Files owned* para traduzir `gdb.cmd.<kind>` no Diário e na
   Evolução; status atualizado para `in-progress`.
 - 2026-12-08 — TEST REPAIR: `src/ui/GdbScreenCommands.test.tsx` (`setup`), `setup` não retornava `unmount` usado pelo teste de nível automático e bloco diário (AC-6).
+- 2026-12-08: implementação concluída conforme `ADR-T95-1`: sorteio ponderado
+  50/50 nos níveis 2–7 e uniforme em `Todos` (`src/gdb/cmd-levels.ts`,
+  `src/gdb/round.ts`), `LevelPicker` compartilhado em `src/ui/common/`
+  reutilizado por Vim Movimento, Vim Edição e GDB Comandos (substituindo
+  `src/ui/vim/LevelPicker.*`), treino focado efêmero sem salvar configuração
+  ou histórico, `version: 2` com descarte de rodadas v1 e migração de `kinds`,
+  nível automático/Diário/Evolução e rótulos `gdb.cmd.<kind>`.
+- 2026-12-08: qualidade e verificação verdes — `npm run check` (317 arquivos,
+  6042 testes, `tsc`, `eslint`, `prettier`, `vite build`) e Playwright E2E
+  (`tests/e2e/gdb.spec.ts` e `tests/e2e/vim.spec.ts`, 17/17) sem falhas;
+  `LevelPicker.css` ajustado para tokens de espaçamento da escala (`coherence.test.tsx`).
+  Status atualizado para `review`.
+- Manual checks: conferir visualmente os tooltips do `LevelPicker` no hover e
+  foco do teclado em Vim e GDB Comandos, e validar o fluxo **Treinar** a partir
+  de uma lição de comandos do GDB no navegador.
