@@ -7,6 +7,7 @@ import { DAY_MS } from "../../stats/summary";
 import { recordEvents } from "../../storage/events";
 import { appendGdbOutResult, appendGdbResult } from "../../storage/gdb";
 import { appendSession, memoryStore, type SessionRecord } from "../../storage/history";
+import { appendRegexResult } from "../../storage/regex";
 import { appendShellResult } from "../../storage/shell";
 import { appendTextResult } from "../../storage/text-typing";
 import { appendTypingResult } from "../../storage/typing";
@@ -425,5 +426,39 @@ describe("RoundHistory AC-5", () => {
     expect(section.textContent).toContain("Shell: Comandos");
     expect(section.textContent).toContain("Nível 1 · 60 s");
     expect(section.textContent).toContain("Todos · 60 s");
+  });
+
+  it("renders Evolução section for regex-practice grouped by level, dialect, and Todos", () => {
+    const store = memoryStore();
+    appendRegexResult(store, {
+      version: 2,
+      dialect: "python",
+      level: 1,
+      seed: 1,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 30_000,
+      finishedAt: BASE,
+    });
+    appendRegexResult(store, {
+      version: 2,
+      dialect: "ere",
+      level: "all",
+      seed: 2,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 42_000,
+      finishedAt: BASE + DAY_MS,
+    });
+
+    const clock = manualClock(BASE + 10 * DAY_MS);
+    render(<ProgressScreen store={store} clock={clock} />);
+
+    const section = screen.getByTestId("progress-section-regex-practice");
+    expect(section.textContent).toContain("Regex: Prática");
+    expect(section.textContent).toContain("Nível 1 · Python re");
+    expect(section.textContent).toContain("Todos · grep -E");
   });
 });

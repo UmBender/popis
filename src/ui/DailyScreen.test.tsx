@@ -146,4 +146,29 @@ describe("DailyScreen completed blocks (T88 AC-4)", () => {
     fireEvent.click(openButtons[0]!);
     expect(onChooseItem).toHaveBeenCalledWith("shell-commands", expect.any(Number));
   });
+
+  it("opens regex-practice daily block at the recommended level preserving dialect (T100 AC-6)", () => {
+    const store = memoryStore();
+    recordEvents(
+      store,
+      Array.from({ length: 10 }, (_, i) => ({
+        at: NOW - (10 - i) * 60_000,
+        drill: "regex.practice" as const,
+        config: "L4",
+        kc: "regex.extrair",
+        ok: i < 8,
+        timeMs: 3200,
+        extra: { seed: 1, i, kind: "extrair", dialect: "ere", attempts: 1, skipped: false },
+      })),
+      NOW,
+    );
+    const onChooseItem = vi.fn();
+    render(
+      <DailyScreen store={store} clock={clock} newSeed={() => SEED} onChooseItem={onChooseItem} />,
+    );
+
+    const openButtons = screen.getAllByRole("button", { name: "Abrir treino" });
+    fireEvent.click(openButtons[0]!);
+    expect(onChooseItem).toHaveBeenCalledWith("regex-practice", expect.any(Number));
+  });
 });

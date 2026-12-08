@@ -201,6 +201,23 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     });
     expect(loadAdaptiveSettings(store).autoLevel["shell-commands"]).toBe(true);
   });
+
+  it("defaults regex-practice autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["regex-practice"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["regex-practice"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["regex-practice"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "regex-practice": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["regex-practice"]).toBe(true);
+  });
 });
 
 describe("daily typing settings (T33 AC-4)", () => {

@@ -46,6 +46,14 @@ describe("format", () => {
     expect(skillLabel("shell.unknown")).toBe("shell.unknown");
   });
 
+  it("skillLabel names regex item kinds", () => {
+    expect(skillLabel("regex.casar")).toBe("Casar linhas");
+    expect(skillLabel("regex.ler")).toBe("Ler regex");
+    expect(skillLabel("regex.extrair")).toBe("Extrair grupo 1");
+    expect(skillLabel("regex.trocar")).toBe("Trocar texto");
+    expect(skillLabel("regex.unknown")).toBe("regex.unknown");
+  });
+
   it("seconds uses two decimals and a decimal comma", () => {
     expect(seconds(1500)).toBe("1,50 s");
     expect(seconds(0)).toBe("0,00 s");

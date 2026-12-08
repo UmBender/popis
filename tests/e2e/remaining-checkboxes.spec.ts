@@ -29,12 +29,6 @@ test("T91: remaining screens use ChoiceCard, Switch and flat CheckLine without [
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      "popis.regex",
-      JSON.stringify({ dialect: "python", kinds: ["ler"] }),
-    );
-  });
   await page.goto("./");
 
   // 1. CompileScreen: ChoiceCard inside compile-groups-details
@@ -108,9 +102,13 @@ test("T91: remaining screens use ChoiceCard, Switch and flat CheckLine without [
   expect(guideStyles.afterContent).toContain("✓");
   await expectNoOverflowAndNoBracketCheckboxes(page, "GuideScreen");
 
-  // 6. RegexScreen (ler mode): flat CheckLine on LerLines
-  await openMenuAndPick(page, "Prática");
-  await page.getByRole("button", { name: "Começar" }).click();
+  // 6. RegexScreen (ler mode via Unit 4 exercise 3): flat CheckLine on LerLines
+  await openMenuAndPick(page, "Aprender (Regex)");
+  await page.getByRole("button", { name: /Fronteira de palavra/ }).click();
+  await page.getByRole("button", { name: "Pular para Praticar" }).click();
+  const regexLearnBox = page.getByRole("textbox", { name: "Expressão regular" });
+  await regexLearnBox.fill("\\bint\\b");
+  await regexLearnBox.press("Enter");
   const firstLerLabel = page.locator("label.check-line.regex-ler-label").first();
   await expect(firstLerLabel).toBeVisible();
   const firstLerBox = firstLerLabel.locator('input[type="checkbox"]');

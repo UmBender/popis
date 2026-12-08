@@ -184,13 +184,14 @@ describe("automatic difficulty selection (AC-2)", () => {
     },
   );
 
-  it("maps auto-level presets cleanly for arithmetic, estimation, sums, vim-motion, vim-edit, gdb-commands, gdb-output and shell-commands", () => {
+  it("maps auto-level presets cleanly for arithmetic, estimation, sums, vim-motion, vim-edit, gdb-commands, gdb-output, shell-commands and regex-practice", () => {
     expect(AUTO_LEVEL_DRILLS).toEqual([
       "vim-motion",
       "vim-edit",
       "gdb-commands",
       "gdb-output",
       "shell-commands",
+      "regex-practice",
       "arithmetic",
       "estimation",
       "sums",
@@ -200,6 +201,7 @@ describe("automatic difficulty selection (AC-2)", () => {
     expect(drillLevelCount("gdb-commands")).toBe(7);
     expect(drillLevelCount("gdb-output")).toBe(6);
     expect(drillLevelCount("shell-commands")).toBe(5);
+    expect(drillLevelCount("regex-practice")).toBe(5);
     expect(drillLevelCount("arithmetic")).toBe(5);
     expect(drillLevelCount("estimation")).toBe(3);
     expect(drillLevelCount("sums")).toBe(2);

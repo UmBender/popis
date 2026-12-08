@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { REGEX_LESSONS, REGEX_UNITS } from "../regex/curriculum";
 import type { RegexItem } from "../regex/types";
+import { loadEvents } from "../storage/events";
 import { memoryStore } from "../storage/history";
+import { loadRegexResults, loadRegexSettings, saveRegexSettings } from "../storage/regex";
 import { loadRegexCompleted, saveRegexCompleted } from "../storage/regex-learn";
 import { App } from "./App";
 
@@ -294,5 +296,36 @@ describe("lesson steps (T77 AC-1)", () => {
 
     openFirstLesson(store, true);
     expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 3 de 3 · Praticar");
+  });
+
+  it("Treinar opens Prática in ephemeral focused practice preserving lesson dialect without mutating popis.regex or recording history", () => {
+    const store = memoryStore();
+    saveRegexSettings(store, { version: 2, dialect: "python", level: 3 });
+    const sedLesson = REGEX_LESSONS.find((l) => l.id === "u6-sed-e")!;
+    saveRegexCompleted(store, [sedLesson.id]);
+
+    render(<App clock={clock} store={store} newSeed={() => 17} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Aprender (Regex)" }));
+    fireEvent.click(screen.getByRole("button", { name: `${sedLesson.title} — feito` }));
+    fireEvent.click(screen.getByRole("button", { name: "Treinar" }));
+
+    expect(screen.getByTestId("regex-practice-focus").textContent).toContain(
+      `Praticando: ${sedLesson.title}`,
+    );
+    expect(screen.getByRole("button", { name: "Voltar aos níveis" })).toBeTruthy();
+    expect(loadRegexSettings(store)).toEqual({ version: 2, dialect: "python", level: 3 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+    expect(screen.getByTestId("regex-dialect-badge").textContent).toBe("grep -E");
+    expect(screen.getByTestId("regex-mode-badge").textContent).toBe("sed -E");
+
+    for (let i = 0; i < 5; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Pular" }));
+      fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    }
+    expect(screen.getByTestId("result")).toBeTruthy();
+    expect(loadRegexResults(store)).toEqual([]);
+    expect(loadEvents(store)).toEqual([]);
+    expect(loadRegexSettings(store)).toEqual({ version: 2, dialect: "python", level: 3 });
   });
 });

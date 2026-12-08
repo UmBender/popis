@@ -437,4 +437,16 @@ describe("daily plan (AC-4) and weekly experiment comparison (AC-6)", () => {
     expect(shellBlock?.level).toBeGreaterThanOrEqual(1);
     expect(shellBlock?.level).toBeLessThanOrEqual(5);
   });
+
+  it("assigns a level in 1..5 for regex-practice daily blocks", () => {
+    const events: TrainingEvent[] = Array.from({ length: 10 }, (_, i) =>
+      makeEvent("regex.practice", "regex.extrair", i < 8, 4000, i, NOW - DAY_MS, "L4"),
+    );
+    const elo = replayElo(events, NOW);
+    const plan = buildDailyPlan({ dueCards: [], events, elo, mode: "interleaved" });
+    const regexBlock = plan.blocks.find((b) => b.drill === "regex-practice");
+    expect(regexBlock).toBeDefined();
+    expect(regexBlock?.level).toBeGreaterThanOrEqual(1);
+    expect(regexBlock?.level).toBeLessThanOrEqual(5);
+  });
 });

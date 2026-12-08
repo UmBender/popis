@@ -6,6 +6,7 @@ import { backupFileName, exportData, importData } from "./backup";
 import { loadDaily } from "./daily";
 import { loadEvents, recordEvents } from "./events";
 import { loadGdbOutResults, loadGdbOutSettings, loadGdbResults, loadGdbSettings } from "./gdb";
+import { loadRegexResults, loadRegexSettings } from "./regex";
 import { loadShellResults, loadShellSettings } from "./shell";
 import {
   appendSession,
@@ -377,6 +378,36 @@ describe("export and import", () => {
     expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
     expect(loadShellSettings(fresh)).toEqual({ version: 2, durationS: 120, level: 1 });
     expect(loadShellResults(fresh)).toEqual([]);
+  });
+
+  it("importing a legacy regex backup ignores kinds, keeps dialect at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.regex": {
+          dialect: "ere",
+          kinds: ["casar", "trocar"],
+        },
+        "popis.regex-results": [
+          {
+            version: 1,
+            dialect: "ere",
+            seed: 5,
+            correct: 5,
+            skipped: 0,
+            attempts: 5,
+            timeMs: 28_000,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadRegexSettings(fresh)).toEqual({ version: 2, dialect: "ere", level: 1 });
+    expect(loadRegexResults(fresh)).toEqual([]);
   });
 
   it("import joins the unlocked lessons", () => {

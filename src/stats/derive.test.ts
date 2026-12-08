@@ -9,6 +9,7 @@ import {
   mainCommand,
   motionEventConfig,
   motionEvents,
+  regexEventConfig,
   sessionEvents,
   shellEventConfig,
 } from "./derive";
@@ -193,6 +194,15 @@ describe("shellEventConfig", () => {
     expect(shellEventConfig(1)).toBe("L1");
     expect(shellEventConfig(5)).toBe("L5");
     expect(shellEventConfig("all")).toBe("all");
+  });
+});
+
+describe("regexEventConfig", () => {
+  it("tags levels L1..L5, all, and legacy practice", () => {
+    expect(regexEventConfig(undefined)).toBe("practice");
+    expect(regexEventConfig(1)).toBe("L1");
+    expect(regexEventConfig(5)).toBe("L5");
+    expect(regexEventConfig("all")).toBe("all");
   });
 });
 

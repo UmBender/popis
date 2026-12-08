@@ -3,6 +3,7 @@ import type { JsonValue } from "../core/problem";
 import { ALL_ARITHMETIC, DEFAULT_ARITHMETIC } from "../gen/arithmetic";
 import type { GdbCmdResult, GdbOutResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
+import type { RegexRoundResult } from "../storage/regex";
 import type { ShellCmdResult } from "../storage/shell";
 import type { VimEditResult, VimResult } from "../storage/vim";
 import { DAY_MS } from "./summary";
@@ -431,6 +432,76 @@ describe("computeProgress", () => {
     expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
       new Set(["Nível 1 · 60 s", "Nível 5 · 30 s", "Todos · 60 s"]),
     );
+  });
+
+  it("computeProgress groups regex-practice complete 5/5 rounds by level, dialect, and Todos in seconds", () => {
+    const now = BASE + 10 * DAY_MS;
+    const regexPractice: RegexRoundResult[] = [
+      {
+        version: 2,
+        dialect: "python",
+        level: 1,
+        seed: 1,
+        correct: 5,
+        skipped: 0,
+        attempts: 5,
+        timeMs: 32_000,
+        finishedAt: BASE,
+      },
+      {
+        version: 2,
+        dialect: "python",
+        level: 1,
+        seed: 2,
+        correct: 3,
+        skipped: 2,
+        attempts: 5,
+        timeMs: 12_000,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 2,
+        dialect: "ere",
+        level: 4,
+        seed: 3,
+        correct: 5,
+        skipped: 0,
+        attempts: 6,
+        timeMs: 45_000,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+      {
+        version: 2,
+        dialect: "python",
+        level: "all",
+        seed: 4,
+        correct: 5,
+        skipped: 0,
+        attempts: 5,
+        timeMs: 50_000,
+        finishedAt: BASE + 3 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      {
+        sessions: [],
+        typing: [],
+        text: [],
+        vimMotion: [],
+        vimEdit: [],
+        regexPractice,
+        events: [],
+      },
+      now,
+    );
+    const section = progress.find((d) => d.id === "regex-practice");
+    expect(section?.label).toBe("Regex: Prática");
+    expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
+      new Set(["Nível 1 · Python re", "Nível 4 · grep -E", "Todos · Python re"]),
+    );
+    const level1 = section?.configs.find((c) => c.label === "Nível 1 · Python re");
+    expect(level1?.unit).toBe("s");
+    expect(level1?.rounds).toEqual([{ at: BASE, score: 32 }]);
   });
 
   it("computeProgress includes typing.weak events in typing pair statistics", () => {
