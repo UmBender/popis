@@ -304,7 +304,7 @@ describe("CompileScreen (AC-4)", () => {
     const { store } = setup(undefined, false);
     const details = screen.getByTestId<HTMLDetailsElement>("compile-groups-details");
     expect(details.open).toBe(false);
-    expect(details.querySelector("summary")?.textContent).toBe("Grupos de erro");
+    expect(details.querySelector("summary")?.textContent).toContain("Grupos de erro");
 
     fireEvent.click(details.querySelector("summary")!);
     expect(details.querySelector(".choice-grid")).not.toBeNull();

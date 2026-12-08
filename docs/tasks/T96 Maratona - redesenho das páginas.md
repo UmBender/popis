@@ -146,3 +146,4 @@ seguem o padrão visual e de fluxo da T87 e da T90, com protótipo aprovado em
   versão, WA completo = `correct === count`). Os specs E2E antigos
   (`compile`, `wa`, `stl`, `icpc`, `guide`) e o novo `maratona.spec.ts`
   precisam de navegador e entram no passo de qualidade.
+- 2026-12-08 — TEST REPAIR: `CompileScreen.test.tsx` "group cards keep the last checked disabled…" esperava `summary.textContent` igual a `"Grupos de erro"`, mas o AC-3 e o outro teste exigem `"N de 6 marcados"` no mesmo resumo; trocado `toBe` por `toContain` (mesmo número de asserções).
