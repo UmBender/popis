@@ -143,8 +143,9 @@ A queue line with `impl=<model>[/<effort>]` runs the task in phases:
    **audits** each commit since `spec_tip` that touches test files
    (`BATCH_TEST_FILES`): the count of `BATCH_TEST_COUNT` (`expect(`,
    `it(`, `test(`) may not fall, no added line may match `BATCH_TEST_SKIP`
-   (`.skip`, `.only`, `.todo`, …), nothing under `BATCH_TEST_FROZEN`
-   (`tests/regressions/`) may change. A failing commit is reverted
+   (`.skip`, `.only`, `.todo`, …), no file under `BATCH_TEST_FROZEN`
+   (`tests/regressions/`) that the base branch has may change, be removed or
+   renamed (the task's own may, ADR-T108-1). A failing commit is reverted
    (`revert(<ID>): …`) and costs an attempt; changed expectations
    (`BATCH_TEST_EXPECT`) go to *Test changes to review* in the report.
 3. **repair**: an impl session that disagrees with a test about the

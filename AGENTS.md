@@ -155,6 +155,17 @@ correção. Isso vale para bugs achados ao usar o app, por um teste de
 propriedade, em revisão ou durante outra task. Um bug sem task ganha uma
 nota nova em `docs/tasks/` (para ter um `<ID>`) e a branch `fix/<slug>`.
 
+**Bug achado durante uma task** (ADR-T108-1). Primeiro decida de quem ele é:
+se não aparece na base da branch, foi a task que o introduziu.
+
+- **Da própria feature:** corrija na branch da task, com o teste de
+  regressão antes da correção. Não crie task nova.
+- **De fora da feature:** crie uma task de correção dedicada (nota com
+  status `todo`: como reproduzir, esperado, obtido) e **não** o corrija na
+  branch da feature. O id é o maior de todas as branches mais um. Commit:
+  `docs(<ID novo>): record bug found during <ID>`. Se o bug impede os gates
+  da task, pare e informe o dono (no batch, `blocked-owner`).
+
 1. **Reproduza.** Todo problema carrega a `seed` e os parâmetros que o
    geraram, e a tela de resultado os mostra. Para bugs de sessão ou de
    tela, anote a sequência de teclas e o momento em que o bug aparece.

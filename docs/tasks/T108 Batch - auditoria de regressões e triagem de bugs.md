@@ -1,7 +1,7 @@
 ---
 id: T108
 title: Batch - auditoria de regressões e triagem de bugs
-status: in-progress
+status: review
 wave: 0
 branch: fix/batch-regression-audit
 depends_on: []
@@ -49,13 +49,16 @@ inclusive um novo.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T108): …`
-- [ ] tests — `test(T108): …`
-- [ ] behaviour — `fix(T108): …`
-- [ ] docs — `docs(T108): …`
+- [x] spec — `docs(T108): …`
+- [x] tests — `test(T108): …`
+- [x] behaviour — `fix(T108): …`
+- [x] docs — `docs(T108): …`
 
 ## Log
 
 - 2026-12-08: sem passo de modelos (não há tipos novos). O teste de
   regressão fica em `test_batch.py`, junto dos demais testes do runner,
   porque o bug é em `batch.sh`.
+- 2026-12-08: auditoria passa a comparar com o ponto de partida da branch
+  (`merge-base` com a base) e usa `--no-renames`. Os 52 testes de
+  `test_batch.py` passam.

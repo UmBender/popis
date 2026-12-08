@@ -144,6 +144,16 @@ Every tool call re-sends the whole context, so keep it small.
   prove and list the check under *Manual checks* in the task *Log* and in
   the `review` status line.
 
+## Bugs you find
+
+- **Yours** (your task's commits introduced it): fix it on the task branch,
+  regression test committed red first. Never block for it.
+- **Not yours** (it is already on the base branch): do not fix it. Write a
+  new task note in `docs/tasks/` (`status: todo`; id: highest across all
+  branches plus one), commit it on your branch as
+  `docs(<new ID>): record bug found during <ID>`, and name it in your status
+  line. Block (`blocked-owner`) only if it keeps your gates from passing.
+
 ## When to block
 
 There are only two reasons, and the status says which:
@@ -196,7 +206,8 @@ names your phase.
     `- <date> — TEST REPAIR: <test>, <what was wrong>, <the AC that says so>`.
     The runner audits every test change after the spec: the count of
     `expect(`/`it(`/`test(` may not fall, no `.skip`/`.only`/`.todo`, and
-    nothing under `tests/regressions/` changes. A commit that fails the
+    no `tests/regressions/` file that the base branch has changes (the ones
+    your task added may be repaired). A commit that fails the
     audit is reverted and costs an attempt. Changed expected values are
     listed for the owner in the report.
   - If you disagree with a test about the **behaviour** itself (the test
