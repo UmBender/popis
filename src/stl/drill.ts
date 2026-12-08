@@ -30,6 +30,19 @@ export const STL_LEVELS = [1, 2, 3, 4] as const;
 
 export type StlLevel = (typeof STL_LEVELS)[number];
 
+/** Either an STL level 1..4 or "all" for uniform draw across all 19 models (ADR-T94-1). */
+export type StlSelection = StlLevel | "all";
+
+export function isStlLevel(value: unknown): value is StlLevel {
+  void value;
+  throw new Error("todo");
+}
+
+export function isStlSelection(value: unknown): value is StlSelection {
+  void value;
+  throw new Error("todo");
+}
+
 export const STL_MODELS = [
   "vector_sort",
   "vector_reverse",
@@ -696,13 +709,20 @@ const GENERATORS: Readonly<Record<StlModel, (rng: Rng) => Snippet>> = {
   accumulate_int: genAccumulateInt,
 };
 
-/** Deterministically generates the `index`-th STL output item for `seed` and `level`. */
+export function modelLevel(model: StlModel): StlLevel {
+  void model;
+  throw new Error("todo");
+}
+
+/** Deterministically generates the `index`-th STL output item for `seed` and `selection`. */
 export function generateStlItem(
   seed: number,
   index: number,
-  level: StlLevel,
+  selection: StlSelection,
   models?: readonly StlModel[],
 ): StlItem {
+  if (selection === "all") throw new Error("todo");
+  const level = selection;
   const itemSeed = deriveSeed(seed, index);
   const rng = createRng(itemSeed);
   const pool = models !== undefined && models.length > 0 ? models : STL_LEVEL_MODELS[level];

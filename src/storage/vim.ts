@@ -1,5 +1,5 @@
 import { isEditSelection, type EditSelection } from "../vim/edit-levels";
-import { LEVELS, type Level } from "../vim/levels";
+import { LEVELS, type Level, type MotionSelection } from "../vim/levels";
 import { PREVIEW_MODES, type PreviewMode } from "../vim/preview";
 import { ROUND_DURATIONS_S } from "../vim/round";
 import type { KeyValueStore } from "./history";
@@ -12,7 +12,7 @@ export const MAX_VIM_RESULTS = 200;
 const RECENT = 10;
 
 export type VimSettings = {
-  readonly level: Level;
+  readonly level: MotionSelection;
   readonly durationS: number;
   readonly preview?: PreviewMode;
 };
@@ -24,7 +24,7 @@ export type VimResult = {
   readonly version: 1;
   /** Missing in results saved by T13; they load as "motion". */
   readonly kind?: "motion";
-  readonly level: Level;
+  readonly level: MotionSelection;
   readonly durationS: number;
   readonly seed: number;
   readonly reached: number;
@@ -243,7 +243,7 @@ export function vimEditSummary(
 /** Best count of targets and mean of the last 10 unassisted rounds of a level and duration. */
 export function vimSummary(
   results: readonly VimResult[],
-  level: Level,
+  level: MotionSelection,
   durationS: number,
 ): VimSummary {
   return summarizeByLevel(results, level, durationS);
@@ -256,7 +256,7 @@ export function defaultPreviewMode(store: KeyValueStore): PreviewMode {
 
 export function assistedRoundCount(
   results: readonly VimResult[],
-  level: Level,
+  level: MotionSelection,
   durationS: number,
 ): number {
   return countAssistedByLevel(results, level, durationS);

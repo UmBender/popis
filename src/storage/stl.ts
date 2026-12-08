@@ -1,4 +1,4 @@
-import type { StlLevel } from "../stl/drill";
+import type { StlLevel, StlSelection } from "../stl/drill";
 import { STL_DURATIONS_S } from "../stl/round";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
 
@@ -8,7 +8,7 @@ export const MAX_STL_RESULTS = 200;
 
 export type StlSettings = {
   readonly durationS: number;
-  readonly level: StlLevel;
+  readonly level: StlSelection;
 };
 
 export const DEFAULT_STL_SETTINGS: StlSettings = {
@@ -19,7 +19,7 @@ export const DEFAULT_STL_SETTINGS: StlSettings = {
 export type StlResult = {
   readonly version: 1;
   readonly durationS: number;
-  readonly level: StlLevel;
+  readonly level: StlSelection;
   readonly seed: number;
   readonly correct: number;
   readonly wrong: number;

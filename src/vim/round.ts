@@ -1,13 +1,13 @@
 import { generateTarget, type VimTarget } from "./drills/target";
 import { pressKey } from "./engine";
 import type { Key } from "./keys";
-import type { Level } from "./levels";
+import type { MotionSelection } from "./levels";
 import { createState, type VimState } from "./state";
 
 export const ROUND_DURATIONS_S = [30, 60, 120] as const;
 
 export type RoundConfig = {
-  readonly level: Level;
+  readonly level: MotionSelection;
   readonly durationMs: number;
   readonly seed: number;
 };
@@ -119,6 +119,7 @@ function finishTarget(round: Round, now: number, keys: number, skipped: boolean)
 export function pressRoundKey(round: Round, key: Key, now: number): Round {
   if (round.finished || round.pausedAt !== null) return round;
   if (timeIsUp(round, now)) return { ...round, finished: true };
+  if (round.config.level === "all") throw new Error("todo");
   const typed = pressKey(round.vim, key, round.config.level);
   const keys = round.keys + 1;
   const { cursor } = typed.state;

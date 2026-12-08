@@ -31,6 +31,12 @@ export const DEFAULT_ARITHMETIC: ArithmeticSettings = {
   mulRight: { min: 2, max: 100 },
 };
 
+/** Fixed parameters for the unbiased "Todos" mode in arithmetic (ADR-T94-1). */
+export const ALL_ARITHMETIC: ArithmeticSettings = {
+  ...DEFAULT_ARITHMETIC,
+  operations: OPERATIONS,
+};
+
 /** Bounds of every range; keeps products far below 2^53. */
 export const RANGE_LIMIT = 1_000_000;
 

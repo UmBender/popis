@@ -25,6 +25,9 @@ export type FactoringError = "no-level";
 
 export const DEFAULT_FACTORING: FactoringSettings = { levels: [1] };
 
+/** Fixed parameters for the unbiased "Todos" mode in factoring (ADR-T94-1). */
+export const ALL_FACTORING: FactoringSettings = { levels: LEVELS };
+
 const SKILLS: Readonly<Record<Level, string>> = {
   1: "factoring.monic",
   2: "factoring.nonmonic",

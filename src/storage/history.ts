@@ -27,15 +27,27 @@ export type SessionRecord = {
   readonly log: readonly Attempt[];
 };
 
+/** Configurable calculation modes that support the unbiased "Todos" option (ADR-T94-1). */
+export type AllMode = "arithmetic" | "factoring" | "estimation" | "sums";
+
+export const ALL_MODES: readonly AllMode[] = ["arithmetic", "factoring", "estimation", "sums"];
+
+export function isAllMode(value: unknown): value is AllMode {
+  void value;
+  throw new Error("todo");
+}
+
 /** The chosen mode and duration, plus the settings of every mode. */
 export type StoredSettings = {
   readonly mode: Mode;
   readonly durationS: number;
+  readonly all: Readonly<Record<AllMode, boolean>>;
 } & { readonly [M in Mode]: ModeSettings[M] };
 
 export const DEFAULT_SETTINGS: StoredSettings = {
   mode: "arithmetic",
   durationS: DEFAULT_DURATION_S,
+  all: { arithmetic: false, factoring: false, estimation: false, sums: false },
   arithmetic: MODES.arithmetic.defaults,
   factoring: MODES.factoring.defaults,
   division: MODES.division.defaults,
@@ -45,6 +57,16 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   primes: MODES.primes.defaults,
   review: MODES.review.defaults,
 };
+
+/** Effective generator parameters for `mode`, substituting the fixed "Todos" preset when active. */
+export function effectiveModeParams<M extends Mode>(
+  settings: StoredSettings,
+  mode: M,
+): ModeSettings[M] {
+  void settings;
+  void mode;
+  throw new Error("todo");
+}
 
 export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
   const data = new Map(Object.entries(initial));
@@ -152,7 +174,7 @@ export function loadSettings(store: KeyValueStore): StoredSettings {
   if (!isMode(mode) || typeof durationS !== "number" || !DURATIONS_S.includes(durationS)) {
     return DEFAULT_SETTINGS;
   }
-  const settings: Record<string, unknown> = { mode, durationS };
+  const settings: Record<string, unknown> = { mode, durationS, all: DEFAULT_SETTINGS.all };
   for (const id of MODE_IDS) {
     const raw = stored[id];
     const parsed = raw === undefined ? MODES[id].defaults : MODES[id].parseSettings(raw);

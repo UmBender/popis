@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MODE_IDS, type Mode } from "../modes";
 import { newCard } from "../stats/fsrs";
-import { DEFAULT_SETTINGS, type StoredSettings } from "../storage/history";
+import { DEFAULT_SETTINGS, type AllMode, type StoredSettings } from "../storage/history";
 import { ConfigScreen } from "./ConfigScreen";
 
 const NOW = Date.UTC(2026, 9, 10, 12, 0, 0);
@@ -338,7 +338,7 @@ describe("T86 AC-3 & AC-4: Arithmetic pairs, texts, errors and autoLevel disabli
 });
 
 describe("T94 AC-1, AC-5 & AC-6: Todos toggle across configurable drills", () => {
-  it.each<Mode>(["arithmetic", "factoring", "estimation", "sums"])(
+  it.each<AllMode>(["arithmetic", "factoring", "estimation", "sums"])(
     "mode %s offers Todos off by default and disables manual controls when enabled",
     (mode) => {
       renderConfig({ mode });

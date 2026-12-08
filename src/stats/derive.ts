@@ -1,6 +1,7 @@
 import type { Attempt } from "../session/engine";
 import type { EditSelection } from "../vim/edit-levels";
 import type { EditRound, EditRoundConfig } from "../vim/edit-round";
+import type { MotionSelection } from "../vim/levels";
 import type { Round } from "../vim/round";
 import type { TrainingEvent } from "./event";
 
@@ -36,6 +37,12 @@ export function mainCommand(solution: string): string {
     rest = rest.slice(prefix[0].length);
   }
   return /^(<[^>]*>|.)/su.exec(rest)?.[1] ?? "";
+}
+
+/** Event `config` tag for a Vim motion round or stored result. */
+export function motionEventConfig(level: MotionSelection): string {
+  void level;
+  throw new Error("todo");
 }
 
 /** One event per target of a Vim motion round. */

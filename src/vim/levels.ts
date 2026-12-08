@@ -1,6 +1,22 @@
 export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+/** Either a level 1..7 or "all" for uniform draw across levels 2..7 (ADR-T94-1). */
+export type MotionSelection = Level | "all";
+
 export const LEVELS: readonly Level[] = [1, 2, 3, 4, 5, 6, 7];
+
+/** Levels sampled by "all" in Vim motion (level 1 arrows excluded). */
+export const ALL_MOTION_LEVELS: readonly Level[] = [2, 3, 4, 5, 6, 7];
+
+export function isMotionLevel(value: unknown): value is Level {
+  void value;
+  throw new Error("todo");
+}
+
+export function isMotionSelection(value: unknown): value is MotionSelection {
+  void value;
+  throw new Error("todo");
+}
 
 /** Short name of each level, for the level picker (T90 AC-9). */
 export const LEVEL_NAMES: Readonly<Record<Level, string>> = {
