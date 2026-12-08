@@ -232,6 +232,7 @@ test("code and weak-spots typing fit 390px in config, round and result", async (
 });
 
 test("every mode fits a phone in config, game and results", async ({ page }) => {
+  test.setTimeout(120_000); // eight modes × three screens in one test
   await page.clock.install();
   await page.goto("./");
 
