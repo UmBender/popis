@@ -606,6 +606,16 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     }));
   };
 
+  // Outside Cálculo the drill opens on its configuration: start the round (T93).
+  const startedChallenge = useRef<Challenge | null>(null);
+  useEffect(() => {
+    if (challenge?.phase !== "play" || startedChallenge.current === challenge.challenge) return;
+    startedChallenge.current = challenge.challenge;
+    document
+      .querySelector<HTMLButtonElement>('.screen.config button.start[type="submit"]')
+      ?.click();
+  }, [challenge]);
+
   // A challenge link pasted while the page is open only changes the hash (T93).
   useEffect(() => {
     const onHash = () => {
