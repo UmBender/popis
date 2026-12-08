@@ -1,11 +1,11 @@
 ---
 id: T93
 title: Desafio - mesma seed entre amigos
-status: todo
+status: in-progress
 wave: 0
 branch: task/T93-shared-challenge
 depends_on: [T90, T92, T94]
-adrs: []
+adrs: [ADR-T93-1]
 tags: [task]
 ---
 
@@ -69,50 +69,143 @@ sem servidor.
 - **Protótipo aprovado pelo dono (2026-12-06):**
   `docs/proposals/telas/b/desafio-digitacao.html`.
 
-## Spec (rascunho; o passo de spec nomeia os testes)
+## Spec
 
-- **AC-1**: **Codec do desafio** (`src/challenge/codec.ts`): codifica e
-  decodifica `#challenge=<base64url>` com versão `v: 1`, id do treino
-  (entre os 19 suportados), configuração do treino (com nível automático
-  desligado), `seed`, `checksum` das primeiras questões geradas, e campos
-  opcionais `startAt` (epoch ms), `author` (apelido, até 24 caracteres) e
-  `rival` (placar resumido). Payload inválido ou versão desconhecida
-  retorna erro controlado sem quebrar o app.
-- **AC-2**: **Checksum determinístico** (`src/challenge/checksum.ts`):
-  calcula um hash de 32 bits a partir das primeiras questões geradas para
-  `(treino, config, seed)` em todos os 19 treinos. A mesma versão do app
-  produz sempre o mesmo checksum; uma divergência é sinalizada na
-  abertura do desafio com aviso de versão diferente, ainda permitindo
-  jogar.
-- **AC-3**: **Criação na configuração:** cada um dos 19 treinos tem um
-  botão **Desafiar** ao lado de **Começar** que abre o painel inline para
-  escolher início (Agora, `+2 min`, `+5 min` ou `HH:MM`), apelido
-  opcional, copiar o link `#challenge=...` e entrar direto na sala de
-  espera (ou começar imediatamente).
-- **AC-4**: **Sala de espera (horário marcado):** abrir um link com
-  `startAt` futuro mostra treino, configuração, autor e contagem
-  regressiva pelo relógio injetado (`clock.wallTime()`), sem revelar a
-  primeira questão; ao zerar, a rodada inicia automaticamente.
-- **AC-5**: **Atraso e abertura sem horário:** abrir com `startAt` já
-  passado mostra aviso de atraso e deixa jogar com tempo cheio,
-  registrando o atraso (`+Xs`) no resultado e no texto copiável. Abrir
-  sem `startAt` mostra a tela de desafio pronto (com placar do rival
-  oculto, se houver) até a pessoa iniciar.
-- **AC-6**: **Resultado, comparação e compartilhamento:** ao terminar um
-  desafio, a tela de resultado mostra:
-  - comparação lado a lado quando o link trazia `rival`;
-  - botão **Copiar resultado** (texto compacto para chat);
-  - botão **Desafiar com meu placar** (link com o placar atual);
-  - **Jogar de novo** sai do modo desafio e gera seed nova normal.
-- **AC-7**: **Isolamento da configuração e registro no histórico:** a
-  rodada de desafio grava normalmente eventos, histórico, revisão e
-  pontos fracos, mas não sobrescreve a configuração salva do usuário para
-  aquele treino.
-- **AC-8**: **Cobertura dos 19 treinos e link inválido:** abrir
-  `#challenge=...` com payload corrompido mostra aviso e abre o app
-  normalmente; o hash é limpo da barra de endereço após lido. Com a mesma
-  seed e config, dois perfis diferentes recebem exatamente a mesma
-  sequência de questões nos 19 treinos.
+Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
+`factoring`, `division`, `algebra`, `estimation`, `sums`, `primes`,
+`vim-motion`, `vim-edit`, `gdb-commands`, `gdb-output`, `shell-commands`,
+`regex-practice`, `compile-read`, `wa-hunt`, `stl`, `icpc`, `typing`,
+`text`. Formato do link e checksum: ADR-T93-1.
+
+### Contrato da camada pura (`src/challenge/`, sem DOM)
+
+- `types.ts`: `ChallengeDrillId`, `CHALLENGE_DRILLS`, `Score`
+  (`{ name, score, detail }`), `Challenge`
+  (`{ v: 1, drill, config, seed, checksum, startAt?, author?, rival? }`),
+  `DecodeError` (`"malformed" | "version" | "drill"`), `DecodeResult`,
+  `StartChoice`, `Timing`.
+- `codec.ts`: `encodeChallenge(c)` devolve `"#challenge=<base64url>"`
+  (base64url sem `=`, do JSON UTF-8). `decodeChallenge(hash)` devolve
+  `null` quando o hash não começa com `#challenge=`; senão
+  `{ ok: true, challenge }` ou `{ ok: false, error }`. Regras: JSON/base64
+  inválido, `seed`/`checksum` não inteiros, `startAt` não número,
+  `author` não string ou com mais de 24 caracteres, `rival` sem
+  `name`/`score`/`detail` válidos → `malformed`; `v !== 1` → `version`;
+  `drill` fora da lista → `drill`; `config` rejeitado por
+  `parseChallengeConfig` → `malformed`. A decodificação devolve
+  `config` já normalizado por `parseChallengeConfig`.
+- `checksum.ts`: `fnv1a32(text)` (FNV-1a 32 bits sem sinal, sobre UTF-16
+  code units < 256 do texto em UTF-8), `challengeChecksum(drill, config,
+  seed)` = `fnv1a32(challengePrompts(drill, config, seed, 5).join("\n"))`,
+  `checksumMatches(challenge)`.
+- `drills.ts` (adaptadores, ADR-T93-1): `isChallengeDrill(value)`,
+  `defaultChallengeConfig(drill)` (as configurações padrão do treino,
+  nível automático desligado), `parseChallengeConfig(drill, raw)` (`null`
+  quando `raw` não é objeto ou é inválido para o treino; igual ao padrão
+  quando dado o padrão), `challengePrompts(drill, config, seed, k)` (os
+  textos das `k` primeiras questões que a tela mostraria com essa seed e
+  configuração; puro, `k` strings não vazias),
+  `challengeDurationMs(drill, config)` (> 0) e
+  `challengeConfigLabel(drill, config)` (texto curto não vazio).
+- `summary.ts`:
+  - `displayName(nick)`: apara espaços, corta em 24; vazio → `"Desafiante"`.
+  - `startAtFor(choice, nowMs, utcOffsetMin)`: `{ kind: "now" }` →
+    `undefined`; `{ kind: "in", minutes }` → `nowMs + minutes*60000`;
+    `{ kind: "at", hhmm }` → o próximo instante (hoje ou amanhã, no fuso
+    `utcOffsetMin`) com aquele `HH:MM` e segundos zero, estritamente
+    depois de `nowMs`; `hhmm` inválido → `undefined`.
+  - `challengeTiming(startAt, nowMs, durationMs)`: sem `startAt` →
+    `{ kind: "ready" }`; `nowMs < startAt` → `{ kind: "waiting",
+    remainingMs }`; atraso `< durationMs` → `{ kind: "late", delayS }`;
+    senão `{ kind: "ended", delayS }`; `delayS = floor(atraso/1000)`.
+  - `formatCountdown(ms)`: `m:ss` com segundos arredondados para cima
+    (`125000` → `"2:05"`, `900` → `"0:01"`, `0` → `"0:00"`).
+  - `lateMessage(timing)`: `late` → `"Começou há <delayS>s"`, `ended` →
+    `"Desafio já encerrou"`, outros → `""`.
+  - `resultText({ drillLabel, configLabel, me, rival?, delayS })`: linhas
+    separadas por `\n`:
+    `popis · desafio <drillLabel> (<configLabel>)`,
+    `<me.name>: <me.score> · <me.detail>` (+ ` · +<delayS>s` se
+    `delayS > 0`) e, com rival, `<rival.name>: <rival.score> ·
+    <rival.detail>`.
+
+### Contrato da UI (`src/ui/challenge/`)
+
+- `ChallengePanel` — props `{ drill, config, clock, newSeed, utcOffsetMin,
+  onCopy(hash), onEnter(challenge) }`. Região `aria-label="Desafio"`;
+  rádios **Agora** (padrão), **+2 min**, **+5 min**, **Horário**; com
+  **Horário**, campo `Horário (HH:MM)`; campo `Apelido (opcional)`
+  (`maxLength` 24); botões **Copiar link** e **Entrar no desafio**. A seed
+  vem de um único `newSeed()` na montagem; `checksum` =
+  `challengeChecksum`; `startAt` = `startAtFor(...)` com
+  `clock.wallTime()` no clique; `author` = apelido aparado, omitido se
+  vazio.
+- `ChallengeLobby` — props `{ challenge, clock, drillLabel, configLabel,
+  durationMs, checksumOk, onStart(delayS), onCancel() }`. Título (h1)
+  **Desafio**; mostra `drillLabel`, `configLabel` e
+  `Desafiante: <displayName(author)>`. Com `checksumOk` falso, `role=alert`
+  com *"Versão diferente do app de quem desafiou: recarregue a página para
+  garantir as mesmas questões."* e ainda permite jogar. Por
+  `challengeTiming` (relido de `clock.wallTime()` a cada 250 ms):
+  `waiting` → `Começa em <formatCountdown>` (`role=timer`), sem botão de
+  começar, e `onStart(0)` automático ao chegar no horário; `ready` →
+  botão **Começar desafio** (`onStart(0)`); `late`/`ended` →
+  `lateMessage` e **Começar desafio** (`onStart(delayS)`). Com `rival`,
+  texto *"O placar de <rival.name> aparece quando você terminar."* e
+  nenhum número do rival. Botão **Cancelar** → `onCancel()`.
+- `ChallengeResult` — props `{ me, rival?, delayS, drillLabel,
+  configLabel, onCopy(text), onChallenge(), onAgain() }`. Região
+  `aria-label="Resultado do desafio"`; com `rival`, tabela
+  `aria-label="Comparação"` com uma linha por jogador (nome, `score`,
+  `detail`); com `delayS > 0`, texto `Atraso: +<delayS>s`. Botões
+  **Copiar resultado** (`onCopy(resultText(...))`), **Desafiar com meu
+  placar** (`onChallenge()`) e **Jogar de novo** (`onAgain()`).
+- **Integração no `App`** (lê `window.location.hash` na montagem): hash
+  `#challenge=` é limpo com `history.replaceState`; erro → `role=alert`
+  *"Link de desafio inválido."* e app normal; ok → `ChallengeLobby` no
+  lugar da tela inicial. `onStart` abre o treino com a prop `challenge`
+  (`{ challenge, delayS, onFinish(score) }`): a tela usa `config` e
+  `seed` do desafio na primeira rodada (sem tela de configuração), não
+  grava configuração, grava histórico/eventos como sempre, e no fim mostra
+  `ChallengeResult` junto do seu resultado. **Desafiar com meu placar**
+  copia `encodeChallenge` com a mesma seed/config, `startAt` omitido e
+  `rival = me`; **Jogar de novo** sai do modo desafio com seed nova.
+  **Desafiar** aparece ao lado de **Começar** nos 19 treinos e abre o
+  `ChallengePanel` com a configuração atual; **Entrar no desafio** abre o
+  `ChallengeLobby`; **Copiar link** usa `navigator.clipboard.writeText`
+  com `origin + pathname + hash`.
+
+### Critérios
+
+- **AC-1** Codec: `src/challenge/codec.test.ts` (*codec round-trips…*,
+  *decode returns null for other hashes*, *decode rejects malformed
+  payloads*, *decode rejects unknown version*, *decode rejects unknown
+  drill*, *decode rejects author longer than 24*) e
+  `src/challenge/codec.prop.test.ts` (*codec round-trips any challenge*).
+- **AC-2** Checksum: `src/challenge/checksum.test.ts` (*fnv1a32 matches
+  reference vectors*, *checksum is stable for every drill*,
+  *checksumMatches flags a different checksum*).
+- **AC-3** Criação: `src/ui/challenge/ChallengePanel.test.tsx` (painel,
+  link copiado, início `+2 min`/`HH:MM`, apelido) e
+  `src/ui/challenge/App.challenge.test.tsx` (*every challenge drill shows
+  a Desafiar button*).
+- **AC-4** Sala de espera: `src/ui/challenge/ChallengeLobby.test.tsx`
+  (contagem regressiva, sem questão, início automático) e
+  `src/challenge/summary.test.ts` (`challengeTiming`, `formatCountdown`).
+- **AC-5** Atraso e sem horário: `ChallengeLobby.test.tsx` (atraso,
+  encerrado, pronto, rival oculto, aviso de versão) e `summary.test.ts`
+  (`lateMessage`, `resultText` com atraso).
+- **AC-6** Resultado: `src/ui/challenge/ChallengeResult.test.tsx` e
+  `App.challenge.test.tsx` (*challenge round ends with the challenge
+  result*, *Jogar de novo leaves challenge mode*).
+- **AC-7** Isolamento: `App.challenge.test.tsx` (*challenge round keeps
+  the saved settings and records history*).
+- **AC-8** Link inválido e 19 treinos: `App.challenge.test.tsx` (*invalid
+  challenge link warns and opens the app*, *challenge hash is cleared*) e
+  `src/challenge/drills.test.ts` (*every drill yields the same prompts for
+  the same seed*, *seeds change the prompts*, *default config round-trips*).
+- E2E `tests/e2e/challenge.spec.ts`: criar em Aritmética → abrir o link →
+  jogar → resultado do desafio (escrito no passo de comportamento).
 
 ## Out of scope
 
@@ -124,13 +217,14 @@ sem servidor.
 ## Files owned
 
 - `src/challenge/` (novo: `types.ts`, `codec.ts`, `checksum.ts`,
-  `summary.ts` e testes unitários + de propriedade)
+  `drills.ts`, `summary.ts` e testes unitários + de propriedade)
 - `src/ui/challenge/` (novo: painel de criação, sala de espera/abertura,
   comparação de resultado e testes de componente)
 - `src/ui/App.tsx`, `src/ui/ConfigScreen.tsx`, `src/ui/ResultScreen.tsx`
   e as telas dos 19 treinos (botão **Desafiar**, props de desafio e ações
   no resultado)
 - `tests/e2e/challenge.spec.ts`
+- `docs/decisions/ADR-T93-1 …`
 
 ## Subtasks (one commit each)
 
@@ -147,3 +241,7 @@ sem servidor.
 - 2026-12-06: refinada em `/grill-me` com o dono; decisões, spec em
   rascunho e protótipo aprovado (`docs/proposals/telas/b/desafio-digitacao.html`)
   registrados.
+- 2026-12-08: spec (batch, fase 1): contrato puro e de UI, ADR-T93-1.
+  UNATTENDED CHOICE: `drills.ts` com adaptadores por treino; o `App` lê
+  `window.location.hash` direto (como a `RefScreen`), sem mexer no
+  `main.tsx`; `utcOffsetMin` é prop do painel (testes usam 0).
