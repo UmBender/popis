@@ -50,7 +50,7 @@ export type DailyBlock = {
   readonly kind: "review" | "kc";
   readonly title: string;
   readonly reason: string;
-  readonly drill: "review" | Mode | "vim-motion" | "vim-edit" | "gdb-commands";
+  readonly drill: "review" | Mode | "vim-motion" | "vim-edit" | "gdb-commands" | "gdb-output";
   readonly kc: string | null;
   readonly level: number | null;
   readonly durationS: number;
@@ -209,7 +209,9 @@ function fmtDecimal(value: number, digits = 1): string {
   return value.toFixed(digits).replace(".", ",");
 }
 
-function drillOfEvent(event: TrainingEvent): Mode | "vim-motion" | "vim-edit" | "gdb-commands" {
+function drillOfEvent(
+  event: TrainingEvent,
+): Mode | "vim-motion" | "vim-edit" | "gdb-commands" | "gdb-output" {
   if (event.drill === "vim.motion") return "vim-motion";
   if (event.drill === "vim.edit") return "vim-edit";
   if (event.drill === "gdb.cmd") return "gdb-commands";

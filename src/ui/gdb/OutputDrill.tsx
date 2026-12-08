@@ -12,7 +12,6 @@ import { OUTPUT_FORMAT_TABLE, gdbLessonForOutputKey } from "../../gdb/curriculum
 import {
   GDB_OUT_KINDS,
   GDB_OUT_KIND_LABELS,
-  GDB_OUT_LEVELS,
   type GdbOutKind,
 } from "../../gdb/out-drill";
 import {
@@ -61,6 +60,11 @@ const KIND_FAMILIES: readonly { readonly title: string; readonly kinds: readonly
     { title: "Memória e ABI", kinds: ["sizeof", "memoria"] },
   ];
 
+export type GdbOutPracticeFocus = {
+  readonly title: string;
+  readonly kinds: readonly GdbOutKind[];
+};
+
 export type OutputDrillProps = {
   readonly clock: Clock;
   readonly store: KeyValueStore;
@@ -68,6 +72,9 @@ export type OutputDrillProps = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
+  readonly onProgress?: (sectionId: "gdb-output") => void;
+  readonly practiceFocus?: GdbOutPracticeFocus | null;
+  readonly onExitPractice?: () => void;
   readonly onSelectTab?: (tab: GdbDrill) => void;
   readonly autoFocusTab?: boolean;
 };
@@ -84,8 +91,8 @@ function newRun(settings: GdbOutSettings, seed: number, run: number): Run {
     round: startGdbOutRound({
       durationMs: settings.durationS * 1000,
       seed,
-      level: settings.level,
-      kinds: settings.kinds,
+      degree: 1,
+      kinds: GDB_OUT_KINDS,
     }),
     run,
   };
@@ -93,7 +100,7 @@ function newRun(settings: GdbOutSettings, seed: number, run: number): Run {
 
 const formatSec = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
-/** GDB Saída timed drill (T26 AC-7, ADR-T90-1). */
+/** GDB Saída timed drill (T26 AC-7, ADR-T90-1, ADR-T98-1). */
 export function OutputDrill({
   clock,
   store,
@@ -101,10 +108,16 @@ export function OutputDrill({
   onBack,
   onRunning,
   onLearn,
+  onProgress,
+  practiceFocus,
+  onExitPractice,
   onSelectTab,
   autoFocusTab,
 }: OutputDrillProps): ReactNode {
   void onBack;
+  void onProgress;
+  void practiceFocus;
+  void onExitPractice;
   const [phase, setPhase] = useState<"config" | "round">("config");
   const [current, setCurrent] = useState<Run>(() =>
     newRun(loadGdbOutSettings(store), newSeed(), 0),
@@ -128,9 +141,9 @@ export function OutputDrill({
         const stats = gdbOutRoundStats(round);
         const at = clock.wallTime();
         appendGdbOutResult(store, {
-          version: 1,
+          version: 2,
           durationS: round.config.durationMs / 1000,
-          level: round.config.level,
+          level: run.settings.level,
           seed: round.config.seed,
           correct: stats.correct,
           wrong: stats.wrong,
@@ -300,7 +313,7 @@ export function OutputDrill({
               <Segmented
                 legend="Nível"
                 name="gdb-out-level"
-                options={GDB_OUT_LEVELS.map((lv) => ({
+                options={([1, 2, 3] as const).map((lv) => ({
                   value: String(lv),
                   label: `Nível ${String(lv)}`,
                 }))}
@@ -315,12 +328,10 @@ export function OutputDrill({
               title="Tipos de saída"
               testId="gdb-out-kinds-details"
               allKinds={GDB_OUT_KINDS}
-              selected={settings.kinds}
+              selected={GDB_OUT_KINDS}
               families={KIND_FAMILIES}
               labels={GDB_OUT_KIND_LABELS}
-              onChange={(kinds) => {
-                change({ kinds });
-              }}
+              onChange={() => {}}
             />
           </div>
 

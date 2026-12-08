@@ -53,7 +53,13 @@ import {
   type VimReviewCard,
 } from "../storage/review";
 import { isGdbCmdLevel } from "../gdb/cmd-levels";
-import { loadGdbSettings, saveGdbSettings } from "../storage/gdb";
+import { isGdbOutDrillLevel } from "../gdb/out-levels";
+import {
+  loadGdbOutSettings,
+  loadGdbSettings,
+  saveGdbOutSettings,
+  saveGdbSettings,
+} from "../storage/gdb";
 import {
   loadVimEditSettings,
   loadVimSettings,
@@ -83,6 +89,7 @@ import { chooseVimDrill, VimScreen } from "./VimScreen";
 import { WeakTypingScreen } from "./WeakTypingScreen";
 import { GdbScreen, type GdbDrill } from "./GdbScreen";
 import type { GdbCmdPracticeFocus } from "./gdb/CommandDrill";
+import type { GdbOutPracticeFocus } from "./gdb/OutputDrill";
 import { ShellScreen, type ShellDrill } from "./ShellScreen";
 import { CompileScreen } from "./CompileScreen";
 import { WaScreen } from "./WaScreen";
@@ -265,6 +272,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   // Ephemeral lesson focus when opening Edição via Aprender -> Treinar (T92 AC-5).
   const [editPractice, setEditPractice] = useState<EditPracticeFocus | null>(null);
   const [gdbCmdPractice, setGdbCmdPractice] = useState<GdbCmdPracticeFocus | null>(null);
+  const [gdbOutPractice, setGdbOutPractice] = useState<GdbOutPracticeFocus | null>(null);
   const isNarrow = useMedia("(max-width: 48rem)", narrow);
   const touch = useMedia("(hover: none) and (pointer: coarse)");
 
@@ -386,6 +394,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     if (id !== "progress") setProgressFocus(null);
     setEditPractice(null);
     setGdbCmdPractice(null);
+    setGdbOutPractice(null);
     setFocusTypingTab(false);
     setItem(id);
     setHome(false);
@@ -705,8 +714,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             choose("gdb-commands");
             if (focus !== undefined) setGdbCmdPractice(focus);
           }}
-          onPracticeOutput={() => {
+          onPracticeOutput={(focus) => {
             choose("gdb-output");
+            if (focus !== undefined) setGdbOutPractice(focus);
           }}
           onProgress={(sectionId) => {
             setProgressFocus(sectionId);
@@ -715,6 +725,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           commandPractice={gdbCmdPractice}
           onExitCommandPractice={() => {
             setGdbCmdPractice(null);
+          }}
+          outputPractice={gdbOutPractice}
+          onExitOutputPractice={() => {
+            setGdbOutPractice(null);
           }}
           initialLesson={gdbLesson}
           onSelectTab={(tab) => {
@@ -891,6 +905,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
                 } else if (targetId === "gdb-commands" && isGdbCmdLevel(level)) {
                   const cur = loadGdbSettings(store);
                   saveGdbSettings(store, { ...cur, level });
+                } else if (targetId === "gdb-output" && isGdbOutDrillLevel(level)) {
+                  const cur = loadGdbOutSettings(store);
+                  saveGdbOutSettings(store, { ...cur, level });
                 } else if (targetId === "arithmetic") {
                   updateSettings((prev) => ({
                     ...prev,

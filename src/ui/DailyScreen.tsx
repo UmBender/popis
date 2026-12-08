@@ -81,7 +81,8 @@ function paramsForBlock(
   if (
     block.drill === "vim-motion" ||
     block.drill === "vim-edit" ||
-    block.drill === "gdb-commands"
+    block.drill === "gdb-commands" ||
+    block.drill === "gdb-output"
   ) {
     return null;
   }
