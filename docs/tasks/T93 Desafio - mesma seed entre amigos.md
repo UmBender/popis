@@ -94,8 +94,8 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
   `drill` fora da lista → `drill`; `config` rejeitado por
   `parseChallengeConfig` → `malformed`. A decodificação devolve
   `config` já normalizado por `parseChallengeConfig`.
-- `checksum.ts`: `fnv1a32(text)` (FNV-1a 32 bits sem sinal, sobre UTF-16
-  code units < 256 do texto em UTF-8), `challengeChecksum(drill, config,
+- `checksum.ts`: `fnv1a32(text)` (FNV-1a 32 bits sem sinal, sobre os
+  bytes UTF-8 do texto), `challengeChecksum(drill, config,
   seed)` = `fnv1a32(challengePrompts(drill, config, seed, 5).join("\n"))`,
   `checksumMatches(challenge)`.
 - `drills.ts` (adaptadores, ADR-T93-1): `isChallengeDrill(value)`,
@@ -153,13 +153,17 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
   `lateMessage` e **Começar desafio** (`onStart(delayS)`). Com `rival`,
   texto *"O placar de <rival.name> aparece quando você terminar."* e
   nenhum número do rival. Botão **Cancelar** → `onCancel()`.
-- `ChallengeResult` — props `{ me, rival?, delayS, drillLabel,
-  configLabel, onCopy(text), onChallenge(), onAgain() }`. Região
-  `aria-label="Resultado do desafio"`; com `rival`, tabela
-  `aria-label="Comparação"` com uma linha por jogador (nome, `score`,
-  `detail`); com `delayS > 0`, texto `Atraso: +<delayS>s`. Botões
-  **Copiar resultado** (`onCopy(resultText(...))`), **Desafiar com meu
-  placar** (`onChallenge()`) e **Jogar de novo** (`onAgain()`).
+- `ChallengeResult` — props `{ score, detail, rival?, delayS,
+  drillLabel, configLabel, onCopy(text), onChallenge(name), onAgain() }`.
+  Região `aria-label="Resultado do desafio"` com campo `Apelido
+  (opcional)` (`maxLength` 24); o nome do jogador é `displayName(apelido)`.
+  Com `rival`, tabela `aria-label="Comparação"` com uma linha por jogador
+  (primeiro o jogador, depois o rival: nome, `score`, `detail`); com
+  `delayS > 0`, texto `Atraso: +<delayS>s`. Botões **Copiar resultado**
+  (`onCopy(resultText({ ..., me: { name, score, detail } }))`),
+  **Desafiar com meu placar** (`onChallenge(name)`) e **Jogar de novo**
+  (`onAgain()`). Na rodada de desafio, o `App` mostra esta região junto
+  do resultado do treino.
 - **Integração no `App`** (lê `window.location.hash` na montagem): hash
   `#challenge=` é limpo com `history.replaceState`; erro → `role=alert`
   *"Link de desafio inválido."* e app normal; ok → `ChallengeLobby` no
@@ -168,8 +172,8 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
   `seed` do desafio na primeira rodada (sem tela de configuração), não
   grava configuração, grava histórico/eventos como sempre, e no fim mostra
   `ChallengeResult` junto do seu resultado. **Desafiar com meu placar**
-  copia `encodeChallenge` com a mesma seed/config, `startAt` omitido e
-  `rival = me`; **Jogar de novo** sai do modo desafio com seed nova.
+  copia o link de `encodeChallenge` com a mesma seed/config,
+  `startAt` omitido, `author = name` e `rival = { name, score, detail }`; **Jogar de novo** sai do modo desafio com seed nova.
   **Desafiar** aparece ao lado de **Começar** nos 19 treinos e abre o
   `ChallengePanel` com a configuração atual; **Entrar no desafio** abre o
   `ChallengeLobby`; **Copiar link** usa `navigator.clipboard.writeText`
