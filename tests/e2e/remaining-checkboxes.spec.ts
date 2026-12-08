@@ -39,10 +39,9 @@ test("T91: remaining screens use ChoiceCard, Switch and flat CheckLine without [
   await compileDetails.getByRole("checkbox", { name: "Avisos" }).click();
   await expectNoOverflowAndNoBracketCheckboxes(page, "CompileScreen");
 
-  // 2. WaScreen: ChoiceCard inside wa-classes-details
+  // 2. WaScreen: ChoiceCards open in the Configuração card (T96 AC-4)
   await openMenuAndPick(page, "Caça ao WA");
-  const waDetails = page.getByTestId("wa-classes-details");
-  await waDetails.locator("summary").click();
+  const waDetails = page.getByRole("group", { name: "Classes de bug" });
   await expect(waDetails.locator(".choice-grid label.choice-card")).toHaveCount(8);
   await waDetails.getByRole("checkbox", { name: "Armadilha da STL" }).click();
   await expectNoOverflowAndNoBracketCheckboxes(page, "WaScreen");

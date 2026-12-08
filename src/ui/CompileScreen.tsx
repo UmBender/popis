@@ -297,11 +297,6 @@ export function CompileScreen({
         restart();
         return;
       }
-      if (action === "exit") {
-        e.preventDefault();
-        exit();
-        return;
-      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (cur.reviewing !== null) {
@@ -339,7 +334,7 @@ export function CompileScreen({
         if (choice !== undefined) pickCause(choice.id);
       }
     },
-    [continueAfterReview, exit, pickCause, pickLine, restart, skipCurrent],
+    [continueAfterReview, pickCause, pickLine, restart, skipCurrent],
   );
 
   // While the round page is open (tree hidden), listen at window level so shortcuts 1-4 and Esc always work.

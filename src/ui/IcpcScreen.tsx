@@ -552,7 +552,7 @@ export function IcpcScreen({
               name="icpc-kind"
               options={[
                 { value: "all", label: "Todos" },
-                ...ICPC_KINDS.map((k) => ({ value: k as string, label: KIND_OPTION_LABELS[k] })),
+                ...ICPC_KINDS.map((k) => ({ value: k, label: KIND_OPTION_LABELS[k] })),
               ]}
               value={settings.kind}
               onChange={(v) => {

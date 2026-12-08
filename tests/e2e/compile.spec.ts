@@ -24,7 +24,9 @@ test("T40: play a Ler o erro round on desktop and mobile", async ({ page }) => {
   await page.goto("./");
 
   await chooseItem(page, "Ler o erro");
-  await expect(page.getByRole("heading", { level: 1, name: "Ler o erro" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Maratona" })).toBeVisible();
+  await expectNoHorizontalScroll(page, "compile config page");
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("compile-code")).toBeVisible();
   await expect(page.getByTestId("compile-output")).toBeVisible();
   await expect(page.getByTestId("compile-choices")).toBeVisible();

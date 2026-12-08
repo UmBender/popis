@@ -91,7 +91,7 @@ test("the menu opens, collapses and picks items by click and Tab with Enter and 
   await placar.focus();
   await page.keyboard.press("Space");
   await expect(placar).toBeChecked();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Placar");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Maratona");
 });
 
 test("removed menu shortcuts (j, k, h, l, arrows, digits, m, ?) do nothing", async ({ page }) => {

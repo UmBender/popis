@@ -291,11 +291,6 @@ export function WaScreen({
         restart();
         return;
       }
-      if (action === "exit") {
-        e.preventDefault();
-        exit();
-        return;
-      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (cur.reviewing !== null) {
@@ -333,7 +328,7 @@ export function WaScreen({
         if (choice !== undefined) pickClass(choice.id);
       }
     },
-    [continueAfterReview, exit, pickClass, pickLine, restart, skipCurrent],
+    [continueAfterReview, pickClass, pickLine, restart, skipCurrent],
   );
 
   // While the round page is open (tree hidden), listen at window level so shortcuts 1-4, Enter and Esc always work.

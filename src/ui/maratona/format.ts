@@ -2,6 +2,5 @@
 export function formatMinutes(seconds: number): string {
   const min = Math.floor(seconds / 60);
   const rest = seconds % 60;
-  if (min === 0) return `${String(rest)} s`;
   return rest === 0 ? `${String(min)} min` : `${String(min)} min ${String(rest)}`;
 }
