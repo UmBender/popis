@@ -581,6 +581,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     setRunning(false);
     const mode = calcMode(c.drill);
     if (mode === null) {
+      const vimDrill = VIM_DRILLS[c.drill];
+      if (vimDrill !== undefined) chooseVimDrill(store, vimDrill);
       setItem(c.drill);
       setScreen({ name: "menu" });
       return;
