@@ -89,7 +89,7 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T100-1`):
 
 ## Contratos e assinaturas
 
-- `src/regex/drill/casar.ts`, `src/regex/drill/ler.ts`, `src/regex/drill/extrair.ts`, `src/regex/drill/trocar.ts`, `src/regex/drill/generate.ts`, `src/regex/drill.ts`:
+- `src/regex/drill/casar.ts`, `src/regex/drill/ler.ts`, `src/regex/drill/extrair.ts`, `src/regex/drill/trocar.ts`, `src/regex/drill/generate.ts`:
   - `LER_FAMILIES`, `EXTRAIR_FAMILIES`, `TROCAR_FAMILIES`, `REGEX_FAMILIES` (`31` entradas)
   - `generateRegexItemByFamily(seed: number, index: number, dialect: RegexDialect, family: string): RegexItem`
 - `src/regex/levels.ts`:
@@ -144,7 +144,7 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T100-1`):
 
 - `src/regex/drill/casar.ts`, `src/regex/drill/ler.ts`,
   `src/regex/drill/extrair.ts`, `src/regex/drill/trocar.ts`,
-  `src/regex/drill/generate.ts`, `src/regex/drill.ts`,
+  `src/regex/drill/generate.ts`,
   `src/regex/levels.ts`, `src/regex/levels.test.ts`,
   `src/regex/levels.prop.test.ts`, `src/regex/round.ts`,
   `src/regex/round.test.ts`
@@ -192,3 +192,9 @@ Cada critério abaixo nomeia o(s) teste(s) que o provam (`ADR-T100-1`):
   divergir do `practiceDialect` da lição; adicionados `src/ui/format.ts`,
   `src/ui/format.test.ts` e `tests/e2e/remaining-checkboxes.spec.ts` (que
   antes usava `kinds: ["ler"]` em `popis.regex`) em *Files owned*.
+- 2026-12-08: corrigida a fronteira de `src/regex/drill.ts`: pelo `ADR-T65-1`
+  (`src/logic-split.test.ts`), o índice reexporta apenas `CASAR_FAMILIES` e
+  `generateRegexItem`; os novos registros (`LER_FAMILIES`,
+  `EXTRAIR_FAMILIES`, `TROCAR_FAMILIES`, `REGEX_FAMILIES`) e
+  `generateRegexItemByFamily` são importados diretamente dos submódulos em
+  `src/regex/drill/`.
