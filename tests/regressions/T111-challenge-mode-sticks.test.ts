@@ -144,7 +144,7 @@ describe("regression T111 challenge-mode-sticks", () => {
 
     expect(challengeBlock()).toBeNull();
     expect(screen.getByRole("button", { name: "Desafiar" })).toBeTruthy();
-    expect((screen.getByRole("radio", { name: /^3/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /^3/ }).checked).toBe(true);
   });
 
   it("Esc on a Cálculo challenge result returns to settings without the challenge", () => {
