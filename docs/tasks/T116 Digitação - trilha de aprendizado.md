@@ -228,9 +228,9 @@ e devolve um texto que:
 
 ## Subtasks
 
-- [ ] Spec e ADRs
-- [ ] Testes falhando
-- [ ] Modelos
+- [x] Spec e ADRs
+- [x] Testes falhando
+- [x] Modelos
 - [ ] Comportamento
 - [ ] Qualidade
 - [ ] Docs
@@ -250,3 +250,6 @@ e devolve um texto que:
   entrega 11 unidades nos dois layouts, não 12/11 como no protótipo.
 - 2026-12-09: UNATTENDED CHOICE: a prática usa a lista `pt` no ABNT2 e
   `en` no US; o teste de unidade mistura grupos e não exige palavras.
+- 2026-12-09: fase de spec (passos 1–4) feita no batch; falta comportamento,
+  qualidade e docs. `LAYOUTS` tem `rows: []` no modelo: as fileiras do spec
+  entram no passo 5.
