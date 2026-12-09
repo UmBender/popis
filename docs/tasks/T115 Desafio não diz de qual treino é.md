@@ -1,7 +1,7 @@
 ---
 id: T115
 title: Desafio não diz de qual treino é
-status: review
+status: done
 wave: 0
 branch: fix/challenge-drill-label
 depends_on: []
