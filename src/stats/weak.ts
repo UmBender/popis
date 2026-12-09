@@ -47,7 +47,10 @@ function isFiniteNonNeg(value: unknown): value is number {
 
 function isTypingDrill(event: TrainingEvent): boolean {
   return (
-    event.drill === "typing.code" || event.drill === "typing.text" || event.drill === "typing.weak"
+    event.drill === "typing.code" ||
+    event.drill === "typing.text" ||
+    event.drill === "typing.weak" ||
+    event.drill === "typing.learn"
   );
 }
 

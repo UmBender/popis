@@ -585,4 +585,31 @@ describe("computeProgress", () => {
     expect(arithConfigs).toHaveLength(1);
     expect(arithConfigs[0]?.rounds).toHaveLength(2);
   });
+
+  it("computeProgress text section includes typing.learn events", () => {
+    const now = BASE + 10 * DAY_MS;
+    const progress = computeProgress(
+      {
+        sessions: [],
+        typing: [],
+        text: [],
+        vimMotion: [],
+        vimEdit: [],
+        events: [
+          {
+            at: BASE,
+            drill: "typing.learn" as const,
+            config: "abnt2|home-row-1",
+            kc: "typing.learn.home-row",
+            ok: false,
+            timeMs: 900,
+            extra: { seed: 1, i: 0, w: "fad", iv: [], bad: [["f", "g"]] },
+          },
+        ],
+      },
+      now,
+    );
+    const text = progress.find((d) => d.id === "text");
+    expect(text?.charErrors.map((c) => c.char)).toEqual(["f"]);
+  });
 });

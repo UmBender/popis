@@ -201,4 +201,19 @@ describe("weak selection", () => {
     expect(ngramIntervals(events, "mno")).toEqual([]);
     expect(ngramIntervals(events, "")).toEqual([]);
   });
+
+  it("selectWeakSpots includes typing.learn error keys", () => {
+    const learn = (i: number): TrainingEvent => ({
+      at: NOW - DAY_MS,
+      drill: "typing.learn",
+      config: "abnt2|home-row-1",
+      kc: "typing.learn.home-row",
+      ok: false,
+      timeMs: 10,
+      extra: { seed: 1, i, w: "fad", iv: [], bad: [["f", "g"]] },
+    });
+    const selection = selectWeakSpots([learn(0), learn(1)], NOW);
+    expect(selection.errorChars.map((c) => c.char)).toEqual(["f"]);
+    expect(selection.targets.map((t) => [t.ngram, t.kind])).toEqual([["f", "error"]]);
+  });
 });

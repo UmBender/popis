@@ -591,6 +591,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     if (next.kind === "daily") {
       choose("daily");
       setAutoStart(true);
+    } else if (next.kind === "path") {
+      choose("typing-learn");
     } else {
       setHome(false);
       start();

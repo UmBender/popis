@@ -1,3 +1,4 @@
+import type { LessonState } from "../typing/learn/lesson-engine";
 import type { TypingState } from "../typing/engine";
 import { codeLineLengths, isUnitOnPace, type PaceRoundUnit } from "../typing/pace";
 import type { WordsState } from "../typing/words-engine";
@@ -71,6 +72,22 @@ export function traceText(
     return { at: now, unit, expected, typed, ok: allRight || typed === expected };
   });
   return [...trace, ...stamps];
+}
+
+/** `trace` plus the key that took a path lesson from `before` to `after` (ADR-T118-1). */
+export function traceLesson(
+  trace: KeyTrace,
+  before: LessonState,
+  after: LessonState,
+  now: number,
+): KeyTrace {
+  if (after.keystrokes <= before.keystrokes) return trace;
+  const pos = before.cursor;
+  const expected = before.target[pos] as string;
+  const unit = [...before.target.slice(0, pos)].filter((c) => c === " ").length;
+  const ok = after.cursor > pos;
+  const typed = ok ? expected : (after.lastError as string);
+  return [...trace, { at: now, unit, expected, typed, ok }];
 }
 
 type UnitSummary = {
@@ -221,4 +238,43 @@ export function textPaceUnits(trace: KeyTrace, words: readonly string[]): PaceRo
 export function codePaceUnits(trace: KeyTrace, text: string): PaceRoundUnit[] {
   const lengths = codeLineLengths(text);
   return summarizeUnits(trace).map((u) => codePaceUnit(u, lengths));
+}
+
+export type LearnMeta = {
+  readonly at: number;
+  /** `<layout>|<lessonId>`. */
+  readonly config: string;
+  /** `typing.learn.<unit>`. */
+  readonly kc: string;
+  readonly seed: number;
+  /** The lesson text: gives the whole word to a word left half typed. */
+  readonly target?: string;
+};
+
+/** One event per typed word of a path lesson (ADR-T118-1). */
+export function learnEvents(trace: KeyTrace, meta: LearnMeta): TrainingEvent[] {
+  const groups = new Map<number, Stamp[]>();
+  for (const stamp of trace) {
+    const group = groups.get(stamp.unit);
+    if (group === undefined) groups.set(stamp.unit, [stamp]);
+    else group.push(stamp);
+  }
+  const last = trace[trace.length - 1];
+  return summarizeUnits(trace).map((u): TrainingEvent => {
+    const stamps = groups.get(u.unit) as Stamp[];
+    // The word is what the right keys typed; a wrong last key adds its target.
+    const chars = stamps.filter((s) => s.ok || s === last).map((s) => s.expected);
+    const word = meta.target?.split(" ")[u.unit] ?? chars.join("").replace(/ $/, "");
+    // Gaps inside the word only: the first key waits on the previous word.
+    const iv = stamps.slice(1).map((s, k) => s.at - (stamps[k] as Stamp).at);
+    return {
+      at: meta.at,
+      drill: "typing.learn",
+      config: meta.config,
+      kc: meta.kc,
+      ok: u.ok,
+      timeMs: u.timeMs,
+      extra: { seed: meta.seed, i: u.unit, w: word, iv, bad: u.bad },
+    };
+  });
 }

@@ -1,6 +1,6 @@
 import type { JsonValue } from "../core/problem";
 
-/** The drills that leave events (ADR-T22-1, ADR-T25-1, ADR-T26-1, ADR-T30-1, ADR-T39-1, ADR-T40-1, ADR-T43-1). */
+/** The drills that leave events (ADR-T22-1, ADR-T25-1, ADR-T26-1, ADR-T30-1, ADR-T39-1, ADR-T40-1, ADR-T43-1, ADR-T118-1). */
 export const DRILLS = [
   "calc",
   "vim.motion",
@@ -9,6 +9,7 @@ export const DRILLS = [
   "typing.text",
   "typing.weak",
   "typing.notebook",
+  "typing.learn",
   "gdb.cmd",
   "gdb.out",
   "gdb.session",

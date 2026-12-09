@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
+import { learnEvents, traceLesson, type KeyTrace } from "../stats/keytrace";
+import { recordEvents } from "../storage/events";
 import type { KeyValueStore } from "../storage/history";
 import {
   loadTypingLearn,
@@ -54,6 +56,8 @@ type Open = {
   readonly lesson: LessonSpec;
   readonly state: LessonState;
   readonly wrongKeys: readonly string[];
+  readonly trace: KeyTrace;
+  readonly seed: number;
 };
 
 const LAYOUT_LABELS: Readonly<Record<KeyboardLayout, string>> = {
@@ -89,12 +93,29 @@ export function TypingLearnScreen({
   };
 
   const begin = (unit: UnitSpec, lesson: LessonSpec) => {
+    const seed = newSeed();
     update({
       unit,
       lesson,
-      state: startLesson(generateLesson(layout, lesson, newSeed())),
+      state: startLesson(generateLesson(layout, lesson, seed)),
       wrongKeys: [],
+      trace: [],
+      seed,
     });
+  };
+
+  /** One `typing.learn` event per typed word (T118); nothing without keys. */
+  const record = (current: Open) => {
+    if (current.trace.length === 0) return;
+    const at = clock.wallTime();
+    const events = learnEvents(current.trace, {
+      at,
+      config: `${layout}|${current.lesson.id}`,
+      kc: `typing.learn.${current.unit.id}`,
+      seed: current.seed,
+      target: current.state.target,
+    });
+    recordEvents(store, events, at);
   };
 
   const finish = (current: Open) => {
@@ -113,6 +134,7 @@ export function TypingLearnScreen({
       if (current === null) return;
       if (event.key === "Escape") {
         event.preventDefault();
+        if (!isDone(current)) record(current);
         update(null);
         return;
       }
@@ -124,9 +146,13 @@ export function TypingLearnScreen({
         state.lastError !== null && state.errors > current.state.errors
           ? [...current.wrongKeys, current.state.target[current.state.cursor]!]
           : current.wrongKeys;
-      const updated = { ...current, state, wrongKeys };
+      const trace = traceLesson(current.trace, current.state, state, clock.now());
+      const updated = { ...current, state, wrongKeys, trace };
       update(updated);
-      if (isLessonDone(state)) finish(updated);
+      if (isLessonDone(state)) {
+        record(updated);
+        finish(updated);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {

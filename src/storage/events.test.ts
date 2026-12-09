@@ -245,3 +245,17 @@ describe("history overflow", () => {
     expect(history.reduce((sum, s) => sum + s.log.length, 0) + inRows).toBe(12 * 20);
   });
 });
+
+describe("typing.learn events", () => {
+  it("recordEvents round-trips a typing.learn event", () => {
+    const store = memoryStore();
+    const learn = event(NOW - DAY_MS, 0, {
+      drill: "typing.learn",
+      config: "abnt2|home-row-1",
+      kc: "typing.learn.home-row",
+      extra: { seed: 3, i: 0, w: "fad", iv: [120], bad: [["f", "g"]] },
+    });
+    expect(recordEvents(store, [learn], NOW)).toBe(true);
+    expect(loadEvents(store)).toEqual([learn]);
+  });
+});

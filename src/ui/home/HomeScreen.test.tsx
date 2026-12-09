@@ -7,6 +7,8 @@ import type { ContestsSnapshot } from "../../contests/model";
 import { appendDailySession } from "../../storage/adaptive";
 import { recordEvents } from "../../storage/events";
 import { memoryStore, type KeyValueStore } from "../../storage/history";
+import { saveTypingLearn } from "../../storage/typing-learn";
+import { curriculum } from "../../typing/learn/curriculum";
 import { HomeScreen } from "./HomeScreen";
 
 const NOW = Date.UTC(2026, 10, 26, 12, 0, 0);
@@ -375,5 +377,49 @@ describe("HomeScreen (T88)", () => {
     expect(css).toMatch(
       /\.contest-card\[data-site="leetcode"\]\s*\{\s*--site:\s*var\(--site-leetcode\);/,
     );
+  });
+});
+
+describe("HomeScreen typing path (T118)", () => {
+  it("home suggests the next path unit after a unit closes", () => {
+    const store = memoryStore();
+    const units = curriculum("abnt2");
+    saveTypingLearn(store, {
+      layout: "abnt2",
+      passed: { abnt2: units[0]!.lessons.map((l) => l.id), us: [] },
+    });
+    const onStart = vi.fn();
+    render(
+      <HomeScreen
+        store={store}
+        clock={clock}
+        fetchData={emptyFetch()}
+        lastMode="arithmetic"
+        durationS={120}
+        onStart={onStart}
+        onAgenda={vi.fn()}
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Próximo treino" });
+    expect(card.querySelector(".home-next-title")?.textContent).toBe(`Trilha: ${units[1]!.title}`);
+    fireEvent.click(within(card).getByRole("button", { name: "Começar" }));
+    expect(onStart.mock.calls[0]?.[0]).toMatchObject({ kind: "path" });
+  });
+
+  it("home keeps the daily training before the path has a closed unit", () => {
+    const onStart = vi.fn();
+    render(
+      <HomeScreen
+        store={memoryStore()}
+        clock={clock}
+        fetchData={emptyFetch()}
+        lastMode="arithmetic"
+        durationS={120}
+        onStart={onStart}
+        onAgenda={vi.fn()}
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Próximo treino" });
+    expect(card.querySelector(".home-next-title")?.textContent).toBe("Aritmética");
   });
 });

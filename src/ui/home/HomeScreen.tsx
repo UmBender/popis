@@ -12,7 +12,8 @@ import { loadHistory, type KeyValueStore } from "../../storage/history";
 import { dueReviewCards, syncReviewDeck } from "../../storage/review";
 import { ContestCard } from "../common/ContestCard";
 import { skillLabel } from "../format";
-import { durationText, nextTraining, type NextTraining } from "./next";
+import { loadTypingLearn } from "../../storage/typing-learn";
+import { durationText, nextTraining, pathStep, type NextTraining } from "./next";
 import { daysText, weekSummary, type WeekSummary } from "./summary";
 import "./home.css";
 
@@ -255,6 +256,7 @@ export function HomeScreen({
       labelOfKc: skillLabel,
     });
     return nextTraining({
+      pathStep: pathStep(loadTypingLearn(store)),
       plan,
       dailySessions: adaptive.dailySessions,
       lastMode,
