@@ -45,6 +45,8 @@ const cursorIndex = () =>
   Array.from(screen.getByTestId("typing-learn-text").children).findIndex(
     (el) => el.getAttribute("data-cursor") === "true",
   );
+const isChecked = (el: HTMLElement) =>
+  el.getAttribute("aria-checked") === "true" || (el as HTMLInputElement).checked === true;
 const wrongFor = (ch: string) => (ch === "a" ? "s" : "a");
 const passedUpTo = (unitIndex: number) =>
   ABNT2.slice(0, unitIndex).flatMap((u) => u.lessons.map((l) => l.id));
@@ -90,7 +92,7 @@ describe("TypingLearnScreen", () => {
     saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: [FIRST.id], us: [] } });
     setup(store);
     const group = screen.getByRole("radiogroup", { name: "Teclado" });
-    expect(within(group).getByRole("radio", { name: "ABNT2" })).toBeChecked();
+    expect(isChecked(within(group).getByRole("radio", { name: "ABNT2" }))).toBe(true);
     fireEvent.click(within(group).getByRole("radio", { name: "US" }));
     expect(loadTypingLearn(store).layout).toBe("us");
     expect(
@@ -104,7 +106,7 @@ describe("TypingLearnScreen", () => {
     );
     cleanup();
     setup(store);
-    expect(screen.getByRole("radio", { name: "US" })).toBeChecked();
+    expect(isChecked(screen.getByRole("radio", { name: "US" }))).toBe(true);
   });
 
   it("lesson advances on the right key and stays on a wrong key", () => {
@@ -124,17 +126,17 @@ describe("TypingLearnScreen", () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     const text = shownText();
-    expect(screen.getByText("Precisão 100%")).toBeInTheDocument();
+    expect(screen.getByText("Precisão 100%")).toBeTruthy();
     press(wrongFor(text[0]!));
     press(text[0]!);
-    expect(screen.getByText("Precisão 50%")).toBeInTheDocument();
+    expect(screen.getByText("Precisão 50%")).toBeTruthy();
   });
 
   it("lesson shows the finger of the next key", () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     const text = shownText();
-    expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
+    expect(screen.getByTestId("virtual-keyboard")).toBeTruthy();
     expect(screen.getByTestId("typing-learn-finger").textContent).toMatch(/^(E|D) |^polegar/);
     const wrong = wrongFor(text[0]!);
     press(wrong);
@@ -169,7 +171,7 @@ describe("TypingLearnScreen", () => {
     press("Backspace", { ctrlKey: true });
     press("Backspace");
     expect(cursorIndex()).toBe(1);
-    expect(screen.getByText("Precisão 50%")).toBeInTheDocument();
+    expect(screen.getByText("Precisão 50%")).toBeTruthy();
   });
 
   it("passing a lesson saves it and unlocks the next", () => {
@@ -177,8 +179,8 @@ describe("TypingLearnScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     typeText(shownText());
     const result = within(screen.getByRole("region", { name: "Resultado" }));
-    expect(result.getByText("Aprovada")).toBeInTheDocument();
-    expect(result.getByText(/meta 95%/)).toBeInTheDocument();
+    expect(result.getByText("Aprovada")).toBeTruthy();
+    expect(result.getByText(/meta 95%/)).toBeTruthy();
     expect(result.queryByText(/Teclas erradas/)).toBeNull();
     expect(loadTypingLearn(store).passed.abnt2).toEqual([FIRST.id]);
     fireEvent.click(result.getByRole("button", { name: "Próxima lição" }));
@@ -192,10 +194,10 @@ describe("TypingLearnScreen", () => {
     for (let i = 0; i < 5; i++) press(wrongFor(text[0]!));
     typeText(text);
     const result = within(screen.getByRole("region", { name: "Resultado" }));
-    expect(result.getByText("Reprovada")).toBeInTheDocument();
+    expect(result.getByText("Reprovada")).toBeTruthy();
     expect(
       result.getByText(`Teclas erradas: ${text[0] === " " ? "espaço" : text[0]}`),
-    ).toBeInTheDocument();
+    ).toBeTruthy();
     expect(loadTypingLearn(store).passed.abnt2).toEqual([]);
     fireEvent.click(result.getByRole("button", { name: "Tentar de novo" }));
     expect(shownText()).toBe(generateLesson("abnt2", FIRST, 2));
@@ -209,7 +211,7 @@ describe("TypingLearnScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     press(shownText()[0]!);
     press("Escape");
-    expect(screen.getByRole("region", { name: "Trilha" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
     expect(screen.queryByTestId("typing-learn-text")).toBeNull();
     expect(onRunning).toHaveBeenLastCalledWith(false);
     expect(loadTypingLearn(store).passed.abnt2).toEqual([]);
