@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { folderOf, itemById } from "../shell/sections";
+import { SECTIONS } from "../shell/sections";
 import { TYPING_TABS } from "../TypingScreen";
 
 describe("typing learn wiring", () => {
   it("typing folder lists Aprender fourth and hides it on touch screens", () => {
-    const folder = folderOf("typing-learn");
-    expect(folder.items.map((i) => i.id)).toEqual([
-      "typing",
-      "text",
-      "typing-weak",
-      "typing-learn",
+    const folder = SECTIONS.find((f) => f.items.some((i) => i.id === "typing-weak"));
+    expect(folder?.items.map((i) => [i.id, i.label, i.touch])).toEqual([
+      ["typing", "Código", false],
+      ["text", "Texto", true],
+      ["typing-weak", "Pontos fracos", false],
+      ["typing-learn", "Aprender", false],
     ]);
-    expect(itemById("typing-learn").label).toBe("Aprender");
-    expect(itemById("typing-learn").touch).toBe(false);
   });
 
   it("typing tabs end with Aprender", () => {
