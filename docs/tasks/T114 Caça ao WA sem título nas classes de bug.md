@@ -1,7 +1,7 @@
 ---
 id: T114
 title: Caça ao WA sem título nas classes de bug
-status: review
+status: done
 wave: 0
 branch: task/T114-wa-classes-title
 depends_on: []
