@@ -7,6 +7,8 @@ export type LessonState = {
   readonly lastError: string | null;
   readonly startedAt: number | null;
   readonly finishedAt: number | null;
+  /** The right dead key of the accented char at the cursor was typed (ADR-T119-1). */
+  readonly deadPending: boolean;
 };
 
 export function startLesson(target: string): LessonState {
@@ -18,6 +20,7 @@ export function startLesson(target: string): LessonState {
     lastError: null,
     startedAt: null,
     finishedAt: null,
+    deadPending: false,
   };
 }
 
@@ -43,6 +46,26 @@ export function pressKey(state: LessonState, key: string, now: number): LessonSt
     lastError: key,
     startedAt,
   };
+}
+
+/** A `key === "Dead"` keydown with its physical `code` and Shift (ADR-T119-1). */
+export function pressDeadKey(
+  _state: LessonState,
+  _code: string,
+  _shift: boolean,
+  _now: number,
+): LessonState {
+  throw new Error("todo");
+}
+
+/** What the trace expects now: the accent, the composed letter or the char. */
+export function expectedStep(_state: LessonState): string {
+  throw new Error("todo");
+}
+
+/** The char whose key is pressed now: the accent, the plain vowel or the char. */
+export function stepKey(_state: LessonState): string {
+  throw new Error("todo");
 }
 
 export function lessonAccuracy(state: LessonState): number {

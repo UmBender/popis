@@ -19,6 +19,7 @@ export type UnitId =
   | "shift"
   | "numbers"
   | "punctuation"
+  | "accents"
   | "cp-1"
   | "cp-2"
   | "final";
