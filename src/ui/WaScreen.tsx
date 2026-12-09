@@ -411,7 +411,7 @@ export function WaScreen({
           <div className="fields" data-panel="options">
             <div role="group" aria-label="Classes de bug" data-testid="wa-classes">
               <p className="muted">
-                <span>{`${String(settings.classes.length)} de ${String(WA_CLASSES.length)} marcados`}</span>
+                <span>{`Classes de bug · ${String(settings.classes.length)} de ${String(WA_CLASSES.length)} marcados`}</span>
               </p>
               <div className="choice-grid">
                 {WA_CLASSES.map((bugClass) => {
