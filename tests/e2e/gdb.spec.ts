@@ -161,3 +161,31 @@ test("T98 AC-3: GDB Saída config fits 1280x720 and shows LevelPicker tooltip on
   await level4.focus();
   await expect(page.getByTestId("gdb-out-level-tip")).toBeVisible();
 });
+
+test("T53: play a full Sessão on desktop and mobile", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("./");
+
+  await chooseItem(page, "Sessão");
+  await expect(page.getByRole("heading", { level: 1, name: "GDB" })).toBeVisible();
+  await page.getByRole("button", { name: "Começar" }).click();
+  const cmd = page.getByRole("textbox", { name: "Comando gdb" });
+  await cmd.fill("break main");
+  await cmd.press("Enter");
+  await expect(page.getByText(/Breakpoint 1 at ADDR/)).toBeVisible();
+  await cmd.fill("run");
+  await cmd.press("Enter");
+  await expect(page.getByText(/Breakpoint 1, main \(\)/)).toBeVisible();
+  await expectNoHorizontalScroll(page, "gdb session");
+
+  const answer = page.getByRole("textbox", { name: "Resposta" });
+  await answer.fill("resposta-errada");
+  await answer.press("Enter");
+  await expect(page.getByText("Errou")).toBeVisible();
+  await expect(page.getByText(/2 comandos \(referência: \d+\)/)).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await chooseItem(page, "Sessão");
+  await expect(page.getByRole("button", { name: "Começar" })).toBeVisible();
+});

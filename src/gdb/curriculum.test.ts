@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { GDB_UNITS as T53_UNITS, type GdbCommandExercise } from "./curriculum";
+import { executeLessonCommand } from "./session";
 import { nextFadingStep, nextUncompleted, unitStatus } from "../learn/curriculum";
 import { LESSON_TRANSCRIPTS } from "./cases/transcripts";
 import { checkCommand } from "./check";
@@ -159,5 +161,29 @@ describe("gdb curriculum (AC-6, T26 AC-8)", () => {
     expect(nextUncompleted(GDB_LESSONS, new Set())?.id).toBe(GDB_LESSONS[0]?.id);
     expect(nextFadingStep(0, true)).toBe(2);
     expect(nextFadingStep(1, true)).toBe("done");
+  });
+});
+
+describe("T53 curriculum", () => {
+  it("unit 15 Caçar o bug has one lesson per strategy", () => {
+    const unit = T53_UNITS.find((u) => u.number === 15);
+    expect(unit?.id).toBe("u15-cacar");
+    expect(unit?.title).toBe("Caçar o bug");
+    expect(unit?.lessons.length).toBe(3);
+    const commands = unit?.lessons.flatMap((l) => l.commands) ?? [];
+    expect(commands).toEqual(expect.arrayContaining(["break", "watch", "bt"]));
+  });
+
+  it("units 2 to 9 have at least one exercise runnable in the simulator", () => {
+    for (let n = 2; n <= 9; n++) {
+      const unit = T53_UNITS.find((u) => u.number === n)!;
+      const runs = unit.lessons
+        .flatMap((l) => l.exercises)
+        .filter((e): e is GdbCommandExercise => e.mode !== "output")
+        .map((e) => executeLessonCommand(e, e.canonical))
+        .filter((t): t is string => t !== null);
+      expect(runs.length, unit.id).toBeGreaterThan(0);
+      for (const t of runs) expect(t, unit.id).not.toContain("Undefined command");
+    }
   });
 });
