@@ -138,6 +138,7 @@ const EXCLUDED = [
   "popis.quota-notice.v1",
   "popis.regex-learn",
   "popis.shell-learn",
+  "popis.typing-learn",
   "popis.vim-learn",
 ];
 
