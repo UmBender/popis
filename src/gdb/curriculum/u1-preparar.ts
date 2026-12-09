@@ -69,8 +69,8 @@ export const U1_PREPARAR: GdbUnit = {
         ex(
           "sum-loop",
           {
-            ...emptyStop(["Breakpoint 1 at ADDR: file sol.cpp, line 7."]),
-            breakpoints: [{ id: 1, line: 7, enabled: true }],
+            ...emptyStop(["Breakpoint 1 at ADDR: file sol.cpp, line 8."]),
+            breakpoints: [{ id: 1, line: 8, enabled: true }],
           },
           "Execute o programa desde o início até bater no breakpoint.",
           "run",
@@ -97,7 +97,7 @@ export const U1_PREPARAR: GdbUnit = {
       commands: ["kill", "quit"],
       example: {
         programId: "sum-loop",
-        setup: ["break 7", "run"],
+        setup: ["break 8", "run"],
         steps: [
           { cmd: "kill", note: "mata o processo em execução sem perder o breakpoint 1" },
           { cmd: "info breakpoints", note: "confirma que o breakpoint 1 continua lá" },
@@ -106,7 +106,7 @@ export const U1_PREPARAR: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
           "Encerre o processo atual sem sair do gdb.",
           "kill",
         ),

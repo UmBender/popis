@@ -25,13 +25,13 @@ export const U9_CRASH: GdbUnit = {
       exercises: [
         ex(
           "segfault-ptr",
-          stopAt("segfault-ptr", 9, ["Program received signal SIGSEGV, Segmentation fault."], {
+          stopAt("segfault-ptr", 10, ["Program received signal SIGSEGV, Segmentation fault."], {
             breakpoints: [],
             signal: "SIGSEGV",
             frames: [
-              { index: 0, func: "sum_nodes", file: "segv.cpp", line: 9, isUser: true },
-              { index: 1, func: "solve", file: "segv.cpp", line: 16, isUser: true },
-              { index: 2, func: "main", file: "segv.cpp", line: 19, isUser: true },
+              { index: 0, func: "sum_nodes", file: "segv.cpp", line: 10, isUser: true },
+              { index: 1, func: "solve", file: "segv.cpp", line: 19, isUser: true },
+              { index: 2, func: "main", file: "segv.cpp", line: 22, isUser: true },
             ],
           }),
           "O programa parou em SIGSEGV. Veja a pilha de chamadas.",

@@ -16,7 +16,7 @@ export const U4_OLHAR: GdbUnit = {
       commands: ["print <expr>", "p <expr>"],
       example: {
         programId: "sum-loop",
-        setup: ["break 7", "run"],
+        setup: ["break 8", "run"],
         steps: [
           { cmd: "print i", note: "mostra o índice atual do laço" },
           { cmd: "print a[i]", note: "avalia o elemento do array" },
@@ -27,13 +27,13 @@ export const U4_OLHAR: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
           "Imprima o valor atual de sum.",
           "print sum",
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
           "Imprima o elemento a[i].",
           "print a[i]",
         ),
@@ -56,7 +56,7 @@ export const U4_OLHAR: GdbUnit = {
       commands: ["display <expr>", "undisplay <N>"],
       example: {
         programId: "sum-loop",
-        setup: ["break 7", "run"],
+        setup: ["break 8", "run"],
         steps: [
           { cmd: "display sum", note: "registra sum como display #1" },
           { cmd: "continue", note: "na próxima parada, sum aparece automaticamente" },
@@ -66,13 +66,13 @@ export const U4_OLHAR: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
           "Mostre sum automaticamente a cada parada.",
           "display sum",
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7", "1: sum = 0"], {
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8", "1: sum = 0"], {
             displays: [{ id: 1, expr: "sum" }],
           }),
           "Remova o display número 1.",
@@ -80,7 +80,7 @@ export const U4_OLHAR: GdbUnit = {
         ),
         ex(
           "two-pointers",
-          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
+          stopAt("two-pointers", 8, ["Breakpoint 1, main () at twoptr.cpp:8"]),
           "Acompanhe cur automaticamente a cada parada.",
           "display cur",
         ),
@@ -155,9 +155,9 @@ export const U4_OLHAR: GdbUnit = {
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 5, ["Breakpoint 1, main () at sol.cpp:5"]),
-          "Mostre o código ao redor da linha 9.",
-          "list 9",
+          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
+          "Mostre o código ao redor da linha 10.",
+          "list 10",
         ),
       ],
       practiceKinds: ["olhar"],

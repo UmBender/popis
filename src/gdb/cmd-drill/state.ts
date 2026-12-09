@@ -8,18 +8,18 @@ export function genVigia(rng: ReturnType<typeof createRng>): ItemSpec {
     return {
       programId: "two-pointers",
       stop: {
-        line: 6,
+        line: 7,
         running: true,
-        breakpoints: [{ id: 1, line: 6, enabled: true }],
+        breakpoints: [{ id: 1, line: 7, enabled: true }],
         displays: [],
-        frames: [{ index: 0, func: "main", file: "twoptr.cpp", line: 6, isUser: true }],
+        frames: [{ index: 0, func: "main", file: "twoptr.cpp", line: 7, isUser: true }],
         currentFrame: 0,
-        sessionLines: ["Breakpoint 1, main () at twoptr.cpp:6"],
+        sessionLines: ["Breakpoint 1, main () at twoptr.cpp:7"],
       },
       prompt: `Crie uma vigia que pare sempre que ${expr} mudar de valor.`,
       canonical: `watch ${expr}`,
       alternatives: [`wa ${expr}`],
-      setupCommands: ["break 6", "run"],
+      setupCommands: ["break 7", "run"],
       oracleProbe: ["info breakpoints"],
     };
   }
@@ -27,18 +27,18 @@ export function genVigia(rng: ReturnType<typeof createRng>): ItemSpec {
     return {
       programId: "two-pointers",
       stop: {
-        line: 6,
+        line: 7,
         running: true,
-        breakpoints: [{ id: 1, line: 6, enabled: true }],
+        breakpoints: [{ id: 1, line: 7, enabled: true }],
         displays: [],
-        frames: [{ index: 0, func: "main", file: "twoptr.cpp", line: 6, isUser: true }],
+        frames: [{ index: 0, func: "main", file: "twoptr.cpp", line: 7, isUser: true }],
         currentFrame: 0,
-        sessionLines: ["Breakpoint 1, main () at twoptr.cpp:6"],
+        sessionLines: ["Breakpoint 1, main () at twoptr.cpp:7"],
       },
       prompt: "Crie uma vigia de leitura para parar quando limit for lida.",
       canonical: "rwatch limit",
       alternatives: ["rw limit"],
-      setupCommands: ["break 6", "run"],
+      setupCommands: ["break 7", "run"],
       oracleProbe: ["info breakpoints"],
     };
   }
@@ -46,18 +46,18 @@ export function genVigia(rng: ReturnType<typeof createRng>): ItemSpec {
     return {
       programId: "two-pointers",
       stop: {
-        line: 6,
+        line: 7,
         running: true,
-        breakpoints: [{ id: 1, line: 6, enabled: true }],
+        breakpoints: [{ id: 1, line: 7, enabled: true }],
         displays: [],
-        frames: [{ index: 0, func: "main", file: "twoptr.cpp", line: 6, isUser: true }],
+        frames: [{ index: 0, func: "main", file: "twoptr.cpp", line: 7, isUser: true }],
         currentFrame: 0,
-        sessionLines: ["Breakpoint 1, main () at twoptr.cpp:6"],
+        sessionLines: ["Breakpoint 1, main () at twoptr.cpp:7"],
       },
       prompt: "Crie uma vigia de acesso (leitura ou escrita) sobre cur.",
       canonical: "awatch cur",
       alternatives: ["aw cur"],
-      setupCommands: ["break 6", "run"],
+      setupCommands: ["break 7", "run"],
       oracleProbe: ["info breakpoints"],
     };
   }
@@ -87,13 +87,13 @@ export function genMudar(rng: ReturnType<typeof createRng>): ItemSpec {
     return {
       programId: "sum-loop",
       stop: {
-        line: 7,
+        line: 8,
         running: true,
-        breakpoints: [{ id: 1, line: 7, enabled: true }],
+        breakpoints: [{ id: 1, line: 8, enabled: true }],
         displays: [],
-        frames: [{ index: 0, func: "main", file: "sol.cpp", line: 7, isUser: true }],
+        frames: [{ index: 0, func: "main", file: "sol.cpp", line: 8, isUser: true }],
         currentFrame: 0,
-        sessionLines: ["Breakpoint 1, main () at sol.cpp:7"],
+        sessionLines: ["Breakpoint 1, main () at sol.cpp:8"],
       },
       prompt: `Altere o valor da variável sum para ${String(val)}.`,
       canonical: `set var sum = ${String(val)}`,
@@ -103,7 +103,7 @@ export function genMudar(rng: ReturnType<typeof createRng>): ItemSpec {
         `print sum = ${String(val)}`,
         `p sum = ${String(val)}`,
       ],
-      setupCommands: ["break 7", "run"],
+      setupCommands: ["break 8", "run"],
       oracleProbe: ["print sum"],
     };
   }
@@ -154,7 +154,7 @@ export function genCrash(rng: ReturnType<typeof createRng>): ItemSpec {
     return {
       programId: "segfault-ptr",
       stop: {
-        line: 9,
+        line: 10,
         running: true,
         breakpoints: [],
         displays: [],
@@ -163,19 +163,19 @@ export function genCrash(rng: ReturnType<typeof createRng>): ItemSpec {
             index: 0,
             func: "sum_nodes",
             file: "segv.cpp",
-            line: 9,
+            line: 10,
             args: "p=0x0, steps=2",
             isUser: true,
           },
-          { index: 1, func: "solve", file: "segv.cpp", line: 16, isUser: true },
-          { index: 2, func: "main", file: "segv.cpp", line: 19, isUser: true },
+          { index: 1, func: "solve", file: "segv.cpp", line: 19, isUser: true },
+          { index: 2, func: "main", file: "segv.cpp", line: 22, isUser: true },
         ],
         currentFrame: 0,
         signal: "SIGSEGV",
         sessionLines: [
           "Program received signal SIGSEGV, Segmentation fault.",
-          "ADDR in sum_nodes (p=0x0, steps=2) at segv.cpp:9",
-          "9\t    total += p->val;",
+          "ADDR in sum_nodes (p=0x0, steps=2) at segv.cpp:10",
+          "10\t    total += p->val;",
         ],
       },
       prompt:

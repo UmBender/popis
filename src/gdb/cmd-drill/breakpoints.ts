@@ -10,16 +10,16 @@ export function genIniciar(rng: ReturnType<typeof createRng>): ItemSpec {
       stop: {
         line: null,
         running: false,
-        breakpoints: [{ id: 1, line: 7, enabled: true }],
+        breakpoints: [{ id: 1, line: 8, enabled: true }],
         displays: [],
         frames: [],
         currentFrame: 0,
-        sessionLines: ["Breakpoint 1 at ADDR: file sol.cpp, line 7."],
+        sessionLines: ["Breakpoint 1 at ADDR: file sol.cpp, line 8."],
       },
       prompt: "Execute o programa desde o início até bater no breakpoint.",
       canonical: "run",
       alternatives: ["r", "ru"],
-      setupCommands: ["break 7"],
+      setupCommands: ["break 8"],
       oracleProbe: ["frame"],
     };
   }
@@ -64,18 +64,18 @@ export function genIniciar(rng: ReturnType<typeof createRng>): ItemSpec {
   return {
     programId: "sum-loop",
     stop: {
-      line: 7,
+      line: 8,
       running: true,
-      breakpoints: [{ id: 1, line: 7, enabled: true }],
+      breakpoints: [{ id: 1, line: 8, enabled: true }],
       displays: [],
-      frames: [{ index: 0, func: "main", file: "sol.cpp", line: 7, isUser: true }],
+      frames: [{ index: 0, func: "main", file: "sol.cpp", line: 8, isUser: true }],
       currentFrame: 0,
-      sessionLines: ["Breakpoint 1, main () at sol.cpp:7", "7\t    sum += a[i];"],
+      sessionLines: ["Breakpoint 1, main () at sol.cpp:8", "8\t    sum += a[i];"],
     },
     prompt: "Encerre o processo em execução sem sair do gdb.",
     canonical: "kill",
     alternatives: ["k", "ki"],
-    setupCommands: ["break 7", "run"],
+    setupCommands: ["break 8", "run"],
     oracleProbe: ["info program"],
   };
 }
@@ -203,12 +203,12 @@ export function genBreakCond(rng: ReturnType<typeof createRng>): ItemSpec {
         currentFrame: 0,
         sessionLines: ["Reading symbols from ./sum-loop..."],
       },
-      prompt: `Pare na linha 7 só quando i == ${String(val)}.`,
-      canonical: `break 7 if i == ${String(val)}`,
+      prompt: `Pare na linha 8 só quando i == ${String(val)}.`,
+      canonical: `break 8 if i == ${String(val)}`,
       alternatives: [
-        `b 7 if i==${String(val)}`,
-        `break sol.cpp:7 if ${String(val)} == i`,
-        `br 7 if (i == ${String(val)})`,
+        `b 8 if i==${String(val)}`,
+        `break sol.cpp:8 if ${String(val)} == i`,
+        `br 8 if (i == ${String(val)})`,
       ],
       setupCommands: [],
       oracleProbe: ["run", "frame", "print i"],
@@ -266,9 +266,9 @@ export function genBreakCond(rng: ReturnType<typeof createRng>): ItemSpec {
       currentFrame: 0,
       sessionLines: ["Reading symbols from ./two-pointers..."],
     },
-    prompt: `Pare na linha 8 só quando cur > ${String(thresh)}.`,
-    canonical: `break 8 if cur > ${String(thresh)}`,
-    alternatives: [`b 8 if cur>${String(thresh)}`, `b twoptr.cpp:8 if ${String(thresh)} < cur`],
+    prompt: `Pare na linha 9 só quando cur > ${String(thresh)}.`,
+    canonical: `break 9 if cur > ${String(thresh)}`,
+    alternatives: [`b 9 if cur>${String(thresh)}`, `b twoptr.cpp:9 if ${String(thresh)} < cur`],
     setupCommands: [],
     oracleProbe: ["run", "frame", "print cur"],
   };
@@ -280,18 +280,18 @@ export function genCondition(rng: ReturnType<typeof createRng>): ItemSpec {
   return {
     programId: "sum-loop",
     stop: {
-      line: 7,
+      line: 8,
       running: true,
       breakpoints: [
-        { id: 1, line: 6, enabled: true },
-        { id: 2, line: 7, enabled: true },
+        { id: 1, line: 7, enabled: true },
+        { id: 2, line: 8, enabled: true },
       ],
       displays: [],
-      frames: [{ index: 0, func: "main", file: "sol.cpp", line: 7, isUser: true }],
+      frames: [{ index: 0, func: "main", file: "sol.cpp", line: 8, isUser: true }],
       currentFrame: 0,
       sessionLines: [
-        "Breakpoint 1 at ADDR: file sol.cpp, line 6.",
-        "Breakpoint 2 at ADDR: file sol.cpp, line 7.",
+        "Breakpoint 1 at ADDR: file sol.cpp, line 7.",
+        "Breakpoint 2 at ADDR: file sol.cpp, line 8.",
       ],
     },
     prompt: `Faça o breakpoint ${String(bpId)} disparar apenas quando i == ${String(val)}.`,
@@ -300,7 +300,7 @@ export function genCondition(rng: ReturnType<typeof createRng>): ItemSpec {
       `cond ${String(bpId)} i==${String(val)}`,
       `condition ${String(bpId)} ${String(val)} == i`,
     ],
-    setupCommands: ["break 6", "break 7"],
+    setupCommands: ["break 7", "break 8"],
     oracleProbe: ["run", "frame", "print i"],
   };
 }
@@ -308,16 +308,16 @@ export function genCondition(rng: ReturnType<typeof createRng>): ItemSpec {
 export function genGerir(rng: ReturnType<typeof createRng>): ItemSpec {
   const variant = rng.int(0, 3);
   const stop: StopState = {
-    line: 7,
+    line: 8,
     running: true,
     breakpoints: [
-      { id: 1, line: 7, enabled: true },
-      { id: 2, line: 9, enabled: variant !== 3 },
+      { id: 1, line: 8, enabled: true },
+      { id: 2, line: 10, enabled: variant !== 3 },
     ],
     displays: [],
-    frames: [{ index: 0, func: "main", file: "sol.cpp", line: 7, isUser: true }],
+    frames: [{ index: 0, func: "main", file: "sol.cpp", line: 8, isUser: true }],
     currentFrame: 0,
-    sessionLines: ["Breakpoint 1, main () at sol.cpp:7", "7\t    sum += a[i];"],
+    sessionLines: ["Breakpoint 1, main () at sol.cpp:8", "8\t    sum += a[i];"],
   };
   if (variant === 0) {
     return {
@@ -326,7 +326,7 @@ export function genGerir(rng: ReturnType<typeof createRng>): ItemSpec {
       prompt: "Liste todos os pontos de parada ativos e desativados.",
       canonical: "info breakpoints",
       alternatives: ["i b", "info b", "inf br"],
-      setupCommands: ["break 7", "break 9"],
+      setupCommands: ["break 8", "break 10"],
       oracleProbe: ["info breakpoints"],
     };
   }
@@ -338,7 +338,7 @@ export function genGerir(rng: ReturnType<typeof createRng>): ItemSpec {
       prompt: `Apague o breakpoint ${String(id)}.`,
       canonical: `delete ${String(id)}`,
       alternatives: [`d ${String(id)}`, `del ${String(id)}`],
-      setupCommands: ["break 7", "break 9"],
+      setupCommands: ["break 8", "break 10"],
       oracleProbe: ["info breakpoints"],
     };
   }
@@ -350,7 +350,7 @@ export function genGerir(rng: ReturnType<typeof createRng>): ItemSpec {
       prompt: `Desative o breakpoint ${String(id)} sem apagá-lo.`,
       canonical: `disable ${String(id)}`,
       alternatives: [`dis ${String(id)}`, `disa ${String(id)}`],
-      setupCommands: ["break 7", "break 9"],
+      setupCommands: ["break 8", "break 10"],
       oracleProbe: ["info breakpoints"],
     };
   }
@@ -360,7 +360,7 @@ export function genGerir(rng: ReturnType<typeof createRng>): ItemSpec {
     prompt: "Reative o breakpoint 2 que está desativado.",
     canonical: "enable 2",
     alternatives: ["en 2"],
-    setupCommands: ["break 7", "break 9", "disable 2"],
+    setupCommands: ["break 8", "break 10", "disable 2"],
     oracleProbe: ["info breakpoints"],
   };
 }
@@ -370,18 +370,18 @@ export function genIgnore(rng: ReturnType<typeof createRng>): ItemSpec {
   return {
     programId: "sum-loop",
     stop: {
-      line: 7,
+      line: 8,
       running: true,
-      breakpoints: [{ id: 1, line: 7, enabled: true }],
+      breakpoints: [{ id: 1, line: 8, enabled: true }],
       displays: [],
-      frames: [{ index: 0, func: "main", file: "sol.cpp", line: 7, isUser: true }],
+      frames: [{ index: 0, func: "main", file: "sol.cpp", line: 8, isUser: true }],
       currentFrame: 0,
-      sessionLines: ["Breakpoint 1, main () at sol.cpp:7", "7\t    sum += a[i];"],
+      sessionLines: ["Breakpoint 1, main () at sol.cpp:8", "8\t    sum += a[i];"],
     },
     prompt: `Ignore as próximas ${String(count)} passagens do breakpoint 1.`,
     canonical: `ignore 1 ${String(count)}`,
     alternatives: [`ig 1 ${String(count)}`],
-    setupCommands: ["break 7"],
+    setupCommands: ["break 8"],
     oracleProbe: ["info breakpoints"],
   };
 }

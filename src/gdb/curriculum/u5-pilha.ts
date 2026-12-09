@@ -16,13 +16,13 @@ export const U5_PILHA: GdbUnit = {
       commands: ["backtrace", "bt", "where"],
       example: {
         programId: "dfs-tree",
-        setup: ["break 6 if u == 4", "run"],
+        setup: ["break 7 if u == 4", "run"],
         steps: [{ cmd: "bt", note: "lista a cadeia dfs(4) <- dfs(2) <- dfs(1) <- main" }],
       },
       exercises: [
         ex(
           "dfs-tree",
-          stopAt("dfs-tree", 6, ["Breakpoint 1, dfs (u=4, parent=2, depth=2) at dfs.cpp:6"]),
+          stopAt("dfs-tree", 7, ["Breakpoint 1, dfs (u=4, parent=2, depth=2) at dfs.cpp:7"]),
           "Exiba toda a pilha de chamadas atual.",
           "bt",
         ),
@@ -34,7 +34,7 @@ export const U5_PILHA: GdbUnit = {
         ),
         ex(
           "dfs-tree",
-          stopAt("dfs-tree", 6, ["Breakpoint 1, dfs (u=4, parent=2, depth=2) at dfs.cpp:6"]),
+          stopAt("dfs-tree", 7, ["Breakpoint 1, dfs (u=4, parent=2, depth=2) at dfs.cpp:7"]),
           "Mostre apenas os 2 frames mais internos da pilha.",
           "bt 2",
         ),
@@ -51,7 +51,7 @@ export const U5_PILHA: GdbUnit = {
       commands: ["frame <N>", "up [N]", "down [N]"],
       example: {
         programId: "dfs-tree",
-        setup: ["break 6 if u == 4", "run"],
+        setup: ["break 7 if u == 4", "run"],
         steps: [
           { cmd: "up", note: "sobe do frame #0 (u=4) para o #1 (u=2)" },
           { cmd: "print u", note: "lê o u do chamador no frame #1" },
@@ -62,12 +62,12 @@ export const U5_PILHA: GdbUnit = {
       exercises: [
         ex(
           "dfs-tree",
-          stopAt("dfs-tree", 6, ["#0 dfs(4)  #1 dfs(2)  #2 dfs(1)  #3 main()"], {
+          stopAt("dfs-tree", 7, ["#0 dfs(4)  #1 dfs(2)  #2 dfs(1)  #3 main()"], {
             frames: [
-              { index: 0, func: "dfs", file: "dfs.cpp", line: 6, isUser: true },
-              { index: 1, func: "dfs", file: "dfs.cpp", line: 9, isUser: true },
-              { index: 2, func: "dfs", file: "dfs.cpp", line: 9, isUser: true },
-              { index: 3, func: "main", file: "dfs.cpp", line: 19, isUser: true },
+              { index: 0, func: "dfs", file: "dfs.cpp", line: 7, isUser: true },
+              { index: 1, func: "dfs", file: "dfs.cpp", line: 11, isUser: true },
+              { index: 2, func: "dfs", file: "dfs.cpp", line: 11, isUser: true },
+              { index: 3, func: "main", file: "dfs.cpp", line: 30, isUser: true },
             ],
             currentFrame: 0,
           }),
@@ -76,12 +76,12 @@ export const U5_PILHA: GdbUnit = {
         ),
         ex(
           "dfs-tree",
-          stopAt("dfs-tree", 9, ["No frame #1 (dfs u=2)"], {
+          stopAt("dfs-tree", 11, ["No frame #1 (dfs u=2)"], {
             frames: [
-              { index: 0, func: "dfs", file: "dfs.cpp", line: 6, isUser: true },
-              { index: 1, func: "dfs", file: "dfs.cpp", line: 9, isUser: true },
-              { index: 2, func: "dfs", file: "dfs.cpp", line: 9, isUser: true },
-              { index: 3, func: "main", file: "dfs.cpp", line: 19, isUser: true },
+              { index: 0, func: "dfs", file: "dfs.cpp", line: 7, isUser: true },
+              { index: 1, func: "dfs", file: "dfs.cpp", line: 11, isUser: true },
+              { index: 2, func: "dfs", file: "dfs.cpp", line: 11, isUser: true },
+              { index: 3, func: "main", file: "dfs.cpp", line: 30, isUser: true },
             ],
             currentFrame: 1,
           }),
@@ -90,12 +90,12 @@ export const U5_PILHA: GdbUnit = {
         ),
         ex(
           "dfs-tree",
-          stopAt("dfs-tree", 19, ["No frame #3 (main)"], {
+          stopAt("dfs-tree", 30, ["No frame #3 (main)"], {
             frames: [
-              { index: 0, func: "dfs", file: "dfs.cpp", line: 6, isUser: true },
-              { index: 1, func: "dfs", file: "dfs.cpp", line: 9, isUser: true },
-              { index: 2, func: "dfs", file: "dfs.cpp", line: 9, isUser: true },
-              { index: 3, func: "main", file: "dfs.cpp", line: 19, isUser: true },
+              { index: 0, func: "dfs", file: "dfs.cpp", line: 7, isUser: true },
+              { index: 1, func: "dfs", file: "dfs.cpp", line: 11, isUser: true },
+              { index: 2, func: "dfs", file: "dfs.cpp", line: 11, isUser: true },
+              { index: 3, func: "main", file: "dfs.cpp", line: 30, isUser: true },
             ],
             currentFrame: 3,
           }),

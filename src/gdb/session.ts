@@ -1030,6 +1030,5 @@ export const EXECUTABLE_PROGRAM_IDS: readonly string[] = [
 
 /** True for command exercises whose program is in `EXECUTABLE_PROGRAM_IDS` (T121 AC-1). */
 export function isExecutableExercise(exercise: GdbLessonExercise): boolean {
-  void exercise;
-  throw new Error("todo");
+  return exercise.mode !== "output" && EXECUTABLE_PROGRAM_IDS.includes(exercise.programId);
 }

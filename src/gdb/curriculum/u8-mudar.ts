@@ -16,7 +16,7 @@ export const U8_MUDAR: GdbUnit = {
       commands: ["set var <v> = <expr>", "print <v> = <expr>"],
       example: {
         programId: "sum-loop",
-        setup: ["break 7", "run"],
+        setup: ["break 8", "run"],
         steps: [
           { cmd: "set var sum = 100", note: "muda sum para 100 em memória" },
           { cmd: "print sum", note: "confirma que sum agora vale 100" },
@@ -25,7 +25,7 @@ export const U8_MUDAR: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
           "Altere a variável sum para 100.",
           "set var sum = 100",
         ),
@@ -37,7 +37,7 @@ export const U8_MUDAR: GdbUnit = {
         ),
         ex(
           "two-pointers",
-          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
+          stopAt("two-pointers", 8, ["Breakpoint 1, main () at twoptr.cpp:8"]),
           "Defina limit como 10.",
           "set var limit = 10",
         ),
