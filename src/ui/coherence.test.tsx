@@ -227,6 +227,7 @@ describe("T19 AC-2: unique h1 titles", () => {
     text: "Digitação",
     "typing-weak": "Digitação",
     notebook: "Digitação",
+    "typing-learn": "Digitação",
     "vim-learn": "Vim",
     "vim-motion": "Vim",
     "vim-edit": "Vim",

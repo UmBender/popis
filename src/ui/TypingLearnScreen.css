@@ -1,0 +1,112 @@
+.typing-learn {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.typing-learn-bar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.typing-learn-units {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.typing-learn-units .unit {
+  border: 1px solid var(--selection);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+
+.typing-learn-units .unit.locked {
+  color: var(--muted);
+}
+
+.unit-lessons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.unit-lessons .chip.done {
+  color: var(--correct);
+}
+
+.typing-learn-text {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 1.6em;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+
+.typing-learn-text .done {
+  color: var(--correct);
+}
+
+.typing-learn-text [data-cursor="true"] {
+  background: var(--selection);
+  color: var(--selection-text);
+  border-radius: 2px;
+}
+
+.typing-learn-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.virtual-keyboard {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  margin-top: var(--space-2);
+}
+
+.vk-row {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.vk-key {
+  min-width: 2em;
+  height: 2em;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--selection);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.vk-space {
+  min-width: 16em;
+}
+
+.vk-key[data-next="true"] {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
+
+.vk-key[data-wrong="true"] {
+  border-color: var(--wrong);
+  color: var(--wrong);
+  animation: vk-blink 0.4s ease-in-out 2;
+}
+
+@keyframes vk-blink {
+  50% {
+    background: var(--wrong);
+    color: var(--bg);
+  }
+}

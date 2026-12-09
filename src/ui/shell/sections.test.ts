@@ -16,6 +16,7 @@ const SCREENS: readonly ItemId[] = [
   "text",
   "typing-weak",
   "notebook",
+  "typing-learn",
   "vim-learn",
   "vim-motion",
   "vim-edit",
@@ -54,7 +55,7 @@ describe("sections", () => {
           "Primos",
         ],
       ],
-      ["Digitação", ["Código", "Texto", "Pontos fracos", "Notebook"]],
+      ["Digitação", ["Código", "Texto", "Pontos fracos", "Notebook", "Aprender"]],
       ["Vim", ["Aprender", "Movimento", "Edição"]],
       ["GDB", ["Aprender", "Comandos", "Saída", "Sessão"]],
       ["Shell", ["Aprender", "Comandos"]],
@@ -162,7 +163,14 @@ describe("sections", () => {
 
   it("sections keep Aprender visible on touch screens and hide typing, weak points, motion and edit", () => {
     const hidden = ITEMS.filter((i) => !i.touch).map((i) => i.id);
-    expect(hidden).toEqual(["typing", "typing-weak", "notebook", "vim-motion", "vim-edit"]);
+    expect(hidden).toEqual([
+      "typing",
+      "typing-weak",
+      "notebook",
+      "typing-learn",
+      "vim-motion",
+      "vim-edit",
+    ]);
   });
 
   it("folderOf finds the folder of an item", () => {
@@ -227,6 +235,7 @@ describe("groups", () => {
           ["text", "Texto", undefined, true],
           ["typing-weak", "Pontos fracos", undefined, false],
           ["notebook", "Notebook", undefined, false],
+          ["typing-learn", "Aprender", "Aprender (Digitação)", false],
         ],
       ],
       [
