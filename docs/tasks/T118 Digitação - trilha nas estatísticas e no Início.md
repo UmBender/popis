@@ -1,7 +1,7 @@
 ---
 id: T118
 title: Digitação - trilha nas estatísticas e no Início
-status: review
+status: done
 wave: 0
 branch: task/T118-typing-path-stats
 depends_on: [T117]
