@@ -1,7 +1,7 @@
 ---
 id: T112
 title: Seletor de nível empilhado na vertical
-status: review
+status: done
 wave: 0
 branch: fix/level-picker-column
 depends_on: []
