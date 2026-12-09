@@ -1,7 +1,7 @@
 ---
 id: T53
 title: GDB - sessão simulada
-status: in-progress
+status: review
 depends_on: [T27]
 branch: task/T53-gdb-session
 adrs: []
@@ -132,15 +132,22 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
 - `src/ui/gdb/SessionDrill.tsx`, `src/ui/GdbScreen.tsx`,
   `src/ui/shell/sections.ts`, `src/ui/App.tsx`, `src/ui/GdbScreenSession.test.tsx`
 - `scripts/gdb-oracle.mjs`, `tests/e2e/gdb.spec.ts`
+- `tests/regressions/T53-session-*.test.ts`
+- Acrescentados na implementação (ver *Log*): `src/ui/app.css`,
+  `src/ui/App.test.tsx`, `src/ui/coherence.test.tsx`,
+  `src/ui/shell/Shell.test.tsx`, `src/ui/shell/sections.test.ts`,
+  `src/__snapshots__/curriculum-split.test.ts.snap`,
+  `tests/e2e/coherence.spec.ts`, `scripts/screenshots.mjs`,
+  `docs/architecture/Telas.md` e a captura `gdb-session-menu-desktop.png`
 
 ## Subtasks (one commit each)
 
-- [ ] spec
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality: `npm run check`, coverage, `npm run gdb:oracle` e e2e
-- [ ] docs
+- [x] spec
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality: `npm run check`, coverage, `npm run gdb:oracle` e e2e
+- [x] docs
 
 ## Log
 
@@ -215,3 +222,48 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
   `npm run gdb:oracle -- --session`, `npm run check:full`,
   `npm run test:e2e`; registrar `UNATTENDED CHOICE` para
   `scripts/screenshots.mjs` e `Telas.md`; status `review`.
+- 2026-12-10 — Fechamento (sessão com o dono). Todos os comandos pesados
+  rodaram limitados a 1 GiB e 1 CPU (`systemd-run` + `taskset`, Vitest com
+  `--maxWorkers=1`, Playwright com `--workers=1`), a pedido do dono, depois
+  de o PC travar numa cobertura sem limite.
+  - **Bugs da própria feature**, cada um com o teste de regressão vermelho
+    antes da correção:
+    - watch desabilitado saindo de escopo (`T53-session-watch-disabled-scope`);
+    - aviso `Note: breakpoint N also set at pc` (`T53-session-break-note`);
+    - `break`/`tbreak` sem local (`T53-session-bare-break`);
+    - `continue N` (`T53-session-continue-count`; `ignore` passa a aceitar
+      watchpoints);
+    - `set var`, `catch`, `quit` e `gdb ./sol` não imprimiam nada e agora
+      respondem `Comando "…" não faz parte deste treino.`
+      (`T53-session-unsupported-commands`);
+    - todo breakpoint da linha conta a passagem (`T53-session-shared-line-hits`);
+    - os prefixos `insp`/`cal` (`T53-session-print-prefixes`).
+
+    As correções do aviso e do `break` sem local ficaram num só commit
+    `fix`, porque dividem o helper `pushBreak`; o mesmo vale para o
+    `continue N` e os comandos fora do treino.
+  - **Cobertura:** foram adicionados 16 testes de canto em `session.test.ts`
+    e 5 de componente em `GdbScreenSession.test.tsx`. As expectativas saem
+    de transcrições do gdb 18.1, e os mesmos cenários viraram roteiros
+    `CORNERS` em `cases/session.ts`. O código morto saiu em commits
+    `refactor`. `src/gdb/**` ficou com 99,62% das linhas, 99,3% dos
+    statements, 100% das funções e 96,74% dos ramos; nenhum limiar inteiro
+    subiu.
+  - **UNATTENDED CHOICE:** `scripts/screenshots.mjs` (item `gdb-session`) e
+    `Telas.md` + captura mudaram para registrar a tela nova, como as outras
+    tasks de tela fazem. Os testes antigos da árvore e da coerência mudaram
+    por causa da seção nova. Todos entraram em *Files owned*.
+  - **Limitações conhecidas, sem correção:**
+    - `break` sem local num frame acima do 0 para no começo da linha, e
+      não no meio dela, onde o gdb para;
+    - um `tbreak` que divide a linha com outro breakpoint só é apagado se
+      for ele que nomeia a parada;
+    - `output` termina em nova linha;
+    - `set var` não é simulado.
+  - **Gates:**
+    - `npm run gdb:oracle -- --session`: 145/145;
+    - `typecheck`, `format:check` e `build` verdes;
+    - `eslint` verde nos 48 arquivos da branch (o `eslint .` inteiro
+      estoura 768 MB de heap dentro do limite);
+    - `npm run coverage`: 6529 testes, limiares ok;
+    - `npm run test:e2e`: 125/125.
