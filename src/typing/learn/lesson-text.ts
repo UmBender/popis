@@ -69,7 +69,7 @@ export function generateLesson(layout: KeyboardLayout, lesson: LessonSpec, seed:
     const words = wordList(language, 1000).filter(
       (w) => w.length <= MAX_WORD_LENGTH && [...w].every((ch) => seen.has(ch)),
     );
-    if (words.length > 0) return build(() => rng.pick(words));
+    return build(() => rng.pick(words));
   }
   return groups(rng, [], lesson.keys, false);
 }
