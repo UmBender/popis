@@ -1,3 +1,4 @@
+import { ACCENTED_CHARS } from "./accents";
 import type { KeyboardLayout } from "./layouts";
 
 /** Every target of the path lives here (owner decisions of T116). */
@@ -74,6 +75,7 @@ function unitDefs(layout: KeyboardLayout): readonly UnitDef[] {
     def("shift", "Shift e maiúsculas", UPPER),
     def("numbers", "Números", chars("1234567890")),
     def("punctuation", "Pontuação", chars(";:'\"?!")),
+    ...(abnt2 ? [def("accents", "Acentos", chars(ACCENTED_CHARS))] : []),
     def("cp-1", "Símbolos de CP I", chars("()[]{}")),
     def("cp-2", "Símbolos de CP II", chars("<>=+-*/%&|_")),
     def("final", "Treino final", []),
