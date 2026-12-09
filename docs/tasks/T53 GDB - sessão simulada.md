@@ -1,7 +1,7 @@
 ---
 id: T53
 title: GDB - sessão simulada
-status: review
+status: done
 depends_on: [T27]
 branch: task/T53-gdb-session
 adrs: []
