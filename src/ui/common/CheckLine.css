@@ -15,6 +15,7 @@
   width: 1.1rem;
   height: 1.1rem;
   margin: 0;
+  padding: 0;
   transform: translateY(0.15rem);
   border: 2px solid var(--muted);
   border-radius: 4px;
