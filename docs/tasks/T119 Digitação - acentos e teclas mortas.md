@@ -167,3 +167,12 @@ Escolhas sem o dono (UNATTENDED CHOICE): ver *Log*.
 - 2026-12-09 — UNATTENDED CHOICE: precisão passa a `(teclas - erros) /
   teclas`; os testes existentes de currículo (11 unidades nos dois
   layouts) e de `startLesson` (sem `deadPending`) mudam porque o spec mudou.
+- 2026-12-09: passos 1–4 feitos (batch, fase de spec). Os stubs de
+  `accents.ts` e `lesson-engine.ts` lançam `todo`; o passo 5 implementa
+  `composition`, `deadCharFor`, `compositionHint`, `pressDeadKey`,
+  `expectedStep`, `stepKey`, a regra de `pressKey` com acento, a nova
+  `lessonAccuracy`, a unidade `accents` no currículo do ABNT2, o
+  `traceLesson` e a tela (ver *Spec*). Commit
+  `test(T119): assert the accents unit exists …` troca um `TypeError` por
+  asserção no teste da unidade, sem mudar o que ele exige.
+
