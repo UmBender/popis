@@ -1,7 +1,7 @@
 ---
 id: T122
 title: Limite de 1 GiB e 1 CPU nos comandos do projeto
-status: in-progress
+status: review
 wave: 0
 branch: fix/resource-limits
 depends_on: []
@@ -135,3 +135,20 @@ AC-1 a AC-4 estão feitos (ver *Log*); AC-5 a AC-7 seguem o mesmo fluxo.
   roda (AC-5 a AC-7, ADR-T122-2). O escopo de 1 GiB por comando continua
   valendo para comandos rodados fora de uma sessão de agente. Status volta
   a `in-progress`.
+- 2026-12-10 — AC-5 a AC-7 prontos; volta para revisão.
+  - **Testes:**
+    - `tests/limits.test.ts`: 14/14;
+    - os testes do runner do batch
+      (`python3 -m unittest discover -s .claude/skills/batch-tasks/tests`):
+      52/52, rodados dentro de `scripts/limited-session.sh`. Pelo
+      `npm exec -c` três deles falham, porque as variáveis `npm_config_*`
+      vazam para o `npx` do gate; isso vem do jeito de rodar, não da
+      mudança.
+  - **`npm run check` dentro do teto de sessão**
+    (`scripts/limited-session.sh npm run check`): verde em 11 min 46 s,
+    6411 testes, pico de 941 MB.
+  - **Hook:** o `session-limit-check.sh` avisou nesta sessão, aberta com
+    `claude -c` fora do teto, e ficou em silêncio dentro do `npm exec`.
+  - **Docs:** `AGENTS.md` e a skill do batch descrevem o teto de 1,5 GiB.
+  - **Quality:** passo sem commit próprio, porque o lint e o formato
+    passaram no commit de comportamento.
