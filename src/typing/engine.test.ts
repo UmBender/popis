@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   backspace,
+  deleteWord,
   isFinished,
   marks,
   pressEnter,
@@ -225,5 +226,108 @@ describe("typingStats", () => {
 
   it("typingStats of an unfinished text throws", () => {
     expect(() => typingStats(typeText(startTyping("ab"), "a", 0))).toThrow(RangeError);
+  });
+});
+
+describe("deleteWord", () => {
+  const LONG = "z".repeat(80);
+
+  /** A run whose typed text is `text` (wrong characters count as typed). */
+  function typed(text: string, target = LONG): TypingState {
+    return typeText(startTyping(target), text, 0);
+  }
+
+  it.each([
+    ["foo(bar", "foo("],
+    ["foo(", "foo"],
+    ["foo", ""],
+    ["a == b", "a == "],
+    ["a == ", "a"],
+    ["a ==", "a "],
+    ["foo_bar1", ""],
+    ["x;;", "x"],
+    ["foo  ", ""],
+    ["    x", "    "],
+    ["    ", ""],
+    ["a.b", "a."],
+  ])("deleteWord removes the last word: %j gives %j", (text, expected) => {
+    expect(deleteWord(typed(text)).typed).toBe(expected);
+  });
+
+  it("deleteWord removes a whole auto-indent", () => {
+    const target = "if x:\n    y\n    z";
+    const s = keys(startTyping(target), ["if x:", "⏎"]);
+    expect(s.typed).toBe("if x:\n    ");
+
+    const after = deleteWord(s);
+
+    expect(after.typed).toBe("if x:");
+    expect(after.autoIndents).toEqual([]);
+  });
+
+  it("deleteWord after text on an auto-indented line keeps the auto-indent", () => {
+    const target = "if x:\n    y\n    z";
+    const s = keys(startTyping(target), ["if x:", "⏎", "y"]);
+
+    const once = deleteWord(s);
+    const twice = deleteWord(once);
+
+    expect(once.typed).toBe("if x:\n    ");
+    expect(once.autoIndents).toEqual(s.autoIndents);
+    expect(twice.typed).toBe("if x:");
+    expect(twice.autoIndents).toEqual([]);
+  });
+
+  it("deleteWord on extra spaces after an auto-indent stops at the auto-indent", () => {
+    const target = "if x:\n    y\n    z";
+    const s = keys(startTyping(target), ["if x:", "⏎", "  "]);
+    expect(s.typed).toBe("if x:\n      ");
+
+    const once = deleteWord(s);
+    const twice = deleteWord(once);
+
+    expect(once.typed).toBe("if x:\n    ");
+    expect(twice.typed).toBe("if x:");
+    expect(twice.autoIndents).toEqual([]);
+  });
+
+  it("deleteWord at the start of an unindented line removes only the newline", () => {
+    const target = "ab\ncd";
+    const s = keys(startTyping(target), ["ab", "⏎"]);
+    expect(s.typed).toBe("ab\n");
+
+    expect(deleteWord(s).typed).toBe("ab");
+    expect(deleteWord(typed("ab\n")).typed).toBe("ab");
+  });
+
+  it("deleteWord never crosses a newline", () => {
+    const s = typed("ab\n  cd");
+
+    const one = deleteWord(s);
+    const two = deleteWord(one);
+    const three = deleteWord(two);
+    const four = deleteWord(three);
+
+    expect([one.typed, two.typed, three.typed, four.typed]).toEqual(["ab\n  ", "ab\n", "ab", ""]);
+  });
+
+  it("deleteWord keeps keystrokes, correct and the clock", () => {
+    const s = typeText(startTyping("foo(bar)zzzz"), "foo(bar", 7);
+
+    const after = deleteWord(s);
+
+    expect(after.keystrokes).toBe(s.keystrokes);
+    expect(after.correct).toBe(s.correct);
+    expect(after.startedAt).toBe(7);
+    expect(after.finishedAt).toBeNull();
+  });
+
+  it("deleteWord does nothing on a finished run or empty text", () => {
+    const done = typeText(startTyping("ab"), "ab", 3);
+    const empty = startTyping("ab");
+
+    expect(isFinished(done)).toBe(true);
+    expect(deleteWord(done)).toEqual(done);
+    expect(deleteWord(empty)).toEqual(empty);
   });
 });

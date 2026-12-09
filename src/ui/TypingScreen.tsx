@@ -33,6 +33,7 @@ import {
 import { LANGUAGE_LABELS, LANGUAGES, type Language } from "../typing/corpus";
 import {
   backspace,
+  deleteWord,
   isFinished,
   marks,
   pressEnter,
@@ -532,7 +533,11 @@ export function TypingScreen({
                 break;
               case "Backspace":
                 e.preventDefault();
-                apply(backspace(latest.current.typing));
+                apply(
+                  e.ctrlKey || e.altKey || e.metaKey
+                    ? deleteWord(latest.current.typing)
+                    : backspace(latest.current.typing),
+                );
                 break;
               case "Tab":
                 e.preventDefault();

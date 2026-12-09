@@ -384,3 +384,34 @@ describe("daily typing block keys (T33 AC-2)", () => {
     expect(loadAdaptiveSettings(store).dailyTyping.enabled).toBe(false);
   });
 });
+
+describe("daily typing block word delete (T120 AC-3)", () => {
+  const typedCount = () =>
+    [...item().querySelectorAll<HTMLElement>("span[data-mark]")].filter(
+      (s) => s.dataset["mark"] !== "pending",
+    ).length;
+
+  it.each(["ctrlKey", "altKey", "metaKey"] as const)(
+    "daily typing block Ctrl, Alt or Meta+Backspace deletes the last word: %s",
+    (modifier) => {
+      setup();
+      start();
+      typeKeys("foo bar");
+      expect(typedCount()).toBe(7);
+
+      fireEvent.keyDown(box(), { key: "Backspace", [modifier]: true });
+
+      expect(typedCount()).toBe(4);
+    },
+  );
+
+  it("daily typing block plain Backspace still deletes one letter", () => {
+    setup();
+    start();
+    typeKeys("foo bar");
+
+    fireEvent.keyDown(box(), { key: "Backspace" });
+
+    expect(typedCount()).toBe(6);
+  });
+});

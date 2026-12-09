@@ -683,3 +683,31 @@ describe("clean typing round (T76)", () => {
     expect(values[1]).toBe("acertos 1");
   });
 });
+
+describe("typing screen word delete (T120 AC-2)", () => {
+  const typedCount = () => charSpans().filter((s) => s.dataset["mark"] !== "pending").length;
+
+  it.each(["ctrlKey", "altKey", "metaKey"] as const)(
+    "typing screen Ctrl, Alt or Meta+Backspace deletes the last word: %s",
+    (modifier) => {
+      setup();
+      startRound();
+      typeChars("foo bar");
+      expect(typedCount()).toBe(7);
+
+      fireEvent.keyDown(box(), { key: "Backspace", [modifier]: true });
+
+      expect(typedCount()).toBe(4);
+    },
+  );
+
+  it("typing screen plain Backspace still deletes one letter", () => {
+    setup();
+    startRound();
+    typeChars("foo bar");
+
+    fireEvent.keyDown(box(), { key: "Backspace" });
+
+    expect(typedCount()).toBe(6);
+  });
+});

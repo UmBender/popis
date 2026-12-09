@@ -14,6 +14,7 @@ import type { WeakTarget } from "../stats/weak";
 import type { Language } from "../typing/corpus";
 import {
   backspace,
+  deleteWord,
   isFinished,
   marks,
   pressEnter,
@@ -203,7 +204,7 @@ export function DailyTypingBlock({
               break;
             case "Backspace":
               e.preventDefault();
-              apply(backspace);
+              apply(e.ctrlKey || e.altKey || e.metaKey ? deleteWord : backspace);
               break;
             case "Tab":
               e.preventDefault();
