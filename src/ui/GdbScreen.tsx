@@ -5,8 +5,9 @@ import { type GroupTab } from "./common/GroupTabs";
 import { CommandDrill, type GdbCmdPracticeFocus } from "./gdb/CommandDrill";
 import { LearnDrill } from "./gdb/LearnDrill";
 import { OutputDrill, type GdbOutPracticeFocus } from "./gdb/OutputDrill";
+import { SessionDrill } from "./gdb/SessionDrill";
 
-export type GdbDrill = "learn" | "commands" | "output";
+export type GdbDrill = "learn" | "commands" | "output" | "session";
 
 export const GDB_TABS: readonly GroupTab<GdbDrill>[] = [
   { id: "learn", label: "Aprender" },
@@ -46,6 +47,17 @@ export function GdbScreen(props: GdbScreenProps): ReactNode {
         initialLesson={props.initialLesson}
         onSelectTab={props.onSelectTab}
         autoFocusTab={props.autoFocusTab}
+      />
+    );
+  }
+  if (props.drill === "session") {
+    return (
+      <SessionDrill
+        clock={props.clock}
+        store={props.store}
+        newSeed={props.newSeed}
+        onBack={props.onBack}
+        onRunning={props.onRunning}
       />
     );
   }
