@@ -1,7 +1,7 @@
 ---
 id: T117
 title: Digitação - tela da trilha e teclado virtual
-status: in-progress
+status: review
 wave: 0
 branch: task/T117-typing-learn-screen
 depends_on: [T116]
@@ -198,11 +198,11 @@ da árvore em telas de toque (`touch: false`).
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T117): …`
-- [ ] tests — `test(T117): …`
-- [ ] models — `feat(T117): …`
-- [ ] behaviour — `feat(T117): …`
-- [ ] quality — `chore(T117): …`
-- [ ] docs — `docs(T117): …`
+- [x] tests — `test(T117): …`
+- [x] models — `feat(T117): …`
+- [x] behaviour — `feat(T117): …`
+- [x] quality — `chore(T117): …`
+- [x] docs — `docs(T117): …`
 
 ## Log
 
@@ -227,3 +227,26 @@ da árvore em telas de toque (`touch: false`).
   Fase 2: registrar o item em `sections.ts`, a aba em `TYPING_TABS` e o
   `case` em `App.tsx`, e atualizar os testes de `src/ui/shell` que listam
   a árvore.
+- 2026-12-09: fase 2 (batch). Comportamento, qualidade e docs commitados.
+  - TEST REPAIR: `tests/e2e/typing-learn.spec.ts`, o spec usava
+    `getByRole("tab")`, mas as abas do grupo são botões (`aria-pressed`)
+    dentro de uma `navigation`; trocado o localizador, mesmo fluxo e mesmas
+    asserções (AC-11).
+  - Desvio: o item da árvore ganhou `ariaLabel` "Aprender (Digitação)"
+    (como GDB, Shell e Regex), senão `radio "Aprender"` ficava ambíguo com
+    o do Vim e quebrava testes existentes. O rótulo visível segue
+    "Aprender". Os testes de `sections.test.ts`, `coherence.test.tsx` e
+    `tests/e2e/coherence.spec.ts` ganharam a entrada nova (nada afrouxado).
+  - Arquivos fora de *Files owned*, pelo mesmo motivo (registro da tela):
+    `scripts/screenshots.mjs` (linha do item) e
+    `docs/attachments/telas/2026-12-02/typing-learn-menu-desktop.png`
+    (exigida por `tests/ui-proposal.test.ts` para a linha de `Telas.md`).
+  - Testes novos de cobertura em `src/ui/TypingLearnScreen.flow.test.tsx`
+    (aba, repetir lição aprovada, Voltar à trilha, teclas ignoradas,
+    trilha completa, Shift no dedo, tecla sem mapa no teclado).
+  - CSS em `src/ui/TypingLearnScreen.css` (só `var(--token)`; mono com
+    ligaduras desligadas, exigido por `tests/fonts.test.ts`).
+  - Gates: `npm run check:full` verde (356 arquivos, 6490 testes, build);
+    `npm run test:e2e` verde depois do ajuste do mapa de coerência.
+  - Checagem manual para o dono: aparência da trilha e do teclado
+    virtual (animação de pisca da tecla errada) e a captura desktop.
