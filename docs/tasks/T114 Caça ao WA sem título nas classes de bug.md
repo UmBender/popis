@@ -1,9 +1,9 @@
 ---
 id: T114
 title: Caça ao WA sem título nas classes de bug
-status: todo
+status: in-progress
 wave: 0
-branch: fix/wa-classes-title
+branch: task/T114-wa-classes-title
 depends_on: []
 adrs: []
 tags: [task]
@@ -26,7 +26,7 @@ A configuração do Caça ao WA diz o que as caixas marcam.
 ## Spec
 
 - **AC-1** — O texto **Classes de bug** aparece na configuração. *Test:*
-  `tests/regressions/T114-wa-classes-title.test.tsx`.
+  `tests/regressions/T114-wa-classes-title.test.tsx` (`wa config shows the visible text 'Classes de bug · 8 de 8 marcados'`).
 
 ## Files owned
 
