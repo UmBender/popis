@@ -1,7 +1,7 @@
 ---
 id: T112
 title: Seletor de nível empilhado na vertical
-status: todo
+status: in-progress
 wave: 0
 branch: fix/level-picker-column
 depends_on: []
@@ -33,7 +33,7 @@ como no protótipo aprovado (`docs/proposals/telas/b/configuracao-codigo.html`).
 
 ## Files owned
 
-- `src/ui/app.css`, `src/ui/common/LevelPicker.css`
+- `src/ui/app.css` (regra `.levels` antiga, usada só pelo `LevelPicker`)
 - `tests/e2e/regression-T112-level-picker-column.spec.ts`
 
 ## Log
