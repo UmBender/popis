@@ -1,7 +1,7 @@
 ---
 id: T116
 title: Digitação - trilha de aprendizado
-status: in-progress
+status: review
 wave: 0
 branch: task/T116-typing-path
 depends_on: []
@@ -231,9 +231,9 @@ e devolve um texto que:
 - [x] Spec e ADRs
 - [x] Testes falhando
 - [x] Modelos
-- [ ] Comportamento
-- [ ] Qualidade
-- [ ] Docs
+- [x] Comportamento
+- [x] Qualidade
+- [x] Docs
 
 ## Out of scope
 
@@ -253,3 +253,15 @@ e devolve um texto que:
 - 2026-12-09: fase de spec (passos 1–4) feita no batch; falta comportamento,
   qualidade e docs. `LAYOUTS` tem `rows: []` no modelo: as fileiras do spec
   entram no passo 5.
+- 2026-12-09: comportamento implementado (batch, fase 2): `layouts.ts`
+  (fileiras e dedos do spec), `lesson-engine.ts`, `curriculum.ts` (11
+  unidades, 57 lições nos dois layouts, bloqueio rígido) e
+  `lesson-text.ts`. Sem desvios do spec e nenhum teste alterado.
+- 2026-12-09: qualidade: `npm run check` verde (350 arquivos, 6454
+  testes); cobertura de `src/typing/learn/` em 100% (linhas, ramos,
+  funções), então o limiar de `src/typing/**` não mudou. Um ramo
+  inalcançável (lista de palavras vazia) foi removido do gerador.
+- 2026-12-09: `lesson-text.ts`: teste de unidade e prática com menos de 15
+  letras usam grupos de 3 a 5 teclas; a prática com 15 letras ou mais usa
+  palavras de até 10 letras da lista do T12 (sorteadas por seed).
+- Verificações manuais: nenhuma (sem tela nesta task; a tela é a T117).
