@@ -9,7 +9,7 @@ import { Machine, type ExecEvent } from "./interp/machine";
 import { parseProgram } from "./interp/parser";
 import { DEFAULT_STACK_SIZE, DEFAULT_STEP_LIMIT, type ExitStatus, type Signal } from "./interp/run";
 import { typeName } from "./memory";
-import { programById } from "./programs";
+import { programById, type GdbProgram } from "./programs";
 
 export interface GdbSession {
   /** Runs one command line; returns what gdb prints, without the final newline. */
@@ -797,49 +797,24 @@ export function maskTranscript(text: string): string {
     .replace(/^Starting program: .*$/gm, "Starting program: ./sol");
 }
 
-/** A program of the T27 subset standing in for lesson programs outside it. */
-const STAND_IN = [
-  "#include <iostream>",
-  "using namespace std;",
-  "",
-  "int solve(int n) {",
-  "  int ans = 0;",
-  "  for (int i = 1; i <= n; i++) {",
-  "    ans += i;",
-  "  }",
-  "  return ans;",
-  "}",
-  "int main() {",
-  "  int n;",
-  "  cin >> n;",
-  '  cout << solve(n) << "\\n";',
-  "  return 0;",
-  "}",
-].join("\n");
-
 /** Aprender "executar" mode: runs `typed` from the exercise stop; null outside the T27 subset. */
-export function executeLessonCommand(exercise: GdbCommandExercise, typed: string): string | null {
+export function executeLessonCommand(
+  exercise: GdbCommandExercise,
+  typed: string,
+  program: GdbProgram = programById(exercise.programId),
+): string | null {
+  if (!parseCommand(typed).ok) return null;
+  let engine: Engine;
   try {
-    if (!parseCommand(typed).ok) return null;
-    const prog = programById(exercise.programId);
-    let engine: Engine;
-    try {
-      engine = new Engine(prog.lines.join("\n") + "\n", prog.stdin ?? "", prog.file);
-    } catch {
-      // The lesson program is outside the T27 subset: the stand-in shows the same command.
-      engine = new Engine(STAND_IN, "5\n", "sol.cpp");
-      engine.exec("break solve");
-      if (exercise.stop.running) engine.exec("run");
-      return engine.exec(typed);
-    }
-    const stopLine = exercise.stop.line;
-    for (const b of exercise.stop.breakpoints) engine.exec(`break ${String(b.line)}`);
-    if (stopLine !== null && !exercise.stop.breakpoints.some((b) => b.line === stopLine)) {
-      engine.exec(`tbreak ${String(stopLine)}`);
-    }
-    if (exercise.stop.running) engine.exec("run");
-    return engine.exec(typed);
+    engine = new Engine(program.lines.join("\n") + "\n", program.stdin ?? "", program.file);
   } catch {
     return null;
   }
+  const stopLine = exercise.stop.line;
+  for (const b of exercise.stop.breakpoints) engine.exec(`break ${String(b.line)}`);
+  if (stopLine !== null && !exercise.stop.breakpoints.some((b) => b.line === stopLine)) {
+    engine.exec(`tbreak ${String(stopLine)}`);
+  }
+  if (exercise.stop.running) engine.exec("run");
+  return engine.exec(typed);
 }
