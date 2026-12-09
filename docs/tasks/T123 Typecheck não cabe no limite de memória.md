@@ -1,7 +1,7 @@
 ---
 id: T123
 title: Typecheck não cabe no limite de memória
-status: in-progress
+status: review
 wave: 0
 branch: fix/typecheck-memory
 depends_on: [T122]
@@ -49,13 +49,23 @@ do Node passa de 768 MB para 1024 MB.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T123): …`
-- [ ] tests — `test(T123): …`
-- [ ] behaviour — `fix(T123): …`
-- [ ] docs — `docs(T123): …`
+- [x] spec — `docs(T123): …`
+- [x] tests — `test(T123): …`
+- [x] behaviour — `fix(T123): …`
+- [x] docs — `docs(T123): …`
 
 ## Log
 
 - 2026-12-10 — Bug achado durante a integração das branches em revisão.
   Ele vem da T122, que já está fechada, e por isso ganhou task própria.
   Sem passo de modelos.
+- 2026-12-10 — Corrigido.
+  - **Causa:** o heap de 768 MB do ADR-T122-1 não cobre o `tsc` depois que
+    a T48 (`notebook.json`, 160 KB) e a T53 entraram.
+  - **Correção:** heap de 1024 MB e escopo isolado de 1,5 GiB
+    (ADR-T123-1). O teste de regressão
+    `tests/regressions/T123-typecheck-memory.test.ts` ficou vermelho antes
+    da correção. O commit `test(T123): type the environment …` corrige o
+    tipo do `env` nesse teste, sem mudar o que ele confere.
+  - **Gates:** `npm run check` verde em 6 min 40 s, com 6648 testes e pico
+    de 1,09 GB.
