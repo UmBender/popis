@@ -472,7 +472,11 @@ class Engine implements GdbSession {
   /** The breakpoint that stops the program as it enters `line` (coming from `prev`), if any. */
   private breakpointAt(line: number, prev: number, out: string[]): Breakpoint | undefined {
     if (line <= prev && prev !== 0) return undefined;
-    return this.bps.find((b) => b.enabled && b.line === line && this.hitsBreakpoint(b, out));
+    // Every breakpoint on the line counts the hit; the lowest number names the stop.
+    const stopping = this.bps.filter(
+      (b) => b.enabled && b.line === line && this.hitsBreakpoint(b, out),
+    );
+    return stopping[0];
   }
 
   /** What gdb prints for a breakpoint stop; a temporary breakpoint is deleted. */
