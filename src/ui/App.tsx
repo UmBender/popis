@@ -294,6 +294,14 @@ function clickStart(): void {
   document.querySelector<HTMLButtonElement>('.screen.config button.start[type="submit"]')?.click();
 }
 
+/** Name of a challenge drill in the lobby and in the copied result. */
+export function challengeLabel(drill: Challenge["drill"]): string {
+  const mode = calcMode(drill);
+  if (mode !== null) return MODES[mode].label;
+  const entry = itemById(drill);
+  return entry.ariaLabel ?? entry.label;
+}
+
 function copyText(text: string): void {
   try {
     void navigator.clipboard.writeText(text).catch(() => undefined);
@@ -896,13 +904,6 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         }}
       />
     );
-  }
-
-  function challengeLabel(drill: Challenge["drill"]): string {
-    const mode = calcMode(drill);
-    if (mode !== null) return MODES[mode].label;
-    const entry = itemById(drill);
-    return entry.ariaLabel ?? entry.label;
   }
 
   function menuPanel(): ReactNode {
