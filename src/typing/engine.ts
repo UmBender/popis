@@ -121,8 +121,29 @@ export function backspace(state: TypingState): TypingState {
  * of an unindented line deletes only the newline.
  */
 export function deleteWord(state: TypingState): TypingState {
-  void state;
-  throw new Error("todo");
+  if (isFinished(state) || state.typed === "") return state;
+  const { typed } = state;
+  const last = state.autoIndents.at(-1);
+  if (last?.to === typed.length || typed.endsWith("\n")) return backspace(state);
+
+  const lineStart = typed.lastIndexOf("\n") + 1;
+  const floor = last !== undefined && last.to > lineStart ? last.to : lineStart;
+  const isWord = (ch: string) => /\w/.test(ch);
+  let i = typed.length;
+  while (i > floor && typed[i - 1] === " ") i--;
+  const hadTrailingSpaces = i < typed.length;
+  if (i > floor) {
+    const word = isWord(typed[i - 1] ?? "");
+    while (i > floor && typed[i - 1] !== " " && isWord(typed[i - 1] ?? "") === word) i--;
+    // A symbol between spaces (" == ") goes with the spaces on its left.
+    if (!word && hadTrailingSpaces) while (i > floor && typed[i - 1] === " ") i--;
+  }
+  const newTyped = typed.slice(0, i);
+  return {
+    ...state,
+    typed: newTyped,
+    autoIndents: state.autoIndents.filter((a) => a.to <= newTyped.length),
+  };
 }
 
 /** Mark of every target position. */
