@@ -1,11 +1,11 @@
 ---
 id: T122
 title: Limite de 1 GiB e 1 CPU nos comandos do projeto
-status: review
+status: in-progress
 wave: 0
 branch: fix/resource-limits
 depends_on: []
-adrs: ["[[ADR-T122-1 Comandos npm num limite de 1 GiB e 1 CPU]]", "[[ADR-T122-2 Sessões de agente com teto de 1,5 GiB]]"]
+adrs: ["[[ADR-T122-1 Comandos npm num limite de 1 GiB e 1 CPU]]", "[[ADR-T122-2 Sessões de agente com teto de 1,5 GiB]]", "[[ADR-T122-3 Duas CPUs para os comandos]]"]
 tags: [task]
 ---
 
@@ -25,7 +25,7 @@ cabem nesse limite (decisões do dono, 2026-12-10).
   que é executável. *Teste:* `tests/limits.test.ts`
   (`npmrc runs every script through the limit shell`).
 - **AC-2** O `limit-shell.sh` roda o comando com:
-  - uma CPU e heap do Node de 768 MB;
+  - duas CPUs (ADR-T122-3; era uma) e heap do Node de 768 MB;
   - `POPIS_LIMITED=1`; quando essa variável já existe, o comando roda direto,
     sem novo escopo, porque os `npm run` aninhados ficam no escopo de fora;
   - o mesmo código de saída do comando;
@@ -33,7 +33,7 @@ cabem nesse limite (decisões do dono, 2026-12-10).
     (CI, sandbox), restam só a CPU e o heap, com um aviso.
 
   *Testes:* `tests/limits.test.ts`:
-  - `limit shell runs the command on one cpu with a capped node heap`;
+  - `limit shell runs the command on two cpus with a capped node heap`;
   - `limit shell keeps the exit code`;
   - `limit shell runs nested commands in the same scope`;
   - `limit shell caps memory at 1 GiB without swap when systemd-run exists`.
@@ -62,7 +62,7 @@ cabem nesse limite (decisões do dono, 2026-12-10).
   - `batch runner caps the whole batch at 1.5 GiB without swap`.
 - **AC-6** Dentro de uma sessão limitada (`POPIS_LIMITED=1`), o
   `limit-shell.sh` não abre escopo novo, que escaparia do teto da sessão.
-  Ainda assim ele aplica a CPU única e o heap de 768 MB, e sobe o
+  Ainda assim ele aplica as duas CPUs e o heap de 768 MB, e sobe o
   `oom_score_adj` do comando para 500, para que o kernel mate o comando
   antes do agente. *Teste:* `tests/limits.test.ts` (`limit shell inside a
   session keeps its scope, caps the heap and is killed first`).
@@ -152,3 +152,7 @@ AC-1 a AC-4 estão feitos (ver *Log*); AC-5 a AC-7 seguem o mesmo fluxo.
   - **Docs:** `AGENTS.md` e a skill do batch descrevem o teto de 1,5 GiB.
   - **Quality:** passo sem commit próprio, porque o lint e o formato
     passaram no commit de comportamento.
+- 2026-12-10 — Pedido do dono: uma CPU a mais, porque o problema não é a
+  CPU. Os comandos passam a usar as duas primeiras CPUs permitidas
+  (ADR-T122-3). Os workers do Vitest e do Playwright continuam em 1, porque
+  um segundo worker dobraria a memória. Status volta a `in-progress`.
