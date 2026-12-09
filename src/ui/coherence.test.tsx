@@ -233,6 +233,7 @@ describe("T19 AC-2: unique h1 titles", () => {
     "gdb-learn": "GDB",
     "gdb-commands": "GDB",
     "gdb-output": "GDB",
+    "gdb-session": "GDB",
     "shell-learn": "Shell",
     "shell-commands": "Shell",
     "regex-learn": "Regex",

@@ -168,7 +168,13 @@ const GDB_DRILLS: Partial<Readonly<Record<ItemId, GdbDrill>>> = {
   "gdb-learn": "learn",
   "gdb-commands": "commands",
   "gdb-output": "output",
+  "gdb-session": "session",
 };
+
+/** The tree item of a GDB tab. */
+function gdbItem(tab: GdbDrill): ItemId {
+  return (Object.keys(GDB_DRILLS) as ItemId[]).find((id) => GDB_DRILLS[id] === tab)!;
+}
 
 const SHELL_DRILLS: Partial<Readonly<Record<ItemId, ShellDrill>>> = {
   "shell-learn": "learn",
@@ -1058,9 +1064,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           }}
           initialLesson={gdbLesson}
           onSelectTab={(tab) => {
-            selectGroupTab(
-              tab === "learn" ? "gdb-learn" : tab === "commands" ? "gdb-commands" : "gdb-output",
-            );
+            selectGroupTab(gdbItem(tab));
           }}
           autoFocusTab={focusTypingTab}
         />

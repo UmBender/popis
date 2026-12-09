@@ -1392,4 +1392,85 @@ export const LESSON_TRANSCRIPTS: Readonly<Record<string, LessonTranscript>> = {
       },
     ],
   },
+  "u15-bissecao": {
+    programId: "sum-loop",
+    frames: [
+      {
+        cmd: null,
+        output: ["Reading symbols from ./sum-loop..."],
+        line: null,
+        breakpoints: [],
+      },
+      {
+        cmd: "break 7",
+        output: ["Breakpoint 1 at ADDR: file sol.cpp, line 7."],
+        line: null,
+        breakpoints: [7],
+      },
+      {
+        cmd: "run",
+        output: ["Breakpoint 1, main () at sol.cpp:7", "7\t    sum += a[i];"],
+        line: 7,
+        breakpoints: [7],
+      },
+    ],
+  },
+  "u15-vigia": {
+    programId: "sum-loop",
+    frames: [
+      {
+        cmd: null,
+        output: [
+          "Breakpoint 1 at ADDR: file sol.cpp, line 6.",
+          "Breakpoint 1, main () at sol.cpp:6",
+          "6\t  for (int i = 0; i < n; ++i) {",
+        ],
+        line: 6,
+        breakpoints: [6],
+      },
+      {
+        cmd: "watch sum",
+        output: ["Hardware watchpoint 2: sum"],
+        line: 6,
+        breakpoints: [6],
+      },
+      {
+        cmd: "continue",
+        output: [
+          "Hardware watchpoint 2: sum",
+          "Old value = 0",
+          "New value = 3",
+          "main () at sol.cpp:6",
+          "6\t  for (int i = 0; i < n; ++i) {",
+        ],
+        line: 6,
+        breakpoints: [6],
+      },
+    ],
+  },
+  "u15-crash": {
+    programId: "segfault-ptr",
+    frames: [
+      {
+        cmd: null,
+        output: [
+          "Program received signal SIGSEGV, Segmentation fault.",
+          "ADDR in sum_nodes (p=0x0, steps=2) at segv.cpp:9",
+          "9\t    total += p->val;",
+        ],
+        line: 9,
+        breakpoints: [],
+      },
+      {
+        cmd: "bt",
+        output: [
+          "#0  ADDR in sum_nodes (p=0x0, steps=2) at segv.cpp:9",
+          "#1  ADDR in solve () at segv.cpp:16",
+          "#2  ADDR in main () at segv.cpp:19",
+        ],
+        line: 9,
+        breakpoints: [],
+      },
+    ],
+  },
 };

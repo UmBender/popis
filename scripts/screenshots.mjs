@@ -37,6 +37,7 @@ const ITEMS = [
   ["gdb-learn", "Aprender (GDB)", []],
   ["gdb-commands", "Comandos", ["jogo"]],
   ["gdb-output", "Saída", ["jogo"]],
+  ["gdb-session", "Sessão", ["jogo"]],
   ["shell-learn", "Aprender (Shell)", []],
   ["shell-commands", "Comandos (Shell)", ["jogo"]],
   ["regex-learn", "Aprender (Regex)", []],

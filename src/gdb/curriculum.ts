@@ -6,6 +6,7 @@ import { U11_EXPRESSOES } from "./curriculum/u11-expressoes";
 import { U12_ARRAYS } from "./curriculum/u12-arrays";
 import { U13_STRUCTS } from "./curriculum/u13-structs";
 import { U14_MEMORIA } from "./curriculum/u14-memoria";
+import { U15_CACAR } from "./curriculum/u15-cacar";
 import { U2_BREAKPOINTS } from "./curriculum/u2-breakpoints";
 import { U3_ANDAR } from "./curriculum/u3-andar";
 import { U4_OLHAR } from "./curriculum/u4-olhar";
@@ -41,6 +42,7 @@ export const GDB_UNITS: readonly GdbUnit[] = [
   U12_ARRAYS,
   U13_STRUCTS,
   U14_MEMORIA,
+  U15_CACAR,
 ];
 
 export const GDB_LESSONS: readonly GdbLesson[] = GDB_UNITS.flatMap((u) => u.lessons);

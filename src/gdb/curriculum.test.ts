@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { GDB_UNITS as T53_UNITS, type GdbCommandExercise } from "./curriculum";
+import { executeLessonCommand } from "./session";
 import { nextFadingStep, nextUncompleted, unitStatus } from "../learn/curriculum";
 import { LESSON_TRANSCRIPTS } from "./cases/transcripts";
 import { checkCommand } from "./check";
@@ -14,15 +16,17 @@ import {
   gdbLessonForOutputKey,
   isOutputLesson,
 } from "./curriculum";
-import { programById } from "./programs";
+import { programById, type GdbProgram } from "./programs";
 
 // T25 AC-6 & T26 AC-8: ordered 14-unit GDB curriculum (units 1-9 commands, units 10-14 output),
 // short explanations, 3 exercises validated by their checker, and oracle transcripts.
 
 describe("gdb curriculum (AC-6, T26 AC-8)", () => {
-  it("has 14 units in order covering commands (1-9) and output/memory (10-14)", () => {
-    expect(GDB_UNITS).toHaveLength(14);
-    expect(GDB_UNITS.map((u) => u.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  it("has 15 units in order covering commands (1-9), output/memory (10-14) and hunting (15)", () => {
+    expect(GDB_UNITS).toHaveLength(15);
+    expect(GDB_UNITS.map((u) => u.number)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
     const ids = GDB_LESSONS.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const lesson of GDB_LESSONS) {
@@ -80,7 +84,7 @@ describe("gdb curriculum (AC-6, T26 AC-8)", () => {
   });
 
   it("output lessons have examples checked by the oracle and exercises whose answers pass the output checker", () => {
-    const outputUnits = GDB_UNITS.filter((u) => u.number >= 10);
+    const outputUnits = GDB_UNITS.filter((u) => u.number >= 10 && u.number <= 14);
     expect(outputUnits.map((u) => u.number)).toEqual([10, 11, 12, 13, 14]);
     const outputLessons = outputUnits.flatMap((u) => u.lessons);
     expect(outputLessons.length).toBeGreaterThanOrEqual(12);
@@ -159,5 +163,91 @@ describe("gdb curriculum (AC-6, T26 AC-8)", () => {
     expect(nextUncompleted(GDB_LESSONS, new Set())?.id).toBe(GDB_LESSONS[0]?.id);
     expect(nextFadingStep(0, true)).toBe(2);
     expect(nextFadingStep(1, true)).toBe("done");
+  });
+});
+
+describe("T53 curriculum", () => {
+  it("unit 15 Caçar o bug has one lesson per strategy", () => {
+    const unit = T53_UNITS.find((u) => u.number === 15);
+    expect(unit?.id).toBe("u15-cacar");
+    expect(unit?.title).toBe("Caçar o bug");
+    expect(unit?.lessons.length).toBe(3);
+    const commands = unit?.lessons.flatMap((l) => l.commands) ?? [];
+    expect(commands).toEqual(expect.arrayContaining(["break", "watch", "bt"]));
+  });
+
+  const commandExercises = T53_UNITS.flatMap((u) => u.lessons)
+    .flatMap((l) => l.exercises)
+    .filter((e): e is GdbCommandExercise => e.mode !== "output");
+
+  // A program of the T27 subset: line 6 is `ans += i;`, line 4 the `solve` header.
+  const subsetProgram: GdbProgram = {
+    id: "subset-sum",
+    file: "sol.cpp",
+    title: "Soma 1..n",
+    tags: [],
+    lines: [
+      "#include <iostream>",
+      "using namespace std;",
+      "",
+      "int solve(int n) {",
+      "  int ans = 0;",
+      "  for (int i = 1; i <= n; i++) {",
+      "    ans += i;",
+      "  }",
+      "  return ans;",
+      "}",
+      "int main() {",
+      "  int n;",
+      "  cin >> n;",
+      '  cout << solve(n) << "\\n";',
+      "  return 0;",
+      "}",
+    ],
+    stdin: "4\n",
+    functions: [],
+    targets: [],
+  };
+  const exercise = commandExercises[0]!;
+  const stoppedAt = (
+    line: number | null,
+    breakpoints: readonly number[],
+    running: boolean,
+  ): GdbCommandExercise => ({
+    ...exercise,
+    stop: {
+      ...exercise.stop,
+      line,
+      running,
+      breakpoints: breakpoints.map((l, i) => ({ id: i + 1, line: l, enabled: true })),
+    },
+  });
+
+  it("executeLessonCommand returns null for every lesson program, all outside the T27 subset", () => {
+    expect(commandExercises.length).toBeGreaterThan(0);
+    for (const e of commandExercises) {
+      expect(executeLessonCommand(e, e.canonical), `${e.programId}: ${e.canonical}`).toBeNull();
+    }
+  });
+
+  it("executeLessonCommand runs the command from the exercise stop on a subset program", () => {
+    const out = executeLessonCommand(stoppedAt(7, [], true), "print i", subsetProgram);
+    expect(out).toBe("$1 = 1");
+  });
+
+  it("executeLessonCommand keeps the exercise breakpoints at the stop line", () => {
+    const out = executeLessonCommand(stoppedAt(7, [7], true), "continue", subsetProgram);
+    expect(out).toBe(
+      ["Continuing.", "", "Breakpoint 1, solve (n=4) at sol.cpp:7", "7\t    ans += i;"].join("\n"),
+    );
+  });
+
+  it("executeLessonCommand leaves the program loaded but not running when the stop is not running", () => {
+    const out = executeLessonCommand(stoppedAt(null, [], false), "next", subsetProgram);
+    expect(out).toBe("The program is not being run.");
+  });
+
+  it("executeLessonCommand returns null for text that is not a gdb command", () => {
+    expect(executeLessonCommand(stoppedAt(7, [], true), "frobnicate", subsetProgram)).toBeNull();
   });
 });

@@ -1842,6 +1842,17 @@ th {
   min-width: 0;
 }
 
+.gdb-session-transcript {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.gdb-session-transcript pre {
+  margin: 0;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 .gdb-prompt {
   margin: 0;
   font-size: var(--text-md);

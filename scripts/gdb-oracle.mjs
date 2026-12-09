@@ -18,9 +18,15 @@
 //   npm run gdb:oracle -- --interp --write record suite 6 stops into recorded.ts
 //                                          (works before the interpreter exists)
 //   npm run gdb:oracle -- --interp --show <id>...  also print the stops of programs
+//   7. T53: the session engine (src/gdb/session.ts) prints the same lines as real gdb for
+//      every item of SESSION_ITEMS (its reference script) and every script of
+//      SESSION_ORACLE_SCRIPTS (src/gdb/cases/session.ts), compared line by line after
+//      maskTranscript.
+//
+//   npm run gdb:oracle -- --session        check only suite 7
 //
 // Needs `gdb` and `g++` in PATH, so it stays out of `npm run check`.
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -810,7 +816,123 @@ function formatTranscriptsFile(map) {
   );
 }
 
+/** Lines of a transcript that the comparison ignores (blank lines and gdb start-up noise). */
+function sessionLines(text, mask, volatile) {
+  const stable = (t) =>
+    volatile
+      ? // Where a runaway recursion overflows the stack depends on the machine.
+        t
+          .replace(/\(n=[^)]*\)/g, "(n=N)")
+          .replace(/sol\.cpp:[45]\b/g, "sol.cpp:L")
+          .replace(/^[45]\t.*$/gm, "L")
+      : t;
+  return stable(mask(text))
+    .replace(/\u274c\ufe0f? /g, "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((l) => l.trimEnd())
+    .filter(
+      (l) =>
+        l.length > 0 &&
+        !l.startsWith("warning:") &&
+        !l.startsWith("Starting program:") &&
+        !l.startsWith("Reading symbols from") &&
+        !l.startsWith("[Thread debugging using") &&
+        !l.startsWith("Using host libthread_db library") &&
+        !l.startsWith("Download failed") &&
+        !l.startsWith("This GDB supports auto-downloading"),
+    );
+}
+
+/** Runs `commands` on `lines` in real gdb (stdout and stderr merged, stdin = `input`). */
+function runRealSession(dir, name, lines, input, commands) {
+  const sub = join(dir, name);
+  mkdirSync(sub, { recursive: true });
+  writeFileSync(join(sub, "sol.cpp"), lines.join("\n") + "\n");
+  const build = spawnSync("g++", ["-g", "-O0", "-std=c++17", "sol.cpp", "-o", "sol"], {
+    cwd: sub,
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  if (build.status !== 0) return { error: `g++ failed: ${build.stderr}` };
+  // No -batch: batch mode turns off the from_tty messages (Continuing., Run till exit, ...).
+  const args = ["-nx", "-q", "-iex", "set debuginfod enabled off"];
+  args.push("-iex", "set pagination off", "-iex", "set confirm off");
+  args.push("-iex", "set width 0", "-iex", "set disable-randomization on");
+  // A pipe makes the program's cout fully buffered; a terminal would show each line at once.
+  args.push("-iex", "set exec-wrapper stdbuf -oL");
+  for (const cmd of commands) args.push("-ex", cmd);
+  args.push("-ex", "quit", "./sol");
+  const run = spawnSync("sh", ["-c", 'exec "$0" "$@" 2>&1', "gdb", ...args], {
+    cwd: sub,
+    input,
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  return { text: String(run.stdout ?? "") };
+}
+
+async function runSessionSuite(dir) {
+  const { module: sessionMod } = await runnerImport("/src/gdb/session.ts");
+  const { module: bugsMod } = await runnerImport("/src/gdb/bugs.ts");
+  const { module: casesMod } = await runnerImport("/src/gdb/cases/session.ts");
+  const cases = [
+    ...bugsMod.SESSION_ITEMS.map((it) => ({
+      id: `item-${it.id}`,
+      lines: it.lines,
+      input: it.input,
+      commands: it.script,
+    })),
+    ...casesMod.SESSION_ORACLE_SCRIPTS.map((sc) => ({
+      id: `script-${sc.id}`,
+      lines: sc.lines,
+      input: sc.input,
+      commands: sc.commands,
+    })),
+  ];
+  const failures = [];
+  let ok = 0;
+  for (const c of cases) {
+    const real = runRealSession(dir, c.id, c.lines, c.input, c.commands);
+    if (real.error !== undefined) {
+      failures.push(`session ${c.id}: ${real.error}`);
+      continue;
+    }
+    const engine = sessionMod.createGdbSession(c.lines.join("\n") + "\n", c.input);
+    const mine = c.commands.map((cmd) => engine.exec(cmd)).join("\n");
+    const volatile = c.id === "script-signal-segv" || c.id.startsWith("item-no-base-case");
+    const a = sessionLines(real.text, sessionMod.maskTranscript, volatile);
+    const b = sessionLines(mine, (t) => t, volatile);
+    const n = Math.max(a.length, b.length);
+    let diff = null;
+    for (let i = 0; i < n; i++) {
+      if (a[i] !== b[i]) {
+        diff = `line ${String(i + 1)}: gdb ${JSON.stringify(a[i])} vs engine ${JSON.stringify(b[i])}`;
+        break;
+      }
+    }
+    if (diff !== null && process.env.ORACLE_SHOW === c.id) {
+      console.error(`--- gdb\n${a.join("\n")}\n--- engine\n${b.join("\n")}`);
+    }
+    if (diff === null) ok++;
+    else failures.push(`session ${c.id}: ${diff}`);
+  }
+  return { total: cases.length, ok, failures };
+}
+
 async function main() {
+  if (process.argv.includes("--session")) {
+    const dir = mkdtempSync(join(tmpdir(), "gdb-oracle-"));
+    try {
+      const res = await runSessionSuite(dir);
+      for (const line of res.failures) console.error(`FAIL: ${line}`);
+      console.log(`gdb oracle: session ${String(res.ok)}/${String(res.total)}`);
+      if (res.failures.length > 0) process.exitCode = 1;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    return;
+  }
   const write = process.argv.includes("--write");
   if (process.argv.includes("--interp")) {
     const dir = mkdtempSync(join(tmpdir(), "gdb-oracle-"));

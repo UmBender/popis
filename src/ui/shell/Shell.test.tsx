@@ -538,6 +538,7 @@ const CODE_CONFIG_ITEMS = new Set([
   "vim-edit",
   "gdb-commands",
   "gdb-output",
+  "gdb-session",
   "shell-commands",
   "regex-practice",
   "compile-read",

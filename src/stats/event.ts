@@ -11,6 +11,7 @@ export const DRILLS = [
   "typing.notebook",
   "gdb.cmd",
   "gdb.out",
+  "gdb.session",
   "shell.cmd",
   "compile.read",
   "wa.hunt",
