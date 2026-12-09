@@ -886,7 +886,9 @@ class Engine implements GdbSession {
         this.backtrace(action.count, out);
         return;
       case "print":
-        this.print(text, out);
+      case "call":
+        // A prefix such as "insp" or "cal": run it as print, keeping any /format.
+        this.print(text.replace(/^[a-z]+/, "print"), out);
         return;
       case "display": {
         const r = evalGdbCommand(`print ${action.expr}`, this.scope());
