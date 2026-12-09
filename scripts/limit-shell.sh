@@ -1,27 +1,39 @@
 #!/bin/sh
-# npm script-shell (.npmrc, ADR-T122-1): every `npm run` and `npx` command runs
-# within 1 GiB of memory (no swap) and one CPU, so a test run cannot take the
-# machine down. npm calls it as `limit-shell.sh -c '<command>'`.
+# npm script-shell (.npmrc, ADR-T122-1, ADR-T122-2): every `npm run` and `npx` command runs
+# on one CPU with a 768 MB Node heap, and within a memory cap:
+#   - inside an agent session or a batch (POPIS_LIMITED=1), the session's 1.5 GiB cap: no new
+#     scope (it would sit beside the session's scope, outside its cap), and the command is the
+#     first thing the kernel kills if the cap is hit;
+#   - anywhere else, a scope of its own with 1 GiB and no swap.
+# npm calls it as `limit-shell.sh -c '<command>'`.
 
-# Nested scripts (`npm run check` -> `npm run lint` ...) share the outer limit.
-if [ -n "${POPIS_LIMITED:-}" ]; then exec /bin/sh "$@"; fi
-
-export POPIS_LIMITED=1
-export NODE_OPTIONS="--max-old-space-size=768${NODE_OPTIONS:+ $NODE_OPTIONS}"
+case " ${NODE_OPTIONS:-} " in
+  *--max-old-space-size=*) ;;
+  *) export NODE_OPTIONS="--max-old-space-size=768${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
+esac
 export UV_THREADPOOL_SIZE=1
+
+# Killed before the agent: a higher OOM score (raising it needs no privilege).
+oom=$(cat /proc/$$/oom_score_adj 2>/dev/null || echo 1000)
+if [ "$oom" -lt 500 ]; then echo 500 >/proc/$$/oom_score_adj 2>/dev/null || true; fi
 
 # The first CPU this process may use.
 cpu=$(taskset -cp $$ 2>/dev/null | sed -n 's/.*: *\([0-9]*\).*/\1/p')
 if [ -z "$cpu" ]; then
-  echo "popis: taskset unavailable; running without CPU or memory limits" >&2
-  exec /bin/sh "$@"
+  echo "popis: taskset unavailable; running without a CPU limit" >&2
+  run_cpu() { exec /bin/sh "$@"; }
+else
+  run_cpu() { exec taskset -c "$cpu" /bin/sh "$@"; }
 fi
 
-if systemd-run --user --scope --quiet true >/dev/null 2>&1; then
+if [ -n "${POPIS_LIMITED:-}" ]; then run_cpu "$@"; fi
+
+export POPIS_LIMITED=1
+if [ -n "$cpu" ] && systemd-run --user --scope --quiet true >/dev/null 2>&1; then
   exec systemd-run --user --scope --quiet \
     -p MemoryMax=1G -p MemorySwapMax=0 -p AllowedCPUs="$cpu" \
     taskset -c "$cpu" /bin/sh "$@"
 fi
 
-echo "popis: systemd-run unavailable; limiting to CPU $cpu and a 768 MB Node heap only" >&2
-exec taskset -c "$cpu" /bin/sh "$@"
+echo "popis: systemd-run unavailable; limiting to one CPU and a 768 MB Node heap only" >&2
+run_cpu "$@"
