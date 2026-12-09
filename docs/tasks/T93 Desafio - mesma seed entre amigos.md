@@ -294,3 +294,16 @@ Treinos do desafio (`ChallengeDrillId`, nesta ordem): `arithmetic`,
   **Desafiar** fica abaixo da tela de configuração, não ao lado de
   **Começar**. Conferência manual: duas abas ao vivo (horário marcado) e
   link com placar; só a Aritmética tem teste de rodada completa.
+- 2026-12-08: cobertura (pós-batch). A correção da T109 foi trazida por
+  merge. Bug da própria feature: fora do Cálculo, **Começar desafio** parava
+  na tela de configuração (e o horário marcado não começava a rodada).
+  Causa: `startChallenge` só abria a tela do treino. Correção: o `App`
+  aciona o botão de começar dessa tela. Teste:
+  `tests/regressions/T93-challenge-stops-at-config.test.ts`.
+- 2026-12-08: TEST REPAIR:
+  `tests/regressions/T93-challenge-vim-motion-drill.test.ts` passa a conferir
+  a rodada (`vim-target`, e sem `vim-after`, que só a Edição tem). Um commit
+  intermediário usou `vim-code`, que os dois treinos têm; o seguinte corrige.
+- 2026-12-08: `npm run check`, `npm run coverage` (6387 testes) e
+  `npm run test:e2e` (123) verdes. Uma falha intermitente alheia virou a
+  T110. Conferência manual: no navegador, começar um desafio fora do Cálculo.
