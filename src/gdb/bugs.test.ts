@@ -8,6 +8,7 @@ import {
   sessionItemForSeed,
   sessionKc,
   sessionSource,
+  type SessionItem,
 } from "./bugs";
 import { createGdbSession } from "./session";
 
@@ -58,20 +59,20 @@ describe("gdb session catalog", () => {
 });
 
 describe("gdb session scoring", () => {
-  const item = SESSION_ITEMS[0]!;
+  const item = (): SessionItem => sessionItemForSeed(0);
 
   it("checker accepts the answer with extra spaces and rejects another value", () => {
-    expect(checkSessionAnswer(item, `  ${item.answer}  `)).toBe(true);
-    expect(checkSessionAnswer(item, item.answer.replace(/ +/g, "   "))).toBe(true);
-    expect(checkSessionAnswer(item, `${item.answer}9`)).toBe(false);
-    expect(checkSessionAnswer(item, "")).toBe(false);
+    expect(checkSessionAnswer(item(), `  ${item().answer}  `)).toBe(true);
+    expect(checkSessionAnswer(item(), item().answer.replace(/ +/g, "   "))).toBe(true);
+    expect(checkSessionAnswer(item(), `${item().answer}9`)).toBe(false);
+    expect(checkSessionAnswer(item(), "")).toBe(false);
   });
 
   it("score compares the command count with the reference script", () => {
-    expect(scoreSession(item, { correct: true, commands: 7, ms: 42_000 })).toEqual({
+    expect(scoreSession(item(), { correct: true, commands: 7, ms: 42_000 })).toEqual({
       correct: true,
       commands: 7,
-      reference: item.script.length,
+      reference: item().script.length,
       ms: 42_000,
     });
   });
