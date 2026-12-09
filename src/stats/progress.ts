@@ -184,7 +184,10 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     });
   }
 
-  const textEvents = [...input.events.filter((e) => e.drill === "typing.text"), ...textWeak];
+  const textEvents = [
+    ...input.events.filter((e) => e.drill === "typing.text" || e.drill === "typing.learn"),
+    ...textWeak,
+  ];
   if (input.text.length > 0 || textEvents.length > 0) {
     result.push({
       id: "text",

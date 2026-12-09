@@ -32,7 +32,11 @@ export function isCodeSymbol(text: string): boolean {
 
 /** Expected text of a typing event (word for `typing.text` and `typing.weak`, line for `typing.code`). */
 export function typingUnitText(event: TrainingEvent): string | null {
-  if (event.drill === "typing.text" || event.drill === "typing.weak") {
+  if (
+    event.drill === "typing.text" ||
+    event.drill === "typing.weak" ||
+    event.drill === "typing.learn"
+  ) {
     const w = event.extra["w"];
     return typeof w === "string" ? w : null;
   }
