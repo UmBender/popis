@@ -42,7 +42,8 @@ describe("resource limits (T122)", () => {
     const [flag, cpus, heap] = r.stdout.trim().split("\n");
     expect(flag).toBe("1");
     expect(cpus).toBe(EXPECTED_CPUS);
-    expect(Number(heap)).toBeLessThanOrEqual(800 * 1024 * 1024);
+    expect(Number(heap)).toBeGreaterThanOrEqual(1024 * 1024 * 1024);
+    expect(Number(heap)).toBeLessThanOrEqual(1200 * 1024 * 1024);
   });
 
   it("limit shell keeps the exit code", () => {
@@ -57,13 +58,13 @@ describe("resource limits (T122)", () => {
   });
 
   it.runIf(hasSystemdRun())(
-    "limit shell caps memory at 1 GiB without swap when systemd-run exists",
+    "limit shell caps memory at 1.5 GiB without swap when systemd-run exists",
     () => {
       const r = limited(
         'd=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup); cat "$d/memory.max" "$d/memory.swap.max"',
       );
       expect(r.status).toBe(0);
-      expect(r.stdout.trim().split("\n")).toEqual(["1073741824", "0"]);
+      expect(r.stdout.trim().split("\n")).toEqual(["1610612736", "0"]);
     },
   );
 
@@ -122,7 +123,8 @@ describe("resource limits (T122)", () => {
     expect(cgroup).toBe(own);
     expect(Number(oom)).toBeGreaterThanOrEqual(500);
     expect(cpus).toBe(EXPECTED_CPUS);
-    expect(Number(heap)).toBeLessThanOrEqual(800 * 1024 * 1024);
+    expect(Number(heap)).toBeGreaterThanOrEqual(1024 * 1024 * 1024);
+    expect(Number(heap)).toBeLessThanOrEqual(1200 * 1024 * 1024);
   });
 
   it.runIf(hasSystemdRun())(
