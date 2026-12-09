@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>popis · preview da trilha de Digitação (T116 a T119)</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      main {
+        max-width: 880px;
+        padding-top: 0;
+        gap: 16px;
+      }
+      header.top {
+        padding-block: 8px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+      }
+      .card {
+        padding: 16px 24px;
+        gap: 12px;
+      }
+      .card h2 {
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 600;
+      }
+
+      /* Barra do protótipo (não entra no app) */
+      .proto-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--selection);
+        font-size: 14px;
+      }
+      .proto-bar strong {
+        color: var(--muted);
+        margin-right: 4px;
+        font-weight: 500;
+      }
+      .proto-bar .sep {
+        width: 1px;
+        height: 20px;
+        background: var(--selection);
+        margin: 0 8px;
+      }
+      .proto-bar button {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--selection);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .proto-bar button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--bg);
+        border-color: var(--accent);
+      }
+
+      /* Cabeçalho do grupo Digitação (padrão T87), agora com 4 abas */
+      .group {
+        display: grid;
+        gap: 8px;
+      }
+      .group h1 {
+        margin: 0;
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--surface);
+        border: 2px solid var(--muted);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .tabs button {
+        background: none;
+        border: 0;
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        padding: 6px 8px;
+        cursor: pointer;
+      }
+      .tabs button + button {
+        border-left: 2px solid var(--muted);
+      }
+      .tabs button:hover {
+        background: var(--selection);
+        color: var(--selection-text);
+      }
+      .tabs button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .tabs button:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: -4px;
+      }
+
+      /* Resumo e lista de unidades */
+      .summary {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+        align-items: center;
+      }
+      .summary p {
+        margin: 0;
+      }
+      .bar {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .bar > i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+      }
+      .units {
+        display: grid;
+        gap: 8px;
+      }
+      .unit {
+        display: grid;
+        grid-template-columns: 2.2em 1fr auto;
+        gap: 4px 12px;
+        align-items: baseline;
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 10px 16px;
+        border: 2px solid transparent;
+      }
+      .unit.current {
+        border-color: var(--accent);
+      }
+      .unit .n {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .unit .name {
+        font-weight: 600;
+      }
+      .unit .keys {
+        font-family: "Hack", ui-monospace, monospace;
+        color: var(--muted);
+        font-size: 15px;
+        margin-left: 10px;
+        font-weight: 400;
+      }
+      .unit .state {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .unit.done .state {
+        color: var(--correct);
+      }
+      .unit.locked {
+        opacity: 0.55;
+      }
+      .unit .lessons {
+        grid-column: 2 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .lesson-chip {
+        border: 2px solid var(--muted);
+        border-radius: 10px;
+        padding: 2px 12px;
+        font-size: 15px;
+        background: none;
+        color: var(--text);
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .lesson-chip.done {
+        border-color: var(--correct);
+        color: var(--correct);
+      }
+      .lesson-chip.now {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .lesson-chip.lock {
+        border-style: dashed;
+        color: var(--muted);
+        cursor: not-allowed;
+      }
+      .goal {
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      /* Lição */
+      .lesson-head {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 16px;
+        align-items: baseline;
+      }
+      .lesson-head h1 {
+        font-size: 24px;
+      }
+      .lesson-head p {
+        margin: 0;
+      }
+      .metrics {
+        display: flex;
+        gap: 24px;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .metrics .low {
+        color: var(--wrong);
+      }
+      .stage {
+        display: grid;
+        gap: 14px;
+        justify-items: center;
+        text-align: center;
+      }
+      .target {
+        font:
+          34px / 1.4 "Hack",
+          ui-monospace,
+          monospace;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        margin: 0;
+        min-height: 2.2em;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-content: center;
+        gap: 0 0.1em;
+      }
+      .target .w {
+        display: inline-flex;
+        white-space: nowrap;
+      }
+      .target .t {
+        position: relative;
+        padding: 0 0.04em;
+        border-radius: 6px;
+        white-space: pre;
+      }
+      .target .t.ok {
+        color: var(--correct);
+      }
+      .target .t.cur {
+        color: var(--text);
+        border-left: 2px solid var(--accent);
+        background: var(--surface);
+      }
+      .target .t.cur.flash {
+        background: var(--wrong);
+        color: var(--bg);
+      }
+      .target .t small {
+        position: absolute;
+        left: 50%;
+        top: 100%;
+        transform: translateX(-50%);
+        font:
+          13px "Inter",
+          system-ui,
+          sans-serif;
+        color: var(--warning);
+        white-space: nowrap;
+        letter-spacing: 0;
+      }
+      .hint-line {
+        min-height: 1.6em;
+        margin: 0;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .hint-line b {
+        color: var(--text);
+      }
+
+      /* Teclado virtual (só cores da paleta) */
+      .kbd {
+        display: grid;
+        gap: 6px;
+        justify-items: center;
+        user-select: none;
+      }
+      .kbd .row {
+        display: flex;
+        gap: 6px;
+      }
+      .key {
+        width: 48px;
+        height: 44px;
+        background: var(--surface);
+        color: var(--muted);
+        border: 1px solid var(--selection);
+        border-radius: 8px;
+        font:
+          16px "Hack",
+          ui-monospace,
+          monospace;
+        cursor: pointer;
+        position: relative;
+        padding: 0;
+      }
+      .key.seen {
+        color: var(--text);
+      }
+      .key.home::after {
+        content: "";
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 6px;
+        height: 2px;
+        background: var(--muted);
+      }
+      .key.next {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+        font-weight: 700;
+      }
+      .key.wrong {
+        background: var(--wrong);
+        border-color: var(--wrong);
+        color: var(--bg);
+      }
+      .key.space {
+        width: 300px;
+      }
+      .key.wide {
+        width: 72px;
+      }
+      .key.hide {
+        visibility: hidden;
+      }
+      .fingers {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 12px 20px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--selection);
+        font-size: 15px;
+      }
+      .fingers .hand {
+        display: grid;
+        gap: 8px;
+        justify-items: center;
+      }
+      .fingers .hand > small {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .fingers .chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .fingers .chips span {
+        border: 1px solid var(--selection);
+        border-radius: 999px;
+        padding: 5px 10px;
+        color: var(--muted);
+        background: none;
+      }
+      .fingers .chips span.on {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .nohelp {
+        border: 2px dashed var(--muted);
+        border-radius: 12px;
+        padding: 18px 24px;
+        color: var(--muted);
+        width: 100%;
+        max-width: 640px;
+      }
+      .nohelp b {
+        color: var(--text);
+      }
+
+      /* Resultado */
+      .result {
+        display: grid;
+        gap: 12px;
+      }
+      .result .big {
+        font-size: 44px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+      .result .big.pass {
+        color: var(--correct);
+      }
+      .result .big.fail {
+        color: var(--wrong);
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .grid2 div {
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 10px 14px;
+      }
+      .grid2 small {
+        display: block;
+        color: var(--muted);
+      }
+      .grid2 strong {
+        font-size: 22px;
+      }
+      .grid2 .ok strong {
+        color: var(--correct);
+      }
+      .grid2 .bad strong {
+        color: var(--wrong);
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .weak {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .weak span {
+        font-family: "Hack", ui-monospace, monospace;
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 2px 10px;
+        color: var(--wrong);
+      }
+      @media (max-width: 700px) {
+        .target {
+          font-size: 26px;
+        }
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="proto-bar" role="region" aria-label="Estados do preview">
+      <strong>Tela</strong>
+      <button data-view="trilha" aria-pressed="true">Trilha</button>
+      <button data-view="licao">Lição (digite)</button>
+      <button data-view="erro">Erro</button>
+      <button data-view="semajuda">Ajuda retirada</button>
+      <button data-view="acentos">Acentos</button>
+      <button data-view="aprovada">Aprovada</button>
+      <button data-view="reprovada">Reprovada</button>
+      <button data-view="celular">Celular</button>
+      <span class="sep"></span>
+      <strong>Layout</strong>
+      <button data-layout="abnt2" aria-pressed="true">ABNT2</button>
+      <button data-layout="us" aria-pressed="false">US</button>
+    </div>
+
+    <header class="top">
+      <a class="brand" href="inicio.html">popis</a><a href="menu.html">Treinar</a>
+    </header>
+
+    <!-- 1. Lista da trilha -->
+    <main id="v-trilha">
+      <div class="group">
+        <h1>Digitação</h1>
+        <nav class="tabs" aria-label="Digitação">
+          <button aria-pressed="true">Aprender</button><button>Texto</button><button>Código</button
+          ><button>Pontos fracos</button>
+        </nav>
+      </div>
+      <p class="muted lead">
+        Aprenda a digitar sem olhar, uma tecla de cada vez. Cada lição pede
+        <span id="goal-acc">95%</span> de precisão para liberar a próxima.
+      </p>
+      <section class="card">
+        <div class="summary">
+          <div>
+            <h2 id="sum-title">Unidade 2 de 12 · lição 3</h2>
+            <p class="muted" id="sum-sub">7 de 55 lições feitas · layout ABNT2</p>
+          </div>
+          <button class="button" id="continue">Continuar: g e h juntas</button>
+        </div>
+        <div
+          class="bar"
+          role="progressbar"
+          aria-valuenow="13"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <i style="width: 13%"></i>
+        </div>
+      </section>
+      <section class="units" id="units" aria-label="Unidades"></section>
+      <p class="muted">
+        As lições seguem em ordem e não se pulam. O layout se troca em
+        <a href="configuracao.html">Configuração</a>.
+      </p>
+    </main>
+
+    <!-- 2. Lição -->
+    <main id="v-licao" hidden>
+      <div class="lesson-head">
+        <h1 id="l-title">Unidade 2 · g e h juntas</h1>
+        <div class="metrics" aria-live="polite">
+          <span id="m-acc">Precisão 100%</span><span id="m-prog">0/36</span>
+        </div>
+        <p class="muted" id="l-sub">Lição 3 de 4 · meta de precisão 95% · Esc sai</p>
+        <span></span>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="l-bar" style="width: 0%"></i></div>
+      <section class="card stage">
+        <p class="target" id="target" aria-label="Texto a digitar"></p>
+        <p class="hint-line" id="hint"></p>
+        <div id="help">
+          <div class="kbd" id="kbd" aria-hidden="true"></div>
+          <div class="fingers" id="fingers" aria-hidden="true"></div>
+        </div>
+        <div class="nohelp" id="nohelp" hidden>
+          <b>Ajuda retirada.</b> Sem teclado e sem dedo na tela: digite olhando só para o texto. A
+          tecla errada ainda pisca, mas não diz qual era a certa.
+        </div>
+      </section>
+      <p class="muted" id="l-foot">
+        Teclado físico necessário. Neste protótipo, também dá para clicar nas teclas.
+      </p>
+    </main>
+
+    <!-- 3. Resultado -->
+    <main id="v-resultado" hidden>
+      <div class="group">
+        <h1 id="r-title">Lição aprovada</h1>
+      </div>
+      <section class="card result">
+        <div class="big pass" id="r-big">97%</div>
+        <p id="r-msg" class="muted">Meta de 95%. A lição 4 foi liberada.</p>
+        <div class="grid2" id="r-stats"></div>
+        <div id="r-weak-wrap">
+          <h2>Teclas com erro nesta lição</h2>
+          <div class="weak" id="r-weak"></div>
+        </div>
+        <div class="actions">
+          <button class="button" id="r-next">Próxima lição</button>
+          <button class="button ghost" id="r-again">Repetir</button>
+          <button class="button ghost" id="r-back">Voltar à trilha</button>
+        </div>
+      </section>
+      <p class="muted" id="r-foot"></p>
+    </main>
+
+    <!-- 4. Celular -->
+    <main class="narrow" id="v-celular" hidden>
+      <div class="group">
+        <h1>Digitação</h1>
+        <nav class="tabs" aria-label="Digitação" style="grid-template-columns: repeat(4, 1fr)">
+          <button aria-pressed="true" style="font-size: 12px; padding: 6px 2px">Aprender</button
+          ><button style="font-size: 12px; padding: 6px 2px">Texto</button
+          ><button style="font-size: 12px; padding: 6px 2px">Código</button
+          ><button style="font-size: 12px; padding: 6px 2px">Fracos</button>
+        </nav>
+      </div>
+      <section class="card">
+        <h2>A trilha precisa de teclado físico</h2>
+        <p class="muted">
+          Digitar sem olhar com dez dedos não funciona no teclado de toque. Abra o popis num
+          computador para continuar de onde parou.
+        </p>
+        <p class="notice">Você está na unidade 2 de 12, lição 3.</p>
+        <p><a class="button ghost" href="menu.html">Escolher outro treino</a></p>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      /* ---------- Teclados (dedos ilustrativos; o mapa final vem da T116) ---------- */
+      const F = {
+        Emi: "Mindinho E",
+        Ean: "Anelar E",
+        Eme: "Médio E",
+        Ein: "Indicador E",
+        Din: "Indicador D",
+        Dme: "Médio D",
+        Dan: "Anelar D",
+        Dmi: "Mindinho D",
+        Pol: "Polegar",
+      };
+      const HANDS = [
+        [
+          "Mão esquerda",
+          ["Emi", "Ean", "Eme", "Ein"],
+          { Emi: "Mindinho", Ean: "Anelar", Eme: "Médio", Ein: "Indicador" },
+        ],
+        ["Polegares", ["Pol"], { Pol: "Polegar" }],
+        [
+          "Mão direita",
+          ["Din", "Dme", "Dan", "Dmi"],
+          { Din: "Indicador", Dme: "Médio", Dan: "Anelar", Dmi: "Mindinho" },
+        ],
+      ];
+      const LAYOUTS = {
+        us: {
+          name: "US",
+          rows: [
+            ["`1234567890-=", "Emi Emi Ean Eme Ein Ein Din Din Dme Dan Dmi Dmi Dmi"],
+            ["qwertyuiop[]\\", "Emi Ean Eme Ein Ein Din Din Dme Dan Dmi Dmi Dmi Dmi"],
+            ["asdfghjkl;'", "Emi Ean Eme Ein Ein Din Din Dme Dan Dmi Dmi"],
+            ["zxcvbnm,./", "Emi Ean Eme Ein Ein Din Din Dme Dan Dmi"],
+          ],
+          indent: [0, 28, 44, 70],
+          homeKeys: "fj",
+        },
+        abnt2: {
+          name: "ABNT2",
+          rows: [
+            ["'1234567890-=", "Emi Emi Ean Eme Ein Ein Din Din Dme Dan Dmi Dmi Dmi"],
+            ["qwertyuiop´[", "Emi Ean Eme Ein Ein Din Din Dme Dan Dmi Dmi Dmi"],
+            ["asdfghjklç~]", "Emi Ean Eme Ein Ein Din Din Dme Dan Dmi Dmi Dmi"],
+            ["\\zxcvbnm,.;/", "Emi Emi Ean Eme Ein Ein Din Din Dme Dan Dmi Dmi"],
+          ],
+          indent: [0, 28, 44, 20],
+          homeKeys: "fj",
+        },
+      };
+      let layout = "abnt2";
+      const fingerOf = (ch) => {
+        if (ch === " ") return "Pol";
+        const L = LAYOUTS[layout];
+        for (const [keys, fs] of L.rows) {
+          const i = keys.indexOf(ch);
+          if (i >= 0) return fs.split(" ")[i];
+        }
+        return null;
+      };
+
+      /* ---------- Unidades ---------- */
+      const UNITS = [
+        {
+          name: "Fileira base",
+          keys: { abnt2: "a s d f · j k l ç", us: "a s d f · j k l ;" },
+          lessons: 4,
+          goal: "",
+        },
+        { name: "Indicadores", keys: { abnt2: "g h", us: "g h" }, lessons: 4, goal: "" },
+        {
+          name: "Fileira superior I",
+          keys: { abnt2: "e i r u", us: "e i r u" },
+          lessons: 5,
+          goal: "",
+        },
+        {
+          name: "Fileira superior II",
+          keys: { abnt2: "t y o p q w", us: "t y o p q w" },
+          lessons: 5,
+          goal: "",
+        },
+        {
+          name: "Fileira inferior",
+          keys: { abnt2: "z x c v b n m , .", us: "z x c v b n m , ." },
+          lessons: 5,
+          goal: "",
+        },
+        { name: "Shift e maiúsculas", keys: { abnt2: "Shift", us: "Shift" }, lessons: 4, goal: "" },
+        {
+          name: "Números",
+          keys: { abnt2: "1 2 3 4 5 6 7 8 9 0", us: "1 2 3 4 5 6 7 8 9 0" },
+          lessons: 5,
+          goal: "",
+        },
+        {
+          name: "Pontuação",
+          keys: { abnt2: ". , ; : ' \" ? !", us: ". , ; : ' \" ? !" },
+          lessons: 4,
+          goal: "",
+        },
+        {
+          name: "Símbolos de CP I",
+          keys: { abnt2: "( ) [ ] { }", us: "( ) [ ] { }" },
+          lessons: 5,
+          goal: "meta 15 WPM",
+        },
+        {
+          name: "Símbolos de CP II",
+          keys: { abnt2: "< > = + - * / % & | _", us: "< > = + - * / % & | _" },
+          lessons: 6,
+          goal: "meta 20 WPM",
+        },
+        {
+          name: "Acentos",
+          keys: { abnt2: "´ ~ ^ ` ç", us: "" },
+          lessons: 4,
+          goal: "",
+          only: "abnt2",
+        },
+        {
+          name: "Treino final",
+          keys: { abnt2: "tudo", us: "tudo" },
+          lessons: 3,
+          goal: "meta 30 WPM",
+        },
+      ];
+      const LESSON_NAMES = ["g", "h", "g e h juntas", "Revisão"];
+      const CURRENT_UNIT = 1; // índice em UNITS (Indicadores)
+      const CURRENT_LESSON = 2;
+
+      function renderUnits() {
+        const list = UNITS.filter((u) => !u.only || u.only === layout);
+        const el = $("units");
+        el.innerHTML = "";
+        list.forEach((u, i) => {
+          const idx = UNITS.indexOf(u);
+          const status = idx < CURRENT_UNIT ? "done" : idx === CURRENT_UNIT ? "current" : "locked";
+          const d = document.createElement("article");
+          d.className = "unit " + status;
+          const state =
+            status === "done" ? "concluída" : status === "current" ? "em andamento" : "trancada";
+          d.innerHTML =
+            `<span class="n">${i + 1}</span>` +
+            `<span class="name">${u.name}<span class="keys">${u.keys[layout]}</span></span>` +
+            `<span class="state">${state}${u.goal ? ` · <span class="goal">${u.goal}</span>` : ""}</span>`;
+          if (status === "current") {
+            const w = document.createElement("div");
+            w.className = "lessons";
+            const names = LESSON_NAMES.concat(["Teste da unidade (97%)"]);
+            names.forEach((n, k) => {
+              const b = document.createElement("button");
+              b.className =
+                "lesson-chip " +
+                (k < CURRENT_LESSON ? "done" : k === CURRENT_LESSON ? "now" : "lock");
+              b.textContent = `${k + 1}. ${n}`;
+              if (k === CURRENT_LESSON) b.onclick = () => go("licao");
+              if (k > CURRENT_LESSON) b.setAttribute("aria-disabled", "true");
+              w.appendChild(b);
+            });
+            d.appendChild(w);
+          } else if (status === "locked") {
+            const w = document.createElement("div");
+            w.className = "lessons";
+            w.innerHTML = `<span class="goal">${u.lessons} lições + teste · libera ao fechar a unidade ${i}</span>`;
+            d.appendChild(w);
+          }
+          el.appendChild(d);
+        });
+        const total = list.length;
+        const cur = list.indexOf(UNITS[CURRENT_UNIT]) + 1;
+        $("sum-title").textContent = `Unidade ${cur} de ${total} · lição ${CURRENT_LESSON + 1}`;
+        const inList = (u) => !u.only || u.only === layout;
+        const doneLessons =
+          UNITS.slice(0, CURRENT_UNIT)
+            .filter(inList)
+            .reduce((n, u) => n + u.lessons + 1, 0) + CURRENT_LESSON;
+        const allLessons = list.reduce((n, u) => n + u.lessons + 1, 0);
+        $("sum-sub").textContent =
+          `${doneLessons} de ${allLessons} lições feitas · layout ${LAYOUTS[layout].name}`;
+      }
+
+      /* ---------- Lição ---------- */
+      const SCEN = {
+        licao: {
+          title: "Unidade 2 · g e h juntas",
+          sub: "Lição 3 de 4 · meta de precisão 95% · Esc sai",
+          seen: "asdfjklçg;h",
+          tokens: "gf hj gh fg jh gg hh fgh jhg ghf hgj"
+            .split("")
+            .map((c) => ({ text: c, keys: [c] })),
+          help: true,
+        },
+        semajuda: {
+          title: "Unidade 10 · Símbolos de CP II",
+          sub: "Lição 4 de 6 · meta de precisão 95% e 20 WPM · Esc sai",
+          seen: "all",
+          tokens: "a<b && c>=d; x%=3; y|=z".split("").map((c) => ({ text: c, keys: [c] })),
+          help: false,
+        },
+        acentos: {
+          title: "Unidade 11 · Acentos",
+          sub: "Lição 2 de 4 · só no ABNT2 · meta de precisão 95% · Esc sai",
+          seen: "all",
+          tokens: [
+            { text: "á", keys: ["´", "a"] },
+            { text: " ", keys: [" "] },
+            { text: "é", keys: ["´", "e"] },
+            { text: " ", keys: [" "] },
+            { text: "ã", keys: ["~", "a"] },
+            { text: " ", keys: [" "] },
+            { text: "õ", keys: ["~", "o"] },
+            { text: " ", keys: [" "] },
+            { text: "ç", keys: ["ç"] },
+            { text: " ", keys: [" "] },
+            { text: "não", keys: ["n", "~", "a", "o"], parts: ["n", "ã", "o"] },
+          ],
+          help: true,
+        },
+      };
+      let S = null; // estado da lição ativa
+      function startLesson(key, preset) {
+        const sc = SCEN[key];
+        S = {
+          key,
+          sc,
+          ti: 0,
+          ki: 0,
+          errors: 0,
+          presses: 0,
+          flash: false,
+          wrongKey: null,
+          wrongLog: {},
+          done: false,
+        };
+        if (preset) preset(S);
+        renderLesson();
+      }
+      const expected = () => {
+        const t = S.sc.tokens[S.ti];
+        return t ? t.keys[S.ki] : null;
+      };
+      function renderTarget() {
+        const el = $("target");
+        el.innerHTML = "";
+        let word = null; // a linha só quebra nos espaços, nunca no meio de um grupo
+        S.sc.tokens.forEach((t, i) => {
+          const s = document.createElement("span");
+          s.className =
+            "t" + (i < S.ti ? " ok" : i === S.ti ? " cur" + (S.flash ? " flash" : "") : "");
+          s.textContent = t.text === " " ? "␣" : t.text;
+          if (i === S.ti && t.keys.length > 1 && S.sc.help) {
+            const sm = document.createElement("small");
+            sm.textContent =
+              S.ki === 0 ? `${t.keys[0]} depois ${t.keys[1]}` : `agora ${t.keys[S.ki]}`;
+            s.appendChild(sm);
+          }
+          if (t.text === " ") {
+            word = null;
+            el.appendChild(s);
+          } else {
+            if (!word) {
+              word = document.createElement("span");
+              word.className = "w";
+              el.appendChild(word);
+            }
+            word.appendChild(s);
+          }
+        });
+      }
+      function renderKeyboard() {
+        const L = LAYOUTS[layout];
+        const kb = $("kbd");
+        kb.innerHTML = "";
+        const exp = expected();
+        L.rows.forEach(([keys], r) => {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.marginLeft = L.indent[r] + "px";
+          for (const ch of keys) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "key";
+            if (S.sc.seen === "all" || S.sc.seen.includes(ch)) b.classList.add("seen");
+            if (L.homeKeys.includes(ch)) b.classList.add("home");
+            if (ch === exp) b.classList.add("next");
+            if (ch === S.wrongKey) b.classList.add("wrong");
+            b.textContent = ch;
+            b.tabIndex = -1;
+            b.onclick = () => press(ch);
+            row.appendChild(b);
+          }
+          kb.appendChild(row);
+        });
+        const sp = document.createElement("div");
+        sp.className = "row";
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "key space" + (exp === " " ? " next" : "");
+        b.tabIndex = -1;
+        b.textContent = "espaço";
+        b.onclick = () => press(" ");
+        sp.appendChild(b);
+        kb.appendChild(sp);
+        const fo = $("fingers");
+        fo.innerHTML = "";
+        const on = exp ? fingerOf(exp) : null;
+        HANDS.forEach(([title, ids, names]) => {
+          const hand = document.createElement("div");
+          hand.className = "hand";
+          const chips = ids
+            .map((f) => `<span${f === on ? ' class="on"' : ""}>${names[f]}</span>`)
+            .join("");
+          hand.innerHTML = `<small>${title}</small><div class="chips">${chips}</div>`;
+          fo.appendChild(hand);
+        });
+      }
+      function acc() {
+        return S.presses ? Math.round(((S.presses - S.errors) / S.presses) * 100) : 100;
+      }
+      function renderLesson() {
+        $("l-title").textContent = S.sc.title;
+        $("l-sub").textContent = S.sc.sub;
+        const total = S.sc.tokens.length;
+        $("m-prog").textContent = `${S.ti}/${total}`;
+        const a = acc();
+        $("m-acc").textContent = `Precisão ${a}%`;
+        $("m-acc").className = a < 95 ? "low" : "";
+        $("l-bar").style.width = (S.ti / total) * 100 + "%";
+        renderTarget();
+        $("help").hidden = !S.sc.help;
+        $("nohelp").hidden = S.sc.help;
+        if (S.sc.help) renderKeyboard();
+        const exp = expected();
+        $("hint").innerHTML = S.wrongKey
+          ? S.sc.help
+            ? `Não é essa. <b>O cursor espera ${exp === " " ? "o espaço" : exp}</b>; tente de novo.`
+            : "Não é essa. Tente de novo."
+          : S.ti === 0 && S.ki === 0 && S.presses === 0
+            ? "Comece a digitar. O relógio e a precisão contam a partir da primeira tecla."
+            : "";
+      }
+      function press(ch) {
+        if (!S || S.done) return;
+        const exp = expected();
+        S.presses++;
+        const norm = (c) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (ch === exp || (S.ki > 0 && norm(ch) === exp)) {
+          S.wrongKey = null;
+          S.flash = false;
+          S.ki++;
+          if (S.ki >= S.sc.tokens[S.ti].keys.length) {
+            S.ti++;
+            S.ki = 0;
+          }
+          if (S.ti >= S.sc.tokens.length) {
+            S.done = true;
+            renderLesson();
+            setTimeout(() => showResult(acc() >= 95 ? "aprovada" : "reprovada", S), 350);
+            return;
+          }
+        } else {
+          S.errors++;
+          S.wrongKey = ch;
+          S.flash = true;
+          S.wrongLog[exp] = (S.wrongLog[exp] || 0) + 1;
+          clearTimeout(S.t);
+          S.t = setTimeout(() => {
+            S.flash = false;
+            renderLesson();
+          }, 220);
+        }
+        renderLesson();
+      }
+      addEventListener("keydown", (e) => {
+        if ($("v-licao").hidden) return;
+        if (e.key === "Escape") return go("trilha");
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        let ch = e.key;
+        if (ch === "Dead")
+          ch = layout === "abnt2" ? { BracketLeft: "´", Quote: "~" }[e.code] || "´" : "´";
+        if (ch.length !== 1 && ch !== "Dead") return;
+        e.preventDefault();
+        press(ch.toLowerCase());
+      });
+
+      /* ---------- Resultado ---------- */
+      function showResult(kind, st) {
+        const pass = kind === "aprovada";
+        const a = st ? acc() : pass ? 97 : 88;
+        const keys = st ? st.presses - st.errors : 36;
+        const errs = st ? st.errors : pass ? 1 : 5;
+        const weak = st ? Object.keys(st.wrongLog) : pass ? ["h"] : ["g", "h", "f"];
+        $("r-title").textContent = pass ? "Lição aprovada" : "Quase lá: repita a lição";
+        const big = $("r-big");
+        big.textContent = a + "%";
+        big.className = "big " + (pass ? "pass" : "fail");
+        $("r-msg").textContent = pass
+          ? "Meta de 95%. A lição 4 (Revisão) foi liberada."
+          : `A meta é 95% e você fez ${a}%. A próxima lição continua trancada; a repetição usa outra sequência.`;
+        $("r-stats").innerHTML =
+          `<div class="${pass ? "ok" : "bad"}"><small>Precisão</small><strong>${a}%</strong></div>` +
+          `<div><small>Teclas certas</small><strong>${keys}</strong></div>` +
+          `<div class="${errs ? "bad" : "ok"}"><small>Erros</small><strong>${errs}</strong></div>`;
+        $("r-weak").innerHTML = weak.length
+          ? weak.map((k) => `<span>${k === " " ? "espaço" : k}</span>`).join("")
+          : '<span style="color:var(--correct)">nenhuma</span>';
+        $("r-weak-wrap").hidden = !weak.length;
+        $("r-next").hidden = !pass;
+        $("r-foot").textContent = pass
+          ? "Cada tecla desta lição já entrou no seu registro por tecla (Evolução e Pontos fracos)."
+          : "Esta lição não tem limite de tentativas.";
+        show("resultado");
+      }
+      $("r-again").onclick = () => go("licao");
+      $("r-back").onclick = () => go("trilha");
+      $("r-next").onclick = () => go("trilha");
+      $("continue").onclick = () => go("licao");
+
+      /* ---------- Navegação do protótipo ---------- */
+      const VIEWS = ["trilha", "licao", "resultado", "celular"];
+      function show(v) {
+        for (const x of VIEWS) $("v-" + x).hidden = x !== v;
+        scrollTo(0, 0);
+      }
+      function go(view) {
+        document
+          .querySelectorAll("[data-view]")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
+        if (view === "trilha") return (renderUnits(), show("trilha"));
+        if (view === "celular") return show("celular");
+        if (view === "aprovada" || view === "reprovada") return showResult(view, null);
+        if (view === "erro") {
+          startLesson("licao", (s) => {
+            s.ti = 9;
+            s.presses = 10;
+            s.errors = 1;
+            s.wrongKey = "j";
+            s.flash = true;
+            s.wrongLog = { h: 1 };
+          });
+          return show("licao");
+        }
+        if (view === "acentos" && layout === "us") setLayout("abnt2", true);
+        startLesson(view);
+        show("licao");
+      }
+      function setLayout(l, silent) {
+        layout = l;
+        document
+          .querySelectorAll("[data-layout]")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.layout === l));
+        renderUnits();
+        if (!silent && S && !$("v-licao").hidden) renderLesson();
+      }
+      document
+        .querySelectorAll("[data-view]")
+        .forEach((b) => (b.onclick = () => go(b.dataset.view)));
+      document
+        .querySelectorAll("[data-layout]")
+        .forEach((b) => (b.onclick = () => setLayout(b.dataset.layout)));
+      renderUnits();
+    </script>
+  </body>
+</html>
