@@ -57,7 +57,9 @@ const SIGNAL_TEXT: Record<Signal, string> = {
 
 /** The evaluator's errors, worded like gdb. */
 function gdbError(error: string): string {
-  return error.replace(/^unknown symbol "(.*)"$/, 'No symbol "$1" in current context.');
+  return error
+    .replace(/^unknown symbol "(.*)"$/, 'No symbol "$1" in current context.')
+    .replace(/^division by zero$/, "Division by zero");
 }
 
 function codeLines(stmts: readonly Stmt[], into: Set<number>): void {
@@ -218,7 +220,7 @@ class Engine implements GdbSession {
   }
 
   /** Conditions: `||`, `&&` and comparisons over the T26 expressions (which lack them). */
-  private evalCondition(cond: string): boolean {
+  private evalCondition(cond: string): boolean | { readonly error: string } {
     const m = this.memory(0);
     const raw = (text: string): bigint => {
       const v = evalExpr(text, m);
@@ -256,8 +258,8 @@ class Engine implements GdbSession {
     };
     try {
       return test(cond);
-    } catch {
-      return true;
+    } catch (err) {
+      return { error: gdbError(err instanceof Error ? err.message : String(err)) };
     }
   }
 
@@ -380,7 +382,7 @@ class Engine implements GdbSession {
             this.lineBefore[e.depth] = before;
             this.replay = { event: e, prev };
           }
-          const bp = inHeader ? undefined : this.breakpointAt(e.line, prev);
+          const bp = inHeader ? undefined : this.breakpointAt(e.line, prev, out);
           done([
             "",
             `Hardware watchpoint ${String(w.id)}: ${w.label}`,
@@ -393,7 +395,7 @@ class Engine implements GdbSession {
         }
       }
 
-      const bp = this.breakpointAt(e.line, prev);
+      const bp = this.breakpointAt(e.line, prev, out);
       if (bp !== undefined) {
         done(this.breakpointStop(bp, e.line));
         return false;
@@ -427,9 +429,9 @@ class Engine implements GdbSession {
   }
 
   /** The breakpoint that stops the program as it enters `line` (coming from `prev`), if any. */
-  private breakpointAt(line: number, prev: number): Breakpoint | undefined {
+  private breakpointAt(line: number, prev: number, out: string[]): Breakpoint | undefined {
     if (line <= prev && prev !== 0) return undefined;
-    return this.bps.find((b) => b.enabled && b.line === line && this.hitsBreakpoint(b));
+    return this.bps.find((b) => b.enabled && b.line === line && this.hitsBreakpoint(b, out));
   }
 
   /** What gdb prints for a breakpoint stop; a temporary breakpoint is deleted. */
@@ -442,8 +444,13 @@ class Engine implements GdbSession {
     ];
   }
 
-  private hitsBreakpoint(b: Breakpoint): boolean {
-    if (b.cond !== null && !this.evalCondition(b.cond)) return false;
+  private hitsBreakpoint(b: Breakpoint, out: string[]): boolean {
+    const test = b.cond === null ? true : this.evalCondition(b.cond);
+    if (test === false) return false;
+    if (test !== true) {
+      // gdb reports the error and stops, as if the condition held.
+      out.push(`Error in testing condition for breakpoint ${String(b.id)}:`, test.error);
+    }
     b.hits++;
     if (b.ignore > 0) {
       b.ignore--;
@@ -477,13 +484,15 @@ class Engine implements GdbSession {
     return { line: next, func: "main" };
   }
 
-  /** gdb parses a condition in the breakpoint's function: names must be its variables or globals. */
-  private unknownName(cond: string, func: string): string | null {
+  /** gdb parses a condition at the breakpoint's line: names must be in scope there. */
+  private unknownName(cond: string, func: string, line: number): string | null {
     const f = this.funcs.get(func)!;
     const known = new Set([
       ...this.globals,
       ...f.params.map((p) => p.name),
-      ...f.scopes.flatMap((sc) => sc.vars.map((v) => v.name)),
+      ...f.scopes
+        .filter((sc) => sc.from <= line && line <= sc.to)
+        .flatMap((sc) => sc.vars.map((v) => v.name)),
       "true",
       "false",
     ]);
@@ -500,7 +509,7 @@ class Engine implements GdbSession {
   ): void {
     const where = this.resolve(a.at, out);
     if (where === null) return;
-    const unknown = cond === null ? null : this.unknownName(cond, where.func);
+    const unknown = cond === null ? null : this.unknownName(cond, where.func, where.line);
     if (unknown !== null) {
       out.push(`No symbol "${unknown}" in current context.`);
       return;
@@ -701,7 +710,7 @@ class Engine implements GdbSession {
           return;
         }
         const cond = /^\S+\s+\d+\s+(.+)$/.exec(text)?.[1]?.trim() ?? action.cond;
-        const unknown = this.unknownName(cond, b.func);
+        const unknown = this.unknownName(cond, b.func, b.line);
         if (unknown !== null) out.push(`No symbol "${unknown}" in current context.`);
         else b.cond = cond;
         return;
