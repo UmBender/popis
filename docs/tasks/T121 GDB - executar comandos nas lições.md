@@ -25,11 +25,23 @@ todos eles.
 
 ## Spec
 
-A decidir com o dono antes de começar:
+**Decisão do dono (2026-12-10, planejamento do batch):** reescrever **um
+programa de lição por unidade**, nas unidades 2 a 9, dentro do subconjunto
+do interpretador da T27. Cada programa mantém a ideia didática da lição. As
+transcrições desses programas são regravadas no gdb real
+(`npm run gdb:oracle -- --write`), e só os exercícios deles são marcados
+como executáveis.
 
-- reescrever os programas das lições dentro do subconjunto da T27 (e
-  regravar as transcrições com `npm run gdb:oracle -- --write`); ou
-- ampliar o interpretador (range-for, `<vector>`, `<cstdio>`…).
+- Não ampliar o interpretador.
+- Não reescrever os outros programas.
+
+O que hoje impede cada programa (parser da T27):
+
+- `std::` e `#include` extras;
+- `const`, referências, `vector`, range-for, ternário e struct retornada;
+- tamanho de array não literal, `cin` em condição, `assert` e hexadecimal.
+
+Escolha, para cada unidade, o programa que precisa de menos mudança.
 
 Critério herdado da T53 (AC-4, segunda metade):
 

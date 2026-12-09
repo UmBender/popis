@@ -33,8 +33,10 @@ Ligar os treinos de GDB ao treino adaptativo da T24 (ADR-T24-1):
   intercalados com os demais. Uma habilidade só entra depois de a lição
   correspondente do Aprender estar concluída ou de o tipo já ter sido
   treinado.
-- **AC-3**: **Nível automático** na Saída (níveis 1–3), com a mesma
-  meta ajustável de 70% a 95% e passo máximo de 1 nível.
+- **AC-3**: **Nível automático** na Saída, cobrindo os **6 níveis** atuais
+  (ADR-T98-1), com a mesma meta ajustável de 70% a 95% e passo máximo de 1
+  nível. O Comandos continua com escolha manual (decisão do dono,
+  2026-12-10).
 - **AC-4**: **Evolução:** os drills `gdb.cmd`, `gdb.out` e `gdb.session`
   aparecem nas tabelas e nos gráficos, e as recomendações citam as
   lições do GDB quando um KC trava.
@@ -60,3 +62,6 @@ Ligar os treinos de GDB ao treino adaptativo da T24 (ADR-T24-1):
   antes de começar.
 
 ## Log
+- 2026-12-10 — Planejamento do batch: a T53 está `done`, então o tipo
+  `gdb-session` fica no escopo. O dono decidiu que o AC-3 cobre os 6 níveis
+  da Saída e que o Comandos continua com escolha manual.
