@@ -1,15 +1,15 @@
 #!/bin/sh
 # npm script-shell (.npmrc, ADR-T122-1, -2, -3): every `npm run` and `npx` command runs
-# on two CPUs with a 768 MB Node heap, and within a memory cap:
+# on two CPUs with a 1024 MB Node heap, and within a memory cap:
 #   - inside an agent session or a batch (POPIS_LIMITED=1), the session's 1.5 GiB cap: no new
 #     scope (it would sit beside the session's scope, outside its cap), and the command is the
 #     first thing the kernel kills if the cap is hit;
-#   - anywhere else, a scope of its own with 1 GiB and no swap.
+#   - anywhere else, a scope of its own with 1.5 GiB and no swap (ADR-T123-1).
 # npm calls it as `limit-shell.sh -c '<command>'`.
 
 case " ${NODE_OPTIONS:-} " in
   *--max-old-space-size=*) ;;
-  *) export NODE_OPTIONS="--max-old-space-size=768${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
+  *) export NODE_OPTIONS="--max-old-space-size=1024${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;
 esac
 export UV_THREADPOOL_SIZE=1
 
@@ -33,9 +33,9 @@ if [ -n "${POPIS_LIMITED:-}" ]; then run_cpu "$@"; fi
 export POPIS_LIMITED=1
 if [ -n "$cpu" ] && systemd-run --user --scope --quiet true >/dev/null 2>&1; then
   exec systemd-run --user --scope --quiet \
-    -p MemoryMax=1G -p MemorySwapMax=0 -p AllowedCPUs="$cpu" \
+    -p MemoryMax=1536M -p MemorySwapMax=0 -p AllowedCPUs="$cpu" \
     taskset -c "$cpu" /bin/sh "$@"
 fi
 
-echo "popis: systemd-run unavailable; limiting to CPUs $cpu and a 768 MB Node heap only" >&2
+echo "popis: systemd-run unavailable; limiting to CPUs $cpu and a 1024 MB Node heap only" >&2
 run_cpu "$@"
