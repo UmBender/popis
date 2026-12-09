@@ -222,6 +222,270 @@ describe("gdb session engine", () => {
   });
 });
 
+const FACT = src([
+  "int fact(int n) {",
+  "  if (n <= 1) {",
+  "    return 1;",
+  "  }",
+  "  return n * fact(n - 1);",
+  "}",
+  "int main() {",
+  "  int n;",
+  "  cin >> n;",
+  '  cout << fact(n) << "\\n";',
+  "  return 0;",
+  "}",
+]);
+
+const VOID = src([
+  "int total = 0;",
+  "void add(int x) {",
+  "  total += x;",
+  "}",
+  "int main() {",
+  "  int k = 2;",
+  "  add(k);",
+  "  add(3);",
+  '  cout << total << "\\n";',
+  "  return 0;",
+  "}",
+]);
+
+const SEGV = src([
+  "int f(int n) {",
+  "  return f(n + 1) + 1;",
+  "}",
+  "int main() {",
+  "  return f(0);",
+  "}",
+]);
+
+/** Breaks at `line` of SUM (n = 5) and runs. */
+function sumAt(line: number) {
+  const s = sum();
+  s.exec(`break ${String(line)}`);
+  s.exec("run");
+  return s;
+}
+
+describe("gdb session engine corners (checked against gdb 18.1)", () => {
+  it.each([
+    ["i == 3", [3]],
+    ["i != 3", [1, 2, 4, 5]],
+    ["i <= 2", [1, 2]],
+    ["i >= 4", [4, 5]],
+    ["i < 2", [1]],
+    ["i > 4", [5]],
+    ["i >= 2 && i != 4", [2, 3, 5]],
+    ["i < 2 || i > 4", [1, 5]],
+    ["i - 3", [1, 2, 4, 5]],
+  ])("a breakpoint with condition %s stops for i in %j", (cond, stops) => {
+    const s = sum();
+    s.exec(`break 7 if ${cond}`);
+    const seen: string[] = [];
+    let out = s.exec("run");
+    while (!s.ended) {
+      seen.push(s.exec("print i").replace(/^\$\d+ = /, ""));
+      out = s.exec("continue");
+    }
+    expect(out).toContain("exited normally");
+    expect(seen).toEqual(stops.map(String));
+  });
+
+  it("continue after a signal terminates the program and leaves no stack", () => {
+    const s = createGdbSession(SEGV, "");
+    s.exec("run");
+    expect(s.exec("continue")).toBe(
+      [
+        "Continuing.",
+        "",
+        "Program terminated with signal SIGSEGV, Segmentation fault.",
+        "The program no longer exists.",
+      ].join("\n"),
+    );
+    expect(s.exec("bt")).toBe("No stack.");
+    expect(s.exec("info locals")).toBe("No frame selected.");
+  });
+
+  it("finish from a function called as a statement prints the next line and no value", () => {
+    const s = createGdbSession(VOID, "");
+    s.exec("break 6");
+    s.exec("run");
+    expect(s.exec("finish")).toBe(
+      [
+        "Run till exit from #0  add (x=2) at sol.cpp:6",
+        "main () at sol.cpp:11",
+        "11\t  add(3);",
+      ].join("\n"),
+    );
+  });
+
+  it("until and advance to an earlier line stop where the frame returns", () => {
+    for (const cmd of ["until 5", "advance 5"]) {
+      const s = sumAt(9);
+      expect(s.exec(cmd)).toBe('ADDR in main () at sol.cpp:14\n14\t  cout << solve(n) << "\\n";');
+      expect(s.exec("print n")).toBe("$1 = 5");
+    }
+  });
+
+  it("commands that need a process answer like gdb before run", () => {
+    const s = sum();
+    const table: [string, string][] = [
+      ["up", "No stack."],
+      ["down", "No stack."],
+      ["bt", "No stack."],
+      ["frame 1", "No registers."],
+      ["info locals", "No frame selected."],
+      ["info args", "No frame selected."],
+      ["finish", "The program is not being run."],
+      ["until 9", "The program is not being run."],
+      ["advance 9", "The program is not being run."],
+      ["continue", "The program is not being run."],
+      ["kill", "The program is not being run."],
+      ["info display", "There are no auto-display expressions now."],
+    ];
+    for (const [cmd, out] of table) expect(s.exec(cmd), cmd).toBe(out);
+  });
+
+  it("finish and up in main refuse like gdb", () => {
+    const s = sumAt(13);
+    expect(s.exec("finish")).toBe('"finish" not meaningful in the outermost frame.');
+    expect(s.exec("up")).toBe("Initial frame selected; you cannot go up.");
+  });
+
+  it("bt with a count, up and down by more than one frame and frame past the top", () => {
+    const s = createGdbSession(FACT, "4\n");
+    s.exec("break 5");
+    s.exec("run");
+    for (let i = 0; i < 3; i++) s.exec("continue");
+    expect(s.exec("bt 2")).toBe(
+      [
+        "#0  fact (n=1) at sol.cpp:5",
+        "#1  ADDR in fact (n=2) at sol.cpp:8",
+        "(More stack frames follow...)",
+      ].join("\n"),
+    );
+    expect(s.exec("up 2")).toBe(
+      "#2  ADDR in fact (n=3) at sol.cpp:8\n8\t  return n * fact(n - 1);",
+    );
+    expect(s.exec("up 5")).toBe(
+      '#4  ADDR in main () at sol.cpp:13\n13\t  cout << fact(n) << "\\n";',
+    );
+    expect(s.exec("up")).toBe("Initial frame selected; you cannot go up.");
+    expect(s.exec("down 5")).toBe("#0  fact (n=1) at sol.cpp:5\n5\t  if (n <= 1) {");
+    expect(s.exec("down")).toBe("Bottom (innermost) frame selected; you cannot go down.");
+    expect(s.exec("frame 9")).toBe("No frame at level 9.");
+  });
+
+  it("whatis, ptype, output, inspect, call and info args and locals", () => {
+    const s = sumAt(7);
+    expect(s.exec("whatis i")).toBe("type = int");
+    expect(s.exec("ptype ans")).toBe("type = int");
+    expect(s.exec("output i")).toBe("1");
+    expect(s.exec("output nope")).toBe('No symbol "nope" in current context.');
+    expect(s.exec("info args")).toBe("n = 5");
+    expect(s.exec("info locals")).toBe("i = 1\nans = 0");
+    expect(s.exec("print nope")).toBe('No symbol "nope" in current context.');
+    expect(s.exec("inspect n")).toBe("$1 = 5");
+    expect(s.exec("call n + 1")).toBe("$2 = 6");
+  });
+
+  it("info args and locals report frames without them", () => {
+    const s = createGdbSession(VOID, "");
+    s.exec("break 6");
+    s.exec("run");
+    expect(s.exec("info locals")).toBe("No locals.");
+    s.exec("up");
+    expect(s.exec("info args")).toBe("No arguments.");
+    expect(s.exec("info locals")).toBe("k = 2");
+    expect(s.exec("print total")).toBe("$1 = 0");
+  });
+
+  it("condition, ignore and enable report missing breakpoints and ignore counts", () => {
+    const s = sum();
+    s.exec("break 7");
+    s.exec("break 9");
+    expect(s.exec("condition 5 i == 1")).toBe("No breakpoint number 5.");
+    expect(s.exec("ignore 5 1")).toBe("No breakpoint number 5.");
+    expect(s.exec("ignore 1 0")).toBe("Will stop next time breakpoint 1 is reached.");
+    expect(s.exec("ignore 1 1")).toBe("Will ignore next crossing of breakpoint 1.");
+    expect(s.exec("info breakpoints")).toBe(
+      [
+        "Num     Type           Disp Enb Address            What",
+        "1       breakpoint     keep y   ADDR in solve(int) at sol.cpp:7",
+        "\tignore next 1 hits",
+        "2       breakpoint     keep y   ADDR in solve(int) at sol.cpp:9",
+      ].join("\n"),
+    );
+    s.exec("run");
+    s.exec("disable 1");
+    expect(s.exec("enable 7")).toBe("No breakpoint number 7.");
+    expect(s.exec("info breakpoints")).toContain("1       breakpoint     keep n   ADDR");
+    expect(s.exec("continue")).toContain("Breakpoint 2, solve (n=5) at sol.cpp:9");
+  });
+
+  it("info breakpoints lists watchpoints with their hits and enabled state", () => {
+    const s = createGdbSession(SUM, "3\n");
+    s.exec("break 6");
+    s.exec("run");
+    s.exec("watch ans");
+    s.exec("continue");
+    s.exec("disable 2");
+    expect(s.exec("info breakpoints")).toBe(
+      [
+        "Num     Type           Disp Enb Address            What",
+        "1       breakpoint     keep y   ADDR in solve(int) at sol.cpp:6",
+        "\tbreakpoint already hit 1 time",
+        "2       hw watchpoint  keep n                      ans",
+        "\tbreakpoint already hit 1 time",
+      ].join("\n"),
+    );
+    s.exec("enable 2");
+    expect(s.exec("continue")).toContain("New value = 3");
+  });
+
+  it("start stops at main once and kill ends the process", () => {
+    const s = sum();
+    const out = s.exec("start");
+    expect(out).toContain("Temporary breakpoint 1 at ADDR: file sol.cpp, line 13.");
+    expect(out).toContain("Temporary breakpoint 1, main () at sol.cpp:13");
+    expect(s.exec("next")).toBe('14\t  cout << solve(n) << "\\n";');
+    expect(s.exec("kill")).toBe("[Inferior 1 (process N) killed]");
+    expect(s.ended).toBe(true);
+    expect(s.exec("kill")).toBe("The program is not being run.");
+  });
+
+  it("info display, undisplay by number and undisplay of all", () => {
+    const s = sumAt(7);
+    s.exec("display ans");
+    s.exec("display i");
+    expect(s.exec("info display")).toBe(
+      [
+        "Auto-display expressions now in effect:",
+        "Num Enb Expression",
+        "1:   y  ans",
+        "2:   y  i",
+      ].join("\n"),
+    );
+    expect(s.exec("undisplay 1")).toBe("");
+    expect(s.exec("undisplay 7")).toBe("No display number 7.");
+    expect(s.exec("next")).toBe("6\t  for (int i = 1; i <= n; i++) {\n2: i = 1");
+    expect(s.exec("undisplay")).toBe("");
+    expect(s.exec("info display")).toBe("There are no auto-display expressions now.");
+    expect(s.exec("display nope")).toBe('No symbol "nope" in current context.');
+  });
+
+  it("until and advance to a missing location report it while running", () => {
+    const s = sumAt(7);
+    expect(s.exec("until 99")).toBe("No compiled code for line 99 in the current file.");
+    expect(s.exec("advance nosuch")).toBe('Function "nosuch" not defined.');
+  });
+
+  it("watch of an unknown name reports it", () => {
+    expect(sum().exec("watch nope")).toBe('No symbol "nope" in current context.');
+  });
+});
+
 describe("maskTranscript", () => {
   it("masks addresses, the process number and the program path", () => {
     expect(
