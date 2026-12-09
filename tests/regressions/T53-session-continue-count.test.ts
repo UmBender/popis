@@ -30,11 +30,11 @@ describe("regression T53 session-continue-count", () => {
     s.exec("break 7");
     s.exec("run");
     expect(s.exec("continue 1")).toMatch(
-      /^Will stop next time breakpoint 1 is reached\.  Continuing\.\n\nBreakpoint 1, /,
+      /^Will stop next time breakpoint 1 is reached\. {2}Continuing\.\n\nBreakpoint 1, /,
     );
     expect(s.exec("print i")).toBe("$1 = 2");
     expect(s.exec("continue 2")).toMatch(
-      /^Will ignore next crossing of breakpoint 1\.  Continuing\./,
+      /^Will ignore next crossing of breakpoint 1\. {2}Continuing\./,
     );
     expect(s.exec("print i")).toBe("$2 = 4");
     s.exec("up");
@@ -72,7 +72,7 @@ describe("regression T53 session-continue-count", () => {
     s.exec("watch ans");
     s.exec("continue");
     const out = s.exec("continue 2");
-    expect(out).toMatch(/^Will ignore next crossing of breakpoint 2\.  Continuing\./);
+    expect(out).toMatch(/^Will ignore next crossing of breakpoint 2\. {2}Continuing\./);
     expect(out).toContain("Old value = 3\nNew value = 6");
     expect(s.exec("print ans")).toBe("$1 = 6");
   });
