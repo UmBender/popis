@@ -177,3 +177,4 @@ Escolhas sem o dono (UNATTENDED CHOICE): ver *Log*.
   asserção no teste da unidade, sem mudar o que ele exige.
 
 - 2026-12-09 — TEST REPAIR: `curriculum.test.ts` (`new keys come in blocks…`, `lessonPassed checks…`) indexed the ABNT2 units by position (`units[9]` = CP II, `[8]` = CP I); the Acentos unit (AC-1) shifts them to `[10]` and `[9]`. Same assertions, same values.
+- 2026-12-09 — TEST REPAIR: `TypingLearnScreen.flow.test.tsx` `typeAll` typed each char of the lesson as a plain key; the lessons after Acentos (practice, CP, final) now contain accented letters, which AC-3/AC-4 say need the dead key first. `typeAll` sends `Dead` before an accented letter; no assertion changed.
