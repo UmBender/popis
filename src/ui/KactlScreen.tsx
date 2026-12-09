@@ -8,6 +8,7 @@ import {
 } from "../ref/kactl/license";
 import { kactlHref, parseKactlHash } from "../ref/kactl/link";
 import type {
+  KactlData,
   KactlEntry,
   KactlFull,
   KactlLink,
@@ -42,10 +43,7 @@ import {
 } from "./ref/RefParts";
 import { VisualBlocksSection } from "./ref/VisualBlocks";
 
-const ROWS = allRows(KACTL_DATA);
-const LICENSES = availableKactlLicenses(ROWS);
-
-const hashView = () => resolveView(KACTL_DATA, parseKactlHash(window.location.hash));
+const hashView = (data: KactlData) => resolveView(data, parseKactlHash(window.location.hash));
 
 const algorithms = (n: number) => `${String(n)} ${n === 1 ? "algoritmo" : "algoritmos"}`;
 
@@ -62,6 +60,8 @@ const LICENSE_FILTER_LABEL: Readonly<Record<KactlLicenseFilter, string>> = {
 type Navigate = (view: KactlView) => void;
 
 type Props = {
+  /** The entries to show; the imported KACTL when absent (ADR-T110-1). */
+  readonly data?: KactlData;
   readonly onSelectTab?: (tab: RefTabId) => void;
   readonly autoFocusTab?: boolean;
 };
@@ -107,8 +107,10 @@ function External({
 }
 
 /** The KACTL area of the reference (T63 AC-9, T101, ADR-T63-1, ADR-T97-1). */
-export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNode {
-  const [view, setView] = useState<KactlView>(hashView);
+export function KactlScreen({ data = KACTL_DATA, onSelectTab, autoFocusTab }: Props): ReactNode {
+  const rows = useMemo(() => allRows(data), [data]);
+  const licenses = useMemo(() => availableKactlLicenses(rows), [rows]);
+  const [view, setView] = useState<KactlView>(() => hashView(data));
   const [query, setQuery] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
   const [licenseFilter, setLicenseFilter] = useState<KactlLicenseFilter | "">("");
@@ -119,13 +121,13 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
   const results = useMemo(
     () =>
       filtering
-        ? filterKactlRows(ROWS, {
+        ? filterKactlRows(rows, {
             query,
             topic: topicFilter,
             license: licenseFilter === "" ? undefined : licenseFilter,
           })
-        : ROWS,
-    [filtering, query, topicFilter, licenseFilter],
+        : rows,
+    [rows, filtering, query, topicFilter, licenseFilter],
   );
 
   const resetFilters = () => {
@@ -137,7 +139,7 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
   // The address bar, the back button or a link elsewhere in the app.
   useEffect(() => {
     const onHash = () => {
-      setView(hashView());
+      setView(hashView(data));
       resetFilters();
     };
     window.addEventListener("hashchange", onHash);
@@ -146,7 +148,7 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
       window.removeEventListener("hashchange", onHash);
       window.removeEventListener("popstate", onHash);
     };
-  }, []);
+  }, [data]);
 
   // "/" jumps to the search box, as in the other reference screens.
   useSlashFocus(box);
@@ -172,14 +174,14 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
         <p className="muted">Nenhum algoritmo encontrado.</p>
       );
   } else {
-    body = <View view={view} onNavigate={navigate} />;
+    body = <View data={data} view={view} onNavigate={navigate} />;
   }
 
   return (
     <div ref={root} className="screen ref kactl" data-testid="kactl-screen">
       <RefHeader
         active="ref-kactl"
-        subtitle={`KTH Algorithm Competition Template Library, versão ${KACTL_DATA.commit.slice(0, 7)}.`}
+        subtitle={`KTH Algorithm Competition Template Library, versão ${data.commit.slice(0, 7)}.`}
         onSelectTab={(tab) => {
           if (tab !== "ref-kactl") onSelectTab?.(tab);
         }}
@@ -204,7 +206,7 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
           <span className="muted" data-testid="kactl-count">
             {algorithms(results.length)}
           </span>
-          <External href={treeUrl(KACTL_DATA.commit)}>repositório</External>
+          <External href={treeUrl(data.commit)}>repositório</External>
         </div>
         <div className="ref-filters">
           <select
@@ -216,7 +218,7 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
             }}
           >
             <option value="">Todos os tópicos</option>
-            {KACTL_DATA.topics.map((t) => (
+            {data.topics.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
               </option>
@@ -231,7 +233,7 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
             }}
           >
             <option value="">Todas as licenças</option>
-            {LICENSES.map((l) => (
+            {licenses.map((l) => (
               <option key={l} value={l}>
                 {LICENSE_FILTER_LABEL[l]}
               </option>
@@ -248,16 +250,17 @@ export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNod
 
 /** The current view; `view` is always resolved against the data. */
 function View({
+  data,
   view,
   onNavigate,
 }: {
+  readonly data: KactlData;
   readonly view: KactlView;
   readonly onNavigate: Navigate;
 }): ReactNode {
-  const topic =
-    view.kind === "home" ? undefined : KACTL_DATA.topics.find((t) => t.id === view.topic);
-  if (topic === undefined) return <Topics onNavigate={onNavigate} />;
-  const entry = view.kind === "entry" ? findEntry(KACTL_DATA, view.topic, view.id) : null;
+  const topic = view.kind === "home" ? undefined : data.topics.find((t) => t.id === view.topic);
+  if (topic === undefined) return <Topics data={data} onNavigate={onNavigate} />;
+  const entry = view.kind === "entry" ? findEntry(data, view.topic, view.id) : null;
   const topicEntries = topic.sections.flatMap((s) => s.entries);
   const index = entry !== null ? topicEntries.findIndex((e) => e.id === entry.id) : -1;
   const pager = topicPagerProps(topicEntries, index, (target) => ({
@@ -303,10 +306,16 @@ function View({
   );
 }
 
-function Topics({ onNavigate }: { readonly onNavigate: Navigate }): ReactNode {
+function Topics({
+  data,
+  onNavigate,
+}: {
+  readonly data: KactlData;
+  readonly onNavigate: Navigate;
+}): ReactNode {
   return (
     <ul className="ref-topics" aria-label="Tópicos">
-      {KACTL_DATA.topics.map((topic) => {
+      {data.topics.map((topic) => {
         const note = kactlTopicNote(topic.id);
         return (
           <li key={topic.id} className="ref-topic-item">

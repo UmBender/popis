@@ -6,9 +6,9 @@ import { KactlScreen } from "./KactlScreen";
 
 // T63 AC-9, moved by T71 AC-6: the link-only page and row. The pinned commit has no
 // link-only entry left (ADR-T71-1), but the mechanism stays for future imports, so it is
-// proven here with fixture data.
+// proven here with fixture data, handed to the screen as a prop (ADR-T110-1).
 
-const { DATA } = vi.hoisted(() => {
+const DATA = ((): KactlData => {
   const link = (topic: string, name: string, reason: LinkOnlyReason, blurb: string): KactlLink => ({
     kind: "link",
     id: name.toLowerCase(),
@@ -19,7 +19,7 @@ const { DATA } = vi.hoisted(() => {
     reason,
     blurb,
   });
-  const data: KactlData = {
+  return {
     commit: "abc",
     topics: [
       {
@@ -57,10 +57,7 @@ const { DATA } = vi.hoisted(() => {
       },
     ],
   };
-  return { DATA: data };
-});
-
-vi.mock("../ref/kactl", () => ({ KACTL_DATA: DATA }));
+})();
 
 beforeEach(() => {
   history.replaceState(null, "", "/");
@@ -76,7 +73,7 @@ const MIN_CUT = DATA.topics[0]?.sections[0]?.entries[0] as KactlLink;
 
 const openAt = (hash: string) => {
   history.replaceState(null, "", `/${hash}`);
-  render(<KactlScreen />);
+  render(<KactlScreen data={DATA} />);
 };
 const go = (hash: string) => {
   act(() => {
