@@ -5,7 +5,7 @@ const NOON = Date.UTC(2026, 11, 8, 12, 0, 0);
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("localOffsetMin", () => {
@@ -20,9 +20,10 @@ describe("localOffsetMin", () => {
   });
 
   it("an offset written as bare GMT is zero", () => {
-    vi.spyOn(Intl.DateTimeFormat.prototype, "format", "get").mockReturnValue(
-      () => "12/8/2026, GMT",
-    );
+    class BareGmt {
+      format = () => "12/8/2026, GMT";
+    }
+    vi.stubGlobal("Intl", { DateTimeFormat: BareGmt });
 
     expect(localOffsetMin(NOON)).toBe(0);
   });
