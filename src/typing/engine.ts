@@ -114,6 +114,17 @@ export function backspace(state: TypingState): TypingState {
   return { ...state, typed: state.typed.slice(0, -1) };
 }
 
+/**
+ * Deletes a word like an editor's Ctrl+Backspace: the spaces left of the
+ * cursor, then a run of letters, digits and `_` or a run of symbols. It
+ * never crosses a newline, deletes a whole auto-indent, and at the start
+ * of an unindented line deletes only the newline.
+ */
+export function deleteWord(state: TypingState): TypingState {
+  void state;
+  throw new Error("todo");
+}
+
 /** Mark of every target position. */
 export function marks(state: TypingState): Mark[] {
   return [...state.target].map((ch, i) =>
