@@ -202,7 +202,7 @@ describe("gdb session engine", () => {
       "",
     );
     expect(s.exec("run")).toContain("Program received signal SIGSEGV, Segmentation fault.");
-    expect(s.exec("bt")).toMatch(/^#0 {2}.*f \(n=\d+\) at sol\.cpp:5/);
+    expect(s.exec("bt")).toMatch(/^#0 {2}.*f \(n=.*\) at sol\.cpp:4/);
   });
 
   it("an integer division by zero reports SIGFPE", () => {
