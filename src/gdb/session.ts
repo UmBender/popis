@@ -507,8 +507,7 @@ class Engine implements GdbSession {
 
   // ---- commands ----
 
-  private resolve(at: Location | undefined, out: string[]): { line: number; func: string } | null {
-    if (at === undefined) return null;
+  private resolve(at: Location, out: string[]): { line: number; func: string } | null {
     if (at.kind === "func") {
       const f = this.funcs.get(at.func);
       if (f === undefined) {
@@ -524,10 +523,9 @@ class Engine implements GdbSession {
       out.push(`No compiled code for line ${String(at.line)} in the current file.`);
       return null;
     }
-    for (const f of this.funcs.values()) {
-      if (next >= f.line && next <= f.endLine) return { line: next, func: f.name };
-    }
-    return { line: next, func: "main" };
+    // Every line with code belongs to a function.
+    const f = [...this.funcs.values()].find((g) => next >= g.line && next <= g.endLine)!;
+    return { line: next, func: f.name };
   }
 
   /** gdb parses a condition at the breakpoint's line: names must be in scope there. */
@@ -930,8 +928,7 @@ class Engine implements GdbSession {
     const m = this.machine!;
     const f = m.frame(this.selected);
     const state = m.memory(this.selected);
-    const fn = this.funcs.get(f.func);
-    if (fn === undefined) return;
+    const fn = this.funcs.get(f.func)!;
     const names =
       topic === "args"
         ? fn.params.map((p) => p.name)
