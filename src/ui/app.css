@@ -794,12 +794,6 @@ th {
   max-width: 100%;
 }
 
-.levels {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
 .example {
   margin-left: 0.75rem;
   font-size: 0.85rem;
