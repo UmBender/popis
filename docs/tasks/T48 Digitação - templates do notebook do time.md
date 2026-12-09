@@ -1,7 +1,7 @@
 ---
 id: T48
 title: Digitação - templates do notebook do time
-status: in-progress
+status: review
 depends_on: [T69]
 branch: task/T48-notebook-typing
 adrs: [ADR-T48-1]
@@ -167,13 +167,38 @@ Dados: só `src/typing/notebook/data/notebook.json` (T69). Contrato da tela
 ## Subtasks (one commit each)
 
 - [x] spec: ADR-T48-1 (templates do notebook publicados com crédito, gerados por script e commitados) e testes nomeados
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality: `npm run check`, coverage e e2e
-- [ ] docs
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality: `npm run check`, coverage e e2e
+- [x] docs
 
 ## Log
 
 - 2026-11-28 — A T32 virou `dropped`. A task fica só com a cópia do
   notebook, sem a ligação com o De memória, e depende apenas da T69.
+- 2026-12-09 — Passos 1–4 (spec, testes, modelos) commitados antes; passo 5
+  implementa `normalize.ts`, `plan.ts`, `storage/notebook.ts` e a tela. A
+  tela usa o motor da T10 (`typeText`, `pressEnter`, `backspace`) e o
+  `traceCode`/`codeEvents` da T22, com o drill trocado para
+  `typing.notebook` e `extra.i` somado ao deslocamento da parte.
+- 2026-12-09 — Passo 6: `npm run check` verde e o e2e
+  `tests/e2e/notebook-typing.spec.ts` passa. Fora de *Files owned*, mas
+  exigido por testes que já existiam: `popis.notebook` entrou em
+  `ROUND_KEYS` (`src/storage/profile.ts`) e em `INCLUDED`
+  (`profile.test.ts`, só acrescenta), a linha `notebook` em
+  `docs/architecture/Telas.md` com a captura
+  `notebook-menu-desktop.png`, e o item em `scripts/screenshots.mjs`.
+  Também: um `as number` desnecessário saiu de
+  `NotebookTypingScreen.test.tsx` (lint, sem mudar a asserção) e o código
+  na tela é renderizado em trechos de mesma marca, porque um `<span>` por
+  caractere deixava os testes de template longo lentos (15 s, limite 20 s).
+- 2026-12-09 — UNATTENDED CHOICE: a tendência do histórico compara o
+  último tempo com a média dos até 3 anteriores, com margem de 5%
+  (`faster` abaixo de 95%, `slower` acima de 105%, senão `steady`); o spec
+  não fixava a margem.
+- 2026-12-09 — Manual checks: `plainLatex` só desembrulha `\texttt{}` e
+  `$`, como no spec; a lista ainda mostra LaTeX como `\le`, `\log` e
+  `\texttt{\{r,m\}}` em alguns resumos. Conferir se vale uma task para
+  limpar mais macros. Conferir o visual da tela (captura em
+  `docs/attachments/telas/2026-12-02/notebook-menu-desktop.png`).
