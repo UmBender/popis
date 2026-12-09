@@ -1,7 +1,7 @@
 ---
 id: T118
 title: Digitação - trilha nas estatísticas e no Início
-status: in-progress
+status: review
 wave: 0
 branch: task/T118-typing-path-stats
 depends_on: [T117]
@@ -127,9 +127,9 @@ antes do Treino do dia.
 - [x] spec — `docs(T118): …`
 - [x] tests — `test(T118): …`
 - [x] models — `feat(T118): …`
-- [ ] behaviour — `feat(T118): …`
-- [ ] quality — `chore(T118): …`
-- [ ] docs — `docs(T118): …`
+- [x] behaviour — `feat(T118): …`
+- [x] quality — `chore(T118): …`
+- [x] docs — `docs(T118): …`
 
 ## Log
 
@@ -142,3 +142,6 @@ antes do Treino do dia.
   `pathStep`/`nextTraining`, `HomeScreen` e `App.startHome` (kind `path`
   abre Aprender).
 - 2026-12-09 — TEST REPAIR: `next.test.ts` "pathStep follows the chosen layout": o helper `progress(passed, layout)` grava os ids na trilha do próprio `layout`, então `progress(ids("us", 2), "abnt2")` fechava duas unidades de abnt2 em vez de "us fechado, abnt2 escolhido"; a asserção agora monta o progresso com `parseTypingLearn` (AC-5, "follows the chosen layout"). Mesma contagem de `expect`.
+- 2026-12-09: comportamento, qualidade e docs commitados (batch). `npm run check` verde (6518 testes). Cobertura direcionada: `src/stats/keytrace.ts` 100%; as lacunas restantes de `recommend.ts` e `HomeScreen.tsx` (linhas 68 e 303) não são desta task e fecham com a suíte completa.
+- 2026-12-09: desvios do spec: `LearnMeta` ganhou o campo opcional `target` (texto da lição), usado para `w` ser a palavra inteira quando a lição sai com Esc no meio da palavra ("escape after typing records the keys typed"); sem `target`, `w` vem das teclas certas. `iv` de `learnEvents` conta só os intervalos dentro da palavra (o teste "emits one event per word" fixa `[1000]`); a primeira tecla espera pela palavra anterior. TEST REPAIR acima.
+- Manual checks: ver o cartão "Trilha: <unidade>" no Início depois de fechar a primeira unidade, e o painel de evolução com erros da trilha.
