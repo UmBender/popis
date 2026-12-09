@@ -1,0 +1,217 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { manualClock } from "../core/clock";
+import { memoryStore, type KeyValueStore } from "../storage/history";
+import { loadTypingLearn, saveTypingLearn } from "../storage/typing-learn";
+import { curriculum } from "../typing/learn/curriculum";
+import { generateLesson } from "../typing/learn/lesson-text";
+import { TypingLearnScreen } from "./TypingLearnScreen";
+
+afterEach(cleanup);
+
+const ABNT2 = curriculum("abnt2");
+const US = curriculum("us");
+const FIRST = ABNT2[0]!.lessons[0]!;
+const SECOND = ABNT2[0]!.lessons[1]!;
+
+function seeds(...values: number[]): () => number {
+  let i = 0;
+  return () => values[Math.min(i++, values.length - 1)]!;
+}
+
+function setup(store: KeyValueStore = memoryStore(), newSeed = seeds(1, 2, 3)) {
+  const onRunning = vi.fn();
+  render(
+    <TypingLearnScreen
+      clock={manualClock()}
+      store={store}
+      newSeed={newSeed}
+      onBack={() => undefined}
+      onRunning={onRunning}
+    />,
+  );
+  return { store, onRunning };
+}
+
+const press = (key: string, init: Partial<KeyboardEventInit> = {}) => {
+  fireEvent.keyDown(window, { key, ...init });
+};
+const typeText = (text: string) => {
+  for (const ch of text) press(ch);
+};
+const shownText = () => screen.getByTestId("typing-learn-text").textContent ?? "";
+const cursorIndex = () =>
+  Array.from(screen.getByTestId("typing-learn-text").children).findIndex(
+    (el) => el.getAttribute("data-cursor") === "true",
+  );
+const wrongFor = (ch: string) => (ch === "a" ? "s" : "a");
+const passedUpTo = (unitIndex: number) =>
+  ABNT2.slice(0, unitIndex).flatMap((u) => u.lessons.map((l) => l.id));
+
+describe("TypingLearnScreen", () => {
+  it("path lists every unit and locks the units after the current one", () => {
+    setup();
+    const items = within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("listitem", {
+      name: /./,
+    });
+    expect(items.map((li) => li.getAttribute("aria-label"))).toEqual(ABNT2.map((u) => u.title));
+    expect(items[1]!.textContent).toContain("libera ao fechar a unidade 1");
+    expect(items[ABNT2.length - 1]!.textContent).toContain(
+      `libera ao fechar a unidade ${ABNT2.length - 1}`,
+    );
+    expect(items[0]!.textContent).not.toContain("libera ao fechar");
+  });
+
+  it("path enables passed and next lessons and disables locked ones", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: [FIRST.id], us: [] } });
+    setup(store);
+    const unit = within(screen.getByRole("listitem", { name: ABNT2[0]!.title }));
+    const buttons = unit.getAllByRole("button");
+    expect(buttons).toHaveLength(ABNT2[0]!.lessons.length);
+    expect(buttons.map((b) => (b as HTMLButtonElement).disabled)).toEqual(
+      ABNT2[0]!.lessons.map((_, i) => i > 1),
+    );
+  });
+
+  it("continue opens the next lesson", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: [FIRST.id], us: [] } });
+    const { onRunning } = setup(store, seeds(7));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(shownText()).toBe(generateLesson("abnt2", SECOND, 7));
+    expect(cursorIndex()).toBe(0);
+    expect(onRunning).toHaveBeenLastCalledWith(true);
+  });
+
+  it("layout choice is saved and progress is per layout", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: [FIRST.id], us: [] } });
+    setup(store);
+    const group = screen.getByRole("radiogroup", { name: "Teclado" });
+    expect(within(group).getByRole("radio", { name: "ABNT2" })).toBeChecked();
+    fireEvent.click(within(group).getByRole("radio", { name: "US" }));
+    expect(loadTypingLearn(store).layout).toBe("us");
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("listitem", {
+        name: /./,
+      }),
+    ).toHaveLength(US.length);
+    const unit = within(screen.getByRole("listitem", { name: US[0]!.title }));
+    expect(unit.getAllByRole("button").map((b) => (b as HTMLButtonElement).disabled)).toEqual(
+      US[0]!.lessons.map((_, i) => i > 0),
+    );
+    cleanup();
+    setup(store);
+    expect(screen.getByRole("radio", { name: "US" })).toBeChecked();
+  });
+
+  it("lesson advances on the right key and stays on a wrong key", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    press(text[0]!);
+    expect(cursorIndex()).toBe(1);
+    press(wrongFor(text[1]!));
+    expect(cursorIndex()).toBe(1);
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe(
+      `Esperado: ${text[1] === " " ? "espaço" : text[1]}`,
+    );
+  });
+
+  it("lesson shows live accuracy", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    expect(screen.getByText("Precisão 100%")).toBeInTheDocument();
+    press(wrongFor(text[0]!));
+    press(text[0]!);
+    expect(screen.getByText("Precisão 50%")).toBeInTheDocument();
+  });
+
+  it("lesson shows the finger of the next key", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    expect(screen.getByTestId("virtual-keyboard")).toBeInTheDocument();
+    expect(screen.getByTestId("typing-learn-finger").textContent).toMatch(/^(E|D) |^polegar/);
+    const wrong = wrongFor(text[0]!);
+    press(wrong);
+    expect(
+      screen
+        .getByTestId("virtual-keyboard")
+        .querySelector('[data-wrong="true"]')
+        ?.getAttribute("data-key"),
+    ).toBe(wrong);
+  });
+
+  it("help fades in the last units", () => {
+    const store = memoryStore();
+    const cp1 = ABNT2.findIndex((u) => u.id === "cp-1");
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: passedUpTo(cp1), us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    expect(text).toBe(generateLesson("abnt2", ABNT2[cp1]!.lessons[0]!, 1));
+    expect(screen.queryByTestId("virtual-keyboard")).toBeNull();
+    expect(screen.queryByTestId("typing-learn-finger")).toBeNull();
+    press(wrongFor(text[0]!));
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe("Tecla errada");
+  });
+
+  it("ctrl backspace does not change the lesson", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    press(text[0]!);
+    press(wrongFor(text[1]!));
+    press("Backspace", { ctrlKey: true });
+    press("Backspace");
+    expect(cursorIndex()).toBe(1);
+    expect(screen.getByText("Precisão 50%")).toBeInTheDocument();
+  });
+
+  it("passing a lesson saves it and unlocks the next", () => {
+    const { store } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    typeText(shownText());
+    const result = within(screen.getByRole("region", { name: "Resultado" }));
+    expect(result.getByText("Aprovada")).toBeInTheDocument();
+    expect(result.getByText(/meta 95%/)).toBeInTheDocument();
+    expect(result.queryByText(/Teclas erradas/)).toBeNull();
+    expect(loadTypingLearn(store).passed.abnt2).toEqual([FIRST.id]);
+    fireEvent.click(result.getByRole("button", { name: "Próxima lição" }));
+    expect(shownText()).toBe(generateLesson("abnt2", SECOND, 2));
+  });
+
+  it("failing a lesson keeps the next locked and retry uses a new text", () => {
+    const { store } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    for (let i = 0; i < 5; i++) press(wrongFor(text[0]!));
+    typeText(text);
+    const result = within(screen.getByRole("region", { name: "Resultado" }));
+    expect(result.getByText("Reprovada")).toBeInTheDocument();
+    expect(
+      result.getByText(`Teclas erradas: ${text[0] === " " ? "espaço" : text[0]}`),
+    ).toBeInTheDocument();
+    expect(loadTypingLearn(store).passed.abnt2).toEqual([]);
+    fireEvent.click(result.getByRole("button", { name: "Tentar de novo" }));
+    expect(shownText()).toBe(generateLesson("abnt2", FIRST, 2));
+    press("Escape");
+    const unit = within(screen.getByRole("listitem", { name: ABNT2[0]!.title }));
+    expect((unit.getAllByRole("button")[1] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("escape leaves the lesson without saving", () => {
+    const { store, onRunning } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    press(shownText()[0]!);
+    press("Escape");
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeInTheDocument();
+    expect(screen.queryByTestId("typing-learn-text")).toBeNull();
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+    expect(loadTypingLearn(store).passed.abnt2).toEqual([]);
+  });
+});
