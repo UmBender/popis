@@ -202,3 +202,7 @@ Dados: só `src/typing/notebook/data/notebook.json` (T69). Contrato da tela
   `\texttt{\{r,m\}}` em alguns resumos. Conferir se vale uma task para
   limpar mais macros. Conferir o visual da tela (captura em
   `docs/attachments/telas/2026-12-02/notebook-menu-desktop.png`).
+- 2026-12-10 — Integração: o e2e completo mostrou que o mapa
+  `GROUP_BY_LABEL` de `tests/e2e/coherence.spec.ts` não tinha o Notebook (o
+  teste esperava o `h1` "Notebook", e o certo é "Digitação"). O teste foi
+  corrigido na `main`; o app já estava certo.
