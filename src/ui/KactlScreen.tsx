@@ -8,6 +8,7 @@ import {
 } from "../ref/kactl/license";
 import { kactlHref, parseKactlHash } from "../ref/kactl/link";
 import type {
+  KactlData,
   KactlEntry,
   KactlFull,
   KactlLink,
@@ -62,6 +63,8 @@ const LICENSE_FILTER_LABEL: Readonly<Record<KactlLicenseFilter, string>> = {
 type Navigate = (view: KactlView) => void;
 
 type Props = {
+  /** The entries to show; the imported KACTL when absent (ADR-T110-1). */
+  readonly data?: KactlData;
   readonly onSelectTab?: (tab: RefTabId) => void;
   readonly autoFocusTab?: boolean;
 };
@@ -107,7 +110,7 @@ function External({
 }
 
 /** The KACTL area of the reference (T63 AC-9, T101, ADR-T63-1, ADR-T97-1). */
-export function KactlScreen({ onSelectTab, autoFocusTab }: Props = {}): ReactNode {
+export function KactlScreen({ onSelectTab, autoFocusTab }: Props): ReactNode {
   const [view, setView] = useState<KactlView>(hashView);
   const [query, setQuery] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
