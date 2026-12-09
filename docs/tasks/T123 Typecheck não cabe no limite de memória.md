@@ -1,7 +1,7 @@
 ---
 id: T123
 title: Typecheck não cabe no limite de memória
-status: review
+status: done
 wave: 0
 branch: fix/typecheck-memory
 depends_on: [T122]
