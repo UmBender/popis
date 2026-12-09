@@ -1,10 +1,10 @@
 ---
 id: T48
 title: Digitação - templates do notebook do time
-status: ready
+status: review
 depends_on: [T69]
 branch: task/T48-notebook-typing
-adrs: []
+adrs: [ADR-T48-1]
 tags: [task]
 ---
 
@@ -73,32 +73,80 @@ motivo. Opções:
    `.zip`), e os templates ficam no armazenamento local, como no upload
    da T32.
 
-## Spec (rascunho; o passo de spec nomeia os testes que faltam)
+## Spec
+
+Decisões em [[ADR-T48-1 Templates do notebook publicados com crédito e treino próprio]].
+Dados: só `src/typing/notebook/data/notebook.json` (T69). Contrato da tela
+(papéis e `data-testid`) nos testes.
 
 - **AC-1**: movida para a T69.
-- **AC-2**: **Normalização para digitação:** tab vira a indentação do
-  motor da T10 (auto-indent), espaços no fim da linha saem, e as linhas
-  em branco seguem a regra do corpus. Templates com mais de 60 linhas
-  são divididos em partes por bloco de nível zero (struct, função), e
-  cada parte é treinada sozinha.
-  - Testes: `src/typing/notebook/normalize.test.ts`, mais `src/typing/notebook/normalize.prop.test.ts` (juntar as partes reconstrói o código normalizado; nenhuma parte passa de 60 linhas, a não ser um bloco único maior; a normalização é idempotente).
-- **AC-3**: **Treino Notebook** (`src/ui/NotebookTypingScreen.tsx`):
-  - a pessoa escolhe a edição (core, padrão, ou extended), a categoria ou
-    um template pela busca;
-  - o código aparece como no PDF, e a pessoa digita com o motor da T10;
-  - o resultado mostra o CPM, a precisão, o tempo total e as linhas com
-    mais erro;
-  - o histórico por template mostra o melhor tempo e a tendência, e o
-    "Treinar os mais lentos" sorteia entre os 5 piores;
-  - um atalho "Início de prova" monta a sequência `template.cpp`,
-    `.bashrc` e `.vimrc` e mede o tempo total, porque é o que se digita
-    nos primeiros minutos.
-  - Eventos da T22 com drill `typing.notebook` e KC
-    `typing.notebook.<id>`.
-  - Testes: `src/ui/NotebookTypingScreen.test.tsx` (relógio falso: filtro por edição, parte por parte, sequência de início de prova, histórico salvo).
+- **AC-2**: **Normalização para digitação** (`normalizeCode`, `splitParts`,
+  `notebookParts` em `src/typing/notebook/normalize.ts`):
+  - tab no começo da linha vira 4 espaços (indentação da T10); espaços no
+    fim saem; linhas em branco saem (regra do corpus); CRLF vira LF; sem
+    newline no fim;
+  - template com mais de 60 linhas é dividido em blocos de nível zero;
+    blocos vizinhos são juntados enquanto couberem em 60 linhas; um bloco
+    único maior que 60 linhas é uma parte só;
+  - Testes: `src/typing/notebook/normalize.test.ts` ("normalizeCode turns
+    leading tabs into four spaces", "… strips trailing spaces", "… drops
+    blank lines", "… converts CRLF", "splitParts keeps a short template in
+    one part", "splitParts splits at top-level blocks", "splitParts keeps
+    one oversized block whole", "notebookParts of every committed template
+    fits the engine rules"); `src/typing/notebook/normalize.prop.test.ts`
+    (juntar as partes reconstrói o código normalizado; nenhuma parte passa
+    de 60 linhas, a não ser um bloco único maior; a normalização é
+    idempotente; o resultado não tem tab, linha em branco nem espaço no
+    fim).
+- **AC-3**: **Treino Notebook** (`src/ui/NotebookTypingScreen.tsx`, quarta
+  aba da pasta Digitação, "Notebook"):
+  - **AC-3a** edição, categoria e busca (`src/typing/notebook/plan.ts`:
+    `templatesOf`, `categoriesOf`, `searchTemplates`, `plainLatex`);
+    core é o padrão e `extended` mostra todos. Testes: `plan.test.ts`
+    ("templatesOf core lists only core templates", "templatesOf extended
+    lists every template", "categoriesOf keeps the order of first
+    appearance", "searchTemplates matches title, id and summary ignoring
+    case", "searchTemplates requires every word", "plainLatex unwraps
+    texttt and math"), `NotebookTypingScreen.test.tsx` ("edition defaults
+    to core and extended lists more templates", "category and search
+    filter the template list");
+  - **AC-3b** o código é digitado com o motor da T10, parte por parte; o
+    resultado mostra CPM, precisão, tempo total e as linhas com mais erro.
+    Testes: `NotebookTypingScreen.test.tsx` ("a template is typed with
+    auto-indent and shows the result", "a long template is typed part by
+    part", "result lists the lines with most errors");
+  - **AC-3c** histórico por template (`src/storage/notebook.ts`:
+    `loadNotebookResults`, `appendNotebookResult`, `templateHistory`) com
+    melhor tempo e tendência; "Treinar os mais lentos" sorteia entre os 5
+    de menor melhor CPM (`slowestIds`, `pickSlowest` em `plan.ts`). Testes:
+    `src/storage/notebook.test.ts` ("results round-trip", "corrupt data
+    loads as empty", "history reports best time and trend", "store keeps
+    only the latest 200 results"), `plan.test.ts` ("slowestIds returns the
+    five templates with the lowest best CPM", "pickSlowest is
+    deterministic for a seed"), `NotebookTypingScreen.test.tsx` ("a
+    finished template is saved to the history and shown on the list",
+    "Treinar os mais lentos picks among the slowest and is disabled
+    without history");
+  - **AC-3d** "Início de prova" monta `template.cpp`, `.bashrc`, `.vimrc`
+    (`contestStart`) e mede o tempo total. Testes: `plan.test.ts`
+    ("contestStart returns template.cpp, .bashrc and .vimrc in order",
+    "contestStart throws when a file is missing"),
+    `NotebookTypingScreen.test.tsx` ("Início de prova types the three
+    files in sequence and saves the total time");
+  - **AC-3e** eventos da T22: drill `typing.notebook`, KC
+    `typing.notebook.<id>`, um por linha, `extra.i` contínuo nas partes.
+    Testes: `src/stats/event.test.ts` ("DRILLS includes typing.notebook"),
+    `NotebookTypingScreen.test.tsx` ("typing a template records
+    typing.notebook events with the template KC");
+  - **AC-3f** item na árvore e aba: `notebook` em `sections.ts` (Digitação,
+    sem toque), `TYPING_TABS` e `App.tsx`. Testes: `sections.test.ts`
+    (estendidos com `notebook`), `coherence.test.tsx` (título
+    "Digitação"), `tests/e2e/notebook-typing.spec.ts` (abrir o item, digitar
+    um template inteiro, ver o resultado e o crédito).
 - **AC-4**: removido, porque a T32 virou `dropped`.
 - **AC-5**: movida para a T69. Fica aqui só o crédito na tela do treino.
-  - Testes: `src/ui/NotebookTypingScreen.test.tsx` ("credit line links to the notebook repository").
+  - Testes: `src/ui/NotebookTypingScreen.test.tsx` ("credit line links to
+    the notebook repository").
 
 ## Out of scope
 
@@ -111,17 +159,46 @@ motivo. Opções:
 - `src/typing/notebook/normalize.ts` (novo) e os testes
 - `src/ui/NotebookTypingScreen.tsx`, `src/ui/App.tsx`, `src/ui/shell/sections.ts`
 - `src/stats/event.ts`, `tests/e2e/notebook-typing.spec.ts`
+- `src/typing/notebook/plan.ts` (novo) e `src/storage/notebook.ts` (novo),
+  com os testes; `src/ui/TypingScreen.tsx` (aba), e os testes existentes
+  `src/ui/shell/sections.test.ts` e `src/ui/coherence.test.tsx` (só
+  acrescentam o item novo). Motivo no ADR-T48-1.
 
 ## Subtasks (one commit each)
 
-- [ ] spec: ADR-T48-1 (templates do notebook publicados com crédito, gerados por script e commitados) e testes nomeados
-- [ ] tests
-- [ ] models
-- [ ] behaviour
-- [ ] quality: `npm run check`, coverage e e2e
-- [ ] docs
+- [x] spec: ADR-T48-1 (templates do notebook publicados com crédito, gerados por script e commitados) e testes nomeados
+- [x] tests
+- [x] models
+- [x] behaviour
+- [x] quality: `npm run check`, coverage e e2e
+- [x] docs
 
 ## Log
 
 - 2026-11-28 — A T32 virou `dropped`. A task fica só com a cópia do
   notebook, sem a ligação com o De memória, e depende apenas da T69.
+- 2026-12-09 — Passos 1–4 (spec, testes, modelos) commitados antes; passo 5
+  implementa `normalize.ts`, `plan.ts`, `storage/notebook.ts` e a tela. A
+  tela usa o motor da T10 (`typeText`, `pressEnter`, `backspace`) e o
+  `traceCode`/`codeEvents` da T22, com o drill trocado para
+  `typing.notebook` e `extra.i` somado ao deslocamento da parte.
+- 2026-12-09 — Passo 6: `npm run check` verde e o e2e
+  `tests/e2e/notebook-typing.spec.ts` passa. Fora de *Files owned*, mas
+  exigido por testes que já existiam: `popis.notebook` entrou em
+  `ROUND_KEYS` (`src/storage/profile.ts`) e em `INCLUDED`
+  (`profile.test.ts`, só acrescenta), a linha `notebook` em
+  `docs/architecture/Telas.md` com a captura
+  `notebook-menu-desktop.png`, e o item em `scripts/screenshots.mjs`.
+  Também: um `as number` desnecessário saiu de
+  `NotebookTypingScreen.test.tsx` (lint, sem mudar a asserção) e o código
+  na tela é renderizado em trechos de mesma marca, porque um `<span>` por
+  caractere deixava os testes de template longo lentos (15 s, limite 20 s).
+- 2026-12-09 — UNATTENDED CHOICE: a tendência do histórico compara o
+  último tempo com a média dos até 3 anteriores, com margem de 5%
+  (`faster` abaixo de 95%, `slower` acima de 105%, senão `steady`); o spec
+  não fixava a margem.
+- 2026-12-09 — Manual checks: `plainLatex` só desembrulha `\texttt{}` e
+  `$`, como no spec; a lista ainda mostra LaTeX como `\le`, `\log` e
+  `\texttt{\{r,m\}}` em alguns resumos. Conferir se vale uma task para
+  limpar mais macros. Conferir o visual da tela (captura em
+  `docs/attachments/telas/2026-12-02/notebook-menu-desktop.png`).

@@ -30,6 +30,7 @@ const ITEMS = [
   ["typing", "Código", ["jogo"]],
   ["text", "Texto", ["jogo"]],
   ["typing-weak", "Pontos fracos", []],
+  ["notebook", "Notebook", []],
   ["vim-learn", "Aprender", []],
   ["vim-motion", "Movimento", ["jogo"]],
   ["vim-edit", "Edição", ["jogo"]],

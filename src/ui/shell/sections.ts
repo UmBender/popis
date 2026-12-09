@@ -9,6 +9,7 @@ export type ItemId =
   | "typing"
   | "text"
   | "typing-weak"
+  | "notebook"
   | "vim-learn"
   | "vim-motion"
   | "vim-edit"
@@ -115,6 +116,7 @@ const GROUP_TABLE: readonly (readonly [
           ["typing", "Código", false],
           ["text", "Texto"],
           ["typing-weak", "Pontos fracos", false],
+          ["notebook", "Notebook", false],
         ],
       ],
       [
