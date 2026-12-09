@@ -37,3 +37,7 @@ A configuração do Caça ao WA diz o que as caixas marcam.
 
 - 2026-12-08: nota criada (ADR-T108-1), nas conferências manuais antes do
   push da `main` (`fec8fd8`).
+- 2026-12-09 — (batch) Passos 2 e 3 saíram num só commit por engano (a
+  nota e o teste de regressão juntos); o teste falha pelo motivo certo
+  (o texto visível não contém `Classes de bug`). Passo 4 (modelos): nada
+  a produzir, só texto de JSX.
