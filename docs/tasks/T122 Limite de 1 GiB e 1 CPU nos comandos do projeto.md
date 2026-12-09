@@ -1,11 +1,11 @@
 ---
 id: T122
 title: Limite de 1 GiB e 1 CPU nos comandos do projeto
-status: review
+status: in-progress
 wave: 0
 branch: fix/resource-limits
 depends_on: []
-adrs: ["[[ADR-T122-1 Comandos npm num limite de 1 GiB e 1 CPU]]"]
+adrs: ["[[ADR-T122-1 Comandos npm num limite de 1 GiB e 1 CPU]]", "[[ADR-T122-2 Sessões de agente com teto de 1,5 GiB]]"]
 tags: [task]
 ---
 
@@ -49,10 +49,33 @@ cabem nesse limite (decisões do dono, 2026-12-10).
   - `lint batches keep folders whole and fill up to the cap`;
   - `lint script runs the batches`.
 
+- **AC-5** (ADR-T122-2) Uma sessão de agente inteira (agente + comandos)
+  fica em no máximo 1,5 GiB.
+  - O `scripts/limited-session.sh <comando>` roda o comando num escopo com
+    `MemoryMax=1536M`, `MemoryHigh=1280M`, sem swap e com `POPIS_LIMITED=1`,
+    e devolve o código de saída do comando.
+  - O `batch.sh run` põe o runner inteiro num escopo igual, por padrão,
+    também com `POPIS_LIMITED=1`.
+
+  *Testes:* `tests/limits.test.ts`:
+  - `session launcher caps the whole session at 1.5 GiB without swap`;
+  - `batch runner caps the whole batch at 1.5 GiB without swap`.
+- **AC-6** Dentro de uma sessão limitada (`POPIS_LIMITED=1`), o
+  `limit-shell.sh` não abre escopo novo, que escaparia do teto da sessão.
+  Ainda assim ele aplica a CPU única e o heap de 768 MB, e sobe o
+  `oom_score_adj` do comando para 500, para que o kernel mate o comando
+  antes do agente. *Teste:* `tests/limits.test.ts` (`limit shell inside a
+  session keeps its scope, caps the heap and is killed first`).
+- **AC-7** O `.claude/settings.json` roda `scripts/session-limit-check.sh`
+  no início de cada sessão do Claude Code. O script avisa quando a sessão
+  não está sob um teto de memória de até 1,5 GiB e não imprime nada quando
+  está. *Testes:* `tests/limits.test.ts`:
+  - `session check warns when the session has no memory cap`;
+  - `session check is silent under a cap of at most 1.5 GiB`;
+  - `project settings run the session check at start`.
+
 ## Out of scope
 
-- Limitar a sessão inteira do batch (agente + comandos) num cgroup. O dono
-  escolheu só os comandos npm.
 - Comandos rodados fora do npm (`node scripts/x.mjs` direto, `gdb`, `g++`).
 
 ## Files owned
@@ -61,9 +84,15 @@ cabem nesse limite (decisões do dono, 2026-12-10).
   `package.json`
 - `vite.config.ts`, `playwright.config.ts`
 - `tests/limits.test.ts`
-- `AGENTS.md`, `docs/decisions/ADR-T122-1 …`, esta nota
+- `scripts/limited-session.sh`, `scripts/session-limit-check.sh`,
+  `.claude/settings.json`, `.claude/skills/batch-tasks/batch.sh`,
+  `.claude/skills/batch-tasks/SKILL.md`
+- `AGENTS.md`, `docs/decisions/ADR-T122-1 …`, `ADR-T122-2 …`, esta nota
 
 ## Subtasks (one commit each)
+
+AC-1 a AC-4 estão feitos (ver *Log*); AC-5 a AC-7 seguem o mesmo fluxo.
+
 
 - [x] spec — `docs(T122): …`
 - [x] tests — `test(T122): …`
@@ -100,3 +129,9 @@ cabem nesse limite (decisões do dono, 2026-12-10).
   - **Pendente fora desta task:** a branch `task/T53-gdb-session` e as
     demais em revisão não têm o `.npmrc`. Elas ficam limitadas depois de
     rebase ou merge com a `main`.
+- 2026-12-10 — O dono esclareceu o pedido: durante a implementação de
+  tasks, o batch e o planejamento, o consumo total não deve passar de
+  1,5 GiB. O teto passa a valer para o agente junto com os comandos que ele
+  roda (AC-5 a AC-7, ADR-T122-2). O escopo de 1 GiB por comando continua
+  valendo para comandos rodados fora de uma sessão de agente. Status volta
+  a `in-progress`.
