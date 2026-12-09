@@ -44,10 +44,11 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
   - `maskTranscript(text)` — usado pelo oráculo no gdb real:
     `0x[0-9a-f]+` → `ADDR`, `process <n>` → `process N`,
     `Starting program: <caminho>` → `Starting program: ./sol`.
-  - `executeLessonCommand(exercise, typed): string | null` — modo
-    "executar" do Aprender: roda `typed` a partir da parada do exercício
-    e devolve a transcrição; `null` se o programa do exercício não cabe
-    no subconjunto da T27.
+  - `executeLessonCommand(exercise, typed, program?): string | null` —
+    modo "executar" do Aprender: roda `typed` a partir da parada do
+    exercício e devolve a transcrição; `null` se o programa do exercício
+    não cabe no subconjunto da T27 ou se `typed` não é um comando.
+    `program` é por padrão `programById(exercise.programId)`.
   - Formatos (gdb 18.1): `Breakpoint 1 at ADDR: file sol.cpp, line 5.`;
     `Temporary breakpoint 1 at …`; `Starting program: ./sol` + linha em
     branco; `Breakpoint 1, solve (n=5) at sol.cpp:5` + `5\t<fonte>`;
@@ -107,8 +108,12 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
   (catálogo, roteiro de referência roda no motor e a transcrição contém a
   resposta, pontuação, KC e drill).
 - **AC-4** Aprender. Testes: `src/gdb/curriculum.test.ts`
-  (`describe("T53 curriculum")`: unidade 15 e modo executar nas
-  unidades 2–9: ao menos um exercício por unidade executável).
+  (`describe("T53 curriculum")`: unidade 15; `executeLessonCommand`
+  roda um comando a partir da parada num programa do subconjunto e
+  devolve `null` para os programas das lições, que estão fora dele).
+  Exercícios executáveis nas unidades 2–9 ficam para a
+  [[T121 GDB - executar comandos nas lições]] (decisão do dono,
+  2026-12-09).
 - **AC-5** Árvore e tela. Testes: `src/ui/GdbScreenSession.test.tsx`
   (sessão completa no componente) e `tests/e2e/gdb.spec.ts`
   (`T53: play a full Sessão on desktop and mobile`).
@@ -187,3 +192,11 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
   para `scripts/screenshots.mjs` (item `gdb-session`) e `Telas.md`
   (arquivos fora de *Files owned*).
 
+- 2026-12-09 — Decisão do dono: nenhum dos 18 programas das lições cabe no
+  subconjunto da T27 (`:` do range-for, `#include` além de `<iostream>`),
+  então o programa-substituto (`STAND_IN`) fazia o AC-4 passar mostrando
+  outro programa. O substituto sai: `executeLessonCommand` devolve `null`
+  fora do subconjunto, como no contrato, e ganha o parâmetro opcional
+  `program` (para testar o caminho que roda). A metade "executável nas
+  unidades 2–9" do AC-4 vai para a [[T121 GDB - executar comandos nas
+  lições]]; o teste correspondente é trocado pelos do novo AC-4.
