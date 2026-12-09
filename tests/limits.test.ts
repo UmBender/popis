@@ -71,10 +71,8 @@ describe("resource limits (T122)", () => {
     expect(read("playwright.config.ts")).toMatch(/^\s*workers: 1,$/m);
   });
 
-  it("lint batches cover every file exactly once by folder", async () => {
-    const { lintBatches } = (await import("../scripts/lint.mjs")) as {
-      lintBatches: (files: readonly string[]) => string[][];
-    };
+  it("lint batches keep folders whole and fill up to the cap", async () => {
+    const { lintBatches } = await import("../scripts/lint.mjs");
     const files = [
       "eslint.config.js",
       "vite.config.ts",
@@ -86,12 +84,20 @@ describe("resource limits (T122)", () => {
       "tests/e2e/gdb.spec.ts",
       "scripts/lint.mjs",
     ];
-    const batches = lintBatches(files);
-    expect(batches.flat().sort()).toEqual([...files].sort());
-    expect(batches).toContainEqual(["src/gdb/session.ts", "src/gdb/cases/session.ts"]);
-    expect(batches).toContainEqual(["src/ui/App.tsx"]);
-    expect(batches).toContainEqual(["tests/limits.test.ts", "tests/e2e/gdb.spec.ts"]);
-    expect(batches).toContainEqual(["eslint.config.js", "vite.config.ts", "src/main.tsx"]);
+    expect(lintBatches(files, 3)).toEqual([
+      ["eslint.config.js", "vite.config.ts", "src/main.tsx"],
+      ["src/gdb/session.ts", "src/gdb/cases/session.ts", "src/ui/App.tsx"],
+      ["tests/limits.test.ts", "tests/e2e/gdb.spec.ts", "scripts/lint.mjs"],
+    ]);
+    expect(lintBatches(files, 1)).toEqual([
+      ["eslint.config.js", "vite.config.ts", "src/main.tsx"],
+      ["src/gdb/session.ts", "src/gdb/cases/session.ts"],
+      ["src/ui/App.tsx"],
+      ["tests/limits.test.ts", "tests/e2e/gdb.spec.ts"],
+      ["scripts/lint.mjs"],
+    ]);
+    expect(lintBatches(files).flat().sort()).toEqual([...files].sort());
+    expect(lintBatches(files)).toHaveLength(1);
   });
 
   it("lint script runs the batches", () => {
