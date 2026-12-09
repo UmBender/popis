@@ -1,7 +1,7 @@
 ---
 id: T98
 title: GDB Saída - níveis
-status: review
+status: done
 wave: 0
 branch: task/T98-gdb-out-levels
 depends_on: [T95]

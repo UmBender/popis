@@ -1,7 +1,7 @@
 ---
 id: T100
 title: Regex Prática - níveis
-status: review
+status: done
 wave: 0
 branch: task/T100-regex-levels
 depends_on: [T95]

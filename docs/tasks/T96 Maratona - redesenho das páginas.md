@@ -1,7 +1,7 @@
 ---
 id: T96
 title: Maratona - redesenho das páginas
-status: review
+status: done
 wave: 0
 branch: task/T96-contest-prep-pages
 depends_on: [T85, T90, T91, T94]

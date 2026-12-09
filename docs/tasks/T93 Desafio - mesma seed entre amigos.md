@@ -1,7 +1,7 @@
 ---
 id: T93
 title: Desafio - mesma seed entre amigos
-status: review
+status: done
 wave: 0
 branch: task/T93-shared-challenge
 depends_on: [T90, T92, T94]

@@ -1,7 +1,7 @@
 ---
 id: T110
 title: Teste intermitente do KactlScreen link-only
-status: review
+status: done
 wave: 0
 branch: fix/kactl-link-flake
 depends_on: []

@@ -1,7 +1,7 @@
 ---
 id: T99
 title: Shell Comandos - níveis
-status: review
+status: done
 wave: 0
 branch: task/T99-shell-cmd-levels
 depends_on: [T95]

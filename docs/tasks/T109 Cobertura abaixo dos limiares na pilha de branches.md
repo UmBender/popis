@@ -1,7 +1,7 @@
 ---
 id: T109
 title: Cobertura abaixo dos limiares na pilha de branches
-status: review
+status: done
 wave: 0
 branch: fix/coverage-thresholds
 depends_on: []

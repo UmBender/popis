@@ -1,7 +1,7 @@
 ---
 id: T95
 title: GDB Comandos - níveis
-status: review
+status: done
 wave: 0
 branch: task/T95-gdb-cmd-levels
 depends_on: [T92, T90]

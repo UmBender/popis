@@ -1,7 +1,7 @@
 ---
 id: T91
 title: Telas - caixas de seleção restantes
-status: review
+status: done
 wave: 0
 branch: task/T91-remaining-checkboxes
 depends_on: [T89, T90]

@@ -1,7 +1,7 @@
 ---
 id: T94
 title: Treinos - opção Todos sem viés
-status: review
+status: done
 wave: 0
 branch: task/T94-unbiased-all
 depends_on: [T92, T90]
