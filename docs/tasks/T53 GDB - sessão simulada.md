@@ -1,7 +1,7 @@
 ---
 id: T53
 title: GDB - sessão simulada
-status: ready
+status: in-progress
 depends_on: [T27]
 branch: task/T53-gdb-session
 adrs: []
@@ -23,43 +23,95 @@ exercícios executáveis, além das transcrições gravadas.
 
 Esta é a segunda metade da T27 original, dividida em 2026-11-26.
 
-## Spec (rascunho; o passo de spec nomeia os testes)
+## Spec
 
-- **AC-1**: **Motor de sessão** (`src/gdb/session.ts`): executa as
-  ações da T25 sobre o interpretador da T27 e imprime como o gdb:
-  - `Breakpoint 1, solve (n=5) at sol.cpp:12`;
-  - `Run till exit from #0 …` e `Value returned is $1 = …`;
-  - `Hardware watchpoint 2: x`, com `Old value` e `New value`;
-  - `Program received signal SIGSEGV`;
-  - `[Inferior 1 (process N) exited normally]`, com o número do
-    processo mascarado;
-  - condições, `ignore`, `tbreak`, `until`, `advance`, `up`, `down` e
-    `frame`;
-  - a numeração `$N` e o `display` automático.
-- **AC-2**: **Oráculo de sessão:** para cada programa e cada roteiro de
-  comandos dos casos, `npm run gdb:oracle` compara a transcrição do
-  motor com a do gdb real, linha a linha e com endereços e PIDs
-  mascarados. Cada comando de sessão tem pelo menos 5 roteiros, com
-  bordas: recursão, saída do programa, watchpoint saindo de escopo e
-  sinal.
-- **AC-3**: **Treino Sessão:**
-  - pelo menos 20 programas com bug típico de programação competitiva:
-    off-by-one, overflow de `int`, variável não reiniciada entre casos,
-    índice fora do array, recursão sem caso base e divisão inteira;
-  - cada item tem a entrada, a pergunta, a resposta e um roteiro de
-    referência;
-  - o resultado conta o acerto, o tempo e o número de comandos contra o
-    roteiro de referência;
-  - eventos com drill `gdb.session` e KC `gdb.session.<bug>`.
-- **AC-4**: **Aprender:**
-  - os exercícios das unidades 2–9 (T25) ganham um modo "executar", em
-    que o comando roda no simulador e a pessoa vê a parada, além do modo
-    de digitar o comando certo;
-  - uma unidade nova, 15 "Caçar o bug", tem uma lição por estratégia:
-    bissecção com breakpoints, `watch` na variável que muda errado e
-    `bt` no crash.
-- **AC-5**: **Árvore:** "Sessão" entra depois de "Saída", visível no
-  celular. Há um E2E de uma sessão completa.
+Contrato para a fase 2 (split run). Os testes nomeados são a fonte da
+verdade; o oráculo (`npm run gdb:oracle -- --session`) é a autoridade
+sobre o texto exato do gdb: se ele discordar de um teste unitário, o
+teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
+
+### Contrato de código
+
+- `src/gdb/session.ts`:
+  - `createGdbSession(source, input): GdbSession` — programa carregado,
+    **não** rodando (como `gdb ./sol`); arquivo `sol.cpp`.
+  - `GdbSession.exec(line): string` — roda uma linha de comando e devolve
+    o que o gdb imprime (linhas com `\n`, sem `\n` final; `""` quando o
+    gdb não imprime nada). A saída do programa (`cout`) entra no texto na
+    ordem em que aparece. Endereços saem como `ADDR` e o PID como `N`.
+  - `GdbSession.ended` (o programa terminou ou recebeu sinal fatal) e
+    `GdbSession.commandCount` (linhas não vazias executadas).
+  - `maskTranscript(text)` — usado pelo oráculo no gdb real:
+    `0x[0-9a-f]+` → `ADDR`, `process <n>` → `process N`,
+    `Starting program: <caminho>` → `Starting program: ./sol`.
+  - `executeLessonCommand(exercise, typed): string | null` — modo
+    "executar" do Aprender: roda `typed` a partir da parada do exercício
+    e devolve a transcrição; `null` se o programa do exercício não cabe
+    no subconjunto da T27.
+  - Formatos (gdb 18.1): `Breakpoint 1 at ADDR: file sol.cpp, line 5.`;
+    `Temporary breakpoint 1 at …`; `Starting program: ./sol` + linha em
+    branco; `Breakpoint 1, solve (n=5) at sol.cpp:5` + `5\t<fonte>`;
+    `Continuing.`; `Run till exit from #0  …`, `ADDR in main () at
+    sol.cpp:13`, `Value returned is $1 = 15`; `Hardware watchpoint 2: ans`,
+    `Old value = 0`, `New value = 1`; saída de escopo `Watchpoint 2
+    deleted because the program has left the block in`; `Program received
+    signal SIGSEGV, Segmentation fault.` / `SIGFPE, Arithmetic exception.`;
+    `[Inferior 1 (process N) exited normally]` / `exited with code 03`;
+    `Will ignore next 3 crossings of breakpoint 1.`; `up`/`down`/`frame`
+    imprimem `#1  ADDR in main () at sol.cpp:13` + linha da fonte;
+    `Initial frame selected; you cannot go up.`; `Bottom (innermost) frame
+    selected; you cannot go down.`; `display ans` → `1: ans = 0` em cada
+    parada; `print` usa `evalGdbCommand` e compartilha o `$N` com
+    `finish`; sem programa rodando: `The program is not being run.`;
+    comando desconhecido: `Undefined command: "foo".  Try "help".`
+- `src/gdb/bugs.ts`: `SESSION_BUGS` (`off-by-one`, `int-overflow`,
+  `no-reset`, `out-of-bounds`, `no-base-case`, `int-division`),
+  `SessionItem` (`id`, `bug`, `title`, `lines`, `input`, `question`,
+  `answer`, `script`), `SESSION_ITEMS` (≥ 20, cada bug ≥ 3),
+  `sessionItemForSeed(seed)`, `sessionSource(item)`,
+  `checkSessionAnswer(item, typed)` (ignora espaços nas pontas e
+  repetidos), `sessionKc(bug)` → `gdb.session.<bug>` e
+  `scoreSession(item, { correct, commands, ms })` →
+  `{ correct, commands, reference, ms }` (`reference` =
+  `item.script.length`).
+- `src/stats/event.ts`: `DRILLS` ganha `gdb.session`.
+- `src/gdb/curriculum/u15-cacar.ts` (unidade 15 "Caçar o bug", id
+  `u15-cacar`, 3 lições: bissecção com breakpoints, `watch`, `bt` no
+  crash), registrada em `GDB_UNITS`.
+- UI: `GdbDrill` ganha `"session"`, `GDB_TABS` ganha `Sessão` depois de
+  `Saída`; `SessionDrill` mostra o código (`CodeView`), a entrada e a
+  pergunta; campo `Comando gdb` (Enter executa e mostra a transcrição),
+  campo `Resposta` + botão `Responder`; a tela de resultado mostra
+  `Acertou`/`Errou`, a resposta certa e `N comandos (referência: M)`.
+  Grava um evento `gdb.session` com KC `sessionKc(item.bug)` como o
+  `OutputDrill` grava os seus.
+- `sections.ts`: `["gdb-session", "Sessão"]` depois de `gdb-output`
+  (visível no celular); `App.tsx` liga a seção a `GdbScreen
+  drill="session"`.
+
+### Critérios
+
+- **AC-1** Motor de sessão. Testes: `src/gdb/session.test.ts`
+  (`describe("gdb session engine")`: break/run, next/step, continue,
+  finish com `$N`, watch com Old/New e saída de escopo, SIGSEGV e SIGFPE,
+  saída normal e com código, condição, `ignore`, `tbreak`, `until`,
+  `advance`, `up`/`down`/`frame`, `display`, erros).
+- **AC-2** Oráculo: `scripts/gdb-oracle.mjs --session` roda cada item de
+  `SESSION_ITEMS` com seu `script` e os roteiros de
+  `SESSION_ORACLE_SCRIPTS` (exportado por `src/gdb/cases/session.ts`, ≥ 5
+  por comando de sessão, com recursão, saída, watchpoint saindo de escopo
+  e sinal) no gdb real e compara linha a linha com `maskTranscript`. Fica
+  fora do `npm run check`; o resultado vai no *Log*. Teste:
+  `src/gdb/cases/session.test.ts` (contagem por comando e bordas).
+- **AC-3** Treino Sessão. Testes: `src/gdb/bugs.test.ts`
+  (catálogo, roteiro de referência roda no motor e a transcrição contém a
+  resposta, pontuação, KC e drill).
+- **AC-4** Aprender. Testes: `src/gdb/curriculum.test.ts`
+  (`describe("T53 curriculum")`: unidade 15 e modo executar nas
+  unidades 2–9: ao menos um exercício por unidade executável).
+- **AC-5** Árvore e tela. Testes: `src/ui/GdbScreenSession.test.tsx`
+  (sessão completa no componente) e `tests/e2e/gdb.spec.ts`
+  (`T53: play a full Sessão on desktop and mobile`).
 
 ## Out of scope
 
@@ -69,9 +121,11 @@ Esta é a segunda metade da T27 original, dividida em 2026-11-26.
 ## Files owned
 
 - `src/gdb/session.ts`, `src/gdb/bugs.ts`, `src/gdb/cases/`
-- `src/gdb/curriculum.ts`, `src/stats/event.ts`, `src/storage/gdb.ts`
+- `src/gdb/curriculum.ts`, `src/gdb/curriculum.test.ts`,
+  `src/gdb/curriculum/u15-cacar.ts`, `src/stats/event.ts`, `src/storage/gdb.ts`
+- `src/gdb/session.test.ts`, `src/gdb/bugs.test.ts`
 - `src/ui/gdb/SessionDrill.tsx`, `src/ui/GdbScreen.tsx`,
-  `src/ui/shell/sections.ts`
+  `src/ui/shell/sections.ts`, `src/ui/App.tsx`, `src/ui/GdbScreenSession.test.tsx`
 - `scripts/gdb-oracle.mjs`, `tests/e2e/gdb.spec.ts`
 
 ## Subtasks (one commit each)
@@ -84,3 +138,9 @@ Esta é a segunda metade da T27 original, dividida em 2026-11-26.
 - [ ] docs
 
 ## Log
+
+- 2026-12-09 — UNATTENDED CHOICE: *Files owned* ganha `src/ui/App.tsx`
+  (ligar a seção à tela), `src/gdb/curriculum/u15-cacar.ts` e os testes
+  novos; o motor imprime `ADDR`/`N` já mascarados em vez de endereços
+  falsos; o modo executar é a função `executeLessonCommand` (sem campo
+  novo nos exercícios). Sem ADR: segue ADR-T25-1/ADR-T26-1/ADR-T27-1.
