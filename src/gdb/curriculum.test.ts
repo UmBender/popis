@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { GDB_UNITS as T53_UNITS, type GdbCommandExercise } from "./curriculum";
-import { executeLessonCommand } from "./session";
+import {
+  createGdbSession,
+  EXECUTABLE_PROGRAM_IDS,
+  executeLessonCommand,
+  isExecutableExercise,
+} from "./session";
 import { nextFadingStep, nextUncompleted, unitStatus } from "../learn/curriculum";
 import { LESSON_TRANSCRIPTS } from "./cases/transcripts";
 import { checkCommand } from "./check";
@@ -223,11 +228,53 @@ describe("T53 curriculum", () => {
     },
   });
 
-  it("executeLessonCommand returns null for every lesson program, all outside the T27 subset", () => {
-    expect(commandExercises.length).toBeGreaterThan(0);
-    for (const e of commandExercises) {
-      expect(executeLessonCommand(e, e.canonical), `${e.programId}: ${e.canonical}`).toBeNull();
+  const rewritten = ["sum-loop", "dfs-tree", "two-pointers", "segfault-ptr"];
+
+  it("every rewritten lesson program parses in the T27 subset", () => {
+    expect([...EXECUTABLE_PROGRAM_IDS].sort()).toEqual([...rewritten].sort());
+    for (const id of rewritten) {
+      const prog = programById(id);
+      expect(prog.lines[0], id).toBe("#include <iostream>");
+      expect(prog.lines[1], id).toBe("using namespace std;");
+      expect(
+        () => createGdbSession(prog.lines.join("\n") + "\n", prog.stdin ?? ""),
+        id,
+      ).not.toThrow();
     }
+  });
+
+  it("executable lesson exercises exist in every unit from 2 to 9", () => {
+    for (const unit of T53_UNITS.slice(1, 9)) {
+      const exercises = unit.lessons.flatMap((l) => l.exercises);
+      expect(
+        exercises.some((e) => isExecutableExercise(e)),
+        unit.id,
+      ).toBe(true);
+    }
+  });
+
+  it("isExecutableExercise marks only command exercises of the rewritten programs", () => {
+    const all = T53_UNITS.flatMap((u) => u.lessons).flatMap((l) => l.exercises);
+    for (const e of all) {
+      const want = e.mode !== "output" && rewritten.includes(e.programId);
+      expect(isExecutableExercise(e), `${e.programId}: ${e.canonical}`).toBe(want);
+    }
+  });
+
+  it("executeLessonCommand runs the canonical command of every executable exercise", () => {
+    let ran = 0;
+    for (const e of commandExercises) {
+      const out = executeLessonCommand(e, e.canonical);
+      if (!rewritten.includes(e.programId)) {
+        expect(out, `${e.programId}: ${e.canonical}`).toBeNull();
+        continue;
+      }
+      expect(out, `${e.programId}: ${e.canonical}`).not.toBeNull();
+      expect(out, `${e.programId}: ${e.canonical}`).not.toContain("Undefined command");
+      expect(out).toBe(executeLessonCommand(e, e.canonical, programById(e.programId)));
+      ran++;
+    }
+    expect(ran).toBeGreaterThanOrEqual(8);
   });
 
   it("executeLessonCommand runs the command from the exercise stop on a subset program", () => {

@@ -126,7 +126,7 @@ Modelo (em `src/gdb/session.ts`, ao lado de `executeLessonCommand`):
 ## Subtasks (one commit each)
 
 - [x] spec
-- [ ] tests
+- [x] tests
 - [ ] models
 - [ ] behaviour
 - [ ] quality
