@@ -118,7 +118,6 @@ class Engine implements GdbSession {
   private lineBefore: number[] = [];
   /** Where the next bare `list` starts; null lists around the current line. */
   private listNext: number | null = null;
-  private pendingExit: ExitStatus | null = null;
 
   constructor(
     private readonly program: string,
@@ -199,7 +198,6 @@ class Engine implements GdbSession {
     this.lineBefore = [];
     this.listNext = null;
     this.replay = null;
-    this.pendingExit = null;
     for (const b of this.bps) b.hits = 0;
     out.push(`Starting program: ./sol`);
   }
@@ -263,8 +261,17 @@ class Engine implements GdbSession {
     }
   }
 
-  /** Runs until the goal is met or something stops the program; appends what gdb prints. */
-  private go(goal: Goal, out: string[], origin: { func: string; depth: number }): void {
+  /**
+   * Runs until the goal is met or something stops the program; appends what gdb prints.
+   * Returns true when a step goal was met; `quiet` then prints nothing for that stop
+   * (an intermediate step of `next N`).
+   */
+  private go(
+    goal: Goal,
+    out: string[],
+    origin: { func: string; depth: number },
+    quiet = false,
+  ): boolean {
     const m = this.machine!;
     let depth = m.depth - this.selected;
     let line = m.depth === 0 ? 0 : m.frame(this.selected).line;
@@ -279,6 +286,11 @@ class Engine implements GdbSession {
       out.push(...lines);
       this.showDisplays(out);
     };
+    const reached = (lines: string[]): true => {
+      if (quiet) this.selected = 0;
+      else done(lines);
+      return true;
+    };
 
     let first = replay;
     for (;;) {
@@ -288,18 +300,17 @@ class Engine implements GdbSession {
       this.flush(out);
       if (r.done === true) {
         out.push(...this.exitLines(r.value));
-        return;
+        return false;
       }
       const e = r.value;
       if (e.kind === "fault") {
-        this.pendingExit = { kind: "signaled", signal: e.signal };
         this.mid = true;
         done([
           "",
           `Program received signal ${e.signal}, ${SIGNAL_TEXT[e.signal]}.`,
           ...this.location(0, true),
         ]);
-        return;
+        return false;
       }
       if (e.kind === "call") {
         this.lastLine[e.depth] = 0;
@@ -321,7 +332,7 @@ class Engine implements GdbSession {
             ]),
             ...this.location(0, true),
           ]);
-          return;
+          return false;
         }
         if (e.depth !== depth) continue;
         depth--;
@@ -334,13 +345,13 @@ class Engine implements GdbSession {
             if (e.value !== undefined)
               lines.push(`Value returned is $${String(++this.history)} = ${e.value}`);
             done(lines);
-            return;
+            return false;
           }
           returned = value;
         } else if (goal.kind === "until" || goal.kind === "advance") {
           this.mid = true;
           done(this.location(0, true));
-          return;
+          return false;
         }
         continue;
       }
@@ -378,14 +389,14 @@ class Engine implements GdbSession {
             `New value = ${now}`,
             ...(bp !== undefined ? this.breakpointStop(bp, e.line) : this.location(0, this.mid)),
           ]);
-          return;
+          return false;
         }
       }
 
       const bp = this.breakpointAt(e.line, prev);
       if (bp !== undefined) {
         done(this.breakpointStop(bp, e.line));
-        return;
+        return false;
       }
 
       switch (goal.kind) {
@@ -395,23 +406,21 @@ class Engine implements GdbSession {
         case "advance":
           if (e.line === goal.line && (goal.kind === "advance" || e.depth <= depth)) {
             done(this.location(0, false));
-            return;
+            return false;
           }
           break;
         default:
           if (entering && e.depth === depth + 1) {
-            done(this.location(0, false));
-            return;
+            return reached(this.location(0, false));
           }
           if (e.depth !== depth) break;
           if (returned !== null) {
             done(this.location(0, false));
-            return;
+            return false;
           }
           if (goal.kind !== "finish" && e.line !== line) {
             const sameFrame = m.frame(0).func === origin.func && e.depth === origin.depth;
-            done(sameFrame ? [this.src(e.line)] : this.location(0, false));
-            return;
+            return reached(sameFrame ? [this.src(e.line)] : this.location(0, false));
           }
       }
     }
@@ -527,11 +536,11 @@ class Engine implements GdbSession {
     if (this.notRunning(out)) return;
     // step, next and until move the innermost frame, whatever frame is selected.
     this.selected = 0;
-    for (let i = 0; i < a.count && this.running; i++) {
+    // With a count, gdb prints only the last stop; anything else on the way ends the count.
+    for (let i = 0; i < a.count; i++) {
       const m = this.machine!;
       const origin = { func: m.frame(0).func, depth: m.depth };
-      this.go({ kind: a.mode }, out, origin);
-      if (this.pendingExit !== null) break;
+      if (!this.go({ kind: a.mode }, out, origin, i + 1 < a.count)) break;
     }
   }
 
