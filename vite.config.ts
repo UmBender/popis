@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => ({
       ...(mode === "timing" || mode === "stress" ? [] : [TIMING_TESTS, STRESS_TESTS]),
     ],
     isolate: false,
+    // One worker inside the 1 GiB / one CPU limit of the limit shell (ADR-T122-1).
+    maxWorkers: 1,
     setupFiles: ["tests/setup.ts"],
     // Room for a slow, busy machine: limits are not what the tests check (ADR-T37-1).
     testTimeout: 20_000,
