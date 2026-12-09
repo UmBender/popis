@@ -97,6 +97,8 @@ class Engine implements GdbSession {
   private readonly code: Set<number>;
   private machine: Machine | null = null;
   private gen: Generator<ExecEvent, ExitStatus> | null = null;
+  /** A line event consumed by a watchpoint stop in a `for` header, replayed on resume. */
+  private replay: { event: ExecEvent; prev: number } | null = null;
   private printed = 0;
   private bps: Breakpoint[] = [];
   private watches: Watchpoint[] = [];
@@ -179,6 +181,7 @@ class Engine implements GdbSession {
     this.selected = 0;
     this.mid = false;
     this.lastLine = [];
+    this.replay = null;
     this.pendingExit = null;
     for (const b of this.bps) b.hits = 0;
     out.push(`Starting program: ./sol`);
@@ -248,6 +251,9 @@ class Engine implements GdbSession {
     const m = this.machine!;
     let depth = m.depth - this.selected;
     let line = m.depth === 0 ? 0 : m.frame(this.selected).line;
+    const replay = this.replay;
+    this.replay = null;
+    if (replay !== null) line = replay.prev;
     let entering = false;
     let returned: { value?: string } | null = null;
     const done = (lines: string[], opts?: { prefix?: string }): void => {
@@ -257,8 +263,11 @@ class Engine implements GdbSession {
       this.showDisplays(out);
     };
 
+    let first = replay;
     for (;;) {
-      const r = this.gen!.next();
+      const r: IteratorResult<ExecEvent, ExitStatus> =
+        first === null ? this.gen!.next() : { done: false, value: first.event };
+      first = null;
       this.flush(out);
       if (r.done === true) {
         if (r.value.kind === "signaled") {
@@ -332,13 +341,23 @@ class Engine implements GdbSession {
           const old = w.old;
           w.old = now;
           w.hits++;
+          // A `for` header writes in its init or step, and gdb stops in the middle of that line.
+          const inHeader =
+            prev > 0 && prev !== e.line && /^\s*for\s*\(/.test(this.source[prev - 1] ?? "");
+          if (inHeader) {
+            this.mid = true;
+            this.lastLine[e.depth] = prev;
+            this.replay = { event: e, prev };
+          }
           done([
             "",
             `Hardware watchpoint ${String(w.id)}: ${w.label}`,
             "",
             `Old value = ${old}`,
             `New value = ${now}`,
-            ...this.location(0, false),
+            ...(inHeader
+              ? [this.frameText(0, true).replace(/:\d+$/, `:${String(prev)}`), this.src(prev)]
+              : this.location(0, false)),
           ]);
           return;
         }
@@ -507,7 +526,8 @@ class Engine implements GdbSession {
       expr,
       this.memory(this.running ? this.selected : (this.machine?.depth ?? 0)),
     );
-    if (!r.ok) out.push(r.error);
+    if (!r.ok)
+      out.push(r.error.replace(/^unknown symbol "(.*)"$/, 'No symbol "$1" in current context.'));
     else if (r.kind === "print") out.push(`$${String(++this.history)} = ${r.output}`);
     else out.push(r.output);
   }

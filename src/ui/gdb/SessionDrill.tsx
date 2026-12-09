@@ -12,6 +12,9 @@ import { createGdbSession, type GdbSession } from "../../gdb/session";
 import type { TrainingEvent } from "../../stats/event";
 import { recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
+import { Card } from "../common/Card";
+import { GroupTabs } from "../common/GroupTabs";
+import { GDB_TABS, type GdbDrill } from "../GdbScreen";
 import { CodeView } from "./CodeView";
 
 export type SessionDrillProps = {
@@ -20,6 +23,8 @@ export type SessionDrillProps = {
   readonly newSeed: () => number;
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
+  readonly onSelectTab?: (tab: GdbDrill) => void;
+  readonly autoFocusTab?: boolean;
 };
 
 type Entry = { readonly command: string; readonly output: string };
@@ -27,7 +32,7 @@ type Phase = "idle" | "play" | "done";
 
 /** The Sessão drill (T53 AC-3, AC-5): debug a buggy program and answer its question. */
 export function SessionDrill(props: SessionDrillProps): ReactNode {
-  const { clock, store, newSeed, onBack, onRunning } = props;
+  const { clock, store, newSeed, onBack, onRunning, onSelectTab, autoFocusTab } = props;
   const [seed, setSeed] = useState(() => newSeed());
   const [phase, setPhase] = useState<Phase>("idle");
   const [entries, setEntries] = useState<readonly Entry[]>([]);
@@ -88,14 +93,25 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
 
   if (phase === "idle") {
     return (
-      <section>
-        <p>Depure o programa até achar a resposta da pergunta.</p>
-        <button type="button" onClick={start}>
-          Começar
-        </button>
-        <button type="button" onClick={onBack}>
-          Voltar
-        </button>
+      <section className="screen config gdb">
+        <GroupTabs
+          title="GDB"
+          tabs={GDB_TABS}
+          active="session"
+          onSelect={onSelectTab}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted lead">Depure o programa até achar a resposta da pergunta.</p>
+        <Card title="Configuração" className="config-card">
+          <div className="fields" data-panel="options">
+            <button type="button" onClick={start}>
+              Começar
+            </button>
+            <button type="button" onClick={onBack}>
+              Voltar
+            </button>
+          </div>
+        </Card>
       </section>
     );
   }

@@ -22,9 +22,11 @@ import { programById } from "./programs";
 // short explanations, 3 exercises validated by their checker, and oracle transcripts.
 
 describe("gdb curriculum (AC-6, T26 AC-8)", () => {
-  it("has 14 units in order covering commands (1-9) and output/memory (10-14)", () => {
-    expect(GDB_UNITS).toHaveLength(14);
-    expect(GDB_UNITS.map((u) => u.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+  it("has 15 units in order covering commands (1-9), output/memory (10-14) and hunting (15)", () => {
+    expect(GDB_UNITS).toHaveLength(15);
+    expect(GDB_UNITS.map((u) => u.number)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
     const ids = GDB_LESSONS.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const lesson of GDB_LESSONS) {
@@ -82,7 +84,7 @@ describe("gdb curriculum (AC-6, T26 AC-8)", () => {
   });
 
   it("output lessons have examples checked by the oracle and exercises whose answers pass the output checker", () => {
-    const outputUnits = GDB_UNITS.filter((u) => u.number >= 10);
+    const outputUnits = GDB_UNITS.filter((u) => u.number >= 10 && u.number <= 14);
     expect(outputUnits.map((u) => u.number)).toEqual([10, 11, 12, 13, 14]);
     const outputLessons = outputUnits.flatMap((u) => u.lessons);
     expect(outputLessons.length).toBeGreaterThanOrEqual(12);

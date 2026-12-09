@@ -1160,8 +1160,8 @@ describe("T90 AC-1 & AC-5: Vim, GDB, Shell and Regex group tabs and two-page flo
     setup();
 
     for (const [radioName, groupTitle, tabNames, areaRoleName] of [
-      ["Comandos", "GDB", ["Aprender", "Comandos", "Saída"], "Comando gdb"],
-      ["Saída", "GDB", ["Aprender", "Comandos", "Saída"], "Saída do gdb"],
+      ["Comandos", "GDB", ["Aprender", "Comandos", "Saída", "Sessão"], "Comando gdb"],
+      ["Saída", "GDB", ["Aprender", "Comandos", "Saída", "Sessão"], "Saída do gdb"],
       ["Comandos (Shell)", "Shell", ["Aprender", "Comandos"], "Comando bash"],
       ["Prática", "Regex", ["Aprender", "Prática"], null],
     ] as const) {

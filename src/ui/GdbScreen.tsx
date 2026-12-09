@@ -59,6 +59,8 @@ export function GdbScreen(props: GdbScreenProps): ReactNode {
         newSeed={props.newSeed}
         onBack={props.onBack}
         onRunning={props.onRunning}
+        onSelectTab={props.onSelectTab}
+        autoFocusTab={props.autoFocusTab}
       />
     );
   }

@@ -54,7 +54,9 @@ const SUM = [
 const FACT = [
   ...HEAD,
   "int fact(int n) {",
-  "  if (n <= 1) return 1;",
+  "  if (n <= 1) {",
+  "    return 1;",
+  "  }",
   "  return n * fact(n - 1);",
   "}",
   "int main() {",
@@ -92,8 +94,8 @@ const SETUPS: readonly Setup[] = [
   { id: "sum5", lines: SUM, input: "5\n", stop: 7, later: 9, variable: "ans" },
   { id: "sum3", lines: SUM, input: "3\n", stop: 7, later: 9, variable: "i" },
   { id: "sum1", lines: SUM, input: "1\n", stop: 7, later: 9, variable: "n" },
-  { id: "fact4", lines: FACT, input: "4\n", stop: 6, later: 7, variable: "n" },
-  { id: "fact3", lines: FACT, input: "3\n", stop: 6, later: 7, variable: "n" },
+  { id: "fact4", lines: FACT, input: "4\n", stop: 8, later: 9, variable: "n" },
+  { id: "fact3", lines: FACT, input: "3\n", stop: 8, later: 9, variable: "n" },
 ];
 
 function tail(command: (typeof SESSION_COMMANDS)[number], s: Setup): readonly string[] {

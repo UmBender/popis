@@ -21,6 +21,7 @@ const SCREENS: readonly ItemId[] = [
   "gdb-learn",
   "gdb-commands",
   "gdb-output",
+  "gdb-session",
   "shell-learn",
   "shell-commands",
   "regex-learn",
@@ -54,7 +55,7 @@ describe("sections", () => {
       ],
       ["Digitação", ["Código", "Texto", "Pontos fracos"]],
       ["Vim", ["Aprender", "Movimento", "Edição"]],
-      ["GDB", ["Aprender", "Comandos", "Saída"]],
+      ["GDB", ["Aprender", "Comandos", "Saída", "Sessão"]],
       ["Shell", ["Aprender", "Comandos"]],
       ["Regex", ["Aprender", "Prática"]],
       ["Maratona", ["Ler o erro", "Caça ao WA", "STL", "Placar", "Guia"]],
@@ -111,6 +112,7 @@ describe("sections", () => {
       ["gdb-learn", "Aprender", true],
       ["gdb-commands", "Comandos", true],
       ["gdb-output", "Saída", true],
+      ["gdb-session", "Sessão", true],
     ]);
   });
 
@@ -239,6 +241,7 @@ describe("groups", () => {
           ["gdb-learn", "Aprender", "Aprender (GDB)", true],
           ["gdb-commands", "Comandos", undefined, true],
           ["gdb-output", "Saída", undefined, true],
+          ["gdb-session", "Sessão", undefined, true],
         ],
       ],
       [

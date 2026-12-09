@@ -12,8 +12,8 @@ export const U15_CACAR: GdbUnit = {
       title: "Bissecção com breakpoints",
       explanation:
         "Quando você não sabe onde o programa erra, ponha um break no meio do caminho e olhe os valores. Se já estão errados, o bug está antes; se ainda estão certos, está depois. Repita no trecho que sobrou.",
-      helpKeys: ["break"],
-      commands: ["break <linha>"],
+      helpKeys: [],
+      commands: ["break", "break <linha>"],
       example: {
         programId: "sum-loop",
         setup: [],
@@ -29,8 +29,20 @@ export const U15_CACAR: GdbUnit = {
           "Pare o programa na linha 8, no meio do trecho suspeito.",
           "break 8",
         ),
+        ex(
+          "prefix-sum",
+          stopAt("prefix-sum", 11, ["Breakpoint 1, main () at prefix.cpp:11"]),
+          "Ponha um breakpoint na linha 11, na metade do trecho.",
+          "break 11",
+        ),
+        ex(
+          "sum-loop",
+          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          "O valor já estava errado na linha 6; pare na linha 7 para olhar o que veio depois.",
+          "break 7",
+        ),
       ],
-      practiceKinds: ["breakpoint"],
+      practiceKinds: ["break-linha"],
     },
     {
       id: "u15-vigia",
@@ -38,8 +50,8 @@ export const U15_CACAR: GdbUnit = {
       title: "Quem estragou a variável? watch",
       explanation:
         "Se uma variável acaba com um valor errado, vigie-a: watch mostra a linha exata que a alterou, com o valor antigo e o novo.",
-      helpKeys: ["watch"],
-      commands: ["watch <expr>"],
+      helpKeys: [],
+      commands: ["watch", "watch <expr>"],
       example: {
         programId: "sum-loop",
         setup: ["break 6", "run"],
@@ -55,6 +67,18 @@ export const U15_CACAR: GdbUnit = {
           "Descubra qual linha altera sum: vigie a variável.",
           "watch sum",
         ),
+        ex(
+          "two-pointers",
+          stopAt("two-pointers", 6, ["Breakpoint 1, main () at twoptr.cpp:6"]),
+          "best acaba com um valor errado: vigie best.",
+          "watch best",
+        ),
+        ex(
+          "binary-search",
+          stopAt("binary-search", 4, ["Breakpoint 1, lower_idx (...) at bsearch.cpp:4"]),
+          "lo sai do intervalo esperado: vigie lo.",
+          "watch lo",
+        ),
       ],
       practiceKinds: ["vigia"],
     },
@@ -64,8 +88,8 @@ export const U15_CACAR: GdbUnit = {
       title: "Ler a pilha no crash: bt",
       explanation:
         "Quando o programa recebe um sinal, bt mostra a cadeia de chamadas até o ponto do erro. O frame #0 é onde ele caiu; os de baixo dizem quem o chamou.",
-      helpKeys: ["backtrace"],
-      commands: ["bt"],
+      helpKeys: [],
+      commands: ["bt", "backtrace"],
       example: {
         programId: "segfault-ptr",
         setup: ["run"],
@@ -74,9 +98,43 @@ export const U15_CACAR: GdbUnit = {
       exercises: [
         ex(
           "segfault-ptr",
-          stopAt("segfault-ptr", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
+          stopAt("segfault-ptr", 9, ["Program received signal SIGSEGV, Segmentation fault."], {
+            breakpoints: [],
+            signal: "SIGSEGV",
+            frames: [
+              { index: 0, func: "sum_nodes", file: "segv.cpp", line: 9, isUser: true },
+              { index: 1, func: "solve", file: "segv.cpp", line: 16, isUser: true },
+              { index: 2, func: "main", file: "segv.cpp", line: 19, isUser: true },
+            ],
+          }),
           "O programa travou: mostre a pilha de chamadas.",
           "bt",
+        ),
+        ex(
+          "divzero-fpe",
+          stopAt("divzero-fpe", 3, ["Program received signal SIGFPE, Arithmetic exception."], {
+            breakpoints: [],
+            signal: "SIGFPE",
+            frames: [
+              { index: 0, func: "ratio", file: "sigfpe.cpp", line: 3, isUser: true },
+              { index: 1, func: "compute", file: "sigfpe.cpp", line: 7, isUser: true },
+            ],
+          }),
+          "SIGFPE em ratio: mostre a cadeia de chamadas.",
+          "bt",
+        ),
+        ex(
+          "divzero-fpe",
+          stopAt("divzero-fpe", 3, ["Program received signal SIGFPE, Arithmetic exception."], {
+            breakpoints: [],
+            signal: "SIGFPE",
+            frames: [
+              { index: 0, func: "ratio", file: "sigfpe.cpp", line: 3, isUser: true },
+              { index: 1, func: "compute", file: "sigfpe.cpp", line: 7, isUser: true },
+            ],
+          }),
+          "Escreva o comando por extenso: mostre a pilha do SIGFPE.",
+          "backtrace",
         ),
       ],
       practiceKinds: ["pilha"],
