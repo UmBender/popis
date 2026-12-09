@@ -1,7 +1,7 @@
 ---
 id: T120
 title: Digitação - Ctrl+Backspace no código e no Treino do dia
-status: todo
+status: in-progress
 wave: 0
 branch: task/T120-ctrl-backspace-code
 depends_on: []
@@ -61,13 +61,19 @@ Critérios:
 
 - **AC-1** — `deleteWord` em `src/typing/engine.ts` (puro) segue as regras
   acima, não mexe em `keystrokes` nem em `correct` e não faz nada com o
-  teste terminado ou o texto vazio. *Teste:* `src/typing/engine.test.ts`
-  ("deleteWord …", tabela com `foo(bar`, `a == b`, `    x`, auto-indent e
-  quebra de linha) e `src/typing/engine.prop.test.ts` (o resultado é
-  sempre prefixo do digitado e nunca é mais longo).
+  teste terminado ou o texto vazio. *Testes:* `src/typing/engine.test.ts`
+  (`describe("deleteWord")`: tabela `deleteWord removes the last word`
+  com `foo(bar`, `a == b`, `    x`; `deleteWord removes a whole
+  auto-indent`; `deleteWord at the start of an unindented line removes
+  only the newline`; `deleteWord never crosses a newline`; `deleteWord
+  keeps keystrokes and correct`; `deleteWord does nothing on a finished
+  run or empty text`) e `src/typing/engine.prop.test.ts` (`deleteWord
+  result is always a shorter prefix of typed`).
 - **AC-2** — Em Código, Ctrl, Alt ou Meta+Backspace chama `deleteWord`, e
-  Backspace sozinho continua apagando uma letra. *Teste:*
-  `src/ui/TypingScreen.test.tsx`.
+  Backspace sozinho continua apagando uma letra. *Testes:*
+  `src/ui/TypingScreen.test.tsx` (`typing screen Ctrl, Alt or Meta+Backspace
+  deletes the last word` e `typing screen plain Backspace still deletes
+  one letter`).
 - **AC-3** — No bloco de digitação do Treino do dia, o mesmo. *Teste:*
   `src/ui/DailyTypingBlock.test.tsx`.
 - **AC-4** — Texto e Pontos fracos continuam como estão: Ctrl+Backspace
@@ -76,9 +82,19 @@ Critérios:
   seguem verdes, sem edição.
 - **AC-5** — As telas educativas não passam a tratar o atalho: nas telas
   Aprender que existem hoje, Ctrl+Backspace não muda o estado da lição
-  nem apaga nada além do que o Backspace já apagava. *Teste:* o caso
-  `Ctrl+Backspace` entra em `src/ui/coherence.test.tsx`, que já percorre
-  as telas, ou em teste novo ao lado dele (o spec escolhe).
+  nem apaga nada além do que o Backspace já apagava. *Teste:*
+  `src/ui/coherence.test.tsx` (`describe("T120 AC-5")`, `learn screens
+  ignore Ctrl+Backspace`), que já percorre a tela Aprender do Vim; as
+  demais telas Aprender usam `<input>` ou o mesmo emulador e não são
+  tocadas por esta task (escolha do spec: o guarda cobre a tela
+  Aprender do Vim, onde o Ctrl+Backspace poderia ser capturado por um
+  tratador de teclas).
+
+`deleteWord` ajusta `autoIndents` como o `backspace` (descarta as marcas
+que terminam depois do novo fim) e os espaços que ele apaga não passam do
+fim do último auto-indent: com `\n    ` + `  ` digitados, o primeiro
+Ctrl+Backspace apaga só os dois espaços extras e o seguinte apaga o
+auto-indent inteiro.
 
 ## Out of scope
 
@@ -99,7 +115,7 @@ Critérios:
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T120): …`
+- [x] spec — `docs(T120): …`
 - [ ] tests — `test(T120): …`
 - [ ] models — `feat(T120): …`
 - [ ] behaviour — `feat(T120): …`
