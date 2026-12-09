@@ -1,11 +1,11 @@
 ---
 id: T118
 title: Digitação - trilha nas estatísticas e no Início
-status: todo
+status: in-progress
 wave: 0
 branch: task/T118-typing-path-stats
 depends_on: [T117]
-adrs: []
+adrs: [ADR-T118-1]
 tags: [task]
 ---
 
@@ -32,9 +32,80 @@ Tomadas no `grill` da [[T116 Digitação - trilha de aprendizado]].
 
 ## Spec
 
-_A escrever no passo de spec. Verificar antes o formato atual do
-`keytrace` e os testes de pureza e de tamanho do armazenamento
-(`npm run test:stress`)._
+Decisões de formato em [[ADR-T118-1 Eventos da trilha e passo sugerido no Início]].
+O formato do `Stamp` e dos eventos armazenados **não muda**; a trilha só
+ganha um drill novo (`typing.learn`) que os leitores já existentes
+passam a aceitar.
+
+### Critérios
+
+- **AC-1 Trilha por tecla.** `traceLesson(trace, before, after, now)`
+  (`src/stats/keytrace.ts`) acrescenta um `Stamp` por tecla que mudou
+  `keystrokes` entre dois `LessonState`. Tecla certa:
+  `{ expected, typed: expected, ok: true }`. Tecla errada:
+  `{ expected: alvo[cursor], typed: <tecla errada>, ok: false }` na mesma
+  posição (o cursor não avançou). Sem mudança em `keystrokes`, devolve o
+  mesmo `trace`. `unit` é o índice da palavra (número de espaços do alvo
+  antes da posição); o espaço pertence à palavra que ele fecha. Testes:
+  `keytrace.test.ts` ("traceLesson stamps a right key as ok", "…stamps a
+  wrong key with the expected key and the typed key", "…keeps the
+  position after an error", "…returns the same trace when nothing was
+  typed", "…numbers words by spaces and gives the space to the word it
+  closes").
+- **AC-2 Eventos.** `learnEvents(trace, meta)` devolve um evento por
+  palavra com teclas: `drill: "typing.learn"`, `kc: "typing.learn.<unidade>"`,
+  `config: "<layout>|<lessonId>"`, `ok` (todas as teclas certas, então
+  uma palavra com erro é `ok: false` mesmo com a tecla certa depois),
+  `timeMs` e `extra { seed, i, w, iv, bad }` com `bad` = pares
+  `[esperada, digitada]` dos erros, como em `textEvents`. Testes:
+  `keytrace.test.ts` ("learnEvents emits one event per word", "…marks a
+  word with a wrong key as not ok and lists the pair in bad", "…uses the
+  unit as the knowledge component", "…is empty for an empty trace").
+- **AC-3 Leitores.** `"typing.learn"` entra em `DRILLS`; `typingUnitText`
+  e o filtro de tipo de `selectWeakSpots` aceitam o drill. Os eventos
+  da trilha alimentam `errorChars` (T23), a seleção de pontos fracos
+  (T30), e a seção "Digitação: Texto" do painel de evolução
+  (`progressSections` / `buildProgress`). Testes:
+  `typing-stats.test.ts` ("typingUnitText reads the word of a typing.learn
+  event", "errorChars counts the wrong keys of the path"), `weak.test.ts`
+  ("selectWeakSpots includes typing.learn error keys"), `progress.test.ts`
+  ("text section includes typing.learn events"),
+  `src/storage/events.test.ts` ("recordEvents round-trips a typing.learn
+  event").
+- **AC-4 Tela.** A `TypingLearnScreen` registra as teclas da lição e, ao
+  terminar (aprovada ou não) ou sair com Esc depois de ter digitado, grava
+  `learnEvents` com `recordEvents` (`at = clock.wallTime()`, seed da
+  lição, `config` e `kc` da lição). Esc sem tecla não grava. A gravação
+  de progresso (T117) não muda. Testes: `TypingLearnScreen.test.tsx`
+  ("finishing a lesson records one typing.learn event per word", "a wrong
+  key is recorded as a wrong stamp and the right key as ok", "escape after
+  typing records the keys typed", "escape without typing records
+  nothing").
+- **AC-5 Passo da trilha.** `pathStep(progress)` (`src/ui/home/next.ts`)
+  devolve `{ unitId, unitTitle, lessonId, lessonTitle }` quando a próxima
+  lição é a primeira de uma unidade que não é a primeira (a unidade
+  anterior acabou de fechar e a nova não foi começada); senão `null`
+  (trilha vazia, no meio de unidade, ou completa). Testes: `next.test.ts`
+  ("pathStep is null before any lesson", "…is null in the middle of a
+  unit", "…points at the first lesson of the next unit after a unit
+  closes", "…is null when the path is complete", "…follows the chosen
+  layout").
+- **AC-6 Início.** `nextTraining` aceita `pathStep` opcional; com um passo
+  devolve `{ kind: "path", title: "Trilha: <unidade>", reason, minutes: 5,
+  blocks: [] }`, que tem prioridade sobre o Treino do dia e sobre o
+  "último treino"; sem passo, nada muda. A `HomeScreen` calcula o passo
+  do progresso salvo; "Começar" abre Aprender (Digitação). Testes:
+  `next.test.ts` ("nextTraining with a path step suggests the path before
+  the daily training", "…ignores a missing path step"),
+  `HomeScreen.test.tsx` ("home suggests the next path unit after a unit
+  closes", "starting the path suggestion opens Aprender").
+- **AC-7 Armazenamento.** Os eventos novos não mudam o formato nem o
+  orçamento; `npm run test:stress` continua verde. Teste existente:
+  `src/storage/size.test.ts`.
+
+Escolhas sem resposta do dono, tomadas pelo plano (`UNATTENDED CHOICE`,
+ver o ADR): drill `typing.learn`; sugestão no limite de unidade; sugestão
+antes do Treino do dia.
 
 ## Out of scope
 
@@ -44,13 +115,16 @@ _A escrever no passo de spec. Verificar antes o formato atual do
 
 ## Files owned
 
-- `src/stats/keytrace.ts` e testes (a confirmar no spec).
-- `src/ui/home/next.ts` e testes.
-- `src/storage/` se o progresso da trilha entrar no armazenamento.
+- `src/stats/keytrace.ts`, `src/stats/event.ts`, `src/stats/typing-stats.ts`,
+  `src/stats/weak.ts`, `src/stats/progress.ts` e testes.
+- `src/ui/home/next.ts`, `src/ui/home/HomeScreen.tsx` e testes.
+- `src/ui/TypingLearnScreen.tsx` e testes (grava os eventos; AC-4).
+- `src/ui/App.tsx` (o `startHome` abre Aprender para o passo da trilha).
+- `src/storage/events.test.ts` (só teste; o código já usa `DRILLS`).
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T118): …`
+- [x] spec — `docs(T118): …`
 - [ ] tests — `test(T118): …`
 - [ ] models — `feat(T118): …`
 - [ ] behaviour — `feat(T118): …`
@@ -60,3 +134,6 @@ _A escrever no passo de spec. Verificar antes o formato atual do
 ## Log
 
 - 2026-12-09: nota criada depois do `grill` da T116; spec por escrever.
+- 2026-12-09: spec escrito (batch). Files owned ampliado: a gravação
+  na tela, os leitores de estatística e o Início precisam dos arquivos
+  listados acima. UNATTENDED CHOICE: ver ADR-T118-1.
