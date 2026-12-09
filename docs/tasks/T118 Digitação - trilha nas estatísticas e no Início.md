@@ -125,8 +125,8 @@ antes do Treino do dia.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T118): …`
-- [ ] tests — `test(T118): …`
-- [ ] models — `feat(T118): …`
+- [x] tests — `test(T118): …`
+- [x] models — `feat(T118): …`
 - [ ] behaviour — `feat(T118): …`
 - [ ] quality — `chore(T118): …`
 - [ ] docs — `docs(T118): …`
@@ -137,3 +137,7 @@ antes do Treino do dia.
 - 2026-12-09: spec escrito (batch). Files owned ampliado: a gravação
   na tela, os leitores de estatística e o Início precisam dos arquivos
   listados acima. UNATTENDED CHOICE: ver ADR-T118-1.
+- 2026-12-09: testes e modelos commitados (batch). Fase 2: `traceLesson`,
+  `learnEvents`, leitores do drill `typing.learn`, gravação na tela,
+  `pathStep`/`nextTraining`, `HomeScreen` e `App.startHome` (kind `path`
+  abre Aprender).

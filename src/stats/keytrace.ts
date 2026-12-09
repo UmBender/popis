@@ -1,3 +1,4 @@
+import type { LessonState } from "../typing/learn/lesson-engine";
 import type { TypingState } from "../typing/engine";
 import { codeLineLengths, isUnitOnPace, type PaceRoundUnit } from "../typing/pace";
 import type { WordsState } from "../typing/words-engine";
@@ -71,6 +72,17 @@ export function traceText(
     return { at: now, unit, expected, typed, ok: allRight || typed === expected };
   });
   return [...trace, ...stamps];
+}
+
+/** `trace` plus the key that took a path lesson from `before` to `after` (ADR-T118-1). */
+export function traceLesson(
+  trace: KeyTrace,
+  before: LessonState,
+  after: LessonState,
+  now: number,
+): KeyTrace {
+  void [trace, before, after, now];
+  throw new Error("todo");
 }
 
 type UnitSummary = {
@@ -221,4 +233,19 @@ export function textPaceUnits(trace: KeyTrace, words: readonly string[]): PaceRo
 export function codePaceUnits(trace: KeyTrace, text: string): PaceRoundUnit[] {
   const lengths = codeLineLengths(text);
   return summarizeUnits(trace).map((u) => codePaceUnit(u, lengths));
+}
+
+export type LearnMeta = {
+  readonly at: number;
+  /** `<layout>|<lessonId>`. */
+  readonly config: string;
+  /** `typing.learn.<unit>`. */
+  readonly kc: string;
+  readonly seed: number;
+};
+
+/** One event per typed word of a path lesson (ADR-T118-1). */
+export function learnEvents(trace: KeyTrace, meta: LearnMeta): TrainingEvent[] {
+  void [trace, meta];
+  throw new Error("todo");
 }

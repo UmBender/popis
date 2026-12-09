@@ -1,13 +1,29 @@
 import type { Mode } from "../../modes";
 import type { DailyPlan } from "../../stats/recommend";
 import type { DailySessionRecord } from "../../storage/adaptive";
+import type { TypingLearnProgress } from "../../storage/typing-learn";
 
 export type DailyBlockSummary = {
   readonly title: string;
   readonly durationMin: number;
 };
 
+/** The first lesson of the unit that follows a closed unit of the typing path (T118). */
+export type PathStep = {
+  readonly unitId: string;
+  readonly unitTitle: string;
+  readonly lessonId: string;
+  readonly lessonTitle: string;
+};
+
 export type NextTraining =
+  | {
+      readonly kind: "path";
+      readonly title: string;
+      readonly reason: string;
+      readonly minutes: number;
+      readonly blocks: readonly DailyBlockSummary[];
+    }
   | {
       readonly kind: "daily";
       readonly title: string;
@@ -27,7 +43,13 @@ export type NextTraining =
 
 export const DAILY_DONE_REASON = "Treino do dia concluído hoje. Repita o último treino.";
 
+export function pathStep(progress: TypingLearnProgress): PathStep | null {
+  void progress;
+  throw new Error("todo");
+}
+
 export function nextTraining(input: {
+  readonly pathStep?: PathStep | null;
   readonly plan: DailyPlan;
   readonly dailySessions: readonly DailySessionRecord[];
   readonly lastMode: Mode;
