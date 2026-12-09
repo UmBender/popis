@@ -1,7 +1,7 @@
 ---
 id: T120
 title: Digitação - Ctrl+Backspace no código e no Treino do dia
-status: review
+status: done
 wave: 0
 branch: task/T120-ctrl-backspace-code
 depends_on: []
