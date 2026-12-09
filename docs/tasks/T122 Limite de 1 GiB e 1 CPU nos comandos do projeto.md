@@ -40,11 +40,13 @@ cabem nesse limite (decisões do dono, 2026-12-10).
 - **AC-3** O Vitest usa `maxWorkers: 1` e o Playwright usa `workers: 1`.
   *Teste:* `tests/limits.test.ts` (`test runners use a single worker`).
 - **AC-4** `npm run lint` é `node scripts/lint.mjs`. O script roda o ESLint
-  em lotes, um processo por vez: um lote para cada pasta de `src/`, outro
-  para cada pasta de primeiro nível e outro para os arquivos soltos da raiz e de `src/`. Cada
+  em lotes, um processo por vez. Cada pasta de `src/`, cada pasta de
+  primeiro nível e o grupo dos arquivos soltos da raiz e de `src/` formam
+  uma unidade, que nunca é dividida. As unidades se juntam, em ordem, em
+  lotes de até 160 arquivos; uma unidade maior que isso fica sozinha. Cada
   arquivo lintável aparece em exatamente um lote, e a saída é diferente de
   zero se algum lote falhar. *Testes:* `tests/limits.test.ts`:
-  - `lint batches cover every file exactly once by folder`;
+  - `lint batches keep folders whole and fill up to the cap`;
   - `lint script runs the batches`.
 
 ## Out of scope
@@ -55,7 +57,8 @@ cabem nesse limite (decisões do dono, 2026-12-10).
 
 ## Files owned
 
-- `.npmrc`, `scripts/limit-shell.sh`, `scripts/lint.mjs`, `package.json`
+- `.npmrc`, `scripts/limit-shell.sh`, `scripts/lint.mjs`, `scripts/lint.d.mts`,
+  `package.json`
 - `vite.config.ts`, `playwright.config.ts`
 - `tests/limits.test.ts`
 - `AGENTS.md`, `docs/decisions/ADR-T122-1 …`, esta nota
@@ -73,3 +76,9 @@ cabem nesse limite (decisões do dono, 2026-12-10).
 - 2026-12-10 — Pedido do dono, depois de o PC travar durante a T53. Ele
   escolheu impor o limite nos comandos npm, e não só nas sessões de agente,
   e dividir o lint por pasta. Sem passo de modelos: não há tipos novos.
+- 2026-12-10 — Spec revisto antes do comportamento. Um lote por pasta fez
+  26 processos e levou 10 min 33 s, porque cada processo recarrega o
+  projeto TypeScript; o pico foi de 938 MB, com o lote `src/ui` de 160
+  arquivos. As pastas continuam inteiras, mas as pequenas agora se juntam em
+  lotes de até 160 arquivos. A declaração `scripts/lint.d.mts` entra em
+  *Files owned* para que o `tsc` aceite o import do teste.
