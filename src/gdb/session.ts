@@ -40,6 +40,8 @@ type Watchpoint = {
   old: string;
   enabled: boolean;
   hits: number;
+  /** Disabled, and its frame returned while another watchpoint stopped the program. */
+  left: boolean;
 };
 
 type Display = { readonly id: number; readonly expr: string };
@@ -60,6 +62,14 @@ function gdbError(error: string): string {
   return error
     .replace(/^unknown symbol "(.*)"$/, 'No symbol "$1" in current context.')
     .replace(/^division by zero$/, "Division by zero");
+}
+
+/** gdb's words for a disabled watchpoint deleted as its frame returns (wrapped unlike a stop). */
+function leftBlockDisabled(w: Watchpoint): string[] {
+  return [
+    `Watchpoint ${String(w.id)} deleted because the program has left the block`,
+    "in which its expression is valid.",
+  ];
 }
 
 function codeLines(stmts: readonly Stmt[], into: Set<number>): void {
@@ -279,6 +289,11 @@ class Engine implements GdbSession {
     let line = m.depth === 0 ? 0 : m.frame(this.selected).line;
     const replay = this.replay;
     this.replay = null;
+    const left = this.watches.filter((w) => w.left);
+    if (left.length > 0) {
+      this.watches = this.watches.filter((w) => !w.left);
+      out.push(...left.flatMap(leftBlockDisabled));
+    }
     if (replay !== null) line = replay.prev;
     let entering = false;
     let returned: { value?: string } | null = null;
@@ -320,11 +335,18 @@ class Engine implements GdbSession {
         continue;
       }
       if (e.kind === "return") {
-        const gone = this.watches.filter((w) => w.enabled && w.depth === e.depth);
+        const scoped = this.watches.filter((w) => w.depth === e.depth);
+        const gone = scoped.filter((w) => w.enabled);
         this.lastLine.length = e.depth;
         this.lineBefore.length = e.depth;
+        if (gone.length === 0 && scoped.length > 0) {
+          // Disabled watchpoints go quietly on, after gdb's note.
+          this.watches = this.watches.filter((w) => !scoped.includes(w));
+          out.push(...scoped.flatMap(leftBlockDisabled));
+        }
         if (gone.length > 0) {
           this.watches = this.watches.filter((w) => !gone.includes(w));
+          for (const w of scoped) w.left = !w.enabled;
           this.mid = true;
           done([
             ...gone.flatMap((w) => [
@@ -658,6 +680,7 @@ class Engine implements GdbSession {
       old: current.output,
       enabled: true,
       hits: 0,
+      left: false,
     };
     this.watches.push(w);
     out.push(`Hardware watchpoint ${String(w.id)}: ${a.expr}`);
@@ -743,6 +766,10 @@ class Engine implements GdbSession {
         } else {
           for (const b of this.bps) if (hit(b.id)) b.enabled = action.op === "enable";
           for (const w of this.watches) if (hit(w.id)) w.enabled = action.op === "enable";
+          // gdb reports a watchpoint whose frame is gone twice as it is enabled.
+          const left = this.watches.filter((w) => w.left && w.enabled);
+          this.watches = this.watches.filter((w) => !left.includes(w));
+          for (const w of left) out.push(...leftBlockDisabled(w), ...leftBlockDisabled(w));
         }
         return;
       }
