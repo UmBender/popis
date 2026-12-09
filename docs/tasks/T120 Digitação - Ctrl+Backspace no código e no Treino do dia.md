@@ -1,7 +1,7 @@
 ---
 id: T120
 title: Digitação - Ctrl+Backspace no código e no Treino do dia
-status: in-progress
+status: review
 wave: 0
 branch: task/T120-ctrl-backspace-code
 depends_on: []
@@ -116,14 +116,27 @@ auto-indent inteiro.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T120): …`
-- [ ] tests — `test(T120): …`
-- [ ] models — `feat(T120): …`
-- [ ] behaviour — `feat(T120): …`
-- [ ] quality — `chore(T120): …`
-- [ ] docs — `docs(T120): …`
+- [x] tests — `test(T120): …`
+- [x] models — `feat(T120): …`
+- [x] behaviour — `feat(T120): …`
+- [x] quality — `chore(T120): …`
+- [x] docs — `docs(T120): …`
 
 ## Log
 
 - 2026-12-09: nota criada. O T10 deixou o atalho fora do escopo
   ("Ctrl+Backspace … fora"), e o T12 o implementou só para Texto; o T30
   herdou o de Texto.
+- 2026-12-09: passos 3 a 5 commitados (`test`, `feat` modelo, `feat`
+  comportamento). Passo 6 (qualidade) não produziu mudança: `npm run check`
+  ficou verde direto no passo 5 e não sobrou `todo`; sem commit próprio.
+- 2026-12-09: `deleteWord` apaga espaços à direita, depois uma sequência
+  de palavra (`\w`) ou de símbolos. UNATTENDED CHOICE: a tabela do teste
+  exige `"a == "` → `"a"` e `"a =="` → `"a "`; então um símbolo cercado
+  de espaços leva junto os espaços à esquerda (só quando havia espaços à
+  direita). O piso é o fim do último auto-indent da linha, ou o começo
+  da linha.
+- 2026-12-09: AC-2 e AC-3 ligados em `TypingScreen.tsx` e
+  `DailyTypingBlock.tsx` (Ctrl, Alt ou Meta+Backspace). AC-4 e AC-5 sem
+  edição de código; testes existentes e o guarda de `coherence.test.tsx`
+  verdes.
