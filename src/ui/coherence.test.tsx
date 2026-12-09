@@ -717,3 +717,25 @@ describe("T78 AC-1: shared form components", () => {
     expect(daily).not.toContain('className="primary start"');
   });
 });
+
+describe("T120 AC-5: learn screens do not take the word-delete shortcut", () => {
+  it("learn screens ignore Ctrl+Backspace", () => {
+    const { view } = setup();
+    fireEvent.click(radio("Aprender"));
+    const firstLesson = within(screen.getByRole("list", { name: "Unidades" })).getAllByRole(
+      "button",
+    )[0] as HTMLElement;
+    fireEvent.click(firstLesson);
+    fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
+    const learnBox = screen.getByRole("textbox", { name: "Teclas do Vim" });
+    typeInto(learnBox, "lll");
+    const before = view.container.innerHTML;
+
+    for (const modifier of ["ctrlKey", "altKey", "metaKey"] as const) {
+      fireEvent.keyDown(learnBox, { key: "Backspace", [modifier]: true });
+    }
+
+    expect(view.container.innerHTML).toBe(before);
+    expect(screen.getByRole("textbox", { name: "Teclas do Vim" })).toBe(learnBox);
+  });
+});
