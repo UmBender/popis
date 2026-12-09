@@ -1,7 +1,7 @@
 // Simulated gdb session over the T27 interpreter (T53 AC-1): prints like gdb 18.1,
 // with addresses as `ADDR` and the process number as `N`.
 import { parseCommand, type GdbAction, type Location } from "./commands";
-import type { GdbCommandExercise } from "./curriculum";
+import type { GdbCommandExercise, GdbLessonExercise } from "./curriculum";
 import { evalGdbCommand } from "./format";
 import { evalExpr } from "./expr";
 import type { FunctionDef, Stmt } from "./interp/ast";
@@ -1018,4 +1018,18 @@ export function executeLessonCommand(
   }
   if (exercise.stop.running) engine.exec("run");
   return engine.exec(typed);
+}
+
+/** Lesson programs rewritten into the T27 subset (T121): their command exercises run in Aprender. */
+export const EXECUTABLE_PROGRAM_IDS: readonly string[] = [
+  "sum-loop",
+  "dfs-tree",
+  "two-pointers",
+  "segfault-ptr",
+];
+
+/** True for command exercises whose program is in `EXECUTABLE_PROGRAM_IDS` (T121 AC-1). */
+export function isExecutableExercise(exercise: GdbLessonExercise): boolean {
+  void exercise;
+  throw new Error("todo");
 }

@@ -127,7 +127,7 @@ Modelo (em `src/gdb/session.ts`, ao lado de `executeLessonCommand`):
 
 - [x] spec
 - [x] tests
-- [ ] models
+- [x] models
 - [ ] behaviour
 - [ ] quality
 - [ ] docs
@@ -140,3 +140,8 @@ Modelo (em `src/gdb/session.ts`, ao lado de `executeLessonCommand`):
   `divzero-fpe` não aparece nos exercícios da unidade 9). A marca
   executável é a lista `EXECUTABLE_PROGRAM_IDS`. O modo executar mostra a
   transcrição do comando digitado, sem mudar a correção do exercício.
+- 2026-12-09 — Spec (fase 1) pronto: falta implementar
+  `isExecutableExercise`, reescrever os 4 programas (com linhas, exercícios
+  e transcrições, ver *Desenho*) e o modo executar do `LearnDrill.tsx`.
+  O teste da T53 que esperava `null` para todos os programas foi trocado
+  pelos testes do AC-1 (decisão do dono).
