@@ -2874,6 +2874,7 @@ th {
     height: 7.5pt;
     flex: 0 0 7.5pt;
     margin-top: 2pt;
+    padding: 0;
     transform: none;
     border: 1pt solid var(--surface);
     background: none !important;
