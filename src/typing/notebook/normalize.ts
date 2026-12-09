@@ -6,8 +6,30 @@ export const MAX_PART_LINES = 60;
  * spaces, trailing spaces and blank lines go, line ends are LF (ADR-T48-1).
  */
 export function normalizeCode(code: string): string {
-  void code;
-  throw new Error("todo");
+  const out: string[] = [];
+  for (const raw of code.split(/\r\n|\r|\n/)) {
+    const line = raw.trimEnd();
+    if (line === "") continue;
+    const indent = /^[ \t]*/.exec(line)?.[0] ?? "";
+    const rest = line.slice(indent.length).replace(/\t/g, " ");
+    out.push(indent.replace(/\t/g, "    ") + rest);
+  }
+  return out.join("\n");
+}
+
+/** A line with no indentation. */
+function isTopLevel(line: string): boolean {
+  return /^\S/.test(line);
+}
+
+/** Whether `line` starts a new top-level block, given the line before it. */
+function startsBlock(line: string, prev: string): boolean {
+  return (
+    isTopLevel(line) &&
+    !line.startsWith("}") &&
+    isTopLevel(prev) &&
+    (prev.startsWith("}") || prev.endsWith(";"))
+  );
 }
 
 /**
@@ -15,13 +37,24 @@ export function normalizeCode(code: string): string {
  * parts of at most `maxLines` lines; `parts.join("\n")` is the input again.
  */
 export function splitParts(code: string, maxLines: number = MAX_PART_LINES): string[] {
-  void code;
-  void maxLines;
-  throw new Error("todo");
+  if (code === "") return [];
+  const lines = code.split("\n");
+  const blocks: string[][] = [[]];
+  lines.forEach((line, i) => {
+    const prev = lines[i - 1];
+    if (prev !== undefined && startsBlock(line, prev)) blocks.push([]);
+    blocks[blocks.length - 1]?.push(line);
+  });
+  const parts: string[][] = [];
+  for (const block of blocks) {
+    const last = parts[parts.length - 1];
+    if (last !== undefined && last.length + block.length <= maxLines) last.push(...block);
+    else parts.push([...block]);
+  }
+  return parts.map((p) => p.join("\n"));
 }
 
 /** The parts to type for a template's raw code. */
 export function notebookParts(code: string): string[] {
-  void code;
-  throw new Error("todo");
+  return splitParts(normalizeCode(code));
 }
