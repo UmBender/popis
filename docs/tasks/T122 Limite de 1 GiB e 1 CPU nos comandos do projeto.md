@@ -1,7 +1,7 @@
 ---
 id: T122
 title: Limite de 1 GiB e 1 CPU nos comandos do projeto
-status: in-progress
+status: review
 wave: 0
 branch: fix/resource-limits
 depends_on: []
@@ -156,3 +156,7 @@ AC-1 a AC-4 estão feitos (ver *Log*); AC-5 a AC-7 seguem o mesmo fluxo.
   CPU. Os comandos passam a usar as duas primeiras CPUs permitidas
   (ADR-T122-3). Os workers do Vitest e do Playwright continuam em 1, porque
   um segundo worker dobraria a memória. Status volta a `in-progress`.
+- 2026-12-10 — Duas CPUs prontas: `tests/limits.test.ts` 14/14. O
+  `scripts/limited-session.sh npm run check` passou verde em 6 min 12 s
+  (antes 11 min 46 s), com 6411 testes e pico de 938 MB. Volta para
+  revisão.

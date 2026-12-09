@@ -212,7 +212,7 @@ não passa de **1,5 GiB**.
   do teto.
 - O `batch.sh run` já põe o batch inteiro sob o mesmo teto.
 - Todo `npm run` e `npx` passa pelo `scripts/limit-shell.sh` (`script-shell`
-  do `.npmrc`), com uma CPU e 768 MB de heap do Node. Dentro de uma sessão
+  do `.npmrc`), com duas CPUs e 768 MB de heap do Node. Dentro de uma sessão
   limitada, o comando fica no teto da sessão e morre antes do agente. Fora
   dela, ganha um escopo próprio de 1 GiB sem swap.
 - O Vitest e o Playwright usam um worker, e o lint roda em lotes de pastas.
