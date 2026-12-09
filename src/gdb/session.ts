@@ -50,12 +50,15 @@ type Goal =
   | { readonly kind: "finish"; readonly depth: number }
   | { readonly kind: "until" | "advance"; readonly line: number };
 
-const PENDING =
-  "Make breakpoint pending on future shared library load? (y or [n]) [answered N; input not from terminal]";
 const SIGNAL_TEXT: Record<Signal, string> = {
   SIGSEGV: "Segmentation fault",
   SIGFPE: "Arithmetic exception",
 };
+
+/** The evaluator's errors, worded like gdb. */
+function gdbError(error: string): string {
+  return error.replace(/^unknown symbol "(.*)"$/, 'No symbol "$1" in current context.');
+}
 
 function codeLines(stmts: readonly Stmt[], into: Set<number>): void {
   for (const s of stmts) {
@@ -161,9 +164,9 @@ class Engine implements GdbSession {
     return r.ok && r.kind === "print" ? r.output : null;
   }
 
-  private showDisplays(out: string[]): void {
+  private showDisplays(out: string[], level = 0): void {
     for (const d of this.displays) {
-      const v = this.valueText(d.expr, 0);
+      const v = this.valueText(d.expr, level);
       if (v !== null) out.push(`${String(d.id)}: ${d.expr} = ${v}`);
     }
   }
@@ -256,8 +259,7 @@ class Engine implements GdbSession {
     if (replay !== null) line = replay.prev;
     let entering = false;
     let returned: { value?: string } | null = null;
-    const done = (lines: string[], opts?: { prefix?: string }): void => {
-      void opts;
+    const done = (lines: string[]): void => {
       this.selected = 0;
       out.push(...lines);
       this.showDisplays(out);
@@ -270,11 +272,7 @@ class Engine implements GdbSession {
       first = null;
       this.flush(out);
       if (r.done === true) {
-        if (r.value.kind === "signaled") {
-          out.push(...this.exitLines(r.value));
-        } else {
-          out.push(...this.exitLines(r.value));
-        }
+        out.push(...this.exitLines(r.value));
         return;
       }
       const e = r.value;
@@ -294,15 +292,17 @@ class Engine implements GdbSession {
         continue;
       }
       if (e.kind === "return") {
-        const gone = this.watches.find((w) => w.enabled && w.depth === e.depth);
+        const gone = this.watches.filter((w) => w.enabled && w.depth === e.depth);
         this.lastLine.length = e.depth;
-        if (gone !== undefined) {
-          this.watches = this.watches.filter((w) => w !== gone);
+        if (gone.length > 0) {
+          this.watches = this.watches.filter((w) => !gone.includes(w));
           this.mid = true;
           done([
-            "",
-            `Watchpoint ${String(gone.id)} deleted because the program has left the block in`,
-            "which its expression is valid.",
+            ...gone.flatMap((w) => [
+              "",
+              `Watchpoint ${String(w.id)} deleted because the program has left the block in`,
+              "which its expression is valid.",
+            ]),
             ...this.location(0, true),
           ]);
           return;
@@ -349,6 +349,7 @@ class Engine implements GdbSession {
             this.lastLine[e.depth] = prev;
             this.replay = { event: e, prev };
           }
+          const bp = inHeader ? undefined : this.breakpointAt(e.line, prev);
           done([
             "",
             `Hardware watchpoint ${String(w.id)}: ${w.label}`,
@@ -357,23 +358,18 @@ class Engine implements GdbSession {
             `New value = ${now}`,
             ...(inHeader
               ? [this.frameText(0, true).replace(/:\d+$/, `:${String(prev)}`), this.src(prev)]
-              : this.location(0, false)),
+              : bp !== undefined
+                ? this.breakpointStop(bp, e.line)
+                : this.location(0, false)),
           ]);
           return;
         }
       }
 
-      if (e.line > prev || prev === 0) {
-        const bp = this.bps.find((b) => b.enabled && b.line === e.line && this.hitsBreakpoint(b));
-        if (bp !== undefined) {
-          if (bp.temporary) this.bps = this.bps.filter((b) => b !== bp);
-          done([
-            "",
-            `${bp.temporary ? "Temporary breakpoint" : "Breakpoint"} ${String(bp.id)}, ${this.frameText(0, false)}`,
-            this.src(e.line),
-          ]);
-          return;
-        }
+      const bp = this.breakpointAt(e.line, prev);
+      if (bp !== undefined) {
+        done(this.breakpointStop(bp, e.line));
+        return;
       }
 
       switch (goal.kind) {
@@ -405,6 +401,22 @@ class Engine implements GdbSession {
     }
   }
 
+  /** The breakpoint that stops the program as it enters `line` (coming from `prev`), if any. */
+  private breakpointAt(line: number, prev: number): Breakpoint | undefined {
+    if (line <= prev && prev !== 0) return undefined;
+    return this.bps.find((b) => b.enabled && b.line === line && this.hitsBreakpoint(b));
+  }
+
+  /** What gdb prints for a breakpoint stop; a temporary breakpoint is deleted. */
+  private breakpointStop(bp: Breakpoint, line: number): string[] {
+    if (bp.temporary) this.bps = this.bps.filter((b) => b !== bp);
+    return [
+      "",
+      `${bp.temporary ? "Temporary breakpoint" : "Breakpoint"} ${String(bp.id)}, ${this.frameText(0, false)}`,
+      this.src(line),
+    ];
+  }
+
   private hitsBreakpoint(b: Breakpoint): boolean {
     if (b.cond !== null && !this.evalCondition(b.cond)) return false;
     b.hits++;
@@ -422,7 +434,7 @@ class Engine implements GdbSession {
     if (at.kind === "func") {
       const f = this.funcs.get(at.func);
       if (f === undefined) {
-        out.push(`Function "${at.func}" not defined.`, PENDING);
+        out.push(`Function "${at.func}" not defined.`);
         return null;
       }
       const lines = [...funcCodeLines(f)].sort((a, b) => a - b);
@@ -431,7 +443,7 @@ class Engine implements GdbSession {
     }
     const next = [...this.code].filter((l) => l >= at.line).sort((a, b) => a - b)[0];
     if (next === undefined) {
-      out.push(`No line ${String(at.line)} in the current file.`, PENDING);
+      out.push(`No compiled code for line ${String(at.line)} in the current file.`);
       return null;
     }
     for (const f of this.funcs.values()) {
@@ -440,7 +452,11 @@ class Engine implements GdbSession {
     return { line: next, func: "main" };
   }
 
-  private addBreak(a: Extract<GdbAction, { kind: "break" }>, out: string[]): void {
+  private addBreak(
+    a: Extract<GdbAction, { kind: "break" }>,
+    out: string[],
+    cond: string | null = null,
+  ): void {
     const where = this.resolve(a.at, out);
     if (where === null) return;
     const bp: Breakpoint = {
@@ -448,7 +464,7 @@ class Engine implements GdbSession {
       line: where.line,
       func: where.func,
       temporary: a.temporary,
-      cond: a.cond ?? null,
+      cond,
       ignore: 0,
       enabled: true,
       hits: 0,
@@ -472,13 +488,13 @@ class Engine implements GdbSession {
 
   private step(a: Extract<GdbAction, { kind: "step" }>, out: string[]): void {
     if (this.notRunning(out)) return;
+    // step, next and until move the innermost frame, whatever frame is selected.
+    this.selected = 0;
     for (let i = 0; i < a.count && this.running; i++) {
       const m = this.machine!;
       const origin = { func: m.frame(0).func, depth: m.depth };
-      const before = out.length;
       this.go({ kind: a.mode }, out, origin);
-      if (this.pendingExit !== null && i + 1 < a.count) break;
-      void before;
+      if (this.pendingExit !== null) break;
     }
   }
 
@@ -521,20 +537,22 @@ class Engine implements GdbSession {
     if (shown < total) out.push("(More stack frames follow...)");
   }
 
+  /** What an expression sees: the selected frame, or only the globals with no process. */
+  private scope() {
+    const m = this.machine ?? this.prepare();
+    return m.memory(this.running ? this.selected : m.depth);
+  }
+
   private print(expr: string, out: string[]): void {
-    const r = evalGdbCommand(
-      expr,
-      this.memory(this.running ? this.selected : (this.machine?.depth ?? 0)),
-    );
-    if (!r.ok)
-      out.push(r.error.replace(/^unknown symbol "(.*)"$/, 'No symbol "$1" in current context.'));
+    const r = evalGdbCommand(expr, this.scope());
+    if (!r.ok) out.push(gdbError(r.error));
     else if (r.kind === "print") out.push(`$${String(++this.history)} = ${r.output}`);
     else out.push(r.output);
   }
 
   private infoBreakpoints(out: string[]): void {
     if (this.bps.length + this.watches.length === 0) {
-      out.push("No breakpoints or watchpoints.");
+      out.push("No breakpoints, watchpoints, tracepoints, or catchpoints.");
       return;
     }
     out.push("Num     Type           Disp Enb Address            What");
@@ -564,30 +582,29 @@ class Engine implements GdbSession {
   }
 
   private watch(a: Extract<GdbAction, { kind: "watch" }>, out: string[]): void {
-    const level = this.running ? this.selected : (this.machine?.depth ?? 0);
-    const probe = this.machine ?? this.prepare();
-    const current = evalGdbCommand(`print ${a.expr}`, probe.memory(level));
-    if (!current.ok) {
-      out.push(current.error);
+    if (a.mode !== "watch") {
+      // The engine does not see reads: a read watchpoint would never stop.
+      out.push(`Comando "${a.mode}" não faz parte deste treino.`);
       return;
     }
+    const current = evalGdbCommand(`print ${a.expr}`, this.scope());
+    if (!current.ok) {
+      out.push(gdbError(current.error));
+      return;
+    }
+    const probe = this.machine ?? this.prepare();
     const globalOnly = evalGdbCommand(`print ${a.expr}`, probe.memory(probe.depth)).ok;
-    const labels = {
-      watch: "Hardware watchpoint",
-      rwatch: "Hardware read watchpoint",
-      awatch: "Hardware access (read/write) watchpoint",
-    };
     const w: Watchpoint = {
       id: this.nextId++,
       expr: a.expr,
       label: a.expr,
       depth: globalOnly || !this.running ? 0 : probe.depth - this.selected,
       old: current.output,
-      enabled: a.mode === "watch",
+      enabled: true,
       hits: 0,
     };
     this.watches.push(w);
-    out.push(`${labels[a.mode]} ${String(w.id)}: ${a.expr}`);
+    out.push(`Hardware watchpoint ${String(w.id)}: ${a.expr}`);
   }
 
   private prepare(): Machine {
@@ -621,12 +638,13 @@ class Engine implements GdbSession {
         } else out.push("The program is not being run.");
         return;
       case "break":
-        this.addBreak(action, out);
+        // gdb keeps and shows the condition as typed; the parser normalizes it.
+        this.addBreak(action, out, /\sif\s+(.+)$/.exec(text)?.[1]?.trim() ?? action.cond ?? null);
         return;
       case "condition": {
         const b = this.bps.find((x) => x.id === action.id);
         if (b === undefined) out.push(`No breakpoint number ${String(action.id)}.`);
-        else b.cond = action.cond;
+        else b.cond = /^\S+\s+\d+\s+(.+)$/.exec(text)?.[1]?.trim() ?? action.cond;
         return;
       }
       case "ignore": {
@@ -646,6 +664,10 @@ class Engine implements GdbSession {
         return;
       }
       case "bp-op": {
+        const known = [...this.bps, ...this.watches].map((x) => x.id);
+        for (const id of action.ids) {
+          if (!known.includes(id)) out.push(`No breakpoint number ${String(id)}.`);
+        }
         const hit = (id: number) => action.ids.length === 0 || action.ids.includes(id);
         if (action.op === "delete") {
           this.bps = this.bps.filter((b) => !hit(b.id));
@@ -701,7 +723,7 @@ class Engine implements GdbSession {
         return;
       }
       case "frame":
-        if (!this.running) out.push("No stack.");
+        if (!this.running) out.push("No registers.");
         else if (action.index >= this.machine!.depth)
           out.push("No frame at level " + String(action.index) + ".");
         else this.selectFrame(action.index, out);
@@ -716,15 +738,20 @@ class Engine implements GdbSession {
         this.print(text, out);
         return;
       case "display": {
+        const r = evalGdbCommand(`print ${action.expr}`, this.scope());
+        if (!r.ok) {
+          out.push(gdbError(r.error));
+          return;
+        }
         const d: Display = { id: this.nextDisplay++, expr: action.expr };
         this.displays.push(d);
-        if (this.running) {
-          const v = this.valueText(d.expr, this.selected);
-          if (v !== null) out.push(`${String(d.id)}: ${d.expr} = ${v}`);
-        }
+        out.push(`${String(d.id)}: ${d.expr} = ${r.output}`);
         return;
       }
       case "undisplay":
+        for (const id of action.ids) {
+          if (!this.displays.some((d) => d.id === id)) out.push(`No display number ${String(id)}.`);
+        }
         this.displays =
           action.ids.length === 0 ? [] : this.displays.filter((d) => !action.ids.includes(d.id));
         return;
@@ -751,6 +778,7 @@ class Engine implements GdbSession {
         : fn.scopes
             .filter((s) => s.from <= f.line && f.line <= s.to)
             .flatMap((s) => s.vars.map((v) => v.name))
+            .filter((n) => !fn.params.some((p) => p.name === n))
             .reverse();
     if (names.length === 0) {
       out.push(topic === "args" ? "No arguments." : "No locals.");
@@ -772,6 +800,11 @@ class Engine implements GdbSession {
         /^(?:p|print|inspect|call|output|x|whatis|ptype)(?:\/[a-z0-9]+)?(?:\s|$)/.test(text);
       if (printLike) {
         this.print(text.replace(/^(?:inspect|call)\b/, "print"), out);
+      } else if (/^f(?:rame)?$/.test(text)) {
+        if (this.running) this.selectFrame(this.selected, out);
+        else out.push("No stack.");
+      } else if (text === "display") {
+        if (this.running) this.showDisplays(out, this.selected);
       } else {
         const parsed = parseCommand(text);
         if (!parsed.ok) out.push(parsed.error);
