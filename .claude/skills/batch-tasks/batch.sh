@@ -52,8 +52,9 @@
 #   BATCH_STOP_AT        epoch seconds: start nothing new after this
 #   BATCH_MIN_FREE_GB    free disk space required           (default 5)
 #   BATCH_MEMORY_HIGH    memory where the kernel starts to throttle the
-#                        batch (systemd scope MemoryHigh)    (default 3584M)
-#   BATCH_MEMORY_MAX     hard memory cap of the batch       (default 4608M)
+#                        batch (systemd scope MemoryHigh)    (default 1280M)
+#   BATCH_MEMORY_MAX     hard memory cap of the whole batch, agents and
+#                        commands, without swap (ADR-T122-2) (default 1536M)
 #                        "off" disables both.
 #   BATCH_NOTIFY         desktop notifications: on or off   (default on)
 #   BATCH_NOTIFY_BIN     notification command               (default notify-send)
@@ -1062,9 +1063,11 @@ cmd_run() {
     mkdir -p "$B"
     if [[ -z ${BATCH_SCOPED:-} && ${BATCH_MEMORY_MAX:-} != off ]] && command -v systemd-run >/dev/null; then
         export BATCH_SCOPED=1
+        # Commands stay inside this scope instead of opening their own (limit-shell.sh).
+        export POPIS_LIMITED=1
         exec systemd-run --user --scope --quiet --unit="popis-batch-$$" \
-            -p MemoryHigh="${BATCH_MEMORY_HIGH:-3584M}" -p MemoryMax="${BATCH_MEMORY_MAX:-4608M}" \
-            -p MemorySwapMax=1G bash "$0" run
+            -p MemoryHigh="${BATCH_MEMORY_HIGH:-1280M}" -p MemoryMax="${BATCH_MEMORY_MAX:-1536M}" \
+            -p MemorySwapMax=0 bash "$0" run
     fi
     if [[ -z ${BATCH_INHIBITED:-} ]] && command -v systemd-inhibit >/dev/null; then
         export BATCH_INHIBITED=1

@@ -8,6 +8,8 @@ const pagesBase = "/popis/";
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
+  // One worker inside the 1 GiB / one CPU limit of the limit shell (ADR-T122-1).
+  workers: 1,
   forbidOnly: true,
   reporter: "list",
   use: { trace: "retain-on-failure" },

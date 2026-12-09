@@ -170,7 +170,7 @@ the gates.
 | Network down | Runner checks `api.anthropic.com` before every attempt and after a failure, waits until it answers, resumes. |
 | PC crash, reboot, killed runner | State files are written atomically. Run `batch.sh run` again: the task marked `running` gets a fresh session that continues from the git state. |
 | Laptop going to sleep | The runner holds a `systemd-inhibit` lock (sleep, idle, lid switch) while it runs. |
-| A test eats the RAM | The batch runs in a `systemd-run --user --scope` with `MemoryHigh`/`MemoryMax`: only the test dies. |
+| A test eats the RAM | The whole batch (agents and commands) runs in a `systemd-run --user --scope` capped at 1.5 GiB without swap (`MemoryHigh=1280M`, `MemoryMax=1536M`, ADR-T122-2); commands carry a higher OOM score, so the test dies, not the agent. |
 | A command | Allowed, in the sandbox, unless it is on the deny list; a denied one is refused, never a prompt, and the session does without it or blocks `blocked-env`. |
 | A question for the owner | `AskUserQuestion` is disabled. The session follows the plan's answers and its *Open choices* policy, or blocks `blocked-owner`. |
 | Session commits on `main`, deletes a branch, adds a tag | The ref guard puts it back, keeps the session's work under `refs/batch/rescue/`, marks `blocked-env`. |

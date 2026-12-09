@@ -198,10 +198,27 @@ formato quebrar os dados de um deles, migre os dados e mantenha o teste.
 | Gate | Comando | Precisa |
 |------|---------|---------|
 | Tipos | `tsc --noEmit` | zero erros, `strict` ligado |
-| Lint | `eslint .` | zero avisos |
+| Lint | `node scripts/lint.mjs` (ESLint em lotes) | zero avisos |
 | Formato | `prettier --check .` | sem diff |
 | Testes | `vitest run` | tudo passa, incluindo propriedade e regressões; falha com `.only`/`.skip` |
 | Build | `vite build` | compila |
+
+**Limite de recursos (ADR-T122-1, ADR-T122-2).** Durante a implementação
+de tasks, o batch e o planejamento, o consumo total (agente mais comandos)
+não passa de **1,5 GiB**.
+
+- Abra sessões interativas com `scripts/limited-session.sh claude` (ou
+  `… claude -c`). Um hook de início de sessão avisa quando ela começou fora
+  do teto.
+- O `batch.sh run` já põe o batch inteiro sob o mesmo teto.
+- Todo `npm run` e `npx` passa pelo `scripts/limit-shell.sh` (`script-shell`
+  do `.npmrc`), com duas CPUs e 768 MB de heap do Node. Dentro de uma sessão
+  limitada, o comando fica no teto da sessão e morre antes do agente. Fora
+  dela, ganha um escopo próprio de 1 GiB sem swap.
+- O Vitest e o Playwright usam um worker, e o lint roda em lotes de pastas.
+- Não contorne o limite: nada de `node_modules/.bin/...` direto, aumentar o
+  heap ou rodar comandos pesados em paralelo. Um comando que não caiba é
+  dividido ou ganha uma exceção num ADR.
 
 Fora do `check`:
 
