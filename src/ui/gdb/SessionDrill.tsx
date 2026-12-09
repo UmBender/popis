@@ -60,7 +60,7 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
 
   const runCommand = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key !== "Enter" || command.trim() === "") return;
-    const output = session.current?.exec(command) ?? "";
+    const output = session.current!.exec(command);
     setEntries((list) => [...list, { command, output }]);
     setCommand("");
   };
@@ -70,7 +70,7 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
     const correct = checkSessionAnswer(item, answer);
     const result = scoreSession(item, {
       correct,
-      commands: session.current?.commandCount ?? 0,
+      commands: session.current!.commandCount,
       ms: now - startedAt.current,
     });
     const event: TrainingEvent = {
