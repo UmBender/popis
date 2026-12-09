@@ -200,3 +200,19 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
   `program` (para testar o caminho que roda). A metade "executável nas
   unidades 2–9" do AC-4 vai para a [[T121 GDB - executar comandos nas
   lições]]; o teste correspondente é trocado pelos do novo AC-4.
+- 2026-12-09 — WIP (sessão com o dono, limite de uso atingido). Feito: o
+  motor foi comparado com o gdb 18.1 comando a comando, e 17 bugs da própria
+  feature foram corrigidos, cada um com o teste de regressão vermelho antes
+  (`tests/regressions/T53-session-*.test.ts`); oráculo 119/119 após as
+  correções anteriores (a última rodada, depois de
+  `fix(T53): scope condition names…`, não foi conferida). Limitações
+  conhecidas, sem correção: watch numa variável do `main` até o fim e
+  `step` para fora do `main` (o gdb para na libc, sem fonte); `x` e `p/x`
+  seguem o avaliador da T26. **Falta:** testes de cobertura para
+  `session.ts` (info breakpoints com ignore/watch, finish de void,
+  until/advance que retornam, up/down com contagem, start, kill, sinal +
+  continue, condições `&&`/`||`/comparadores) e `SessionDrill.tsx` (Enter
+  vazio, `Próxima sessão`, saída vazia, entrada vazia); rodar
+  `npm run gdb:oracle -- --session`, `npm run check:full`,
+  `npm run test:e2e`; registrar `UNATTENDED CHOICE` para
+  `scripts/screenshots.mjs` e `Telas.md`; status `review`.
