@@ -87,6 +87,7 @@ import { PanelTitle, ReferencesContext, type References } from "./shell/panel";
 import { loadPrefs, savePrefs, type ShellPrefs } from "./shell/prefs";
 import { itemById, modeOf, type ItemId } from "./shell/sections";
 import { isControl, Shell, type TreeState } from "./shell/Shell";
+import { NotebookTypingScreen } from "./NotebookTypingScreen";
 import { TextTypingScreen } from "./TextTypingScreen";
 import { TypingScreen, type TypingTabId } from "./TypingScreen";
 import type { EditPracticeFocus } from "./vim/EditDrill";
@@ -1189,6 +1190,18 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             onOpenText={() => {
               choose("text");
             }}
+            onSelectTab={selectTypingTab}
+            autoFocusTab={focusTypingTab}
+          />
+        );
+      case "notebook":
+        return (
+          <NotebookTypingScreen
+            clock={clock}
+            store={viewStore}
+            newSeed={viewSeed}
+            onBack={backToMode}
+            onRunning={handleRunning}
             onSelectTab={selectTypingTab}
             autoFocusTab={focusTypingTab}
           />

@@ -61,7 +61,7 @@ import { RoundBar } from "./shell/RoundBar";
 import { isControl, isField } from "./shell/Shell";
 import { useTimer } from "./useTimer";
 
-export type TypingTabId = "text" | "typing" | "typing-weak";
+export type TypingTabId = "text" | "typing" | "typing-weak" | "notebook";
 
 export type TypingPhase = "config" | "round";
 
@@ -69,6 +69,7 @@ export const TYPING_TABS: readonly GroupTab<TypingTabId>[] = [
   { id: "text", label: "Texto" },
   { id: "typing", label: "Código" },
   { id: "typing-weak", label: "Pontos fracos" },
+  { id: "notebook", label: "Notebook" },
 ];
 
 export type TypingScreenProps = {

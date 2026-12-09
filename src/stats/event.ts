@@ -8,6 +8,7 @@ export const DRILLS = [
   "typing.code",
   "typing.text",
   "typing.weak",
+  "typing.notebook",
   "gdb.cmd",
   "gdb.out",
   "shell.cmd",
