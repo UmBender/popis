@@ -1,7 +1,7 @@
 ---
 id: T119
 title: Digitação - acentos e teclas mortas
-status: in-progress
+status: review
 wave: 0
 branch: task/T119-typing-accents
 depends_on: [T117]
@@ -148,11 +148,11 @@ Escolhas sem o dono (UNATTENDED CHOICE): ver *Log*.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T119): …`
-- [ ] tests — `test(T119): …`
-- [ ] models — `feat(T119): …`
-- [ ] behaviour — `feat(T119): …`
-- [ ] quality — `chore(T119): …`
-- [ ] docs — `docs(T119): …`
+- [x] tests — `test(T119): …`
+- [x] models — `feat(T119): …`
+- [x] behaviour — `feat(T119): …`
+- [x] quality — `chore(T119): …`
+- [x] docs — `docs(T119): …`
 
 ## Log
 
@@ -178,3 +178,17 @@ Escolhas sem o dono (UNATTENDED CHOICE): ver *Log*.
 
 - 2026-12-09 — TEST REPAIR: `curriculum.test.ts` (`new keys come in blocks…`, `lessonPassed checks…`) indexed the ABNT2 units by position (`units[9]` = CP II, `[8]` = CP I); the Acentos unit (AC-1) shifts them to `[10]` and `[9]`. Same assertions, same values.
 - 2026-12-09 — TEST REPAIR: `TypingLearnScreen.flow.test.tsx` `typeAll` typed each char of the lesson as a plain key; the lessons after Acentos (practice, CP, final) now contain accented letters, which AC-3/AC-4 say need the dead key first. `typeAll` sends `Dead` before an accented letter; no assertion changed.
+- 2026-12-09: passos 5–7 feitos (batch, fase de implementação). Passo 5:
+  `accents.ts`, `pressDeadKey`/`expectedStep`/`stepKey`, regra de
+  `pressKey` com acento, `lessonAccuracy` nova, unidade `accents` no
+  ABNT2, `traceLesson` e a tela (`Dead` + `typing-learn-compose`).
+  Passo 6: removidos os `?? ""` inalcançáveis do motor (limiar de 100%
+  de ramos em `src/typing`). Gates: `npm run check` verde (357 arquivos,
+  6576 testes), `tests/e2e/typing-learn.spec.ts` verde, cobertura
+  direcionada sem `ERROR`.
+- 2026-12-09: sem desvio do spec nem de *Files owned*, exceto os dois
+  `TEST REPAIR` acima (índices das unidades no currículo e `typeAll` do
+  teste de fluxo) e o `TypingLearnScreen.flow.test.tsx`, que entra em
+  *Files owned* só para o reparo.
+- Verificações manuais: digitar a unidade Acentos num teclado ABNT2 real
+  no Chromium e no Firefox (os eventos de tecla morta diferem).
