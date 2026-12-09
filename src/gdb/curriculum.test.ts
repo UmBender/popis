@@ -226,7 +226,7 @@ describe("T53 curriculum", () => {
   it("executeLessonCommand returns null for every lesson program, all outside the T27 subset", () => {
     expect(commandExercises.length).toBeGreaterThan(0);
     for (const e of commandExercises) {
-      expect(executeLessonCommand(e, e.canonical), e.id).toBeNull();
+      expect(executeLessonCommand(e, e.canonical), `${e.programId}: ${e.canonical}`).toBeNull();
     }
   });
 
