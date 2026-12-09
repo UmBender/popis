@@ -1,3 +1,5 @@
+import { composition, deadCharFor } from "./accents";
+
 /** Lesson engine of the typing path: the cursor stops on errors (ADR-T116-2). */
 export type LessonState = {
   readonly target: string;
@@ -7,6 +9,8 @@ export type LessonState = {
   readonly lastError: string | null;
   readonly startedAt: number | null;
   readonly finishedAt: number | null;
+  /** The right dead key of the accented char at the cursor was typed (ADR-T119-1). */
+  readonly deadPending: boolean;
 };
 
 export function startLesson(target: string): LessonState {
@@ -18,6 +22,7 @@ export function startLesson(target: string): LessonState {
     lastError: null,
     startedAt: null,
     finishedAt: null,
+    deadPending: false,
   };
 }
 
@@ -25,7 +30,8 @@ export function startLesson(target: string): LessonState {
 export function pressKey(state: LessonState, key: string, now: number): LessonState {
   if (key.length !== 1 || isLessonDone(state)) return state;
   const startedAt = state.startedAt ?? now;
-  if (key === state.target[state.cursor]) {
+  const accented = composition("abnt2", state.target[state.cursor]!) !== null;
+  if (key === state.target[state.cursor] && (!accented || state.deadPending)) {
     const cursor = state.cursor + 1;
     return {
       ...state,
@@ -34,6 +40,7 @@ export function pressKey(state: LessonState, key: string, now: number): LessonSt
       lastError: null,
       startedAt,
       finishedAt: cursor === state.target.length ? now : null,
+      deadPending: false,
     };
   }
   return {
@@ -42,11 +49,59 @@ export function pressKey(state: LessonState, key: string, now: number): LessonSt
     keystrokes: state.keystrokes + 1,
     lastError: key,
     startedAt,
+    deadPending: accented ? false : state.deadPending,
   };
 }
 
+/** A `key === "Dead"` keydown with its physical `code` and Shift (ADR-T119-1). */
+export function pressDeadKey(
+  state: LessonState,
+  code: string,
+  shift: boolean,
+  now: number,
+): LessonState {
+  if (isLessonDone(state)) return state;
+  const startedAt = state.startedAt ?? now;
+  const dead = deadCharFor(code, shift);
+  const comp = composition("abnt2", state.target[state.cursor]!);
+  if (comp !== null && !state.deadPending && dead === comp.dead.char) {
+    return {
+      ...state,
+      keystrokes: state.keystrokes + 1,
+      lastError: null,
+      startedAt,
+      deadPending: true,
+    };
+  }
+  return {
+    ...state,
+    errors: state.errors + 1,
+    keystrokes: state.keystrokes + 1,
+    lastError: dead ?? "Dead",
+    startedAt,
+    deadPending: false,
+  };
+}
+
+/** What the trace expects now: the accent, the composed letter or the char. */
+export function expectedStep(state: LessonState): string {
+  if (isLessonDone(state)) return "";
+  const ch = state.target[state.cursor]!;
+  const comp = composition("abnt2", ch);
+  return comp !== null && !state.deadPending ? comp.dead.char : ch;
+}
+
+/** The char whose key is pressed now: the accent, the plain vowel or the char. */
+export function stepKey(state: LessonState): string {
+  if (isLessonDone(state)) return "";
+  const ch = state.target[state.cursor]!;
+  const comp = composition("abnt2", ch);
+  if (comp === null) return ch;
+  return state.deadPending ? comp.letter : comp.dead.char;
+}
+
 export function lessonAccuracy(state: LessonState): number {
-  return state.keystrokes === 0 ? 1 : state.cursor / state.keystrokes;
+  return state.keystrokes === 0 ? 1 : (state.keystrokes - state.errors) / state.keystrokes;
 }
 
 export function lessonWpm(state: LessonState, now: number): number {

@@ -5,7 +5,9 @@ import { manualClock } from "../core/clock";
 import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import { loadTypingLearn, saveTypingLearn } from "../storage/typing-learn";
+import { composition, compositionHint } from "../typing/learn/accents";
 import { curriculum } from "../typing/learn/curriculum";
+import { keyStroke } from "../typing/learn/layouts";
 import { generateLesson } from "../typing/learn/lesson-text";
 import { TypingLearnScreen } from "./TypingLearnScreen";
 
@@ -161,6 +163,52 @@ describe("TypingLearnScreen", () => {
     expect(screen.queryByTestId("typing-learn-finger")).toBeNull();
     press(wrongFor(text[0]!));
     expect(screen.getByTestId("typing-learn-hint").textContent).toBe("Tecla errada");
+  });
+
+  it("accents lesson takes the dead key then the composed letter", () => {
+    const store = memoryStore();
+    const accents = ABNT2.findIndex((u) => u.id === "accents");
+    expect(accents).toBeGreaterThan(0);
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: passedUpTo(accents), us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    expect(text).toBe(generateLesson("abnt2", ABNT2[accents]!.lessons[0]!, 1));
+    const ch = text[0]!;
+    const comp = composition("abnt2", ch)!;
+    const nextKey = () =>
+      screen
+        .getByTestId("virtual-keyboard")
+        .querySelector('[data-next="true"]')
+        ?.getAttribute("data-key");
+    expect(screen.getByTestId("typing-learn-compose").textContent).toBe(compositionHint(ch));
+    expect(nextKey()).toBe(keyStroke("abnt2", comp.dead.char)!.key);
+    press("Dead", { code: comp.dead.code, shiftKey: comp.dead.shift });
+    expect(cursorIndex()).toBe(0);
+    expect(nextKey()).toBe(comp.letter);
+    press(ch);
+    expect(cursorIndex()).toBe(1);
+    expect(screen.getByText("Precisão 100%")).toBeTruthy();
+  });
+
+  it("accents lesson rejects the letter without the dead key", () => {
+    const store = memoryStore();
+    const accents = ABNT2.findIndex((u) => u.id === "accents");
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: passedUpTo(accents), us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const ch = shownText()[0]!;
+    const comp = composition("abnt2", ch)!;
+    press(ch);
+    expect(cursorIndex()).toBe(0);
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe(`Esperado: ${comp.dead.char}`);
+    expect(screen.getByText("Precisão 0%")).toBeTruthy();
+  });
+
+  it("compose hint is absent outside accented letters", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(screen.queryByTestId("typing-learn-compose")).toBeNull();
   });
 
   it("ctrl backspace does not change the lesson", () => {

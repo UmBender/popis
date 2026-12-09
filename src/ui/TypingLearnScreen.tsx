@@ -17,12 +17,16 @@ import {
   type LessonSpec,
   type UnitSpec,
 } from "../typing/learn/curriculum";
+import { compositionHint } from "../typing/learn/accents";
 import {
+  expectedStep,
   isLessonDone,
   lessonAccuracy,
   lessonWpm,
+  pressDeadKey,
   pressKey,
   startLesson,
+  stepKey,
   type LessonState,
 } from "../typing/learn/lesson-engine";
 import { generateLesson } from "../typing/learn/lesson-text";
@@ -139,12 +143,15 @@ export function TypingLearnScreen({
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || isDone(current)) return;
-      if (event.key.length !== 1) return;
+      const dead = event.key === "Dead";
+      if (event.key.length !== 1 && !dead) return;
       event.preventDefault();
-      const state = pressKey(current.state, event.key, clock.now());
+      const state = dead
+        ? pressDeadKey(current.state, event.code, event.shiftKey, clock.now())
+        : pressKey(current.state, event.key, clock.now());
       const wrongKeys =
         state.lastError !== null && state.errors > current.state.errors
-          ? [...current.wrongKeys, current.state.target[current.state.cursor]!]
+          ? [...current.wrongKeys, expectedStep(current.state)]
           : current.wrongKeys;
       const trace = traceLesson(current.trace, current.state, state, clock.now());
       const updated = { ...current, state, wrongKeys, trace };
@@ -314,8 +321,10 @@ function LessonView({
 }): ReactNode {
   const { state, unit } = open;
   const help = showsKeyboardHelp(unit.id);
-  const expected = state.target[state.cursor]!;
-  const stroke = keyStroke(layout, expected)!;
+  const expected = expectedStep(state);
+  const step = stepKey(state);
+  const stroke = keyStroke(layout, step)!;
+  const compose = compositionHint(state.target[state.cursor]!);
   const hint =
     state.lastError === null ? null : help ? `Esperado: ${keyCaption(expected)}` : "Tecla errada";
   return (
@@ -331,6 +340,11 @@ function LessonView({
           </span>
         ))}
       </div>
+      {compose === null ? null : (
+        <p className="typing-learn-compose muted" data-testid="typing-learn-compose">
+          {compose}
+        </p>
+      )}
       <p className="typing-learn-stats">Precisão {percent(lessonAccuracy(state))}%</p>
       <p className="typing-learn-hint muted" data-testid="typing-learn-hint">
         {hint}
@@ -341,7 +355,7 @@ function LessonView({
             {fingerLabel(stroke.finger)}
             {stroke.shift ? " + Shift" : ""}
           </p>
-          <VirtualKeyboard layout={layout} next={expected} wrong={state.lastError} />
+          <VirtualKeyboard layout={layout} next={step} wrong={state.lastError} />
         </>
       ) : null}
     </Card>

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { isLessonDone, lessonAccuracy, lessonWpm, pressKey, startLesson } from "./lesson-engine";
+import {
+  expectedStep,
+  isLessonDone,
+  lessonAccuracy,
+  lessonWpm,
+  pressDeadKey,
+  pressKey,
+  startLesson,
+  stepKey,
+} from "./lesson-engine";
 
 describe("lesson engine", () => {
   it("startLesson starts with the cursor at zero and no keystrokes", () => {
@@ -11,6 +20,7 @@ describe("lesson engine", () => {
       lastError: null,
       startedAt: null,
       finishedAt: null,
+      deadPending: false,
     });
   });
 
@@ -85,5 +95,110 @@ describe("lesson engine", () => {
     const s = pressKey(startLesson("fjfjf"), "f", 0);
     expect(lessonWpm(s, 12000)).toBeCloseTo(0.2 / 0.2);
     expect(lessonWpm(s, 0)).toBe(0);
+  });
+});
+
+describe("lesson engine dead keys", () => {
+  const acute = (state: ReturnType<typeof startLesson>, now = 1000) =>
+    pressDeadKey(state, "BracketLeft", false, now);
+
+  it("dead key then composed letter advances the cursor by one char", () => {
+    const dead = acute(startLesson("áb"), 500);
+    expect(dead).toMatchObject({
+      cursor: 0,
+      deadPending: true,
+      keystrokes: 1,
+      errors: 0,
+      lastError: null,
+      startedAt: 500,
+    });
+    const letter = pressKey(dead, "á", 900);
+    expect(letter).toMatchObject({ cursor: 1, deadPending: false, keystrokes: 2, errors: 0 });
+  });
+
+  it("shifted dead keys compose crase and circumflex", () => {
+    let s = pressDeadKey(startLesson("àô"), "BracketLeft", true, 1);
+    s = pressKey(s, "à", 2);
+    s = pressDeadKey(s, "Quote", true, 3);
+    s = pressKey(s, "ô", 4);
+    expect(s).toMatchObject({ cursor: 2, errors: 0, keystrokes: 4, finishedAt: 4 });
+    expect(isLessonDone(s)).toBe(true);
+  });
+
+  it("accuracy counts both steps of an accented letter", () => {
+    let s = pressDeadKey(startLesson("ãa"), "Quote", false, 1);
+    s = pressKey(s, "ã", 2);
+    s = pressKey(s, "a", 3);
+    expect(lessonAccuracy(s)).toBe(1);
+    const wrong = pressKey(startLesson("ã"), "a", 1);
+    expect(lessonAccuracy(wrong)).toBe(0);
+  });
+
+  it("accuracy of plain keys stays right keys over keystrokes", () => {
+    let s = pressKey(startLesson("fj"), "f", 1);
+    s = pressKey(s, "k", 2);
+    s = pressKey(s, "j", 3);
+    expect(lessonAccuracy(s)).toBeCloseTo(2 / 3);
+  });
+
+  it("composed letter without the dead key is an error and the cursor stays", () => {
+    const s = pressKey(startLesson("á"), "á", 1);
+    expect(s).toMatchObject({ cursor: 0, errors: 1, keystrokes: 1, lastError: "á" });
+    const plain = pressKey(startLesson("á"), "a", 1);
+    expect(plain).toMatchObject({ cursor: 0, errors: 1, lastError: "a", deadPending: false });
+  });
+
+  it("wrong dead key is an error that names the accent it types", () => {
+    const s = pressDeadKey(startLesson("á"), "Quote", false, 1);
+    expect(s).toMatchObject({ cursor: 0, errors: 1, lastError: "~", deadPending: false });
+    const crase = pressDeadKey(startLesson("á"), "BracketLeft", true, 1);
+    expect(crase).toMatchObject({ errors: 1, lastError: "`", deadPending: false });
+  });
+
+  it("unknown dead key is an error recorded as Dead", () => {
+    const s = pressDeadKey(startLesson("á"), "Backquote", false, 1);
+    expect(s).toMatchObject({ errors: 1, keystrokes: 1, lastError: "Dead", startedAt: 1 });
+  });
+
+  it("dead key on a plain char is an error", () => {
+    const s = acute(startLesson("a"));
+    expect(s).toMatchObject({ cursor: 0, errors: 1, lastError: "´", deadPending: false });
+  });
+
+  it("second dead key while one is pending is an error that drops it", () => {
+    const s = acute(acute(startLesson("á")));
+    expect(s).toMatchObject({ cursor: 0, errors: 1, keystrokes: 2, deadPending: false });
+  });
+
+  it("wrong letter after the dead key is an error that drops the pending accent", () => {
+    const s = pressKey(acute(startLesson("á")), "é", 2);
+    expect(s).toMatchObject({ cursor: 0, errors: 1, lastError: "é", deadPending: false });
+    const again = pressKey(acute(s), "á", 3);
+    expect(again).toMatchObject({ cursor: 1, errors: 1, keystrokes: 4 });
+  });
+
+  it("dead key after the lesson is done changes nothing", () => {
+    const done = pressKey(startLesson("a"), "a", 1);
+    expect(acute(done, 2)).toBe(done);
+  });
+
+  it("expectedStep is the accent, then the composed letter, then the next char", () => {
+    const start = startLesson("éx");
+    expect(expectedStep(start)).toBe("´");
+    const dead = acute(start);
+    expect(expectedStep(dead)).toBe("é");
+    const letter = pressKey(dead, "é", 2);
+    expect(expectedStep(letter)).toBe("x");
+    expect(expectedStep(pressKey(letter, "x", 3))).toBe("");
+  });
+
+  it("stepKey is the accent, then the plain vowel, then the next char", () => {
+    const start = startLesson("âx");
+    expect(stepKey(start)).toBe("^");
+    const dead = pressDeadKey(start, "Quote", true, 1);
+    expect(stepKey(dead)).toBe("a");
+    const letter = pressKey(dead, "â", 2);
+    expect(stepKey(letter)).toBe("x");
+    expect(stepKey(pressKey(letter, "x", 3))).toBe("");
   });
 });

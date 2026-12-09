@@ -1,4 +1,4 @@
-import type { LessonState } from "../typing/learn/lesson-engine";
+import { expectedStep, type LessonState } from "../typing/learn/lesson-engine";
 import type { TypingState } from "../typing/engine";
 import { codeLineLengths, isUnitOnPace, type PaceRoundUnit } from "../typing/pace";
 import type { WordsState } from "../typing/words-engine";
@@ -83,9 +83,9 @@ export function traceLesson(
 ): KeyTrace {
   if (after.keystrokes <= before.keystrokes) return trace;
   const pos = before.cursor;
-  const expected = before.target[pos] as string;
+  const expected = expectedStep(before);
   const unit = [...before.target.slice(0, pos)].filter((c) => c === " ").length;
-  const ok = after.cursor > pos;
+  const ok = after.errors === before.errors;
   const typed = ok ? expected : (after.lastError as string);
   return [...trace, { at: now, unit, expected, typed, ok }];
 }

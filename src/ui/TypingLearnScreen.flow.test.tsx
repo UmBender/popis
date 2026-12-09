@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import { saveTypingLearn } from "../storage/typing-learn";
+import { composition } from "../typing/learn/accents";
 import { curriculum } from "../typing/learn/curriculum";
 import { generateLesson } from "../typing/learn/lesson-text";
 import { TypingLearnScreen } from "./TypingLearnScreen";
@@ -30,7 +31,13 @@ function setup(store: KeyValueStore = memoryStore(), onSelectTab = vi.fn()) {
 
 const shown = () => screen.getByTestId("typing-learn-text").textContent ?? "";
 const typeAll = () => {
-  for (const ch of shown()) fireEvent.keyDown(window, { key: ch });
+  for (const ch of shown()) {
+    const comp = composition("abnt2", ch);
+    if (comp !== null) {
+      fireEvent.keyDown(window, { key: "Dead", code: comp.dead.code, shiftKey: comp.dead.shift });
+    }
+    fireEvent.keyDown(window, { key: ch });
+  }
 };
 
 describe("TypingLearnScreen flow", () => {
