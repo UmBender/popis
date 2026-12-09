@@ -41,7 +41,7 @@ cabem nesse limite (decisões do dono, 2026-12-10).
   *Teste:* `tests/limits.test.ts` (`test runners use a single worker`).
 - **AC-4** `npm run lint` é `node scripts/lint.mjs`. O script roda o ESLint
   em lotes, um processo por vez: um lote para cada pasta de `src/`, outro
-  para cada pasta de primeiro nível e outro para os arquivos da raiz. Cada
+  para cada pasta de primeiro nível e outro para os arquivos soltos da raiz e de `src/`. Cada
   arquivo lintável aparece em exatamente um lote, e a saída é diferente de
   zero se algum lote falhar. *Testes:* `tests/limits.test.ts`:
   - `lint batches cover every file exactly once by folder`;
