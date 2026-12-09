@@ -1,7 +1,7 @@
 ---
 id: T117
 title: Digitação - tela da trilha e teclado virtual
-status: review
+status: done
 wave: 0
 branch: task/T117-typing-learn-screen
 depends_on: [T116]
