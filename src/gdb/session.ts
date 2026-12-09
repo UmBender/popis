@@ -25,6 +25,8 @@ type Breakpoint = {
   readonly line: number;
   readonly func: string;
   readonly temporary: boolean;
+  /** Set by `break` without a location: info breakpoints shows only the file and line. */
+  readonly bare: boolean;
   cond: string | null;
   ignore: number;
   enabled: boolean;
@@ -536,11 +538,44 @@ class Engine implements GdbSession {
       out.push(`No symbol "${unknown}" in current context.`);
       return;
     }
+    this.pushBreak(where, a.temporary, cond, false, out);
+  }
+
+  /** `break` or `tbreak` without a location: the line of the selected frame. */
+  private bareBreak(temporary: boolean, out: string[]): void {
+    if (!this.running) {
+      out.push("No default breakpoint address now.");
+      return;
+    }
+    const where = {
+      line: this.lineOf(this.selected),
+      func: this.machine!.frame(this.selected).func,
+    };
+    this.pushBreak(where, temporary, null, true, out);
+  }
+
+  private pushBreak(
+    where: { line: number; func: string },
+    temporary: boolean,
+    cond: string | null,
+    bare: boolean,
+    out: string[],
+  ): void {
+    const here = this.bps.filter((b) => b.line === where.line);
+    if (here.length > 0) {
+      const names = here.map((b) => `${String(b.id)}${b.enabled ? "" : " (disabled)"}`);
+      const list =
+        names.length === 1
+          ? names[0]!
+          : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
+      out.push(`Note: breakpoint${here.length === 1 ? "" : "s"} ${list} also set at pc ADDR.`);
+    }
     const bp: Breakpoint = {
       id: this.nextId++,
       line: where.line,
       func: where.func,
-      temporary: a.temporary,
+      temporary,
+      bare,
       cond,
       ignore: 0,
       enabled: true,
@@ -548,7 +583,7 @@ class Engine implements GdbSession {
     };
     this.bps.push(bp);
     out.push(
-      `${a.temporary ? "Temporary breakpoint" : "Breakpoint"} ${String(bp.id)} at ADDR: file ${this.file}, line ${String(bp.line)}.`,
+      `${temporary ? "Temporary breakpoint" : "Breakpoint"} ${String(bp.id)} at ADDR: file ${this.file}, line ${String(bp.line)}.`,
     );
   }
 
@@ -639,7 +674,7 @@ class Engine implements GdbSession {
       const f = this.funcs.get(b.func);
       const sig = `${b.func}(${(f?.params ?? []).map((p) => typeName(p.type)).join(", ")})`;
       const text = [
-        `${String(b.id).padEnd(8)}${"breakpoint".padEnd(15)}${(b.temporary ? "del" : "keep").padEnd(5)}${b.enabled ? "y" : "n"}   ADDR in ${sig} at ${this.file}:${String(b.line)}`,
+        `${String(b.id).padEnd(8)}${"breakpoint".padEnd(15)}${(b.temporary ? "del" : "keep").padEnd(5)}${b.enabled ? "y" : "n"}   ADDR ${b.bare ? "" : `in ${sig} at `}${this.file}:${String(b.line)}`,
       ];
       if (b.cond !== null) text.push(`\tstop only if ${b.cond}`);
       if (b.hits > 0)
@@ -907,7 +942,11 @@ class Engine implements GdbSession {
         if (this.running) this.showDisplays(out, this.selected);
       } else {
         const parsed = parseCommand(text);
-        if (!parsed.ok) out.push(parsed.error);
+        // The drill parser wants a location; gdb takes `break` alone as "here".
+        const bare = /^\S+$/.test(text) ? parseCommand(`${text} 1`) : null;
+        if (!parsed.ok && bare?.ok === true && bare.action.kind === "break")
+          this.bareBreak(bare.action.temporary, out);
+        else if (!parsed.ok) out.push(parsed.error);
         else this.dispatch(parsed.action, text, out);
       }
     } catch (err) {
