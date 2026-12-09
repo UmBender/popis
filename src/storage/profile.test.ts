@@ -109,6 +109,7 @@ const INCLUDED = [
   "popis.history.v1",
   "popis.icpc",
   "popis.icpc-results",
+  "popis.notebook",
   "popis.regex",
   "popis.regex-results",
   "popis.review-cards.v1",

@@ -297,7 +297,7 @@ describe("notebook typing screen: typing a template", () => {
     typePart(parts[1] ?? "");
     const lines = parts.join("\n").split("\n").length;
     const indexes = loadEvents(store)
-      .map((e) => e.extra["i"] as number)
+      .map((e) => e.extra["i"])
       .sort((a, b) => a - b);
     expect(indexes).toEqual(Array.from({ length: lines }, (_, i) => i));
   });

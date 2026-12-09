@@ -18,6 +18,7 @@ import {
 import { ICPC_KEY, ICPC_RESULTS_KEY } from "./icpc";
 import type { KeyValueStore } from "./kv";
 import { MIGRATED_KEY } from "./migrate";
+import { NOTEBOOK_KEY } from "./notebook";
 import { REGEX_KEY, REGEX_RESULTS_KEY } from "./regex";
 import { REGEX_LEARN_KEY } from "./regex-learn";
 import { REVIEW_CARDS_KEY } from "./review";
@@ -108,6 +109,7 @@ export const ROUND_KEYS: readonly string[] = [
   WA_RESULTS_KEY,
   ICPC_RESULTS_KEY,
   SHELL_RESULTS_KEY,
+  NOTEBOOK_KEY,
 ];
 
 /** Every key a profile may carry. */

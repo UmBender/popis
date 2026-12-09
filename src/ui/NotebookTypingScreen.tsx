@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import { codeEvents, traceCode, type KeyTrace } from "../stats/keytrace";
 import { recordEvents } from "../storage/events";
@@ -14,6 +14,7 @@ import {
   backspace,
   isFinished,
   marks,
+  type Mark,
   pressEnter,
   startTyping,
   typeableLength,
@@ -412,7 +413,7 @@ export function NotebookTypingScreen({
   }
 
   const { typing, done } = session;
-  const markCodes = marks(typing);
+  const markCodes = marks(typing).map((m) => MARK_CODES[m]);
   const elapsedS =
     typing.startedAt === null
       ? 0
@@ -496,17 +497,14 @@ export function NotebookTypingScreen({
             box.current?.focus();
           }}
         >
-          {[...step.text].map((ch, i) => {
-            const mark = markCodes[i] ?? "pending";
-            const classes = [`mark-${mark}`];
-            if (ch === " ") classes.push("space");
-            if (!done && i === typing.typed.length) classes.push("cursor");
-            return (
-              <span key={i} data-mark={mark} className={classes.join(" ")}>
-                {ch === "\n" && mark === "wrong" ? "↵\n" : ch}
-              </span>
-            );
-          })}
+          {lineStarts(step.text).map(({ start, text }) => (
+            <CodeLine
+              key={start}
+              text={text}
+              marks={markCodes.slice(start, start + text.length).join("")}
+              cursor={!done ? typing.typed.length - start : -1}
+            />
+          ))}
         </pre>
 
         {!running && !done && (
@@ -566,3 +564,49 @@ function templateNumber(session: Session): number {
 function contestCount(session: Session): number {
   return new Set(session.steps.map((s) => s.template.id)).size;
 }
+
+const MARK_CODES: Readonly<Record<Mark, string>> = { correct: "c", wrong: "w", pending: "p" };
+const MARKS_BY_CODE: Readonly<Record<string, Mark>> = { c: "correct", w: "wrong", p: "pending" };
+
+/** The text's lines, each with its trailing newline and its offset. */
+function lineStarts(text: string): { start: number; text: string }[] {
+  const out: { start: number; text: string }[] = [];
+  let start = 0;
+  for (const line of text.split(/(?<=\n)/)) {
+    out.push({ start, text: line });
+    start += line.length;
+  }
+  return out;
+}
+
+/** One line, one span per character; memoized so a key renders only its own line. */
+const CodeLine = memo(function CodeLine({
+  text,
+  marks: codes,
+  cursor,
+}: {
+  readonly text: string;
+  /** One code per character: c(orrect), w(rong) or p(ending). */
+  readonly marks: string;
+  /** Column of the cursor in this line, or outside [0, length) when absent. */
+  readonly cursor: number;
+}): ReactNode {
+  // Runs of characters with the same look share one span (the cursor has its own).
+  const runs: { classes: string; mark: Mark; text: string }[] = [];
+  [...text].forEach((ch, i) => {
+    const mark = MARKS_BY_CODE[codes.charAt(i)] ?? "pending";
+    const classes = [`mark-${mark}`];
+    if (ch === " " && mark === "wrong") classes.push("space");
+    if (i === cursor) classes.push("cursor");
+    const shown = ch === "\n" && mark === "wrong" ? "↵\n" : ch;
+    const last = runs[runs.length - 1];
+    const joined = classes.join(" ");
+    if (last !== undefined && last.classes === joined && i !== cursor) last.text += shown;
+    else runs.push({ classes: joined, mark, text: shown });
+  });
+  return runs.map((run, i) => (
+    <span key={i} data-mark={run.mark} className={run.classes}>
+      {run.text}
+    </span>
+  ));
+});
