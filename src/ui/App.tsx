@@ -294,6 +294,28 @@ function clickStart(): void {
   document.querySelector<HTMLButtonElement>('.screen.config button.start[type="submit"]')?.click();
 }
 
+/** Drills whose tree label alone is ambiguous outside the tree (T115). */
+const CHALLENGE_LABELS: Partial<Record<Challenge["drill"], string>> = {
+  "vim-motion": "Vim Movimento",
+  "vim-edit": "Vim Edição",
+  "gdb-commands": "GDB Comandos",
+  "gdb-output": "GDB Saída",
+  "regex-practice": "Regex Prática",
+  typing: "Digitação Código",
+  text: "Digitação Texto",
+  icpc: "ICPC Placar",
+};
+
+/** Name of a challenge drill in the lobby and in the copied result. */
+export function challengeLabel(drill: Challenge["drill"]): string {
+  const mode = calcMode(drill);
+  if (mode !== null) return MODES[mode].label;
+  const label = CHALLENGE_LABELS[drill];
+  if (label !== undefined) return label;
+  const entry = itemById(drill);
+  return entry.ariaLabel ?? entry.label;
+}
+
 function copyText(text: string): void {
   try {
     void navigator.clipboard.writeText(text).catch(() => undefined);
@@ -896,13 +918,6 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         }}
       />
     );
-  }
-
-  function challengeLabel(drill: Challenge["drill"]): string {
-    const mode = calcMode(drill);
-    if (mode !== null) return MODES[mode].label;
-    const entry = itemById(drill);
-    return entry.ariaLabel ?? entry.label;
   }
 
   function menuPanel(): ReactNode {
