@@ -141,3 +141,4 @@ antes do Treino do dia.
   `learnEvents`, leitores do drill `typing.learn`, gravação na tela,
   `pathStep`/`nextTraining`, `HomeScreen` e `App.startHome` (kind `path`
   abre Aprender).
+- 2026-12-09 — TEST REPAIR: `next.test.ts` "pathStep follows the chosen layout": o helper `progress(passed, layout)` grava os ids na trilha do próprio `layout`, então `progress(ids("us", 2), "abnt2")` fechava duas unidades de abnt2 em vez de "us fechado, abnt2 escolhido"; a asserção agora monta o progresso com `parseTypingLearn` (AC-5, "follows the chosen layout"). Mesma contagem de `expect`.

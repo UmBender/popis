@@ -192,7 +192,9 @@ describe("pathStep", () => {
   it("pathStep follows the chosen layout", () => {
     const units = curriculum("us");
     expect(pathStep(progress(ids("us", 2), "us"))?.unitId).toBe(units[2]!.id);
-    expect(pathStep(progress(ids("us", 2), "abnt2"))).toBeNull();
+    expect(
+      pathStep(parseTypingLearn({ layout: "abnt2", passed: { abnt2: [], us: ids("us", 2) } })),
+    ).toBeNull();
   });
 });
 
