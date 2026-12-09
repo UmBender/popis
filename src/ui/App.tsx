@@ -289,6 +289,11 @@ function readChallengeHash(): { state: ChallengeState | null; invalid: boolean }
   };
 }
 
+/** Presses the start button of the drill's configuration on screen. */
+function clickStart(): void {
+  document.querySelector<HTMLButtonElement>('.screen.config button.start[type="submit"]')?.click();
+}
+
 function copyText(text: string): void {
   try {
     void navigator.clipboard.writeText(text).catch(() => undefined);
@@ -452,16 +457,34 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     [prefs.open, updatePrefs],
   );
 
-  const handleRunning = useCallback((isRunning: boolean) => {
-    if (isRunning) setFocusTypingTab(false);
-    setRunning(isRunning);
-  }, []);
+  // Whether the drill's own screen is on a round or on its result (T111).
+  const onRound = useRef(false);
 
-  const leaveChallenge = () => {
+  const leaveChallenge = useCallback(() => {
     if (challengeRef.current !== null) setMountKey((n) => n + 1);
+    onRound.current = false;
     setChallenge(null);
     setInvalidLink(false);
-  };
+  }, []);
+
+  /** A drill going from its round back to the configuration ends the challenge (T111). */
+  const handleDrillRunning = useCallback(
+    (isRunning: boolean) => {
+      const left = onRound.current && !isRunning;
+      onRound.current = isRunning;
+      setRunning(isRunning);
+      if (left && challengeRef.current?.phase === "play") leaveChallenge();
+    },
+    [leaveChallenge],
+  );
+
+  const handleRunning = useCallback(
+    (isRunning: boolean) => {
+      if (isRunning) setFocusTypingTab(false);
+      handleDrillRunning(isRunning);
+    },
+    [handleDrillRunning],
+  );
 
   const choose = (id: ItemId) => {
     leaveChallenge();
@@ -577,6 +600,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   /** Opens the round of a challenge: calculation modes here, other drills on their own screen. */
   const startChallenge = (c: Challenge, delayS: number) => {
     setChallenge({ phase: "play", challenge: c, delayS, score: null });
+    onRound.current = false;
     setHome(false);
     setRunning(false);
     const mode = calcMode(c.drill);
@@ -611,10 +635,24 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   useEffect(() => {
     if (challenge?.phase !== "play" || startedChallenge.current === challenge.challenge) return;
     startedChallenge.current = challenge.challenge;
-    document
-      .querySelector<HTMLButtonElement>('.screen.config button.start[type="submit"]')
-      ?.click();
+    clickStart();
   }, [challenge]);
+
+  // After a challenge the drill asks for a seed to play again or to leave. If it
+  // stays on a round it is playing again: remount it outside the challenge and
+  // start a normal round (T111).
+  const [seedsAfterScore, setSeedsAfterScore] = useState(0);
+  const startAfterMount = useRef(false);
+  useEffect(() => {
+    if (!onRound.current || challengeRef.current?.phase !== "play") return;
+    startAfterMount.current = true;
+    leaveChallenge();
+  }, [seedsAfterScore, leaveChallenge]);
+  useEffect(() => {
+    if (!startAfterMount.current) return;
+    startAfterMount.current = false;
+    clickStart();
+  }, [mountKey]);
 
   // A challenge link pasted while the page is open only changes the hash (T93).
   useEffect(() => {
@@ -708,12 +746,13 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   );
 
   const abort = useCallback(() => {
+    leaveChallenge();
     setScreen({ name: "menu" });
-  }, []);
+  }, [leaveChallenge]);
 
   const onResultKey = (e: KeyboardEvent) => {
     if (screen.name !== "results") return;
-    if (e.key === "Escape") setScreen({ name: "menu" });
+    if (e.key === "Escape") abort();
     else if (e.key === "Enter" && !isControl(e.target)) start();
     else return;
     e.preventDefault();
@@ -770,7 +809,14 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     [store, playing?.challenge],
   );
   const viewSeed =
-    playing !== null && playing.score === null ? () => playing.challenge.seed : newSeed;
+    playing === null
+      ? newSeed
+      : playing.score === null
+        ? () => playing.challenge.seed
+        : () => {
+            setSeedsAfterScore((n) => n + 1);
+            return newSeed();
+          };
 
   let panel: ReactNode;
   let right: ReactNode = "rodada em andamento";
@@ -1083,7 +1129,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             store={viewStore}
             newSeed={viewSeed}
             onBack={backToMode}
-            onRunning={setRunning}
+            onRunning={handleDrillRunning}
             onSelectTab={selectGroupTab}
             autoFocusTab={focusTypingTab}
           />
@@ -1095,7 +1141,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             store={viewStore}
             newSeed={viewSeed}
             onBack={backToMode}
-            onRunning={setRunning}
+            onRunning={handleDrillRunning}
             onSelectTab={selectGroupTab}
             autoFocusTab={focusTypingTab}
           />
@@ -1244,7 +1290,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             store={viewStore}
             newSeed={viewSeed}
             onBack={backToMode}
-            onRunning={setRunning}
+            onRunning={handleDrillRunning}
             onSelectTab={selectGroupTab}
             autoFocusTab={focusTypingTab}
           />
@@ -1276,7 +1322,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             store={viewStore}
             newSeed={viewSeed}
             onBack={backToMode}
-            onRunning={setRunning}
+            onRunning={handleDrillRunning}
             onSelectTab={selectGroupTab}
             autoFocusTab={focusTypingTab}
           />
