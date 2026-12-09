@@ -10,30 +10,51 @@ export type LessonState = {
 };
 
 export function startLesson(target: string): LessonState {
-  void target;
-  throw new Error("todo");
+  return {
+    target,
+    cursor: 0,
+    errors: 0,
+    keystrokes: 0,
+    lastError: null,
+    startedAt: null,
+    finishedAt: null,
+  };
 }
 
 /** `key` is a `KeyboardEvent.key`; keys longer than one char are ignored. */
 export function pressKey(state: LessonState, key: string, now: number): LessonState {
-  void state;
-  void key;
-  void now;
-  throw new Error("todo");
+  if (key.length !== 1 || isLessonDone(state)) return state;
+  const startedAt = state.startedAt ?? now;
+  if (key === state.target[state.cursor]) {
+    const cursor = state.cursor + 1;
+    return {
+      ...state,
+      cursor,
+      keystrokes: state.keystrokes + 1,
+      lastError: null,
+      startedAt,
+      finishedAt: cursor === state.target.length ? now : null,
+    };
+  }
+  return {
+    ...state,
+    errors: state.errors + 1,
+    keystrokes: state.keystrokes + 1,
+    lastError: key,
+    startedAt,
+  };
 }
 
 export function lessonAccuracy(state: LessonState): number {
-  void state;
-  throw new Error("todo");
+  return state.keystrokes === 0 ? 1 : state.cursor / state.keystrokes;
 }
 
 export function lessonWpm(state: LessonState, now: number): number {
-  void state;
-  void now;
-  throw new Error("todo");
+  if (state.startedAt === null) return 0;
+  const minutes = ((state.finishedAt ?? now) - state.startedAt) / 60000;
+  return minutes > 0 ? state.cursor / 5 / minutes : 0;
 }
 
 export function isLessonDone(state: LessonState): boolean {
-  void state;
-  throw new Error("todo");
+  return state.cursor === state.target.length;
 }
