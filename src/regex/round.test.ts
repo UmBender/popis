@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { familiesUpToRegexLevel, regexLevelOfFamily } from "./levels";
 import {
   advanceSkippedRegexItem,
   isRegexRoundFinished,
@@ -60,7 +61,7 @@ describe("regex round", () => {
     const events = regexPracticeEvents(round, at);
     expect(events).toHaveLength(5);
     expect(events.every((e) => e.drill === "regex.practice")).toBe(true);
-    expect(events.every((e) => e.config === "python")).toBe(true);
+    expect(events.every((e) => e.config === "practice")).toBe(true);
     expect(events[0]?.kc).toBe(round.items[0]?.kc);
     expect(events[1]?.ok).toBe(false);
     expect(events[1]?.extra["skipped"]).toBe(true);
@@ -99,5 +100,31 @@ describe("regex round", () => {
     const cold = startRegexRound({ seed: 8, dialect: "python", kinds: ["casar"] });
     const coldSkipped = revealSkipRegexItem(cold, 2000);
     expect(coldSkipped.startedAt).toBe(2000);
+  });
+
+  it("supports leveled and Todos regex rounds deterministically and emits leveled regex.practice events", () => {
+    const r3 = startRegexRound({ seed: 19, dialect: "ere", level: 3 });
+    expect(startRegexRound({ seed: 19, dialect: "ere", level: 3 })).toEqual(r3);
+    expect(r3.items).toHaveLength(REGEX_ROUND_LENGTH);
+    const allowed3 = new Set([...familiesUpToRegexLevel(3), "posix-class"]);
+    for (const item of r3.items) {
+      expect(item.dialect).toBe("ere");
+      expect(allowed3.has(item.family)).toBe(true);
+      expect(regexLevelOfFamily(item.family)).toBeLessThanOrEqual(3);
+    }
+
+    let finished3 = r3;
+    for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
+      finished3 = recordRegexAttempt(finished3, true, 1000 + i * 500);
+    }
+    const events3 = regexPracticeEvents(finished3, 5000);
+    expect(events3).toHaveLength(5);
+    expect(events3.every((e) => e.drill === "regex.practice" && e.config === "L3")).toBe(true);
+
+    let rAll = startRegexRound({ seed: 23, dialect: "python", level: "all" });
+    for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
+      rAll = recordRegexAttempt(rAll, true, 2000 + i * 400);
+    }
+    expect(regexPracticeEvents(rAll, 6000).every((e) => e.config === "all")).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { editEventConfig } from "../stats/derive";
+import { editEventConfig, motionEventConfig } from "../stats/derive";
 import type { Drill, EventExtra, TrainingEvent } from "../stats/event";
 import { recordEvents } from "./events";
 import { loadHistory, saveHistory, trimHistory } from "./history";
@@ -33,11 +33,18 @@ function roundEvent(
 function legacyEvents(store: KeyValueStore): TrainingEvent[] {
   return [
     ...loadVimResults(store).map((r) =>
-      roundEvent(r.finishedAt, "vim.motion", `L${String(r.level)}`, r.durationS * 1000, r.seed, {
-        reached: r.reached,
-        skipped: r.skipped,
-        efficiency: r.efficiency,
-      }),
+      roundEvent(
+        r.finishedAt,
+        "vim.motion",
+        motionEventConfig(r.level),
+        r.durationS * 1000,
+        r.seed,
+        {
+          reached: r.reached,
+          skipped: r.skipped,
+          efficiency: r.efficiency,
+        },
+      ),
     ),
     ...loadVimEditResults(store).map((r) =>
       roundEvent(r.finishedAt, "vim.edit", editEventConfig(r.level), r.durationS * 1000, r.seed, {

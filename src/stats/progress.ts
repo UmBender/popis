@@ -1,6 +1,11 @@
 import type { JsonValue } from "../core/problem";
 import { MODE_IDS, MODES } from "../modes";
+import { REGEX_DIALECT_LABELS } from "../regex/compile";
+import { REGEX_ROUND_LENGTH } from "../regex/round";
+import type { GdbCmdResult, GdbOutResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
+import type { RegexRoundResult } from "../storage/regex";
+import type { ShellCmdResult } from "../storage/shell";
 import type { TextResult } from "../storage/text-typing";
 import type { TypingResult } from "../storage/typing";
 import type { VimEditResult, VimResult } from "../storage/vim";
@@ -55,6 +60,10 @@ export type ProgressInput = {
   readonly text: readonly TextResult[];
   readonly vimMotion: readonly VimResult[];
   readonly vimEdit: readonly VimEditResult[];
+  readonly gdbCmd?: readonly GdbCmdResult[];
+  readonly gdbOut?: readonly GdbOutResult[];
+  readonly shellCmd?: readonly ShellCmdResult[];
+  readonly regexPractice?: readonly RegexRoundResult[];
   readonly events: readonly TrainingEvent[];
 };
 
@@ -202,8 +211,10 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
       label: "Vim: Movimento",
       configs: groupByConfig(
         input.vimMotion,
-        (r) => `vim-motion|L${String(r.level)}|${String(r.durationS)}s`,
-        (r) => `Nível ${String(r.level)} · ${String(r.durationS)} s`,
+        (r) =>
+          `vim-motion|${r.level === "all" ? "all" : `L${String(r.level)}`}|${String(r.durationS)}s`,
+        (r) =>
+          `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${String(r.durationS)} s`,
         "alvos/min",
         (r) => ({
           at: r.finishedAt,
@@ -252,7 +263,99 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     });
   }
 
+  pushLeveledSection(
+    result,
+    "gdb-commands",
+    "GDB: Comandos",
+    input.gdbCmd ?? [],
+    input.events.filter((e) => e.drill === "gdb.cmd"),
+    now,
+  );
+  pushLeveledSection(
+    result,
+    "gdb-output",
+    "GDB: Saída",
+    input.gdbOut ?? [],
+    input.events.filter((e) => e.drill === "gdb.out"),
+    now,
+  );
+  pushLeveledSection(
+    result,
+    "shell-commands",
+    "Shell: Comandos",
+    input.shellCmd ?? [],
+    input.events.filter((e) => e.drill === "shell.cmd"),
+    now,
+  );
+  pushRegexPracticeSection(
+    result,
+    input.regexPractice ?? [],
+    input.events.filter((e) => e.drill === "regex.practice"),
+    now,
+  );
+
   return result;
+}
+
+function pushRegexPracticeSection(
+  result: DrillProgress[],
+  results: readonly RegexRoundResult[],
+  events: readonly TrainingEvent[],
+  now: number,
+): void {
+  const complete = results.filter((r) => r.correct === REGEX_ROUND_LENGTH);
+  if (complete.length === 0 && events.length === 0) return;
+  result.push({
+    id: "regex-practice",
+    label: "Regex: Prática",
+    configs: groupByConfig(
+      complete,
+      (r) => `regex-practice|${r.level === "all" ? "all" : `L${String(r.level)}`}|${r.dialect}`,
+      (r) =>
+        `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${REGEX_DIALECT_LABELS[r.dialect]}`,
+      "s",
+      (r) => ({
+        at: r.finishedAt,
+        score: r.timeMs / 1000,
+      }),
+      now,
+    ),
+    kcs: kcStats(events),
+    kcCurve: kcCurve(events),
+    bigrams: [],
+    charErrors: [],
+  });
+}
+
+function pushLeveledSection(
+  result: DrillProgress[],
+  id: "gdb-commands" | "gdb-output" | "shell-commands",
+  label: string,
+  results: readonly (GdbCmdResult | GdbOutResult | ShellCmdResult)[],
+  events: readonly TrainingEvent[],
+  now: number,
+): void {
+  if (results.length === 0 && events.length === 0) return;
+  result.push({
+    id,
+    label,
+    configs: groupByConfig(
+      results,
+      (r) => `${id}|${r.level === "all" ? "all" : `L${String(r.level)}`}|${String(r.durationS)}s`,
+      (r) =>
+        `${r.level === "all" ? "Todos" : `Nível ${String(r.level)}`} · ${String(r.durationS)} s`,
+      "acertos/min",
+      (r) => ({
+        at: r.finishedAt,
+        score: (r.correct / r.durationS) * 60,
+      }),
+      now,
+    ),
+    kcs: kcStats(events),
+    kcCurve: kcCurve(events),
+    bigrams: [],
+    charErrors: [],
+  });
 }
 
 /** Formats a signed weekly rate with decimal comma: "+1,3" or "-0,4". */

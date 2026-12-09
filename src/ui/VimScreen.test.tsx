@@ -2,6 +2,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
+import {
+  DEFAULT_ADAPTIVE_SETTINGS,
+  loadAdaptiveSettings,
+  saveAdaptiveSettings,
+} from "../storage/adaptive";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import {
   appendVimResult,
@@ -435,5 +440,50 @@ describe("VimScreen", () => {
     const nav = screen.getByRole("navigation", { name: "Vim" });
     fireEvent.click(within(nav).getByRole("button", { name: "Edição" }));
     expect(screen.getByRole("radiogroup", { name: "Nível" }).textContent).toContain("Todos");
+  });
+
+  it("Todos in motion is selectable, isolates summary, and disables auto-level without changing level via Elo (T94 AC-1, AC-6, AC-7)", () => {
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "vim-motion": true },
+    });
+    appendVimResult(store, result({ level: 1, durationS: 30, reached: 99, seed: 1 }));
+    appendVimResult(store, result({ level: "all", durationS: 30, reached: 14, seed: 2 }));
+    appendVimResult(store, result({ level: "all", durationS: 30, reached: 18, seed: 3 }));
+
+    setup(store);
+
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+    const allRadio = within(levelGroup).getByRole<HTMLInputElement>("radio", { name: "Todos" });
+    fireEvent.click(allRadio);
+    expect(loadVimSettings(store).level).toBe("all");
+
+    const autoSwitch = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoSwitch.checked).toBe(false);
+    expect(autoSwitch.disabled).toBe(true);
+
+    // Summary is isolated for Todos (default 60s has no results yet; switch to 30s to see Todos summary).
+    expect(screen.getByTestId("vim-summary").textContent).toBe(
+      "Nenhuma rodada nesta configuração. Enter começa a primeira.",
+    );
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Duração" })).getByRole("radio", {
+        name: "30 s",
+      }),
+    );
+    const summary = screen.getByTestId("vim-summary").textContent ?? "";
+    expect(summary).toContain("18");
+    expect(summary).toContain("16");
+    expect(summary).not.toContain("99");
+
+    // Playing a round in Todos keeps level="all" even though autoLevel["vim-motion"] is stored true.
+    startRound();
+    expect(target().dataset["solution"]).toBe(generateTarget(SEED, 0, "all").solution);
+    press(generateTarget(SEED, 0, "all").solution);
+    advance(31_000);
+    expect(loadVimSettings(store).level).toBe("all");
+    expect(loadAdaptiveSettings(store).autoLevel["vim-motion"]).toBe(true);
+    expect(loadVimResults(store).at(-1)?.level).toBe("all");
   });
 });

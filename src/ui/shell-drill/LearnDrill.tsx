@@ -10,13 +10,13 @@ import {
   type ShellLesson,
 } from "../../shell/curriculum";
 import type { KeyValueStore } from "../../storage/history";
-import { loadShellSettings, parseShellSettings, saveShellSettings } from "../../storage/shell";
 import { completeShellLesson, loadShellCompleted } from "../../storage/shell-learn";
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
 import { SHELL_TABS, type ShellDrill } from "../ShellScreen";
+import type { ShellPracticeFocus } from "./CommandDrill";
 import { TerminalView } from "./TerminalView";
 
 /** One bash step every 1200 ms in the animated example terminal. */
@@ -25,7 +25,7 @@ const STEP_MS = 1200;
 type Props = {
   readonly store: KeyValueStore;
   readonly onBack: () => void;
-  readonly onPractice?: () => void;
+  readonly onPractice?: (focus?: ShellPracticeFocus) => void;
   readonly initialLesson?: string | null;
   readonly onSelectTab?: (tab: ShellDrill) => void;
   readonly autoFocusTab?: boolean;
@@ -58,12 +58,7 @@ export function LearnDrill({
   };
 
   const practice = (lesson: ShellLesson) => {
-    const updated = parseShellSettings({
-      ...loadShellSettings(store),
-      kinds: lesson.practiceKinds,
-    });
-    saveShellSettings(store, updated);
-    onPractice?.();
+    onPractice?.({ title: lesson.title, kinds: lesson.practiceKinds });
   };
 
   const activeLesson = open !== null ? shellLessonById(open) : undefined;

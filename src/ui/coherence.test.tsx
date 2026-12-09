@@ -239,6 +239,11 @@ describe("T19 AC-2: unique h1 titles", () => {
     "ref-cpp": "Referência",
     "ref-py": "Referência",
     "ref-kactl": "Referência",
+    "compile-read": "Maratona",
+    "wa-hunt": "Maratona",
+    stl: "Maratona",
+    icpc: "Maratona",
+    guide: "Maratona",
   };
 
   it("every tree item renders a unique h1 matching its label (or group title + active tab for grouped items)", () => {
@@ -520,9 +525,11 @@ const COMMON_DIR = "src/ui/common";
 const COMMON_COMPONENTS = [
   "Button",
   "Card",
+  "CheckLine",
   "ContestCard",
   "Form",
   "GroupTabs",
+  "LevelPicker",
   "Notice",
   "PerformanceBlock",
   "Table",

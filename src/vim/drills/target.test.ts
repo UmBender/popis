@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { deriveSeed } from "../../core/rng";
 import { CORPUS } from "../../typing/corpus";
-import { LEVELS } from "../levels";
+import { ALL_MOTION_LEVELS, LEVELS, type Level } from "../levels";
+import { optimalSolution } from "../optimal";
+import { createState } from "../state";
 import { generateTarget, targetLimits } from "./target";
 
 // AC-6: targets come from the seed, the index and the level only.
@@ -55,4 +57,30 @@ describe("generateTarget", () => {
     const ids = new Set(targets.map((t) => JSON.stringify([t.snippetId, t.start, t.target])));
     expect(ids.size).toBeGreaterThan(1);
   });
+
+  it(
+    "generateTarget in all mode samples levels 2..7 uniformly and requires the sampled level",
+    { timeout: 120_000 },
+    () => {
+      const counts = new Map<Level, number>(ALL_MOTION_LEVELS.map((l) => [l, 0]));
+      for (let i = 0; i < 600; i++) {
+        const target = generateTarget(42, i, "all");
+        expect(ALL_MOTION_LEVELS).toContain(target.level);
+        expect(target.level).not.toBe(1);
+        counts.set(target.level, (counts.get(target.level) ?? 0) + 1);
+      }
+      for (const lv of ALL_MOTION_LEVELS) {
+        expect(counts.get(lv) ?? 0).toBeGreaterThan(60);
+      }
+      const sample = generateTarget(42, 0, "all");
+      expect(generateTarget(42, 0, "all")).toEqual(sample);
+      const lower = optimalSolution(
+        createState(sample.lines, sample.start),
+        sample.target,
+        (sample.level - 1) as Level,
+        sample.minimum,
+      );
+      expect(lower).toBeNull();
+    },
+  );
 });

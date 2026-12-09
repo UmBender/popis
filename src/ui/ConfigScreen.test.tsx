@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MODE_IDS, type Mode } from "../modes";
 import { newCard } from "../stats/fsrs";
-import { DEFAULT_SETTINGS, type StoredSettings } from "../storage/history";
+import { DEFAULT_SETTINGS, type AllMode, type StoredSettings } from "../storage/history";
 import { ConfigScreen } from "./ConfigScreen";
 
 const NOW = Date.UTC(2026, 9, 10, 12, 0, 0);
@@ -101,7 +101,7 @@ describe("T86 AC-2: keyboard accessibility of ChoiceCard, Switch and Segmented",
     sub.focus();
     await user.keyboard(" ");
     const afterSub = onChange.mock.calls.at(-1)?.[0] as StoredSettings | undefined;
-    expect(afterSub?.arithmetic.operations).toEqual(["add", "mul", "sub"]);
+    expect(afterSub?.arithmetic.operations).toEqual(["add", "sub", "mul"]);
 
     const dur2Min = screen.getByRole("radio", { name: "2 min" });
     dur2Min.focus();
@@ -334,5 +334,143 @@ describe("T86 AC-3 & AC-4: Arithmetic pairs, texts, errors and autoLevel disabli
       "Sorteia números de 2 até o limite escolhido; digite o menor fator primo.",
     );
     fireEvent.click(screen.getByRole("radio", { name: "10.000" }));
+  });
+});
+
+describe("T94 AC-1, AC-5 & AC-6: Todos toggle across configurable drills", () => {
+  it.each<AllMode>(["arithmetic", "factoring", "estimation", "sums"])(
+    "mode %s offers Todos off by default and disables manual controls when enabled",
+    (mode) => {
+      renderConfig({ mode });
+      const todos = screen.getByRole<HTMLInputElement>("checkbox", { name: "Todos" });
+      expect(todos.checked).toBe(false);
+
+      const { onChange } = renderConfig({
+        mode,
+        all: { ...DEFAULT_SETTINGS.all, [mode]: true },
+      });
+      const activeTodos = screen
+        .getAllByRole<HTMLInputElement>("checkbox", { name: "Todos" })
+        .at(-1)!;
+      expect(activeTodos.checked).toBe(true);
+      fireEvent.click(activeTodos);
+      const next = onChange.mock.calls.at(-1)?.[0] as StoredSettings | undefined;
+      expect(next?.all[mode]).toBe(false);
+    },
+  );
+
+  it.each<Mode>(["division", "algebra", "primes", "review"])(
+    "mode %s without progression does not offer Todos",
+    (mode) => {
+      renderConfig({ mode }, { reviewCount: mode === "review" ? 1 : 0 });
+      expect(screen.queryByRole("checkbox", { name: "Todos" })).toBeNull();
+    },
+  );
+
+  it("disables operations, ranges, levels, types and autoLevel when Todos is on, preserves saved config, and allows starting even with invalid manual config", () => {
+    const onStart = vi.fn();
+    const invalidManual: StoredSettings = {
+      ...DEFAULT_SETTINGS,
+      mode: "arithmetic",
+      arithmetic: { ...DEFAULT_SETTINGS.arithmetic, operations: [] },
+      all: { ...DEFAULT_SETTINGS.all, arithmetic: true },
+    };
+    render(
+      <ConfigScreen
+        settings={invalidManual}
+        reviewCount={0}
+        onChange={vi.fn()}
+        onStart={onStart}
+        rounds={[]}
+        now={NOW}
+        autoLevel
+        onAutoLevelChange={vi.fn()}
+      />,
+    );
+
+    const autoSwitch = screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" });
+    expect(autoSwitch.checked).toBe(false);
+    expect(autoSwitch.disabled).toBe(true);
+
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Adição" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Subtração" }).checked).toBe(
+      true,
+    );
+    for (const input of screen.getAllByRole<HTMLInputElement>("spinbutton")) {
+      expect(input.disabled).toBe(true);
+    }
+    const startBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Começar" });
+    expect(startBtn.disabled).toBe(false);
+    fireEvent.click(startBtn);
+    expect(onStart).toHaveBeenCalledTimes(1);
+
+    // Same for factoring, estimation, sums.
+    const { rerender } = render(
+      <ConfigScreen
+        settings={{
+          ...DEFAULT_SETTINGS,
+          mode: "factoring",
+          factoring: { levels: [] },
+          all: { ...DEFAULT_SETTINGS.all, factoring: true },
+        }}
+        reviewCount={0}
+        onChange={vi.fn()}
+        onStart={onStart}
+        rounds={[]}
+        now={NOW}
+      />,
+    );
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /Nível 1:/ }).disabled).toBe(
+      true,
+    );
+    expect(
+      screen.getAllByRole<HTMLButtonElement>("button", { name: "Começar" }).at(-1)?.disabled,
+    ).toBe(false);
+
+    rerender(
+      <ConfigScreen
+        settings={{
+          ...DEFAULT_SETTINGS,
+          mode: "estimation",
+          estimation: { kinds: [] },
+          all: { ...DEFAULT_SETTINGS.all, estimation: true },
+        }}
+        reviewCount={0}
+        onChange={vi.fn()}
+        onStart={onStart}
+        rounds={[]}
+        now={NOW}
+        autoLevel
+        onAutoLevelChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Complexidade" }).disabled).toBe(
+      true,
+    );
+    expect(
+      screen.getAllByRole<HTMLInputElement>("checkbox", { name: "Nível automático" }).at(-1)
+        ?.disabled,
+    ).toBe(true);
+
+    rerender(
+      <ConfigScreen
+        settings={{
+          ...DEFAULT_SETTINGS,
+          mode: "sums",
+          sums: { kinds: [] },
+          all: { ...DEFAULT_SETTINGS.all, sums: true },
+        }}
+        reviewCount={0}
+        onChange={vi.fn()}
+        onStart={onStart}
+        rounds={[]}
+        now={NOW}
+        autoLevel
+        onAutoLevelChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Somatório Σ" }).disabled).toBe(
+      true,
+    );
   });
 });

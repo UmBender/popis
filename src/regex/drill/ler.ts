@@ -35,6 +35,16 @@ function makeLer(
   };
 }
 
+export const LER_FAMILIES: readonly string[] = [
+  "dot",
+  "anchors",
+  "quantifier",
+  "bounds",
+  "negated-class",
+  "alternation",
+  "word-boundary",
+];
+
 export const LER_BUILDERS: readonly LerBuilder[] = [
   (rng, dialect, id) => {
     const ch = rng.pick(["a", "x", "p"]);

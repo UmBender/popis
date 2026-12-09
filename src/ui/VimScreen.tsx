@@ -46,7 +46,7 @@ import {
 } from "../storage/vim";
 import { lessonForHelpKey } from "../vim/curriculum";
 import { formatKeys, keyFromEvent, parseKeys, type Key } from "../vim/keys";
-import { LEVEL_NAMES, LEVELS, levelHelp } from "../vim/levels";
+import { LEVEL_NAMES, LEVELS, levelHelp, type Level, type MotionSelection } from "../vim/levels";
 import { recalculateOptimal } from "../vim/optimal";
 import {
   assistedSplit,
@@ -81,6 +81,7 @@ import { detectPlateau } from "../stats/learning";
 import { Card } from "./common/Card";
 import { Segmented, StartButton, Switch } from "./common/Form";
 import { GroupTabs, type GroupTab } from "./common/GroupTabs";
+import { LevelPicker, type LevelOption } from "./common/LevelPicker";
 import { PerformanceBlock } from "./common/PerformanceBlock";
 import { CommandList } from "./shell/CommandList";
 import { formatDurationOption, Reference, useRunning, useTwoPageKeys } from "./shell/panel";
@@ -88,7 +89,6 @@ import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
 import { EditDrill, type EditPracticeFocus } from "./vim/EditDrill";
 import { LearnDrill } from "./vim/LearnDrill";
-import { VimLevelPicker, type VimLevelOption } from "./vim/LevelPicker";
 import { LessonModal, OptimalPreview } from "./vim/Preview";
 
 export const VIM_TABS: readonly GroupTab<VimDrill>[] = [
@@ -298,7 +298,7 @@ function MotionDrill({
         recordVimMotionReview(store, round, allEvents, at);
         const curAdaptive = loadAdaptiveSettings(store);
         let nextSettings = run.settings;
-        if (curAdaptive.autoLevel["vim-motion"]) {
+        if (curAdaptive.autoLevel["vim-motion"] && round.config.level !== "all") {
           const vimEv = allEvents.filter((e) => e.drill === "vim.motion");
           const elo = replayElo(vimEv, at);
           const vals = Object.values(elo.users).map((u) => u.rating);
@@ -345,7 +345,11 @@ function MotionDrill({
       let next = tickRound(run.round, t);
       if (!next.finished && isPreviewVisible(next, run.settings, planRef.current, t)) {
         if (planRef.current.dirty) {
-          const recalc = recalculateOptimal(next.vim, next.target.target, next.config.level);
+          const recalc = recalculateOptimal(
+            next.vim,
+            next.target.target,
+            next.config.level === "all" ? 7 : next.config.level,
+          );
           updatePlan({
             solution: recalc.keys,
             keys: parseKeys(recalc.keys),
@@ -433,7 +437,7 @@ function MotionDrill({
         const recalc = recalculateOptimal(
           nextRound.vim,
           nextRound.target.target,
-          nextRound.config.level,
+          nextRound.config.level === "all" ? 7 : nextRound.config.level,
         );
         updatePlan({
           solution: recalc.keys,
@@ -490,7 +494,7 @@ function MotionDrill({
       const recalc = recalculateOptimal(
         run.round.vim,
         run.round.target.target,
-        run.round.config.level,
+        run.round.config.level === "all" ? 7 : run.round.config.level,
       );
       updatePlan({
         solution: recalc.keys,
@@ -554,12 +558,13 @@ function MotionDrill({
   const { target, vim } = round;
   const remainingS = Math.ceil(remainingMs(round, Math.max(now, round.startedAt ?? now)) / 1000);
   const reached = round.results.filter((r) => !r.skipped).length;
-  const allHelp = levelHelp(settings.level);
-  const currentHelp = allHelp.filter((h) => h.level === settings.level);
-  const earlierHelp = allHelp.filter((h) => h.level < settings.level);
-  const levelOptions: readonly VimLevelOption<(typeof LEVELS)[number]>[] = useMemo(
-    () =>
-      LEVELS.map((lv) => ({
+  const activeLevel: Level = settings.level === "all" ? 7 : settings.level;
+  const allHelp = levelHelp(activeLevel);
+  const currentHelp = allHelp.filter((h) => h.level === activeLevel);
+  const earlierHelp = allHelp.filter((h) => h.level < activeLevel);
+  const levelOptions: readonly LevelOption<MotionSelection>[] = useMemo(
+    () => [
+      ...LEVELS.map((lv) => ({
         value: lv,
         label: `${String(lv)} · ${LEVEL_NAMES[lv]}`,
         tipTitle: lv === 1 ? "O nível 1 tem" : `O nível ${String(lv)} acrescenta`,
@@ -567,6 +572,17 @@ function MotionDrill({
           .filter((h) => h.level === lv)
           .map((h) => ({ code: h.keys, text: h.text })),
       })),
+      {
+        value: "all",
+        label: "Todos",
+        tipTitle: "Todos os níveis (2–7)",
+        items: [
+          {
+            text: "Níveis 2 a 7 com a mesma chance, sem foco em nível. Bom para competir.",
+          },
+        ],
+      },
+    ],
     [],
   );
   const currentEntries = useMemo(
@@ -600,13 +616,7 @@ function MotionDrill({
       0,
       previewBlocks.findIndex((b) => b.endKeyIndex > plan.matchedKeys),
     );
-    for (const pos of motionWaypoints(
-      vim,
-      previewBlocks,
-      startIdx,
-      target.target,
-      settings.level,
-    )) {
+    for (const pos of motionWaypoints(vim, previewBlocks, startIdx, target.target, activeLevel)) {
       let cols = map.get(pos.line);
       if (cols === undefined) {
         cols = new Set<number>();
@@ -615,10 +625,11 @@ function MotionDrill({
       cols.add(pos.col);
     }
     return map;
-  }, [previewVisible, previewBlocks, plan.matchedKeys, vim, target.target, settings.level]);
+  }, [previewVisible, previewBlocks, plan.matchedKeys, vim, target.target, activeLevel]);
 
   if (phase === "config") {
-    const autoOn = adaptive.autoLevel["vim-motion"];
+    const isAll = settings.level === "all";
+    const autoOn = !isAll && adaptive.autoLevel["vim-motion"];
     return (
       <form className="screen config vim" onSubmit={submit}>
         <GroupTabs
@@ -637,6 +648,7 @@ function MotionDrill({
               detail={autoOn ? `· agora no nível ${String(settings.level)}` : undefined}
               hint="Ajusta o nível depois de cada rodada para chegar à meta de acerto."
               checked={autoOn}
+              disabled={isAll}
               onChange={(checked) => {
                 updateAdaptive({
                   autoLevel: { ...adaptive.autoLevel, "vim-motion": checked },
@@ -657,10 +669,11 @@ function MotionDrill({
                 }}
               />
             )}
-            <VimLevelPicker
+            <LevelPicker
               options={levelOptions}
               value={settings.level}
               disabled={autoOn}
+              tipTestId="vim-level-tip"
               hint="Passe o mouse num nível para ver os comandos dele."
               onChange={(level) => {
                 change({ level });
@@ -706,7 +719,7 @@ function MotionDrill({
           <CommandList entries={currentEntries} onLearn={onLearn} />
           {earlierEntries.length > 0 && (
             <details className="vim-earlier" data-testid="vim-earlier-commands">
-              <summary>{`Já valem (níveis 1–${String(settings.level - 1)})`}</summary>
+              <summary>{`Já valem (níveis 1–${String(activeLevel - 1)})`}</summary>
               <CommandList entries={earlierEntries} onLearn={onLearn} />
             </details>
           )}
@@ -935,7 +948,7 @@ function VimResults({
       seed={
         <>
           <span data-testid="vim-config">
-            {`nível ${String(settings.level)} · ${String(settings.durationS)} s`}
+            {`${round.config.level === "all" ? "Todos" : `nível ${String(round.config.level)}`} · ${String(settings.durationS)} s`}
           </span>{" "}
           · seed <span data-testid="vim-seed">{round.config.seed}</span>
         </>

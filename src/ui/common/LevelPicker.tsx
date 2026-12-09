@@ -1,44 +1,50 @@
 import { useId, useState, type ReactNode } from "react";
-import { OptionGroup } from "../common/Form";
+import { OptionGroup } from "./Form";
 import "./LevelPicker.css";
 
-export type VimLevelTipItem = {
+export type LevelTipItem = {
   readonly code?: string;
   readonly text: string;
 };
 
-export type VimLevelOption<T extends string | number = string | number> = {
+export type LevelOption<T extends string | number = string | number> = {
   readonly value: T;
   readonly label: string;
   readonly tipTitle: string;
-  readonly items: readonly VimLevelTipItem[];
+  readonly items: readonly LevelTipItem[];
 };
 
-export type VimLevelPickerProps<T extends string | number = string | number> = {
-  readonly options: readonly VimLevelOption<T>[];
+export type LevelPickerProps<T extends string | number = string | number> = {
+  readonly options: readonly LevelOption<T>[];
   readonly value: T;
   readonly disabled?: boolean;
   readonly hint?: string;
+  readonly legend?: string;
+  readonly ariaLabel?: string;
+  readonly tipTestId?: string;
   readonly onChange: (value: T) => void;
 };
 
-/** Segmented level picker with hover/focus command preview tooltip (T90 AC-9). */
-export function VimLevelPicker<T extends string | number>({
+/** Shared segmented level picker with hover/focus preview tooltip (T95 AC-3). */
+export function LevelPicker<T extends string | number>({
   options,
   value,
   disabled = false,
   hint,
+  legend = "Nível (inclui os anteriores)",
+  ariaLabel = "Nível",
+  tipTestId = "level-tip",
   onChange,
-}: VimLevelPickerProps<T>): ReactNode {
+}: LevelPickerProps<T>): ReactNode {
   const [active, setActive] = useState<T | null>(null);
   const tipId = useId();
   const radioName = useId();
   const activeOption = active !== null ? options.find((opt) => opt.value === active) : undefined;
 
   return (
-    <OptionGroup legend="Nível (inclui os anteriores)">
-      <div className="vim-level-picker">
-        <div className={`levels${disabled ? " off" : ""}`} role="radiogroup" aria-label="Nível">
+    <OptionGroup legend={legend}>
+      <div className="level-picker">
+        <div className={`levels${disabled ? " off" : ""}`} role="radiogroup" aria-label={ariaLabel}>
           {options.map((opt) => (
             <label
               key={String(opt.value)}
@@ -77,7 +83,7 @@ export function VimLevelPicker<T extends string | number>({
         </div>
 
         {activeOption !== undefined && (
-          <div className="lvtip" role="tooltip" data-testid="vim-level-tip" id={tipId}>
+          <div className="lvtip" role="tooltip" data-testid={tipTestId} id={tipId}>
             <b>{activeOption.tipTitle}</b>
             <ul>
               {activeOption.items.map((item, i) => (

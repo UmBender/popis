@@ -397,39 +397,6 @@ summary:focus-visible {
   outline-offset: 1px;
 }
 
-/* Checkboxes read [x] and [ ] but stay checkboxes. */
-label:not(.choice-card, .switch):has(> input[type="checkbox"]) {
-  position: relative;
-}
-
-label:not(.choice-card, .switch) > input[type="checkbox"] {
-  appearance: none;
-  width: 3ch;
-  height: 1.5em;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-}
-
-label:not(.choice-card, .switch):has(> input[type="checkbox"])::before {
-  /* Empty alternative text: the mark stays out of the accessible name. */
-  content: "[ ]" / "";
-  position: absolute;
-  color: var(--muted);
-  pointer-events: none;
-}
-
-label:not(.choice-card, .switch):has(> input[type="checkbox"]:checked)::before {
-  content: "[x]" / "";
-  color: var(--accent);
-}
-
-label:not(.choice-card, .switch):has(> input[type="checkbox"]:disabled) {
-  opacity: 0.6;
-}
-
 /* Config */
 
 .row {
@@ -437,17 +404,6 @@ label:not(.choice-card, .switch):has(> input[type="checkbox"]:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-}
-
-.op {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 11rem;
-}
-
-.op input {
-  accent-color: var(--accent);
 }
 
 .bound {
@@ -833,12 +789,6 @@ th {
   align-items: center;
 }
 
-.data-panel .op {
-  flex-wrap: wrap;
-  min-width: 0;
-  max-width: 100%;
-}
-
 .data-panel input[type="file"] {
   min-width: 0;
   max-width: 100%;
@@ -885,7 +835,6 @@ th {
 /* Touch screens: targets of at least 44 px (T11). */
 
 @media (pointer: coarse) {
-  .op,
   .bound,
   select,
   button {
@@ -1380,7 +1329,6 @@ th {
   gap: var(--space-2);
 }
 
-.vim-kinds-details summary,
 .vim-earlier summary {
   color: var(--muted);
   cursor: pointer;
@@ -1388,16 +1336,6 @@ th {
 
 .vim-earlier {
   margin-top: var(--space-2);
-}
-
-.vim-kind-family {
-  margin-top: var(--space-2);
-}
-
-.vim-kind-family h3 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--muted);
 }
 
 .vim-buffers {
@@ -1456,18 +1394,6 @@ th {
   font-size: 1rem;
   line-height: 1.6;
   white-space: pre;
-}
-
-.vim-kinds {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: 0.25rem 1rem;
-}
-
-.vim-kinds label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .vim-better {
@@ -2073,13 +1999,6 @@ th {
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.compile-group-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-2);
 }
 
 .compile-file-bar {
@@ -2789,14 +2708,6 @@ th {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--selection);
-}
-
-.guide-section h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  color: var(--accent);
 }
 
 .guide-list {
@@ -2817,21 +2728,9 @@ th {
 }
 
 .guide-check {
-  display: flex;
   align-items: flex-start;
-  gap: var(--space-2);
   flex: 1 1 28ch;
   min-width: 0;
-  cursor: pointer;
-}
-
-.guide-check::before {
-  left: 0;
-  top: 0;
-}
-
-.guide-check > input[type="checkbox"] {
-  flex: 0 0 3ch;
 }
 
 .guide-check > span {
@@ -2877,7 +2776,8 @@ th {
   .shell:has(.guide) .shell-bar,
   .shell:has(.guide) .tree,
   .shell:has(.guide) .shell-backdrop,
-  .guide .panel-title p,
+  .guide .group-tabs-header,
+  .guide .lead,
   .guide-bar,
   .guide-link {
     display: none;
@@ -2922,12 +2822,10 @@ th {
     text-decoration: none;
   }
 
-  .guide .panel-title h1 {
-    font-size: 13pt;
-    line-height: 1.15;
-    margin: 0;
-    padding-bottom: 3pt;
-    border-bottom: 1pt solid var(--surface);
+  .guide .card {
+    border: none;
+    padding: 0;
+    box-shadow: none;
   }
 
   .guide-sections {
@@ -2967,8 +2865,7 @@ th {
     gap: 5pt;
   }
 
-  .guide .guide-check::before,
-  .guide .guide-check:has(> input[type="checkbox"]:checked)::before {
+  .guide .guide-check > input[type="checkbox"]:checked::after {
     content: none;
   }
 
@@ -2977,19 +2874,13 @@ th {
     height: 7.5pt;
     flex: 0 0 7.5pt;
     margin-top: 2pt;
+    transform: none;
     border: 1pt solid var(--surface);
     background: none !important;
   }
 }
 
 /* ICPC / Maratona SBC scoreboard drill (T43, ADR-T43-1). */
-.icpc-ce-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  cursor: pointer;
-}
-
 .icpc-board-head {
   display: flex;
   flex-wrap: wrap;

@@ -1,17 +1,22 @@
+import { createRng, deriveSeed } from "../core/rng";
+import { gdbOutEventConfig } from "../stats/derive";
 import type { TrainingEvent } from "../stats/event";
 import { checkOutput } from "./check-output";
 import {
+  GDB_OUT_LEVELS,
   generateOutputItem,
   type GdbOutKind,
   type GdbOutLevel,
   type GdbOutputItem,
 } from "./out-drill";
+import { generateOutputItemForLevel, type GdbOutSelection } from "./out-levels";
 
 export type GdbOutRoundConfig = {
   readonly durationMs: number;
   readonly seed: number;
-  readonly level: GdbOutLevel;
-  readonly kinds: readonly GdbOutKind[];
+  readonly level?: GdbOutSelection;
+  readonly kinds?: readonly GdbOutKind[];
+  readonly degree?: GdbOutLevel;
 };
 
 export type GdbOutItemResult = {
@@ -56,13 +61,23 @@ export type GdbOutRoundStats = {
   readonly wrongItems: readonly GdbOutItemResult[];
 };
 
+function generateRoundItem(config: GdbOutRoundConfig, index: number): GdbOutputItem {
+  if (config.kinds !== undefined) {
+    const degree =
+      config.degree ??
+      createRng(deriveSeed(deriveSeed(config.seed, index), 2)).pick(GDB_OUT_LEVELS);
+    return generateOutputItem(config.seed, index, degree, config.kinds);
+  }
+  return generateOutputItemForLevel(config.seed, index, config.level ?? 1);
+}
+
 export function startGdbOutRound(config: GdbOutRoundConfig): GdbOutRound {
   return {
     config,
     startedAt: null,
     itemStartedAt: null,
     finished: false,
-    current: generateOutputItem(config.seed, 0, config.level, config.kinds),
+    current: generateRoundItem(config, 0),
     results: [],
     last: null,
   };
@@ -100,9 +115,7 @@ function advance(round: GdbOutRound, item: GdbOutItemResult, now: number): GdbOu
     startedAt,
     itemStartedAt: now,
     finished: expired,
-    current: expired
-      ? round.current
-      : generateOutputItem(round.config.seed, nextIndex, round.config.level, round.config.kinds),
+    current: expired ? round.current : generateRoundItem(round.config, nextIndex),
     results: [...round.results, item],
     last: item,
   };
@@ -195,12 +208,16 @@ export function gdbOutRoundStats(round: GdbOutRound): GdbOutRoundStats {
   };
 }
 
-/** One T22 TrainingEvent per attempted or skipped item in a GDB Saída round (T26 AC-7). */
-export function gdbOutputEvents(round: Pick<GdbOutRound, "results">, at: number): TrainingEvent[] {
+/** One T22 TrainingEvent per attempted or skipped item in a GDB Saída round (T26 AC-7, T98 AC-2). */
+export function gdbOutputEvents(
+  round: Pick<GdbOutRound, "results"> & { readonly config?: Pick<GdbOutRoundConfig, "level"> },
+  at: number,
+): TrainingEvent[] {
+  const config = gdbOutEventConfig(round.config?.level);
   return round.results.map((r) => ({
     at,
     drill: "gdb.out",
-    config: `out-L${String(r.level)}`,
+    config,
     kc: r.kc,
     ok: r.ok,
     timeMs: r.timeMs,

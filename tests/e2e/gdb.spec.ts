@@ -66,10 +66,11 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
   await box.press("Enter");
   await expect(page.getByTestId("learn-done")).toBeVisible();
 
-  // Jump to Comandos via Treinar -> opens Configuração page; Começar opens round.
+  // Jump to Comandos via Treinar -> opens ephemeral focused practice; Começar opens round.
   await page.getByRole("button", { name: "Treinar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "GDB" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+  await expect(page.getByTestId("gdb-practice-focus")).toContainText("Praticando:");
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("gdb-code")).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb commands");
@@ -113,7 +114,7 @@ test("T26: play a Saída round on desktop and mobile", async ({ page }) => {
   await expectNoHorizontalScroll(page, "gdb output results");
 });
 
-test("T90 AC-2 & AC-10: GDB config fits 1280x720 collapsed, scrolls when kinds open, and Tab+Enter opens Aprender", async ({
+test("T95 AC-3 & T90 AC-10: GDB config fits 1280x720, shows LevelPicker tooltip on hover/focus, and Tab+Enter opens Aprender", async ({
   page,
 }) => {
   if (test.info().project.name === "mobile") return;
@@ -125,11 +126,12 @@ test("T90 AC-2 & AC-10: GDB config fits 1280x720 collapsed, scrolls when kinds o
   expect(startBox).not.toBeNull();
   expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
 
-  const kindsDetails = page.getByTestId("gdb-kinds-details");
-  await kindsDetails.locator("summary").click();
-  const lastCard = kindsDetails.locator(".choice-card").last();
-  await lastCard.scrollIntoViewIfNeeded();
-  await expect(lastCard).toBeVisible();
+  const levelGroup = page.getByRole("radiogroup", { name: "Nível" });
+  const level2 = levelGroup.getByRole("radio", { name: /2 · Andar/ });
+  await level2.locator("..").hover();
+  await expect(page.getByTestId("gdb-level-tip")).toBeVisible();
+  await level2.focus();
+  await expect(page.getByTestId("gdb-level-tip")).toBeVisible();
 
   const ref = page.getByRole("group", { name: "Comandos" });
   await ref.locator("summary").click();
@@ -138,4 +140,24 @@ test("T90 AC-2 & AC-10: GDB config fits 1280x720 collapsed, scrolls when kinds o
   await expect(ref.locator("button.cmd").first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("learn-explanation")).toBeVisible();
+});
+
+test("T98 AC-3: GDB Saída config fits 1280x720 and shows LevelPicker tooltip on hover/focus", async ({
+  page,
+}) => {
+  if (test.info().project.name === "mobile") return;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await pickItem(page, "Saída");
+
+  const startBox = await page.getByRole("button", { name: "Começar" }).boundingBox();
+  expect(startBox).not.toBeNull();
+  expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
+
+  const levelGroup = page.getByRole("radiogroup", { name: "Nível" });
+  const level4 = levelGroup.getByRole("radio", { name: /4 · Structs e ponteiros/ });
+  await level4.locator("..").hover();
+  await expect(page.getByTestId("gdb-out-level-tip")).toBeVisible();
+  await level4.focus();
+  await expect(page.getByTestId("gdb-out-level-tip")).toBeVisible();
 });

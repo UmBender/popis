@@ -1,4 +1,8 @@
 import type { JsonValue } from "../core/problem";
+import { ALL_ARITHMETIC } from "../gen/arithmetic";
+import { DEFAULT_ESTIMATION } from "../gen/estimation";
+import { ALL_FACTORING } from "../gen/factoring";
+import { DEFAULT_SUMS } from "../gen/sums";
 import { isMode, MODE_IDS, MODES, type Mode, type ModeSettings } from "../modes";
 import { DEFAULT_DURATION_S, DURATIONS_S, type Attempt } from "../session/engine";
 import { sessionEvents } from "../stats/derive";
@@ -27,15 +31,26 @@ export type SessionRecord = {
   readonly log: readonly Attempt[];
 };
 
+/** Configurable calculation modes that support the unbiased "Todos" option (ADR-T94-1). */
+export type AllMode = "arithmetic" | "factoring" | "estimation" | "sums";
+
+export const ALL_MODES: readonly AllMode[] = ["arithmetic", "factoring", "estimation", "sums"];
+
+export function isAllMode(value: unknown): value is AllMode {
+  return ALL_MODES.includes(value as AllMode);
+}
+
 /** The chosen mode and duration, plus the settings of every mode. */
 export type StoredSettings = {
   readonly mode: Mode;
   readonly durationS: number;
+  readonly all: Readonly<Record<AllMode, boolean>>;
 } & { readonly [M in Mode]: ModeSettings[M] };
 
 export const DEFAULT_SETTINGS: StoredSettings = {
   mode: "arithmetic",
   durationS: DEFAULT_DURATION_S,
+  all: { arithmetic: false, factoring: false, estimation: false, sums: false },
   arithmetic: MODES.arithmetic.defaults,
   factoring: MODES.factoring.defaults,
   division: MODES.division.defaults,
@@ -45,6 +60,24 @@ export const DEFAULT_SETTINGS: StoredSettings = {
   primes: MODES.primes.defaults,
   review: MODES.review.defaults,
 };
+
+const ALL_MODE_PARAMS: { readonly [K in AllMode]: ModeSettings[K] } = {
+  arithmetic: ALL_ARITHMETIC,
+  factoring: ALL_FACTORING,
+  estimation: DEFAULT_ESTIMATION,
+  sums: DEFAULT_SUMS,
+};
+
+/** Effective generator parameters for `mode`, substituting the fixed "Todos" preset when active. */
+export function effectiveModeParams<M extends Mode>(
+  settings: StoredSettings,
+  mode: M,
+): ModeSettings[M] {
+  if (isAllMode(mode) && settings.all[mode]) {
+    return ALL_MODE_PARAMS[mode] as ModeSettings[M];
+  }
+  return settings[mode];
+}
 
 export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
   const data = new Map(Object.entries(initial));
@@ -138,6 +171,16 @@ export function appendSession(store: KeyValueStore, record: SessionRecord): void
   saveHistory(store, keep, dropped);
 }
 
+function parseAllFlags(raw: unknown): Readonly<Record<AllMode, boolean>> {
+  const obj = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  return {
+    arithmetic: obj["arithmetic"] === true,
+    factoring: obj["factoring"] === true,
+    estimation: obj["estimation"] === true,
+    sums: obj["sums"] === true,
+  };
+}
+
 /**
  * Stored settings, or the defaults when anything stored is invalid. A mode
  * missing from what was stored (saved before that mode existed) takes its
@@ -152,7 +195,11 @@ export function loadSettings(store: KeyValueStore): StoredSettings {
   if (!isMode(mode) || typeof durationS !== "number" || !DURATIONS_S.includes(durationS)) {
     return DEFAULT_SETTINGS;
   }
-  const settings: Record<string, unknown> = { mode, durationS };
+  const settings: Record<string, unknown> = {
+    mode,
+    durationS,
+    all: parseAllFlags(stored["all"]),
+  };
   for (const id of MODE_IDS) {
     const raw = stored[id];
     const parsed = raw === undefined ? MODES[id].defaults : MODES[id].parseSettings(raw);

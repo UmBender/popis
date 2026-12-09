@@ -48,10 +48,11 @@ test("T45: complete one Regex lesson and solve/skip one Prática item", async ({
   await learnBox.press("Enter");
   await expect(page.getByTestId("learn-done")).toBeVisible();
 
-  // Jump to Prática via Treinar -> opens Configuração page; Começar opens round.
+  // Jump to Prática via Treinar -> opens ephemeral focused practice; Começar opens round.
   await page.getByRole("button", { name: "Treinar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Regex" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
+  await expect(page.getByTestId("regex-practice-focus")).toContainText("Praticando:");
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("regex-progress")).toHaveText("1 / 5");
   await expectNoHorizontalScroll(page, "regex practice");
@@ -78,7 +79,7 @@ test("T45: complete one Regex lesson and solve/skip one Prática item", async ({
   await expect(page.getByRole("region", { name: "Configuração" })).toBeVisible();
 });
 
-test("T90 AC-2 & AC-10: Regex config fits 1280x720 collapsed, scrolls when kinds open, and Tab+Enter opens Aprender", async ({
+test("T100 AC-3 & T90 AC-10: Regex config fits 1280x720, shows LevelPicker tooltip on hover/focus, and Tab+Enter opens Aprender", async ({
   page,
 }) => {
   if (test.info().project.name === "mobile") return;
@@ -90,11 +91,12 @@ test("T90 AC-2 & AC-10: Regex config fits 1280x720 collapsed, scrolls when kinds
   expect(startBox).not.toBeNull();
   expect((startBox?.y ?? 0) + (startBox?.height ?? 0)).toBeLessThanOrEqual(720);
 
-  const kindsDetails = page.getByTestId("regex-kinds-details");
-  await kindsDetails.locator("summary").click();
-  const lastCard = kindsDetails.locator(".choice-card").last();
-  await lastCard.scrollIntoViewIfNeeded();
-  await expect(lastCard).toBeVisible();
+  const levelGroup = page.getByRole("radiogroup", { name: "Nível" });
+  const level2 = levelGroup.getByRole("radio", { name: /2 · Repetição e âncoras/ });
+  await level2.locator("..").hover();
+  await expect(page.getByTestId("regex-level-tip")).toBeVisible();
+  await level2.focus();
+  await expect(page.getByTestId("regex-level-tip")).toBeVisible();
 
   const ref = page.getByRole("group", { name: "Referência rápida" });
   await ref.locator("summary").click();

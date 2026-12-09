@@ -11,6 +11,9 @@ import {
 import { compareDailyModes, recommendAll, type Recommendation } from "../../stats/recommend";
 import { loadAdaptiveSettings } from "../../storage/adaptive";
 import { loadAllEvents, loadEvents } from "../../storage/events";
+import { loadGdbOutResults, loadGdbResults } from "../../storage/gdb";
+import { loadRegexResults } from "../../storage/regex";
+import { loadShellResults } from "../../storage/shell";
 import { loadGoals, removeGoal, saveGoal, type StoredGoals } from "../../storage/goals";
 import { loadHistory } from "../../storage/history";
 import type { KeyValueStore } from "../../storage/kv";
@@ -53,6 +56,10 @@ export function ProgressScreen({
           text: loadTextResults(store),
           vimMotion: loadVimResults(store),
           vimEdit: loadVimEditResults(store),
+          gdbCmd: loadGdbResults(store),
+          gdbOut: loadGdbOutResults(store),
+          shellCmd: loadShellResults(store),
+          regexPractice: loadRegexResults(store),
           events: loadEvents(store),
         },
         now,

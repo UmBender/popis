@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { CheckLine } from "../common/CheckLine";
 import type { CasarEval, ExtrairEval, LerEval, TrocarEval } from "../../regex/check";
 import type { MatchSpan } from "../../regex/compile";
 import type { CasarItem, ExtrairItem, LerItem, TrocarItem } from "../../regex/types";
@@ -227,19 +228,18 @@ export function LerLines({
           const ev = revealed && evaluation !== null ? evaluation.lines[idx]! : null;
           return (
             <li key={`ler-${String(idx)}`} className="regex-row" data-testid="regex-line">
-              <label className="regex-ler-label">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={revealed}
-                  aria-label={`Linha ${String(idx + 1)}: ${line}`}
-                  onChange={() => {
-                    onToggle(idx);
-                  }}
-                />
+              <CheckLine
+                className="regex-ler-label"
+                checked={checked}
+                disabled={revealed}
+                ariaLabel={`Linha ${String(idx + 1)}: ${line}`}
+                onChange={() => {
+                  onToggle(idx);
+                }}
+              >
                 {ev !== null && <StatusMark ok={ev.expected} />}
                 <LineCode text={line} spans={ev?.span == null ? [] : [ev.span]} />
-              </label>
+              </CheckLine>
             </li>
           );
         })}

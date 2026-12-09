@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { MAX_SEED } from "../core/rng";
 import {
+  ALL_ARITHMETIC,
   arithmetic,
   validateArithmetic,
   type ArithmeticSettings,
@@ -82,6 +83,16 @@ describe("arithmetic generator properties", () => {
     fc.assert(
       fc.property(seed, settings, (s, params) => {
         expect(arithmetic.generate(s, params)).toEqual(arithmetic.generate(s, params));
+      }),
+    );
+  });
+
+  it("ALL_ARITHMETIC is deterministic by seed and always accepts its canonical answer", () => {
+    fc.assert(
+      fc.property(seed, (s) => {
+        const p = arithmetic.generate(s, ALL_ARITHMETIC);
+        expect(arithmetic.check(p, p.answer)).toBe(true);
+        expect(arithmetic.generate(s, ALL_ARITHMETIC)).toEqual(p);
       }),
     );
   });

@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import type { KeyValueStore } from "../storage/history";
 import { type GroupTab } from "./common/GroupTabs";
-import { CommandDrill } from "./gdb/CommandDrill";
+import { CommandDrill, type GdbCmdPracticeFocus } from "./gdb/CommandDrill";
 import { LearnDrill } from "./gdb/LearnDrill";
-import { OutputDrill } from "./gdb/OutputDrill";
+import { OutputDrill, type GdbOutPracticeFocus } from "./gdb/OutputDrill";
 
 export type GdbDrill = "learn" | "commands" | "output";
 
@@ -22,8 +22,13 @@ export type GdbScreenProps = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
-  readonly onPractice?: () => void;
-  readonly onPracticeOutput?: () => void;
+  readonly onPractice?: (focus?: GdbCmdPracticeFocus) => void;
+  readonly onPracticeOutput?: (focus?: GdbOutPracticeFocus) => void;
+  readonly onProgress?: (sectionId: "gdb-commands" | "gdb-output") => void;
+  readonly commandPractice?: GdbCmdPracticeFocus | null;
+  readonly onExitCommandPractice?: () => void;
+  readonly outputPractice?: GdbOutPracticeFocus | null;
+  readonly onExitOutputPractice?: () => void;
   readonly initialLesson?: string | null;
   readonly onSelectTab?: (tab: GdbDrill) => void;
   readonly autoFocusTab?: boolean;
@@ -53,6 +58,9 @@ export function GdbScreen(props: GdbScreenProps): ReactNode {
         onBack={props.onBack}
         onRunning={props.onRunning}
         onLearn={props.onLearn}
+        onProgress={props.onProgress}
+        practiceFocus={props.outputPractice}
+        onExitPractice={props.onExitOutputPractice}
         onSelectTab={props.onSelectTab}
         autoFocusTab={props.autoFocusTab}
       />
@@ -66,6 +74,9 @@ export function GdbScreen(props: GdbScreenProps): ReactNode {
       onBack={props.onBack}
       onRunning={props.onRunning}
       onLearn={props.onLearn}
+      onProgress={props.onProgress}
+      practiceFocus={props.commandPractice}
+      onExitPractice={props.onExitCommandPractice}
       onSelectTab={props.onSelectTab}
       autoFocusTab={props.autoFocusTab}
     />

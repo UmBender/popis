@@ -20,6 +20,14 @@ describe("stl storage", () => {
     expect(parseStlSettings(null)).toEqual(DEFAULT_STL_SETTINGS);
     expect(parseStlSettings({ durationS: 999, level: 99 })).toEqual(DEFAULT_STL_SETTINGS);
     expect(parseStlSettings({ durationS: 60, level: 4 })).toEqual({ durationS: 60, level: 4 });
+    expect(parseStlSettings({ durationS: 60, level: "all" })).toEqual({
+      durationS: 60,
+      level: "all",
+    });
+    expect(parseStlSettings({ durationS: 60, level: "other" })).toEqual({
+      durationS: 60,
+      level: 1,
+    });
   });
 
   it("saves and loads STL settings", () => {
@@ -69,5 +77,22 @@ describe("stl storage", () => {
     const saved = loadStlResults(fresh);
     expect(saved).toHaveLength(MAX_STL_RESULTS);
     expect(saved[0]?.seed).toBe(5);
+  });
+
+  it("saves and loads STL results with level all", () => {
+    const store = memoryStore();
+    appendStlResult(store, {
+      version: 1,
+      durationS: 120,
+      level: "all",
+      seed: 99,
+      correct: 8,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: 2000,
+    });
+    const loaded = loadStlResults(store);
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]?.level).toBe("all");
   });
 });

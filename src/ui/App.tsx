@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import type { JsonValue } from "../core/problem";
 import { MODES, type Mode } from "../modes";
@@ -35,6 +35,7 @@ import {
 import { loadAllEvents } from "../storage/events";
 import {
   appendSession,
+  effectiveModeParams,
   loadHistory,
   loadSettings,
   saveSettings,
@@ -51,6 +52,18 @@ import {
   type CalcReviewCard,
   type VimReviewCard,
 } from "../storage/review";
+import { isGdbCmdLevel } from "../gdb/cmd-levels";
+import { isGdbOutDrillLevel } from "../gdb/out-levels";
+import { isShellLevel } from "../shell/levels";
+import { isRegexLevel } from "../regex/levels";
+import {
+  loadGdbOutSettings,
+  loadGdbSettings,
+  saveGdbOutSettings,
+  saveGdbSettings,
+} from "../storage/gdb";
+import { loadRegexSettings, saveRegexSettings } from "../storage/regex";
+import { loadShellSettings, saveShellSettings } from "../storage/shell";
 import {
   loadVimEditSettings,
   loadVimSettings,
@@ -59,9 +72,11 @@ import {
   type VimDrill,
 } from "../storage/vim";
 import { isEditLevel } from "../vim/edit-levels";
+import { isMotionLevel } from "../vim/levels";
 import { skillLabel } from "./format";
 import { Brand } from "./Brand";
 import { ROUND_EXIT_HINT, VIM_EXIT_HINT, type Hint } from "./keys";
+import { Notice } from "./common/Notice";
 import { ConfigScreen, configErrors } from "./ConfigScreen";
 import { DailyScreen } from "./DailyScreen";
 import { DataPanel } from "./DataPanel";
@@ -70,7 +85,7 @@ import { ProgressScreen } from "./progress/ProgressScreen";
 import { ResultsScreen } from "./ResultsScreen";
 import { PanelTitle, ReferencesContext, type References } from "./shell/panel";
 import { loadPrefs, savePrefs, type ShellPrefs } from "./shell/prefs";
-import { modeOf, type ItemId } from "./shell/sections";
+import { itemById, modeOf, type ItemId } from "./shell/sections";
 import { isControl, Shell, type TreeState } from "./shell/Shell";
 import { TextTypingScreen } from "./TextTypingScreen";
 import { TypingScreen, type TypingTabId } from "./TypingScreen";
@@ -78,13 +93,17 @@ import type { EditPracticeFocus } from "./vim/EditDrill";
 import { chooseVimDrill, VimScreen } from "./VimScreen";
 import { WeakTypingScreen } from "./WeakTypingScreen";
 import { GdbScreen, type GdbDrill } from "./GdbScreen";
+import type { GdbCmdPracticeFocus } from "./gdb/CommandDrill";
+import type { GdbOutPracticeFocus } from "./gdb/OutputDrill";
 import { ShellScreen, type ShellDrill } from "./ShellScreen";
+import type { ShellPracticeFocus } from "./shell-drill/CommandDrill";
 import { CompileScreen } from "./CompileScreen";
 import { WaScreen } from "./WaScreen";
 import { StlScreen } from "./StlScreen";
 import { GuideScreen } from "./GuideScreen";
 import { IcpcScreen } from "./IcpcScreen";
 import { RegexScreen, type RegexDrill } from "./RegexScreen";
+import type { RegexPracticeFocus } from "./regex/PracticeDrill";
 import type { GuideLearnItem, GuideLink } from "../guide/content";
 import { parseKactlHash } from "../ref/kactl/link";
 import { parseRefView } from "../ref/link";
@@ -95,6 +114,20 @@ import type { NextTraining } from "./home/next";
 import { KactlScreen } from "./KactlScreen";
 import type { RefTabId } from "./ref/RefParts";
 import { RefScreen } from "./RefScreen";
+import { checksumMatches } from "../challenge/checksum";
+import { decodeChallenge, encodeChallenge } from "../challenge/codec";
+import {
+  calcMode,
+  challengeConfigLabel,
+  challengeDurationMs,
+  isChallengeDrill,
+  type RoundScore,
+} from "../challenge/drills";
+import type { Challenge } from "../challenge/types";
+import { ChallengeEntry } from "./challenge/ChallengeEntry";
+import { ChallengeLobby } from "./challenge/ChallengeLobby";
+import { ChallengeResult } from "./challenge/ChallengeResult";
+import { challengeStore, currentChallengeConfig } from "./challenge/session";
 
 export type AppProps = {
   readonly clock: Clock;
@@ -233,7 +266,59 @@ function firstItem(prefs: ShellPrefs, mode: Mode): ItemId {
   return prefs.item !== null && modeOf(prefs.item) === null ? prefs.item : mode;
 }
 
+/** A challenge link opened in this page (T93): the lobby, then the round. */
+type ChallengeState =
+  | { readonly phase: "lobby"; readonly challenge: Challenge; readonly checksumOk: boolean }
+  | {
+      readonly phase: "play";
+      readonly challenge: Challenge;
+      readonly delayS: number;
+      /** Score of the round, once it is over. */
+      readonly score: RoundScore | null;
+    };
+
+/** The challenge of the page's `#challenge=` hash, or why the link is unusable. */
+function readChallengeHash(): { state: ChallengeState | null; invalid: boolean } {
+  const decoded = decodeChallenge(window.location.hash);
+  if (decoded === null) return { state: null, invalid: false };
+  if (!decoded.ok) return { state: null, invalid: true };
+  const { challenge } = decoded;
+  return {
+    state: { phase: "lobby", challenge, checksumOk: checksumMatches(challenge) },
+    invalid: false,
+  };
+}
+
+function copyText(text: string): void {
+  try {
+    void navigator.clipboard.writeText(text).catch(() => undefined);
+  } catch {
+    // No clipboard here: nothing to copy to.
+  }
+}
+
+/** The absolute link of a `#challenge=` hash on this page. */
+function linkOf(hash: string): string {
+  return window.location.origin + window.location.pathname + hash;
+}
+
 export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): ReactNode {
+  const [opened] = useState(readChallengeHash);
+  const [challenge, setChallenge] = useState<ChallengeState | null>(opened.state);
+  const [invalidLink, setInvalidLink] = useState(opened.invalid);
+  // The hash is read once and then cleared from the address bar, as in T58.
+  useEffect(() => {
+    if (window.location.hash.startsWith("#challenge=")) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
+  // Read by callbacks that must not be recreated when the challenge changes.
+  const challengeRef = useRef<ChallengeState | null>(challenge);
+  useEffect(() => {
+    challengeRef.current = challenge;
+  });
+  // Bumped when a challenge round is left, so the drill's screen starts afresh.
+  const [mountKey, setMountKey] = useState(0);
   const [settings, setSettings] = useState<StoredSettings>(() => loadSettings(store));
   const [adaptive, setAdaptive] = useState<AdaptiveSettings>(() => loadAdaptiveSettings(store));
   const [deckRev, setDeckRev] = useState(0);
@@ -259,6 +344,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [progressFocus, setProgressFocus] = useState<string | null>(null);
   // Ephemeral lesson focus when opening Edição via Aprender -> Treinar (T92 AC-5).
   const [editPractice, setEditPractice] = useState<EditPracticeFocus | null>(null);
+  const [gdbCmdPractice, setGdbCmdPractice] = useState<GdbCmdPracticeFocus | null>(null);
+  const [gdbOutPractice, setGdbOutPractice] = useState<GdbOutPracticeFocus | null>(null);
+  const [shellCmdPractice, setShellCmdPractice] = useState<ShellPracticeFocus | null>(null);
+  const [regexPractice, setRegexPractice] = useState<RegexPracticeFocus | null>(null);
   const isNarrow = useMedia("(max-width: 48rem)", narrow);
   const touch = useMedia("(hover: none) and (pointer: coarse)");
 
@@ -289,6 +378,17 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     [store],
   );
 
+  const updateSettings = useCallback(
+    (updater: StoredSettings | ((prev: StoredSettings) => StoredSettings)) => {
+      setSettings((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        saveSettings(store, next);
+        return next;
+      });
+    },
+    [store],
+  );
+
   const nowWall = clock.wallTime();
   // Read again each time the menu shows or the deck changes, so the last session counts.
   const history = useMemo(
@@ -312,7 +412,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const matched = matchingSessions(
     history,
     settings.mode,
-    settings[settings.mode],
+    effectiveModeParams(settings, settings.mode),
     settings.durationS * 1000,
   );
   const rounds: RoundPoint[] = matched.map((r) => ({
@@ -357,7 +457,14 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     setRunning(isRunning);
   }, []);
 
+  const leaveChallenge = () => {
+    if (challengeRef.current !== null) setMountKey((n) => n + 1);
+    setChallenge(null);
+    setInvalidLink(false);
+  };
+
   const choose = (id: ItemId) => {
+    leaveChallenge();
     const mode = modeOf(id);
     if (mode !== null) setSettings((s) => ({ ...s, mode }));
     const drill = VIM_DRILLS[id];
@@ -368,6 +475,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     if (id !== "regex-learn") setRegexLesson(null);
     if (id !== "progress") setProgressFocus(null);
     setEditPractice(null);
+    setGdbCmdPractice(null);
+    setGdbOutPractice(null);
+    setShellCmdPractice(null);
+    setRegexPractice(null);
     setFocusTypingTab(false);
     setItem(id);
     setHome(false);
@@ -415,6 +526,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   };
 
   const goHome = () => {
+    leaveChallenge();
     setFocusTypingTab(false);
     setHome(true);
     setAutoStart(false);
@@ -433,8 +545,9 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   };
 
   const start = () => {
+    leaveChallenge();
     saveSettings(store, settings);
-    let params: JsonValue = settings[settings.mode];
+    let params: JsonValue = effectiveModeParams(settings, settings.mode);
     if (settings.mode === "review") {
       // Due FSRS calculation cards come from the deck at start, never from settings.
       const deck = syncReviewDeck(store, loadHistory(store), clock.wallTime());
@@ -461,6 +574,65 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     }));
   };
 
+  /** Opens the round of a challenge: calculation modes here, other drills on their own screen. */
+  const startChallenge = (c: Challenge, delayS: number) => {
+    setChallenge({ phase: "play", challenge: c, delayS, score: null });
+    setHome(false);
+    setRunning(false);
+    const mode = calcMode(c.drill);
+    if (mode === null) {
+      const vimDrill = VIM_DRILLS[c.drill];
+      if (vimDrill !== undefined) chooseVimDrill(store, vimDrill);
+      setItem(c.drill);
+      setScreen({ name: "menu" });
+      return;
+    }
+    const { durationS, ...params } = c.config as Record<string, JsonValue>;
+    const session = startSession(
+      {
+        generator: MODES[mode].generator,
+        params: params,
+        durationMs: Number(durationS) * 1000,
+        seed: c.seed,
+      },
+      clock.now(),
+    );
+    setItem(mode);
+    setScreen((prev) => ({
+      name: "game",
+      mode,
+      session,
+      run: prev.name === "game" ? prev.run + 1 : 1,
+    }));
+  };
+
+  // Outside Cálculo the drill opens on its configuration: start the round (T93).
+  const startedChallenge = useRef<Challenge | null>(null);
+  useEffect(() => {
+    if (challenge?.phase !== "play" || startedChallenge.current === challenge.challenge) return;
+    startedChallenge.current = challenge.challenge;
+    document
+      .querySelector<HTMLButtonElement>('.screen.config button.start[type="submit"]')
+      ?.click();
+  }, [challenge]);
+
+  // A challenge link pasted while the page is open only changes the hash (T93).
+  useEffect(() => {
+    const onHash = () => {
+      const read = readChallengeHash();
+      if (read.state === null && !read.invalid) return;
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setChallenge(read.state);
+      setInvalidLink(read.invalid);
+      setRunning(false);
+      setScreen({ name: "menu" });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
+
   // Stable for the whole game, so the game screen's timer is not reset.
   const gameMode = screen.name === "game" ? screen.mode : settings.mode;
   const finish = useCallback(
@@ -481,9 +653,22 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
       const allEvents = loadAllEvents(store);
       recordSessionReview(store, record, allEvents, finishedAt);
       const currentAdaptive = loadAdaptiveSettings(store);
+      const currentSettings = loadSettings(store);
+      const inChallenge = challengeRef.current?.phase === "play";
+      if (inChallenge) {
+        const correct = session.log.filter((a) => a.outcome === "correct").length;
+        const skipped = session.log.filter((a) => a.outcome === "skipped").length;
+        const score: RoundScore = {
+          score: correct,
+          detail: `${String(correct)}/${String(correct + skipped)}`,
+        };
+        setChallenge((prev) => (prev?.phase === "play" ? { ...prev, score } : prev));
+      }
       if (
+        !inChallenge &&
         (mode === "arithmetic" || mode === "estimation" || mode === "sums") &&
-        currentAdaptive.autoLevel[mode]
+        currentAdaptive.autoLevel[mode] &&
+        !currentSettings.all[mode]
       ) {
         const elo = replayElo(allEvents, finishedAt);
         const modeRatings = Object.entries(elo.users)
@@ -495,7 +680,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             : INITIAL_ELO;
         const count = drillLevelCount(mode);
         const ratings = defaultLevelRatings(count);
-        setSettings((prev) => {
+        updateSettings((prev) => {
           const curLevel =
             mode === "arithmetic"
               ? levelOfArithmetic(prev.arithmetic)
@@ -508,21 +693,18 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             levelRatings: ratings,
             targetAccuracy: currentAdaptive.targetAccuracy,
           });
-          const nextSettings: StoredSettings =
-            mode === "arithmetic"
-              ? { ...prev, arithmetic: arithmeticForLevel(nextLevel, prev.arithmetic) }
-              : mode === "estimation"
-                ? { ...prev, estimation: estimationForLevel(nextLevel) }
-                : { ...prev, sums: sumsForLevel(nextLevel) };
-          saveSettings(store, nextSettings);
-          return nextSettings;
+          return mode === "arithmetic"
+            ? { ...prev, arithmetic: arithmeticForLevel(nextLevel, prev.arithmetic) }
+            : mode === "estimation"
+              ? { ...prev, estimation: estimationForLevel(nextLevel) }
+              : { ...prev, sums: sumsForLevel(nextLevel) };
         });
       }
       setDeckRev((n) => n + 1);
       const best = Math.max(0, ...scoresOf(loadHistory(store), mode, params, durationMs));
       setScreen({ name: "results", mode, log: session.log, seed, durationMs, best });
     },
-    [clock, store, gameMode],
+    [clock, store, gameMode, updateSettings],
   );
 
   const abort = useCallback(() => {
@@ -574,6 +756,22 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         }
       : null;
 
+  // In a challenge round the drill's screen gets the challenge's config and seed (T93).
+  const playing = challenge?.phase === "play" ? challenge : null;
+  const viewStore = useMemo(
+    () =>
+      playing === null
+        ? store
+        : challengeStore(store, playing.challenge.drill, playing.challenge.config, (score) => {
+            setChallenge((prev) => (prev?.phase === "play" ? { ...prev, score } : prev));
+          }),
+    // The score is not a dependency: the store must stay the same across the round.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store, playing?.challenge],
+  );
+  const viewSeed =
+    playing !== null && playing.score === null ? () => playing.challenge.seed : newSeed;
+
   let panel: ReactNode;
   let right: ReactNode = "rodada em andamento";
   switch (screen.name) {
@@ -594,18 +792,21 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     case "results":
       right = `${String(Math.round(screen.durationMs / 1000))} s`;
       panel = (
-        <ResultsScreen
-          log={screen.log}
-          mode={screen.mode}
-          seed={screen.seed}
-          durationMs={screen.durationMs}
-          best={screen.best}
-          onPlayAgain={start}
-          onConfigure={abort}
-          onReview={() => {
-            choose("review");
-          }}
-        />
+        <>
+          <ResultsScreen
+            log={screen.log}
+            mode={screen.mode}
+            seed={screen.seed}
+            durationMs={screen.durationMs}
+            best={screen.best}
+            onPlayAgain={start}
+            onConfigure={abort}
+            onReview={() => {
+              choose("review");
+            }}
+          />
+          {challengeResult()}
+        </>
       );
       break;
     case "menu":
@@ -614,7 +815,96 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
       break;
   }
 
+  /** Comparison and sharing block of a finished challenge round (T93). */
+  function challengeResult(): ReactNode {
+    if (challenge?.phase !== "play" || challenge.score === null) return null;
+    const { challenge: c, score } = challenge;
+    return (
+      <ChallengeResult
+        score={score.score}
+        detail={score.detail}
+        rival={c.rival}
+        delayS={challenge.delayS}
+        drillLabel={challengeLabel(c.drill)}
+        configLabel={challengeConfigLabel(c.drill, c.config)}
+        onCopy={copyText}
+        onChallenge={(name) => {
+          // Same seed and config; the score of this round becomes the rival's.
+          copyText(
+            linkOf(
+              encodeChallenge({
+                v: 1,
+                drill: c.drill,
+                config: c.config,
+                seed: c.seed,
+                checksum: c.checksum,
+                author: name,
+                rival: { name, score: score.score, detail: score.detail },
+              }),
+            ),
+          );
+        }}
+        onAgain={() => {
+          if (calcMode(c.drill) !== null) start();
+          else leaveChallenge();
+        }}
+      />
+    );
+  }
+
+  function challengeLabel(drill: Challenge["drill"]): string {
+    const mode = calcMode(drill);
+    if (mode !== null) return MODES[mode].label;
+    const entry = itemById(drill);
+    return entry.ariaLabel ?? entry.label;
+  }
+
   function menuPanel(): ReactNode {
+    if (challenge?.phase === "lobby") {
+      const { challenge: c, checksumOk } = challenge;
+      return (
+        <ChallengeLobby
+          challenge={c}
+          clock={clock}
+          drillLabel={challengeLabel(c.drill)}
+          configLabel={challengeConfigLabel(c.drill, c.config)}
+          durationMs={challengeDurationMs(c.drill, c.config)}
+          checksumOk={checksumOk}
+          onStart={(delayS) => {
+            startChallenge(c, delayS);
+          }}
+          onCancel={leaveChallenge}
+        />
+      );
+    }
+    const body = drillPanel();
+    const playing = challenge?.phase === "play";
+    const withEntry = !home && !running && !playing && isChallengeDrill(item);
+    return (
+      <>
+        {invalidLink ? <Notice tone="warning">Link de desafio inválido.</Notice> : null}
+        <Fragment key={mountKey}>{body}</Fragment>
+        {withEntry ? (
+          <ChallengeEntry
+            key={item}
+            drill={item}
+            currentConfig={() => currentChallengeConfig(item, settings, store)}
+            clock={clock}
+            newSeed={newSeed}
+            onCopy={(hash) => {
+              copyText(linkOf(hash));
+            }}
+            onEnter={(c) => {
+              setChallenge({ phase: "lobby", challenge: c, checksumOk: true });
+            }}
+          />
+        ) : null}
+        {playing ? challengeResult() : null}
+      </>
+    );
+  }
+
+  function drillPanel(): ReactNode {
     if (home) {
       return (
         <HomeScreen
@@ -636,8 +926,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         <VimScreen
           key={item}
           clock={clock}
-          store={store}
-          newSeed={newSeed}
+          store={viewStore}
+          newSeed={viewSeed}
           onBack={backToMode}
           onRunning={handleRunning}
           onLearn={(lessonId) => {
@@ -676,19 +966,33 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           key={item}
           drill={gdbDrill}
           clock={clock}
-          store={store}
-          newSeed={newSeed}
+          store={viewStore}
+          newSeed={viewSeed}
           onBack={backToMode}
           onRunning={handleRunning}
           onLearn={(lessonId) => {
             setGdbLesson(lessonId ?? null);
             choose("gdb-learn");
           }}
-          onPractice={() => {
+          onPractice={(focus) => {
             choose("gdb-commands");
+            if (focus !== undefined) setGdbCmdPractice(focus);
           }}
-          onPracticeOutput={() => {
+          onPracticeOutput={(focus) => {
             choose("gdb-output");
+            if (focus !== undefined) setGdbOutPractice(focus);
+          }}
+          onProgress={(sectionId) => {
+            setProgressFocus(sectionId);
+            choose("progress");
+          }}
+          commandPractice={gdbCmdPractice}
+          onExitCommandPractice={() => {
+            setGdbCmdPractice(null);
+          }}
+          outputPractice={gdbOutPractice}
+          onExitOutputPractice={() => {
+            setGdbOutPractice(null);
           }}
           initialLesson={gdbLesson}
           onSelectTab={(tab) => {
@@ -707,16 +1011,26 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           key={item}
           drill={shellDrill}
           clock={clock}
-          store={store}
-          newSeed={newSeed}
+          store={viewStore}
+          newSeed={viewSeed}
           onBack={backToMode}
           onRunning={handleRunning}
           onLearn={(lessonId) => {
             setShellLesson(lessonId ?? null);
             choose("shell-learn");
           }}
-          onPractice={() => {
+          onPractice={(focus) => {
             choose("shell-commands");
+            if (focus !== undefined) setShellCmdPractice(focus);
+          }}
+          onProgress={(sectionId) => {
+            setProgressFocus(sectionId);
+            choose("progress");
+          }}
+          commandPractice={shellCmdPractice}
+          onExitCommandPractice={() => {
+            setShellCmdPractice(null);
+            setRegexPractice(null);
           }}
           initialLesson={shellLesson}
           onSelectTab={(tab) => {
@@ -733,16 +1047,25 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           key={item}
           drill={regexDrill}
           clock={clock}
-          store={store}
-          newSeed={newSeed}
+          store={viewStore}
+          newSeed={viewSeed}
           onBack={backToMode}
           onRunning={handleRunning}
           onLearn={(lessonId) => {
             setRegexLesson(lessonId ?? null);
             choose("regex-learn");
           }}
-          onPractice={() => {
+          onPractice={(focus) => {
             choose("regex-practice");
+            if (focus !== undefined) setRegexPractice(focus);
+          }}
+          onProgress={(sectionId) => {
+            setProgressFocus(sectionId);
+            choose("progress");
+          }}
+          practiceFocus={regexPractice}
+          onExitPractice={() => {
+            setRegexPractice(null);
           }}
           initialLesson={regexLesson}
           onSelectTab={(tab) => {
@@ -757,28 +1080,32 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         return (
           <CompileScreen
             clock={clock}
-            store={store}
-            newSeed={newSeed}
+            store={viewStore}
+            newSeed={viewSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "wa-hunt":
         return (
           <WaScreen
             clock={clock}
-            store={store}
-            newSeed={newSeed}
+            store={viewStore}
+            newSeed={viewSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "typing":
         return (
           <TypingScreen
             clock={clock}
-            store={store}
-            newSeed={newSeed}
+            store={viewStore}
+            newSeed={viewSeed}
             onBack={backToMode}
             onRunning={handleRunning}
             onProgress={() => {
@@ -793,8 +1120,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         return (
           <TextTypingScreen
             clock={clock}
-            store={store}
-            newSeed={newSeed}
+            store={viewStore}
+            newSeed={viewSeed}
             onBack={backToMode}
             onRunning={handleRunning}
             onProgress={() => {
@@ -809,8 +1136,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         return (
           <WeakTypingScreen
             clock={clock}
-            store={store}
-            newSeed={newSeed}
+            store={viewStore}
+            newSeed={viewSeed}
             onBack={backToMode}
             onRunning={handleRunning}
             onOpenText={() => {
@@ -856,21 +1183,42 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             autoStart={autoStart}
             onChooseItem={(targetId, level) => {
               if (level !== undefined) {
-                if (targetId === "vim-motion") {
+                if (targetId === "vim-motion" && isMotionLevel(level)) {
                   const cur = loadVimSettings(store);
-                  saveVimSettings(store, { ...cur, level: level as typeof cur.level });
+                  saveVimSettings(store, { ...cur, level });
                 } else if (targetId === "vim-edit" && isEditLevel(level)) {
                   const cur = loadVimEditSettings(store);
                   saveVimEditSettings(store, { ...cur, level });
+                } else if (targetId === "gdb-commands" && isGdbCmdLevel(level)) {
+                  const cur = loadGdbSettings(store);
+                  saveGdbSettings(store, { ...cur, level });
+                } else if (targetId === "gdb-output" && isGdbOutDrillLevel(level)) {
+                  const cur = loadGdbOutSettings(store);
+                  saveGdbOutSettings(store, { ...cur, level });
+                } else if (targetId === "shell-commands" && isShellLevel(level)) {
+                  const cur = loadShellSettings(store);
+                  saveShellSettings(store, { ...cur, level });
+                } else if (targetId === "regex-practice" && isRegexLevel(level)) {
+                  const cur = loadRegexSettings(store);
+                  saveRegexSettings(store, { ...cur, level });
                 } else if (targetId === "arithmetic") {
-                  setSettings((prev) => ({
+                  updateSettings((prev) => ({
                     ...prev,
+                    all: { ...prev.all, arithmetic: false },
                     arithmetic: arithmeticForLevel(level, prev.arithmetic),
                   }));
                 } else if (targetId === "estimation") {
-                  setSettings((prev) => ({ ...prev, estimation: estimationForLevel(level) }));
+                  updateSettings((prev) => ({
+                    ...prev,
+                    all: { ...prev.all, estimation: false },
+                    estimation: estimationForLevel(level),
+                  }));
                 } else if (targetId === "sums") {
-                  setSettings((prev) => ({ ...prev, sums: sumsForLevel(level) }));
+                  updateSettings((prev) => ({
+                    ...prev,
+                    all: { ...prev.all, sums: false },
+                    sums: sumsForLevel(level),
+                  }));
                 }
               }
               choose(targetId);
@@ -893,10 +1241,12 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         return (
           <StlScreen
             clock={clock}
-            store={store}
-            newSeed={newSeed}
+            store={viewStore}
+            newSeed={viewSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       case "guide": {
@@ -910,16 +1260,25 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           if (link.kind === "lesson") lessonSetters[link.item](link.lesson);
           choose(link.item);
         };
-        return <GuideScreen store={store} onOpenLink={openGuideLink} />;
+        return (
+          <GuideScreen
+            store={store}
+            onOpenLink={openGuideLink}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
+          />
+        );
       }
       case "icpc":
         return (
           <IcpcScreen
             clock={clock}
-            store={store}
-            newSeed={newSeed}
+            store={viewStore}
+            newSeed={viewSeed}
             onBack={backToMode}
             onRunning={setRunning}
+            onSelectTab={selectGroupTab}
+            autoFocusTab={focusTypingTab}
           />
         );
       default: {
@@ -941,7 +1300,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
           <ConfigScreen
             settings={settings}
             reviewCount={settings.mode === "review" ? dueCalcCards.length : reviewCount}
-            onChange={setSettings}
+            onChange={updateSettings}
             onStart={start}
             rounds={rounds}
             now={nowWall}

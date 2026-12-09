@@ -13,45 +13,86 @@ import {
   type RegexRoundResult,
 } from "./regex";
 
-// T45 AC-7: regex practice settings stored in popis.regex and round results in popis.regex-results.
+// T45 AC-7 & T100 AC-7, AC-8: regex practice settings stored in popis.regex (v2)
+// and round results in popis.regex-results (v2).
 
-function sampleResult(seed: number): RegexRoundResult {
+function sampleResult(seed: number, level: RegexRoundResult["level"] = 1): RegexRoundResult {
   return {
-    version: 1,
+    version: 2,
     dialect: "python",
+    level,
     seed,
-    correct: 4,
-    skipped: 1,
-    attempts: 6,
+    correct: 5,
+    skipped: 0,
+    attempts: 5,
     timeMs: 32_000,
     finishedAt: Date.UTC(2026, 10, 25, 3) + seed,
   };
 }
 
 describe("regex storage", () => {
-  it("uses popis.regex for settings and defaults to Python re with all kinds", () => {
+  it("uses popis.regex for settings and defaults to Python re at level 1", () => {
     expect(REGEX_KEY).toBe("popis.regex");
     expect(REGEX_RESULTS_KEY).toBe("popis.regex-results");
     const store = memoryStore();
     expect(loadRegexSettings(store)).toEqual(DEFAULT_REGEX_SETTINGS);
-    expect(DEFAULT_REGEX_SETTINGS.dialect).toBe("python");
+    expect(DEFAULT_REGEX_SETTINGS).toEqual({ version: 2, dialect: "python", level: 1 });
   });
 
-  it("saves and reloads dialect and kinds in popis.regex", () => {
+  it("saves and reloads dialect and level (including Todos) in popis.regex", () => {
     const store = memoryStore();
-    saveRegexSettings(store, { dialect: "ere", kinds: ["casar", "trocar"] });
-    expect(loadRegexSettings(store)).toEqual({ dialect: "ere", kinds: ["casar", "trocar"] });
+    saveRegexSettings(store, { version: 2, dialect: "ere", level: 4 });
+    expect(loadRegexSettings(store)).toEqual({ version: 2, dialect: "ere", level: 4 });
+    saveRegexSettings(store, { version: 2, dialect: "python", level: "all" });
+    expect(loadRegexSettings(store)).toEqual({ version: 2, dialect: "python", level: "all" });
   });
 
   it("falls back to defaults on invalid or corrupt settings", () => {
     expect(parseRegexSettings(null)).toEqual(DEFAULT_REGEX_SETTINGS);
-    expect(parseRegexSettings({ dialect: "pcre", kinds: ["bogus"] })).toEqual(
+    expect(parseRegexSettings({ version: 2, dialect: "pcre", level: 99 })).toEqual(
       DEFAULT_REGEX_SETTINGS,
     );
-    expect(parseRegexSettings({ dialect: "ere", kinds: [] })).toEqual({
+    expect(parseRegexSettings({ version: 2, dialect: "ere", level: 0 })).toEqual({
+      version: 2,
       dialect: "ere",
-      kinds: DEFAULT_REGEX_SETTINGS.kinds,
+      level: 1,
     });
+  });
+
+  it("migrates legacy kinds config to version 2 level 1 preserving dialect", () => {
+    expect(parseRegexSettings({ dialect: "ere", kinds: ["casar", "trocar"] })).toEqual({
+      version: 2,
+      dialect: "ere",
+      level: 1,
+    });
+    expect(parseRegexSettings({ version: 1, dialect: "python", kinds: ["ler"], level: 4 })).toEqual(
+      {
+        version: 2,
+        dialect: "python",
+        level: 1,
+      },
+    );
+  });
+
+  it("persists version 2 results and discards legacy version 1 results", () => {
+    const store = memoryStore({
+      [REGEX_RESULTS_KEY]: JSON.stringify([
+        { bad: true },
+        7,
+        {
+          version: 1,
+          dialect: "python",
+          seed: 9,
+          correct: 5,
+          skipped: 0,
+          attempts: 5,
+          timeMs: 25_000,
+          finishedAt: Date.UTC(2026, 10, 25, 3),
+        },
+        sampleResult(1, "all"),
+      ]),
+    });
+    expect(loadRegexResults(store)).toEqual([sampleResult(1, "all")]);
   });
 
   it("appends round results, ignores corrupt entries and caps history at MAX_REGEX_RESULTS", () => {

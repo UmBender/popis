@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { Attempt } from "../session/engine";
 import type { EditResult } from "../vim/edit-round";
 import type { TargetResult } from "../vim/round";
-import { editEvents, mainCommand, motionEvents, sessionEvents } from "./derive";
+import {
+  editEvents,
+  gdbCmdEventConfig,
+  gdbOutEventConfig,
+  mainCommand,
+  motionEventConfig,
+  motionEvents,
+  regexEventConfig,
+  sessionEvents,
+  shellEventConfig,
+} from "./derive";
 import { eventKey } from "./event";
 
 const problem = (skill: string, seed: number) => ({
@@ -112,6 +122,17 @@ describe("motionEvents", () => {
       },
     ]);
   });
+
+  it("vim motion events record config as all when level is all", () => {
+    expect(motionEventConfig("all")).toBe("all");
+    expect(motionEventConfig(3)).toBe("L3");
+    const round = {
+      config: { level: "all" as const, durationMs: 60_000, seed: 7 },
+      results: [target({})],
+    };
+    const events = motionEvents(round, 8000);
+    expect(events[0]?.config).toBe("all");
+  });
 });
 
 describe("editEvents", () => {
@@ -146,6 +167,42 @@ describe("editEvents", () => {
     expect(editEvents({ config: { level: "all" }, results: [result] }, 9000)[0]?.config).toBe(
       "all",
     );
+  });
+});
+
+describe("gdbCmdEventConfig", () => {
+  it("tags levels L1..L7, all, and legacy cmd", () => {
+    expect(gdbCmdEventConfig(undefined)).toBe("cmd");
+    expect(gdbCmdEventConfig(1)).toBe("L1");
+    expect(gdbCmdEventConfig(7)).toBe("L7");
+    expect(gdbCmdEventConfig("all")).toBe("all");
+  });
+});
+
+describe("gdbOutEventConfig", () => {
+  it("tags levels L1..L6, all, and legacy out", () => {
+    expect(gdbOutEventConfig(undefined)).toBe("out");
+    expect(gdbOutEventConfig(1)).toBe("L1");
+    expect(gdbOutEventConfig(6)).toBe("L6");
+    expect(gdbOutEventConfig("all")).toBe("all");
+  });
+});
+
+describe("shellEventConfig", () => {
+  it("tags levels L1..L5, all, and legacy cmd", () => {
+    expect(shellEventConfig(undefined)).toBe("cmd");
+    expect(shellEventConfig(1)).toBe("L1");
+    expect(shellEventConfig(5)).toBe("L5");
+    expect(shellEventConfig("all")).toBe("all");
+  });
+});
+
+describe("regexEventConfig", () => {
+  it("tags levels L1..L5, all, and legacy practice", () => {
+    expect(regexEventConfig(undefined)).toBe("practice");
+    expect(regexEventConfig(1)).toBe("L1");
+    expect(regexEventConfig(5)).toBe("L5");
+    expect(regexEventConfig("all")).toBe("all");
   });
 });
 

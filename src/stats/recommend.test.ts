@@ -401,4 +401,72 @@ describe("daily plan (AC-4) and weekly experiment comparison (AC-6)", () => {
     expect(editBlock?.level).toBeGreaterThanOrEqual(1);
     expect(editBlock?.level).toBeLessThanOrEqual(7);
   });
+
+  it("assigns a level in 1..7 for gdb-commands daily blocks", () => {
+    const events: TrainingEvent[] = Array.from({ length: 10 }, (_, i) =>
+      makeEvent("gdb.cmd", "gdb.cmd.break-cond", i < 8, 1500, i, NOW - DAY_MS, "L5"),
+    );
+    const elo = replayElo(events, NOW);
+    const plan = buildDailyPlan({ dueCards: [], events, elo, mode: "interleaved" });
+    const gdbBlock = plan.blocks.find((b) => b.drill === "gdb-commands");
+    expect(gdbBlock).toBeDefined();
+    expect(gdbBlock?.level).toBeGreaterThanOrEqual(1);
+    expect(gdbBlock?.level).toBeLessThanOrEqual(7);
+  });
+
+  it("assigns a level in 1..6 for gdb-output daily blocks", () => {
+    const events: TrainingEvent[] = Array.from({ length: 10 }, (_, i) =>
+      makeEvent("gdb.out", "gdb.out.ponteiro", i < 8, 2200, i, NOW - DAY_MS, "L4"),
+    );
+    const elo = replayElo(events, NOW);
+    const plan = buildDailyPlan({ dueCards: [], events, elo, mode: "interleaved" });
+    const gdbOutBlock = plan.blocks.find((b) => b.drill === "gdb-output");
+    expect(gdbOutBlock).toBeDefined();
+    expect(gdbOutBlock?.level).toBeGreaterThanOrEqual(1);
+    expect(gdbOutBlock?.level).toBeLessThanOrEqual(6);
+  });
+
+  it("assigns a level in 1..5 for shell-commands daily blocks", () => {
+    const events: TrainingEvent[] = Array.from({ length: 10 }, (_, i) =>
+      makeEvent("shell.cmd", "shell.texto", i < 8, 2000, i, NOW - DAY_MS, "L4"),
+    );
+    const elo = replayElo(events, NOW);
+    const plan = buildDailyPlan({ dueCards: [], events, elo, mode: "interleaved" });
+    const shellBlock = plan.blocks.find((b) => b.drill === "shell-commands");
+    expect(shellBlock).toBeDefined();
+    expect(shellBlock?.level).toBeGreaterThanOrEqual(1);
+    expect(shellBlock?.level).toBeLessThanOrEqual(5);
+  });
+
+  it("assigns a level in 1..5 for regex-practice daily blocks", () => {
+    const events: TrainingEvent[] = Array.from({ length: 10 }, (_, i) =>
+      makeEvent("regex.practice", "regex.extrair", i < 8, 4000, i, NOW - DAY_MS, "L4"),
+    );
+    const elo = replayElo(events, NOW);
+    const plan = buildDailyPlan({ dueCards: [], events, elo, mode: "interleaved" });
+    const regexBlock = plan.blocks.find((b) => b.drill === "regex-practice");
+    expect(regexBlock).toBeDefined();
+    expect(regexBlock?.level).toBeGreaterThanOrEqual(1);
+    expect(regexBlock?.level).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("recommendAll event routing", () => {
+  it.each([
+    ["gdb-commands", "gdb.cmd"],
+    ["gdb-output", "gdb.out"],
+    ["shell-commands", "shell.cmd"],
+    ["regex-practice", "regex.practice"],
+  ] as const)("%s is judged only by its own events", (id, drill) => {
+    const own = Array.from({ length: 10 }, (_, i) => makeEvent(drill, "kc", false, 1000, i));
+    const others = Array.from({ length: 40 }, (_, i) => makeEvent("calc", "kc", true, 1000, i));
+
+    const map = recommendAll(
+      [{ id, label: id, configs: [], kcs: [], kcCurve: [], bigrams: [], charErrors: [] }],
+      [...own, ...others],
+      NOW,
+    );
+
+    expect(map[id]?.map((r) => r.kind)).toEqual(["low-accuracy"]);
+  });
 });

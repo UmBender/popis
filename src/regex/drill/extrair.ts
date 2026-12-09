@@ -28,6 +28,14 @@ function makeExtrair(
   };
 }
 
+export const EXTRAIR_FAMILIES: readonly string[] = [
+  "case-answer",
+  "time-ms",
+  "quoted-name",
+  "flag-seed",
+  "bracket-tag",
+];
+
 export const EXTRAIR_BUILDERS: readonly ExtrairBuilder[] = [
   (rng, dialect, id) => {
     const n1 = rng.int(1, 9);

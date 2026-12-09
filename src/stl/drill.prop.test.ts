@@ -1,7 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { checkStlAnswer } from "./check";
-import { generateStlItem, STL_LEVEL_MODELS, STL_LEVELS, STL_MODELS, type StlModel } from "./drill";
+import {
+  generateStlItem,
+  modelLevel,
+  STL_LEVEL_MODELS,
+  STL_LEVELS,
+  STL_MODELS,
+  type StlModel,
+} from "./drill";
 
 // T42 AC-2 property tests: every level uses only its own models, snippets stay <= 8 lines,
 // canonical answer is accepted by the checker, and generation is deterministic by seed.
@@ -68,4 +75,26 @@ describe("stl drill generator properties (AC-2)", () => {
       });
     }
   }
+
+  it("selection all emits any of the 19 models with matching modelLevel, valid canonical, and deterministic output", () => {
+    const allowed = new Set<StlModel>(STL_MODELS);
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 0x7fffffff }),
+        fc.integer({ min: 0, max: 50 }),
+        (seed, index) => {
+          const item = generateStlItem(seed, index, "all");
+          expect(allowed.has(item.model)).toBe(true);
+          expect(item.level).toBe(modelLevel(item.model));
+          expect(item.kc).toBe(`stl.${item.model}`);
+          expect(item.lines.length).toBeGreaterThanOrEqual(1);
+          expect(item.lines.length).toBeLessThanOrEqual(8);
+          expect(
+            checkStlAnswer(item.canonical, item.canonical, { boolalpha: item.boolalpha }).ok,
+          ).toBe(true);
+          expect(generateStlItem(seed, index, "all")).toEqual(item);
+        },
+      ),
+    );
+  });
 });

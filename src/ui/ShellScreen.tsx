@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Clock } from "../core/clock";
 import type { KeyValueStore } from "../storage/history";
 import { type GroupTab } from "./common/GroupTabs";
-import { CommandDrill } from "./shell-drill/CommandDrill";
+import { CommandDrill, type ShellPracticeFocus } from "./shell-drill/CommandDrill";
 import { LearnDrill } from "./shell-drill/LearnDrill";
 
 export type ShellDrill = "learn" | "commands";
@@ -20,7 +20,10 @@ export type ShellScreenProps = {
   readonly onBack: () => void;
   readonly onRunning?: (running: boolean) => void;
   readonly onLearn?: (lessonId?: string) => void;
-  readonly onPractice?: () => void;
+  readonly onPractice?: (focus?: ShellPracticeFocus) => void;
+  readonly onProgress?: (sectionId: "shell-commands") => void;
+  readonly commandPractice?: ShellPracticeFocus | null;
+  readonly onExitCommandPractice?: () => void;
   readonly initialLesson?: string | null;
   readonly onSelectTab?: (tab: ShellDrill) => void;
   readonly autoFocusTab?: boolean;
@@ -48,6 +51,9 @@ export function ShellScreen(props: ShellScreenProps): ReactNode {
       onBack={props.onBack}
       onRunning={props.onRunning}
       onLearn={props.onLearn}
+      onProgress={props.onProgress}
+      practiceFocus={props.commandPractice}
+      onExitPractice={props.onExitCommandPractice}
       onSelectTab={props.onSelectTab}
       autoFocusTab={props.autoFocusTab}
     />

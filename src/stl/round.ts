@@ -1,13 +1,19 @@
 import type { TrainingEvent } from "../stats/event";
 import { checkStlAnswer } from "./check";
-import { generateStlItem, type StlItem, type StlLevel, type StlModel } from "./drill";
+import {
+  generateStlItem,
+  type StlItem,
+  type StlLevel,
+  type StlModel,
+  type StlSelection,
+} from "./drill";
 
 export const STL_DURATIONS_S = [30, 60, 120] as const;
 
 export type StlRoundConfig = {
   readonly durationMs: number;
   readonly seed: number;
-  readonly level: StlLevel;
+  readonly level: StlSelection;
 };
 
 export type StlItemResult = {
@@ -192,11 +198,14 @@ export function stlRoundStats(round: StlRound): StlRoundStats {
 }
 
 /** One T22 TrainingEvent per attempted or skipped item in an STL round (T42 AC-5). */
-export function stlOutputEvents(round: Pick<StlRound, "results">, at: number): TrainingEvent[] {
+export function stlOutputEvents(
+  round: Pick<StlRound, "results"> & { readonly config?: Pick<StlRoundConfig, "level"> },
+  at: number,
+): TrainingEvent[] {
   return round.results.map((r) => ({
     at,
     drill: "stl.out",
-    config: `stl-L${String(r.level)}`,
+    config: round.config?.level === "all" ? "all" : `stl-L${String(r.level)}`,
     kc: r.kc,
     ok: r.ok,
     timeMs: r.timeMs,

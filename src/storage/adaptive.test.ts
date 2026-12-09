@@ -150,6 +150,74 @@ describe("adaptive storage (AC-2, AC-6)", () => {
     });
     expect(loadAdaptiveSettings(store).autoLevel["vim-edit"]).toBe(true);
   });
+
+  it("defaults gdb-commands autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["gdb-commands"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["gdb-commands"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["gdb-commands"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "gdb-commands": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["gdb-commands"]).toBe(true);
+  });
+
+  it("defaults gdb-output autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["gdb-output"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["gdb-output"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["gdb-output"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "gdb-output": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["gdb-output"]).toBe(true);
+  });
+
+  it("defaults shell-commands autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["shell-commands"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["shell-commands"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["shell-commands"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "shell-commands": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["shell-commands"]).toBe(true);
+  });
+
+  it("defaults regex-practice autoLevel to false and persists changes", () => {
+    expect(DEFAULT_ADAPTIVE_SETTINGS.autoLevel["regex-practice"]).toBe(false);
+    expect(parseAdaptiveSettings(null).autoLevel["regex-practice"]).toBe(false);
+    expect(
+      parseAdaptiveSettings({
+        autoLevel: { "vim-motion": true, arithmetic: false, estimation: false, sums: false },
+      }).autoLevel["regex-practice"],
+    ).toBe(false);
+
+    const store = memoryStore();
+    saveAdaptiveSettings(store, {
+      ...DEFAULT_ADAPTIVE_SETTINGS,
+      autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "regex-practice": true },
+    });
+    expect(loadAdaptiveSettings(store).autoLevel["regex-practice"]).toBe(true);
+  });
 });
 
 describe("daily typing settings (T33 AC-4)", () => {

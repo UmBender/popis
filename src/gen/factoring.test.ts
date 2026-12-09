@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Problem } from "../core/problem";
 import {
+  ALL_FACTORING,
   DEFAULT_FACTORING,
   factoring,
   LEVELS,
@@ -123,5 +124,18 @@ describe("settings", () => {
     expect(parseFactoringSettings({ levels: [7] })).toBeNull();
     expect(parseFactoringSettings({ levels: "1" })).toBeNull();
     expect(parseFactoringSettings(null)).toBeNull();
+  });
+
+  it("ALL_FACTORING covers all 6 levels uniformly and deterministically (T94 AC-4)", () => {
+    expect(ALL_FACTORING).toEqual({ levels: LEVELS });
+    const counts = new Map<string, number>(LEVELS.map((l) => [skillOfLevel(l), 0]));
+    for (let s = 0; s < 600; s++) {
+      const p = factoring.generate(s, ALL_FACTORING);
+      counts.set(p.skill, (counts.get(p.skill) ?? 0) + 1);
+    }
+    for (const l of LEVELS) {
+      expect(counts.get(skillOfLevel(l)) ?? 0).toBeGreaterThan(60);
+    }
+    expect(factoring.generate(42, ALL_FACTORING)).toEqual(factoring.generate(42, ALL_FACTORING));
   });
 });

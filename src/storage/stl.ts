@@ -1,4 +1,4 @@
-import type { StlLevel } from "../stl/drill";
+import { isStlSelection, type StlSelection } from "../stl/drill";
 import { STL_DURATIONS_S } from "../stl/round";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
 
@@ -8,7 +8,7 @@ export const MAX_STL_RESULTS = 200;
 
 export type StlSettings = {
   readonly durationS: number;
-  readonly level: StlLevel;
+  readonly level: StlSelection;
 };
 
 export const DEFAULT_STL_SETTINGS: StlSettings = {
@@ -19,7 +19,7 @@ export const DEFAULT_STL_SETTINGS: StlSettings = {
 export type StlResult = {
   readonly version: 1;
   readonly durationS: number;
-  readonly level: StlLevel;
+  readonly level: StlSelection;
   readonly seed: number;
   readonly correct: number;
   readonly wrong: number;
@@ -30,15 +30,12 @@ export type StlResult = {
 const isDuration = (value: unknown): value is number =>
   STL_DURATIONS_S.includes(value as (typeof STL_DURATIONS_S)[number]);
 
-const isLevel = (value: unknown): value is StlLevel =>
-  value === 1 || value === 2 || value === 3 || value === 4;
-
 /** STL drill settings from parsed JSON; invalid fields fall back to defaults. */
 export function parseStlSettings(value: unknown): StlSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
   return {
     durationS: isDuration(raw["durationS"]) ? raw["durationS"] : DEFAULT_STL_SETTINGS.durationS,
-    level: isLevel(raw["level"]) ? raw["level"] : DEFAULT_STL_SETTINGS.level,
+    level: isStlSelection(raw["level"]) ? raw["level"] : DEFAULT_STL_SETTINGS.level,
   };
 }
 
@@ -57,7 +54,7 @@ function isStlResult(value: unknown): value is StlResult {
   const r = value as Record<string, unknown>;
   return (
     r["version"] === 1 &&
-    isLevel(r["level"]) &&
+    isStlSelection(r["level"]) &&
     RESULT_NUMBERS.every((k) => typeof r[k] === "number" && Number.isFinite(r[k]))
   );
 }

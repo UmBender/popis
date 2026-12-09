@@ -91,4 +91,17 @@ describe("gdb command round engine", () => {
     expect(submitGdbCommand(round, "next", 32_000)).toBe(round);
     expect(skipGdbItem(round, 32_000)).toBe(round);
   });
+
+  it("supports leveled and Todos rounds deterministically and emits leveled gdb.cmd events", () => {
+    let r2a = startGdbRound({ durationMs: 60_000, seed: 91, level: 2 });
+    const r2b = startGdbRound({ durationMs: 60_000, seed: 91, level: 2 });
+    expect(r2a.current).toEqual(r2b.current);
+
+    r2a = submitGdbCommand(r2a, r2a.current.canonical, 2000);
+    expect(gdbCommandEvents(r2a, 5000)[0]?.config).toBe("L2");
+
+    let rAll = startGdbRound({ durationMs: 60_000, seed: 91, level: "all" });
+    rAll = submitGdbCommand(rAll, rAll.current.canonical, 2000);
+    expect(gdbCommandEvents(rAll, 5000)[0]?.config).toBe("all");
+  });
 });

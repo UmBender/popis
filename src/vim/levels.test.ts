@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { commandLevel, LEVEL_LABELS, LEVEL_NAMES, LEVELS, levelHelp } from "./levels";
+import {
+  ALL_MOTION_LEVELS,
+  commandLevel,
+  isMotionLevel,
+  isMotionSelection,
+  LEVEL_LABELS,
+  LEVEL_NAMES,
+  LEVELS,
+  levelHelp,
+} from "./levels";
 
 // AC-4: levels add up, and each command has a sentence in Portuguese.
 
@@ -70,5 +79,19 @@ describe("levels", () => {
     expect(commandLevel("gg")).toBe(6);
     expect(commandLevel("#")).toBe(7);
     expect(commandLevel("x")).toBeNull();
+  });
+
+  it("ALL_MOTION_LEVELS covers 2..7 without level 1 and type guards distinguish levels from all", () => {
+    expect(ALL_MOTION_LEVELS).toEqual([2, 3, 4, 5, 6, 7]);
+    for (const lv of LEVELS) {
+      expect(isMotionLevel(lv)).toBe(true);
+      expect(isMotionSelection(lv)).toBe(true);
+    }
+    expect(isMotionLevel("all")).toBe(false);
+    expect(isMotionLevel(0)).toBe(false);
+    expect(isMotionLevel(8)).toBe(false);
+    expect(isMotionSelection("all")).toBe(true);
+    expect(isMotionSelection("other")).toBe(false);
+    expect(isMotionSelection(0)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
-import { GDB_CMD_KINDS, type GdbCmdKind } from "../gdb/cmd-drill";
-import { GDB_OUT_KINDS, type GdbOutKind, type GdbOutLevel } from "../gdb/out-drill";
+import { isGdbCmdSelection, type GdbCmdSelection } from "../gdb/cmd-levels";
+import { isGdbOutSelection, type GdbOutSelection } from "../gdb/out-levels";
 import { GDB_DURATIONS_S } from "../gdb/round";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
 
@@ -10,21 +10,21 @@ export const GDB_OUT_RESULTS_KEY = "popis.gdb-output-results";
 export const MAX_GDB_RESULTS = 200;
 
 export type GdbOutSettings = {
+  readonly version: 2;
   readonly durationS: number;
-  readonly level: GdbOutLevel;
-  readonly kinds: readonly GdbOutKind[];
+  readonly level: GdbOutSelection;
 };
 
 export const DEFAULT_GDB_OUT_SETTINGS: GdbOutSettings = {
+  version: 2,
   durationS: 60,
   level: 1,
-  kinds: GDB_OUT_KINDS,
 };
 
 export type GdbOutResult = {
-  readonly version: 1;
+  readonly version: 2;
   readonly durationS: number;
-  readonly level: GdbOutLevel;
+  readonly level: GdbOutSelection;
   readonly seed: number;
   readonly correct: number;
   readonly wrong: number;
@@ -34,17 +34,18 @@ export type GdbOutResult = {
 
 export type GdbSettings = {
   readonly durationS: number;
-  readonly kinds: readonly GdbCmdKind[];
+  readonly level: GdbCmdSelection;
 };
 
 export const DEFAULT_GDB_SETTINGS: GdbSettings = {
   durationS: 60,
-  kinds: GDB_CMD_KINDS,
+  level: 1,
 };
 
 export type GdbCmdResult = {
-  readonly version: 1;
+  readonly version: 2;
   readonly durationS: number;
+  readonly level: GdbCmdSelection;
   readonly seed: number;
   readonly correct: number;
   readonly wrong: number;
@@ -58,11 +59,9 @@ const isDuration = (value: unknown): value is number =>
 /** GDB Comandos settings from parsed JSON; invalid fields fall back to defaults. */
 export function parseGdbSettings(value: unknown): GdbSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  const wanted = Array.isArray(raw["kinds"]) ? raw["kinds"] : [];
-  const kinds = GDB_CMD_KINDS.filter((kind) => wanted.includes(kind));
   return {
     durationS: isDuration(raw["durationS"]) ? raw["durationS"] : DEFAULT_GDB_SETTINGS.durationS,
-    kinds: kinds.length > 0 ? kinds : GDB_CMD_KINDS,
+    level: isGdbCmdSelection(raw["level"]) ? raw["level"] : DEFAULT_GDB_SETTINGS.level,
   };
 }
 
@@ -80,7 +79,8 @@ function isGdbCmdResult(value: unknown): value is GdbCmdResult {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (
-    r["version"] === 1 &&
+    r["version"] === 2 &&
+    isGdbCmdSelection(r["level"]) &&
     RESULT_NUMBERS.every((k) => typeof r[k] === "number" && Number.isFinite(r[k]))
   );
 }
@@ -96,17 +96,15 @@ export function appendGdbResult(store: KeyValueStore, result: GdbCmdResult): voi
   tryWriteJson(store, GDB_RESULTS_KEY, results.slice(-MAX_GDB_RESULTS));
 }
 
-const isLevel = (value: unknown): value is GdbOutLevel => value === 1 || value === 2 || value === 3;
-
-/** GDB Saída settings from parsed JSON; invalid fields fall back to defaults. */
+/** GDB Saída settings from parsed JSON; invalid or legacy configs fall back to level 1 preserving valid durationS. */
 export function parseGdbOutSettings(value: unknown): GdbOutSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  const wanted = Array.isArray(raw["kinds"]) ? raw["kinds"] : [];
-  const kinds = GDB_OUT_KINDS.filter((kind) => wanted.includes(kind));
+  const validV2 = raw["version"] === 2 && raw["kinds"] === undefined;
   return {
+    version: 2,
     durationS: isDuration(raw["durationS"]) ? raw["durationS"] : DEFAULT_GDB_OUT_SETTINGS.durationS,
-    level: isLevel(raw["level"]) ? raw["level"] : DEFAULT_GDB_OUT_SETTINGS.level,
-    kinds: kinds.length > 0 ? kinds : GDB_OUT_KINDS,
+    level:
+      validV2 && isGdbOutSelection(raw["level"]) ? raw["level"] : DEFAULT_GDB_OUT_SETTINGS.level,
   };
 }
 
@@ -122,8 +120,8 @@ function isGdbOutResult(value: unknown): value is GdbOutResult {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (
-    r["version"] === 1 &&
-    isLevel(r["level"]) &&
+    r["version"] === 2 &&
+    isGdbOutSelection(r["level"]) &&
     RESULT_NUMBERS.every((k) => typeof r[k] === "number" && Number.isFinite(r[k]))
   );
 }

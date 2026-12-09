@@ -31,6 +31,29 @@ describe("format", () => {
     expect(skillLabel("sums.loop")).toBe("Laços");
   });
 
+  it("skillLabel names gdb command and output kinds", () => {
+    expect(skillLabel("gdb.cmd.break-cond")).toBe("Break condicional (if)");
+    expect(skillLabel("gdb.cmd.andar")).toBe("Andar (next, step, finish, until)");
+    expect(skillLabel("gdb.cmd.unknown")).toBe("gdb.cmd.unknown");
+    expect(skillLabel("gdb.out.formato")).toBe("Formatos (p/x, /d, /u, /o, /t)");
+    expect(skillLabel("gdb.out.ponteiro")).toBe("Ponteiros (*, ->, nullptr, whatis)");
+    expect(skillLabel("gdb.out.unknown")).toBe("gdb.out.unknown");
+  });
+
+  it("skillLabel names shell command kinds", () => {
+    expect(skillLabel("shell.compilar")).toBe("Compilar (g++, avisos, sanitizers)");
+    expect(skillLabel("shell.scripts")).toBe("Scripts (if, for, função, exit)");
+    expect(skillLabel("shell.unknown")).toBe("shell.unknown");
+  });
+
+  it("skillLabel names regex item kinds", () => {
+    expect(skillLabel("regex.casar")).toBe("Casar linhas");
+    expect(skillLabel("regex.ler")).toBe("Ler regex");
+    expect(skillLabel("regex.extrair")).toBe("Extrair grupo 1");
+    expect(skillLabel("regex.trocar")).toBe("Trocar texto");
+    expect(skillLabel("regex.unknown")).toBe("regex.unknown");
+  });
+
   it("seconds uses two decimals and a decimal comma", () => {
     expect(seconds(1500)).toBe("1,50 s");
     expect(seconds(0)).toBe("0,00 s");

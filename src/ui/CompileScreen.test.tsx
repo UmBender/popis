@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COMPILE_GROUPS, COMPILE_GROUP_LABELS } from "../compile/causes";
 import { generateCompileItem } from "../compile/drill";
 import { manualClock, type ManualClock } from "../core/clock";
 import { COMPILE_KEY, loadCompileResults, loadCompileSettings } from "../storage/compile";
@@ -31,7 +32,12 @@ function advance(ms: number) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore()) {
+const start = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+};
+
+// T96 AC-1: the round opens on page 2 after Começar; `begin = false` stays on the config page.
+function setup(store: KeyValueStore = memoryStore(), begin = true) {
   const onRunning = vi.fn();
   const onBack = vi.fn();
   let seed = SEED;
@@ -49,6 +55,7 @@ function setup(store: KeyValueStore = memoryStore()) {
       onRunning={onRunning}
     />,
   );
+  if (begin) start();
   return { store, onRunning, onBack, newSeed };
 }
 
@@ -124,21 +131,34 @@ describe("CompileScreen (AC-4)", () => {
     expect(screen.getByTestId("compile-output").textContent).toBe(item1.caseData.output);
   });
 
-  it("group filter and duration persist in popis.compile", () => {
+  it("config page has Duração segmented and collapsed Grupos de erro that persist in popis.compile (T96 AC-3)", () => {
     const store = memoryStore();
-    setup(store);
+    setup(store, false);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Duração" }), {
-      target: { value: "60" },
-    });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Maratona");
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    const durations = within(screen.getByRole("radiogroup", { name: "Duração" }));
+    expect(durations.getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual([
+      "1 min",
+      "1 min 30",
+      "2 min",
+    ]);
+    fireEvent.click(durations.getByRole("radio", { name: "1 min" }));
     expect(loadCompileSettings(store).durationS).toBe(60);
 
+    const details = screen.getByTestId<HTMLDetailsElement>("compile-groups-details");
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toContain("Grupos de erro");
+    expect(details.querySelector("summary")?.textContent).toContain("6 de 6 marcados");
     fireEvent.click(screen.getByText("Grupos de erro"));
-    const details = screen.getByTestId("compile-groups-details");
     const avisoBox = within(details).getByRole<HTMLInputElement>("checkbox", { name: "Avisos" });
     fireEvent.click(avisoBox);
     expect(loadCompileSettings(store).groups).not.toContain("aviso");
     expect(store.getItem(COMPILE_KEY)).toBeTruthy();
+    expect(details.querySelector("summary")?.textContent).toContain("5 de 6 marcados");
+    expect(screen.getByRole("group", { name: "Como ler as saídas" })).toBeTruthy();
+    expect(screen.getByTestId("compile-summary")).toBeTruthy();
   });
 
   it("90 s round finishes on fake clock with per-group table and compile.read events", () => {
@@ -185,7 +205,11 @@ describe("CompileScreen (AC-4)", () => {
     render(<App clock={clock} store={store} newSeed={() => SEED} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Ler o erro" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Ler o erro" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Maratona" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ler o erro" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    start();
 
     const firstOutput = screen.getByTestId("compile-output").textContent;
     const codeArea = screen.getByTestId("compile-code");
@@ -224,7 +248,7 @@ describe("CompileScreen (AC-4)", () => {
     fireEvent.keyDown(codeArea, { key: "a", ctrlKey: true });
     // Ignored key inside select field while running.
     // T76 AC-1: the options panel is gone while the round runs.
-    expect(screen.queryByRole("combobox", { name: "Duração" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Duração" })).toBeNull();
     fireEvent.keyDown(codeArea, { key: "1" });
 
     // Trigger wrong review and advance via keyboard Enter (ignoring unrelated keys).
@@ -272,8 +296,42 @@ describe("CompileScreen (AC-4)", () => {
     expect(screen.getByTestId("result")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("result")).toBeNull();
+    expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    expect(onBack).not.toHaveBeenCalled();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
-    expect(onBack).toHaveBeenCalledTimes(1);
+  it("group cards keep the last checked disabled inside compile-groups-details (T96 AC-3)", () => {
+    const { store } = setup(undefined, false);
+    const details = screen.getByTestId<HTMLDetailsElement>("compile-groups-details");
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")?.textContent).toContain("Grupos de erro");
+
+    fireEvent.click(details.querySelector("summary")!);
+    expect(details.querySelector(".choice-grid")).not.toBeNull();
+    expect(details.querySelectorAll("label.choice-card")).toHaveLength(COMPILE_GROUPS.length);
+
+    for (const group of COMPILE_GROUPS.slice(0, -1)) {
+      const box = within(details).getByRole<HTMLInputElement>("checkbox", {
+        name: COMPILE_GROUP_LABELS[group],
+      });
+      expect(box.closest("label")?.classList.contains("choice-card")).toBe(true);
+      expect(box.disabled).toBe(false);
+      fireEvent.click(box);
+    }
+
+    const lastGroup = COMPILE_GROUPS[COMPILE_GROUPS.length - 1]!;
+    const lastBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+      name: COMPILE_GROUP_LABELS[lastGroup],
+    });
+    expect(loadCompileSettings(store).groups).toEqual([lastGroup]);
+    expect(lastBox.checked).toBe(true);
+    expect(lastBox.disabled).toBe(true);
+
+    const firstBox = within(details).getByRole<HTMLInputElement>("checkbox", {
+      name: COMPILE_GROUP_LABELS[COMPILE_GROUPS[0]],
+    });
+    fireEvent.click(firstBox);
+    expect(firstBox.checked).toBe(true);
+    expect(lastBox.disabled).toBe(false);
   });
 });

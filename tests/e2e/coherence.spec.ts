@@ -12,6 +12,10 @@ const CODE_CONFIG_LABELS = new Set([
   "Saída",
   "Comandos (Shell)",
   "Prática",
+  "Ler o erro",
+  "Caça ao WA",
+  "STL",
+  "Placar",
 ]);
 const GROUP_BY_LABEL: Readonly<Record<string, string>> = {
   Código: "Digitação",
@@ -30,6 +34,11 @@ const GROUP_BY_LABEL: Readonly<Record<string, string>> = {
   "C++": "Referência",
   Python: "Referência",
   KACTL: "Referência",
+  "Ler o erro": "Maratona",
+  "Caça ao WA": "Maratona",
+  STL: "Maratona",
+  Placar: "Maratona",
+  Guia: "Maratona",
 };
 
 test("training keys work uniformly across calculation, typing, text and vim", async ({ page }) => {

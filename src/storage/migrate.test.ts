@@ -260,4 +260,14 @@ describe("migrate", () => {
     expect(kept.length * 100 + inRows).toBe(sessions.length * 100);
     expect(loadAllEvents(store).filter((e) => e.drill === "calc")).toHaveLength(kept.length * 100);
   });
+
+  it("migrates vim-motion results with level all using config all", () => {
+    const store = memoryStore({
+      [VIM_KEY]: JSON.stringify([{ ...motion, level: "all", seed: 77 }]),
+    });
+    expect(migrate(store, NOW)).toBe(true);
+    const events = loadEvents(store).filter((e) => e.drill === "vim.motion");
+    expect(events).toHaveLength(1);
+    expect(events[0]?.config).toBe("all");
+  });
 });

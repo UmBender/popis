@@ -24,7 +24,9 @@ test("T42: open STL in Maratona, submit an answer and finish a 120 s round", asy
   await page.goto("./");
 
   await chooseItem(page, "STL");
-  await expect(page.getByRole("heading", { level: 1, name: "STL" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Maratona" })).toBeVisible();
+  await expectNoHorizontalScroll(page, "stl config page");
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("stl-code")).toBeVisible();
   await expect(page.getByTestId("stl-time")).toHaveText("120 s");
   await expectNoHorizontalScroll(page, "stl drill");

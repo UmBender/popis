@@ -24,7 +24,9 @@ test("T43: open Placar in Maratona, submit an answer and finish a 90 s round", a
   await page.goto("./");
 
   await chooseItem(page, "Placar");
-  await expect(page.getByRole("heading", { level: 1, name: "Placar" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Maratona" })).toBeVisible();
+  await expectNoHorizontalScroll(page, "icpc config page");
+  await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByTestId("icpc-board")).toBeVisible();
   await expect(page.getByTestId("icpc-time")).toHaveText("90 s");
   await expectNoHorizontalScroll(page, "icpc drill");

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { JsonValue } from "../core/problem";
+import { ALL_ARITHMETIC, DEFAULT_ARITHMETIC } from "../gen/arithmetic";
+import type { GdbCmdResult, GdbOutResult } from "../storage/gdb";
 import type { SessionRecord } from "../storage/history";
+import type { RegexRoundResult } from "../storage/regex";
+import type { ShellCmdResult } from "../storage/shell";
 import type { VimEditResult, VimResult } from "../storage/vim";
 import { DAY_MS } from "./summary";
 import { parseDay, WEEK_MS } from "./learning";
@@ -295,6 +299,211 @@ describe("computeProgress", () => {
     expect(configs).toHaveLength(2);
   });
 
+  it("computeProgress groups gdb-commands by level, duration, and Todos", () => {
+    const now = BASE + 10 * DAY_MS;
+    const gdbCmd: GdbCmdResult[] = [
+      {
+        version: 2,
+        level: 1,
+        durationS: 60,
+        seed: 1,
+        correct: 6,
+        wrong: 1,
+        skipped: 0,
+        finishedAt: BASE,
+      },
+      {
+        version: 2,
+        level: 4,
+        durationS: 30,
+        seed: 2,
+        correct: 4,
+        wrong: 0,
+        skipped: 0,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 2,
+        level: "all",
+        durationS: 60,
+        seed: 3,
+        correct: 8,
+        wrong: 2,
+        skipped: 0,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      { sessions: [], typing: [], text: [], vimMotion: [], vimEdit: [], gdbCmd, events: [] },
+      now,
+    );
+    const section = progress.find((d) => d.id === "gdb-commands");
+    expect(section?.label).toBe("GDB: Comandos");
+    expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
+      new Set(["Nível 1 · 60 s", "Nível 4 · 30 s", "Todos · 60 s"]),
+    );
+  });
+
+  it("computeProgress groups gdb-output by level, duration, and Todos", () => {
+    const now = BASE + 10 * DAY_MS;
+    const gdbOut: GdbOutResult[] = [
+      {
+        version: 2,
+        level: 1,
+        durationS: 60,
+        seed: 1,
+        correct: 5,
+        wrong: 1,
+        skipped: 0,
+        finishedAt: BASE,
+      },
+      {
+        version: 2,
+        level: 6,
+        durationS: 30,
+        seed: 2,
+        correct: 3,
+        wrong: 0,
+        skipped: 0,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 2,
+        level: "all",
+        durationS: 60,
+        seed: 3,
+        correct: 7,
+        wrong: 2,
+        skipped: 0,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      { sessions: [], typing: [], text: [], vimMotion: [], vimEdit: [], gdbOut, events: [] },
+      now,
+    );
+    const section = progress.find((d) => d.id === "gdb-output");
+    expect(section?.label).toBe("GDB: Saída");
+    expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
+      new Set(["Nível 1 · 60 s", "Nível 6 · 30 s", "Todos · 60 s"]),
+    );
+  });
+
+  it("computeProgress groups shell-commands by level, duration, and Todos", () => {
+    const now = BASE + 10 * DAY_MS;
+    const shellCmd: ShellCmdResult[] = [
+      {
+        version: 2,
+        level: 1,
+        durationS: 60,
+        seed: 1,
+        correct: 5,
+        wrong: 1,
+        skipped: 0,
+        finishedAt: BASE,
+      },
+      {
+        version: 2,
+        level: 5,
+        durationS: 30,
+        seed: 2,
+        correct: 3,
+        wrong: 0,
+        skipped: 0,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 2,
+        level: "all",
+        durationS: 60,
+        seed: 3,
+        correct: 7,
+        wrong: 2,
+        skipped: 0,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      { sessions: [], typing: [], text: [], vimMotion: [], vimEdit: [], shellCmd, events: [] },
+      now,
+    );
+    const section = progress.find((d) => d.id === "shell-commands");
+    expect(section?.label).toBe("Shell: Comandos");
+    expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
+      new Set(["Nível 1 · 60 s", "Nível 5 · 30 s", "Todos · 60 s"]),
+    );
+  });
+
+  it("computeProgress groups regex-practice complete 5/5 rounds by level, dialect, and Todos in seconds", () => {
+    const now = BASE + 10 * DAY_MS;
+    const regexPractice: RegexRoundResult[] = [
+      {
+        version: 2,
+        dialect: "python",
+        level: 1,
+        seed: 1,
+        correct: 5,
+        skipped: 0,
+        attempts: 5,
+        timeMs: 32_000,
+        finishedAt: BASE,
+      },
+      {
+        version: 2,
+        dialect: "python",
+        level: 1,
+        seed: 2,
+        correct: 3,
+        skipped: 2,
+        attempts: 5,
+        timeMs: 12_000,
+        finishedAt: BASE + DAY_MS,
+      },
+      {
+        version: 2,
+        dialect: "ere",
+        level: 4,
+        seed: 3,
+        correct: 5,
+        skipped: 0,
+        attempts: 6,
+        timeMs: 45_000,
+        finishedAt: BASE + 2 * DAY_MS,
+      },
+      {
+        version: 2,
+        dialect: "python",
+        level: "all",
+        seed: 4,
+        correct: 5,
+        skipped: 0,
+        attempts: 5,
+        timeMs: 50_000,
+        finishedAt: BASE + 3 * DAY_MS,
+      },
+    ];
+    const progress = computeProgress(
+      {
+        sessions: [],
+        typing: [],
+        text: [],
+        vimMotion: [],
+        vimEdit: [],
+        regexPractice,
+        events: [],
+      },
+      now,
+    );
+    const section = progress.find((d) => d.id === "regex-practice");
+    expect(section?.label).toBe("Regex: Prática");
+    expect(new Set(section?.configs.map((c) => c.label) ?? [])).toEqual(
+      new Set(["Nível 1 · Python re", "Nível 4 · grep -E", "Todos · Python re"]),
+    );
+    const level1 = section?.configs.find((c) => c.label === "Nível 1 · Python re");
+    expect(level1?.unit).toBe("s");
+    expect(level1?.rounds).toEqual([{ at: BASE, score: 32 }]);
+  });
+
   it("computeProgress includes typing.weak events in typing pair statistics", () => {
     const now = BASE + 10 * DAY_MS;
     const progress = computeProgress(
@@ -331,5 +540,49 @@ describe("computeProgress", () => {
     const text = progress.find((d) => d.id === "text");
     expect(code?.bigrams.some((b) => b.bigram === "->")).toBe(true);
     expect(text?.bigrams.some((b) => b.bigram === "qu")).toBe(true);
+  });
+
+  it("computeProgress isolates vim-motion Todos as Todos · <duration> s and groups identical calc configs", () => {
+    const now = BASE + 10 * DAY_MS;
+    const vimMotion: VimResult[] = [
+      {
+        version: 1,
+        kind: "motion",
+        level: "all",
+        durationS: 60,
+        seed: 1,
+        reached: 15,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE,
+      },
+      {
+        version: 1,
+        kind: "motion",
+        level: 4,
+        durationS: 60,
+        seed: 2,
+        reached: 12,
+        skipped: 0,
+        efficiency: 0.9,
+        finishedAt: BASE + DAY_MS,
+      },
+    ];
+    const manualAll = { ...DEFAULT_ARITHMETIC, operations: ["add", "sub", "mul", "div"] as const };
+    const sessions: SessionRecord[] = [
+      calcSession("arithmetic", 120_000, 30, BASE, ALL_ARITHMETIC),
+      calcSession("arithmetic", 120_000, 35, BASE + DAY_MS, manualAll),
+    ];
+    const progress = computeProgress(
+      { sessions, typing: [], text: [], vimMotion, vimEdit: [], events: [] },
+      now,
+    );
+    const motionConfigs = progress.find((d) => d.id === "vim-motion")?.configs ?? [];
+    expect(new Set(motionConfigs.map((c) => c.label))).toEqual(
+      new Set(["Todos · 60 s", "Nível 4 · 60 s"]),
+    );
+    const arithConfigs = progress.find((d) => d.id === "arithmetic")?.configs ?? [];
+    expect(arithConfigs).toHaveLength(1);
+    expect(arithConfigs[0]?.rounds).toHaveLength(2);
   });
 });

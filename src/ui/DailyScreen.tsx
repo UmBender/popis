@@ -35,7 +35,7 @@ import {
 } from "../storage/review";
 import { loadTypingLanguages } from "../storage/typing";
 import type { JsonValue } from "../core/problem";
-import { StartButton } from "./common/Form";
+import { StartButton, Switch } from "./common/Form";
 import { DailyTypingBlock } from "./DailyTypingBlock";
 import { skillLabel } from "./format";
 import { GameScreen } from "./GameScreen";
@@ -78,7 +78,16 @@ function paramsForBlock(
     if (dueCalc.length === 0) return null;
     return { mode: "review", params: { items: dueCalc.map((c) => c.item) } };
   }
-  if (block.drill === "vim-motion" || block.drill === "vim-edit") return null;
+  if (
+    block.drill === "vim-motion" ||
+    block.drill === "vim-edit" ||
+    block.drill === "gdb-commands" ||
+    block.drill === "gdb-output" ||
+    block.drill === "shell-commands" ||
+    block.drill === "regex-practice"
+  ) {
+    return null;
+  }
   if (block.drill === "arithmetic" && block.level !== null) {
     return { mode: "arithmetic", params: arithmeticForLevel(block.level, settings.arithmetic) };
   }
@@ -300,18 +309,15 @@ export function DailyScreen({
           </label>
 
           <div className="options-row" role="group" aria-label="Bloco de digitação">
-            <label className="op">
-              <input
-                type="checkbox"
-                checked={adaptive.dailyTyping.enabled}
-                onChange={(e) => {
-                  updateAdaptive({
-                    dailyTyping: { ...adaptive.dailyTyping, enabled: e.target.checked },
-                  });
-                }}
-              />
-              Bloco de digitação
-            </label>
+            <Switch
+              label="Bloco de digitação"
+              checked={adaptive.dailyTyping.enabled}
+              onChange={(checked) => {
+                updateAdaptive({
+                  dailyTyping: { ...adaptive.dailyTyping, enabled: checked },
+                });
+              }}
+            />
             <select
               aria-label="Duração da digitação"
               value={String(adaptive.dailyTyping.minutes)}

@@ -1,4 +1,4 @@
-import { SHELL_DRILL_KINDS, type ShellDrillKind } from "../shell/drill";
+import { isShellSelection, type ShellSelection } from "../shell/levels";
 import { SHELL_DURATIONS_S } from "../shell/round";
 import { readJson, tryWriteJson, type KeyValueStore } from "./kv";
 
@@ -7,18 +7,21 @@ export const SHELL_RESULTS_KEY = "popis.shell-results";
 export const MAX_SHELL_RESULTS = 200;
 
 export type ShellSettings = {
+  readonly version: 2;
   readonly durationS: number;
-  readonly kinds: readonly ShellDrillKind[];
+  readonly level: ShellSelection;
 };
 
 export const DEFAULT_SHELL_SETTINGS: ShellSettings = {
+  version: 2,
   durationS: 60,
-  kinds: SHELL_DRILL_KINDS,
+  level: 1,
 };
 
 export type ShellCmdResult = {
-  readonly version: 1;
+  readonly version: 2;
   readonly durationS: number;
+  readonly level: ShellSelection;
   readonly seed: number;
   readonly correct: number;
   readonly wrong: number;
@@ -29,14 +32,14 @@ export type ShellCmdResult = {
 const isDuration = (value: unknown): value is number =>
   SHELL_DURATIONS_S.includes(value as (typeof SHELL_DURATIONS_S)[number]);
 
-/** Shell Comandos settings from parsed JSON; invalid fields fall back to defaults. */
+/** Shell Comandos settings from parsed JSON; invalid or legacy configs fall back to level 1 preserving valid durationS. */
 export function parseShellSettings(value: unknown): ShellSettings {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  const wanted = Array.isArray(raw["kinds"]) ? raw["kinds"] : [];
-  const kinds = SHELL_DRILL_KINDS.filter((kind) => wanted.includes(kind));
+  const validV2 = raw["kinds"] === undefined;
   return {
+    version: 2,
     durationS: isDuration(raw["durationS"]) ? raw["durationS"] : DEFAULT_SHELL_SETTINGS.durationS,
-    kinds: kinds.length > 0 ? kinds : SHELL_DRILL_KINDS,
+    level: validV2 && isShellSelection(raw["level"]) ? raw["level"] : DEFAULT_SHELL_SETTINGS.level,
   };
 }
 
@@ -54,7 +57,8 @@ function isShellCmdResult(value: unknown): value is ShellCmdResult {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (
-    r["version"] === 1 &&
+    r["version"] === 2 &&
+    isShellSelection(r["level"]) &&
     RESULT_NUMBERS.every((k) => typeof r[k] === "number" && Number.isFinite(r[k]))
   );
 }

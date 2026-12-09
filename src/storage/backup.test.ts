@@ -5,6 +5,9 @@ import { DAY_MS } from "../stats/summary";
 import { backupFileName, exportData, importData } from "./backup";
 import { loadDaily } from "./daily";
 import { loadEvents, recordEvents } from "./events";
+import { loadGdbOutResults, loadGdbOutSettings, loadGdbResults, loadGdbSettings } from "./gdb";
+import { loadRegexResults, loadRegexSettings } from "./regex";
+import { loadShellResults, loadShellSettings } from "./shell";
 import {
   appendSession,
   DEFAULT_SETTINGS,
@@ -32,6 +35,7 @@ import { loadUnlocked, unlockKind } from "./vim-learn";
 import { DEFAULT_ADAPTIVE_SETTINGS, loadAdaptiveSettings, saveAdaptiveSettings } from "./adaptive";
 import { loadReviewCards, saveReviewCards } from "./review";
 import { newCard } from "../stats/fsrs";
+import { appendStlResult, loadStlResults, loadStlSettings, saveStlSettings } from "./stl";
 import {
   appendVimEditResult,
   appendVimResult,
@@ -287,6 +291,125 @@ describe("export and import", () => {
     expect(loadVimEditSettings(fresh)).toEqual({ drill: "edit", durationS: 30, level: 1 });
   });
 
+  it("importing a legacy gdb backup ignores kinds, keeps durationS at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.gdb": {
+          durationS: 120,
+          kinds: ["andar", "pilha"],
+        },
+        "popis.gdb-results": [
+          {
+            version: 1,
+            durationS: 120,
+            seed: 5,
+            correct: 6,
+            wrong: 1,
+            skipped: 0,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadGdbSettings(fresh)).toEqual({ durationS: 120, level: 1 });
+    expect(loadGdbResults(fresh)).toEqual([]);
+  });
+
+  it("importing a legacy gdb-output backup ignores kinds and old level, keeps durationS at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.gdb-output": {
+          durationS: 120,
+          level: 3,
+          kinds: ["formato", "memoria"],
+        },
+        "popis.gdb-output-results": [
+          {
+            version: 1,
+            durationS: 120,
+            level: 3,
+            seed: 5,
+            correct: 6,
+            wrong: 1,
+            skipped: 0,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadGdbOutSettings(fresh)).toEqual({ version: 2, durationS: 120, level: 1 });
+    expect(loadGdbOutResults(fresh)).toEqual([]);
+  });
+
+  it("importing a legacy shell backup ignores kinds, keeps durationS at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.shell": {
+          durationS: 120,
+          kinds: ["texto", "scripts"],
+        },
+        "popis.shell-results": [
+          {
+            version: 1,
+            durationS: 120,
+            seed: 5,
+            correct: 6,
+            wrong: 1,
+            skipped: 0,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadShellSettings(fresh)).toEqual({ version: 2, durationS: 120, level: 1 });
+    expect(loadShellResults(fresh)).toEqual([]);
+  });
+
+  it("importing a legacy regex backup ignores kinds, keeps dialect at level 1, and discards version 1 results", () => {
+    const legacyBackup = JSON.stringify({
+      app: "popis",
+      version: 1,
+      exportedAt: NOW,
+      data: {
+        "popis.regex": {
+          dialect: "ere",
+          kinds: ["casar", "trocar"],
+        },
+        "popis.regex-results": [
+          {
+            version: 1,
+            dialect: "ere",
+            seed: 5,
+            correct: 5,
+            skipped: 0,
+            attempts: 5,
+            timeMs: 28_000,
+            finishedAt: NOW - 1000,
+          },
+        ],
+      },
+    });
+    const fresh = memoryStore();
+    expect(importData(fresh, legacyBackup, NOW).ok).toBe(true);
+    expect(loadRegexSettings(fresh)).toEqual({ version: 2, dialect: "ere", level: 1 });
+    expect(loadRegexResults(fresh)).toEqual([]);
+  });
+
   it("import joins the unlocked lessons", () => {
     const text = exportData(populated(), NOW);
     const target = memoryStore();
@@ -421,5 +544,41 @@ describe("export and import", () => {
     expect(res.ok).toBe(true);
     expect(loadAdaptiveSettings(target).targetAccuracy).toBe(0.9);
     expect(loadReviewCards(target)).toHaveLength(1);
+  });
+
+  it("exports and imports level all results/settings for Vim, STL and StoredSettings.all (T94 AC-8)", () => {
+    const source = memoryStore();
+    saveSettings(source, {
+      ...DEFAULT_SETTINGS,
+      all: { arithmetic: true, factoring: false, estimation: true, sums: false },
+    });
+    saveVimSettings(source, { level: "all", durationS: 60 });
+    appendVimResult(source, { ...motionResult(NOW - 300), level: "all" });
+    saveStlSettings(source, { durationS: 60, level: "all" });
+    appendStlResult(source, {
+      version: 1,
+      durationS: 60,
+      level: "all",
+      seed: 101,
+      correct: 7,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: NOW - 200,
+    });
+
+    const backup = exportData(source, NOW);
+    const target = memoryStore();
+    const res = importData(target, backup, NOW);
+    expect(res.ok).toBe(true);
+    expect(loadSettings(target).all).toEqual({
+      arithmetic: true,
+      factoring: false,
+      estimation: true,
+      sums: false,
+    });
+    expect(loadVimSettings(target).level).toBe("all");
+    expect(loadVimResults(target).some((r) => r.level === "all")).toBe(true);
+    expect(loadStlSettings(target).level).toBe("all");
+    expect(loadStlResults(target).some((r) => r.level === "all")).toBe(true);
   });
 });

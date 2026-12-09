@@ -1,4 +1,8 @@
 import type { Problem } from "../core/problem";
+import { GDB_CMD_KIND_LABELS, type GdbCmdKind } from "../gdb/cmd-drill";
+import { GDB_OUT_KIND_LABELS, type GdbOutKind } from "../gdb/out-drill";
+import { REGEX_KIND_LABELS, type RegexItemKind } from "../regex/types";
+import { SHELL_DRILL_KIND_LABELS, type ShellDrillKind } from "../shell/drill";
 import {
   DEFAULT_TEXT_SETTINGS,
   textConfigLabel,
@@ -42,6 +46,30 @@ export function answerText(problem: Problem): string {
 }
 
 export function skillLabel(skill: string): string {
+  if (skill.startsWith("gdb.cmd.")) {
+    const kind = skill.slice("gdb.cmd.".length);
+    if (Object.hasOwn(GDB_CMD_KIND_LABELS, kind)) {
+      return GDB_CMD_KIND_LABELS[kind as GdbCmdKind];
+    }
+  }
+  if (skill.startsWith("gdb.out.")) {
+    const kind = skill.slice("gdb.out.".length);
+    if (Object.hasOwn(GDB_OUT_KIND_LABELS, kind)) {
+      return GDB_OUT_KIND_LABELS[kind as GdbOutKind];
+    }
+  }
+  if (skill.startsWith("shell.")) {
+    const kind = skill.slice("shell.".length);
+    if (Object.hasOwn(SHELL_DRILL_KIND_LABELS, kind)) {
+      return SHELL_DRILL_KIND_LABELS[kind as ShellDrillKind];
+    }
+  }
+  if (skill.startsWith("regex.")) {
+    const kind = skill.slice("regex.".length);
+    if (Object.hasOwn(REGEX_KIND_LABELS, kind)) {
+      return REGEX_KIND_LABELS[kind as RegexItemKind];
+    }
+  }
   return SKILL_LABELS[skill] ?? skill;
 }
 

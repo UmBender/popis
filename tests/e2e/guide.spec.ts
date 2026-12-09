@@ -14,7 +14,7 @@ async function expectNoHorizontalScroll(page: Page, where: string) {
 async function openGuide(page: Page, mobile: boolean) {
   if (mobile) await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "Guia");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Guia");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Maratona");
 }
 
 function pdfPageCount(pdf: Buffer): number {

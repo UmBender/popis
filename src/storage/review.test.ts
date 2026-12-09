@@ -366,4 +366,34 @@ describe("FSRS review deck (AC-3)", () => {
     const afterVim3 = recordVimMotionReview(store, round3, vimEvents, NOW + 2 * DAY_MS);
     expect(afterVim3.find((c) => c.kind === "vim-motion")?.card.reps).toBe(2);
   });
+
+  it("recordVimMotionReview records review cards for rounds in all mode (T94 AC-8)", () => {
+    const store = memoryStore();
+    const t = generateTarget(15, 0, "all");
+    const after = recordVimMotionReview(
+      store,
+      {
+        config: { level: "all", durationMs: 60_000, seed: 15 },
+        results: [
+          {
+            index: 0,
+            seed: t.seed,
+            snippetId: t.snippetId,
+            keys: t.minimum,
+            minimum: t.minimum,
+            solution: t.solution,
+            timeMs: 1200,
+            skipped: true,
+          },
+        ],
+      },
+      [],
+      NOW,
+    );
+    expect(after).toHaveLength(1);
+    expect(after[0]?.kind).toBe("vim-motion");
+    if (after[0]?.kind === "vim-motion") {
+      expect(after[0].level).toBe(t.level);
+    }
+  });
 });

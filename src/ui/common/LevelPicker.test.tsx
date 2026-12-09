@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { VimLevelPicker, type VimLevelOption } from "./LevelPicker";
+import { LevelPicker, type LevelOption } from "./LevelPicker";
 
-const OPTIONS: readonly VimLevelOption<1 | 2 | "all">[] = [
+const OPTIONS: readonly LevelOption<1 | 2 | "all">[] = [
   {
     value: 1,
     label: "1 · Setas",
@@ -27,11 +27,11 @@ const OPTIONS: readonly VimLevelOption<1 | 2 | "all">[] = [
   },
 ];
 
-describe("T90 AC-9: VimLevelPicker", () => {
+describe("T95 AC-3: shared LevelPicker", () => {
   it("renders OptionGroup with Nível (inclui os anteriores), radiogroup Nível, and calls onChange", () => {
     const onChange = vi.fn();
     render(
-      <VimLevelPicker
+      <LevelPicker
         options={OPTIONS}
         value={1}
         hint="Passe o mouse num nível para ver os comandos dele."
@@ -55,30 +55,30 @@ describe("T90 AC-9: VimLevelPicker", () => {
   });
 
   it("shows level tooltip on hover and keyboard focus", () => {
-    render(<VimLevelPicker options={OPTIONS} value={1} onChange={vi.fn()} />);
+    render(<LevelPicker options={OPTIONS} value={1} onChange={vi.fn()} />);
 
     const group = screen.getByRole("radiogroup", { name: "Nível" });
     const level2 = within(group).getByRole("radio", { name: "2 · Palavras" });
     const level1 = within(group).getByRole("radio", { name: "1 · Setas" });
 
     fireEvent.mouseEnter(level2.closest("label") ?? level2);
-    const tipHover = screen.getByTestId("vim-level-tip");
+    const tipHover = screen.getByTestId("level-tip");
     expect(tipHover.getAttribute("role")).toBe("tooltip");
     expect(tipHover.textContent).toContain("O nível 2 acrescenta");
     expect(tipHover.textContent).toContain("vai ao início da próxima palavra");
     fireEvent.mouseLeave(level2.closest("label") ?? level2);
-    expect(screen.queryByTestId("vim-level-tip")).toBeNull();
+    expect(screen.queryByTestId("level-tip")).toBeNull();
 
     fireEvent.focus(level1);
-    const tipFocus = screen.getByTestId("vim-level-tip");
+    const tipFocus = screen.getByTestId("level-tip");
     expect(tipFocus.getAttribute("role")).toBe("tooltip");
     expect(tipFocus.textContent).toContain("O nível 1 tem");
     fireEvent.blur(level1);
-    expect(screen.queryByTestId("vim-level-tip")).toBeNull();
+    expect(screen.queryByTestId("level-tip")).toBeNull();
   });
 
   it("disables radios and applies .off when disabled is true, and suppresses plain Enter on radio", () => {
-    render(<VimLevelPicker options={OPTIONS} value={1} disabled onChange={vi.fn()} />);
+    render(<LevelPicker options={OPTIONS} value={1} disabled onChange={vi.fn()} />);
 
     const group = screen.getByRole("radiogroup", { name: "Nível" });
     expect(group.className).toContain("off");

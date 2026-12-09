@@ -540,6 +540,10 @@ const CODE_CONFIG_ITEMS = new Set([
   "gdb-output",
   "shell-commands",
   "regex-practice",
+  "compile-read",
+  "wa-hunt",
+  "stl",
+  "icpc",
 ]);
 
 describe("panel order", () => {
@@ -705,7 +709,10 @@ describe("Dados and tokens", () => {
     ]) {
       expect(css).toContain(token);
     }
-    expect(css).not.toMatch(/box-shadow|gradient\(|border-radius:\s*[1-9]/);
+    // `box-shadow: none` is allowed: the Guia print sheet flattens its cards (T96 AC-8).
+    expect(css.replace(/box-shadow:\s*none/g, "")).not.toMatch(
+      /box-shadow|gradient\(|border-radius:\s*[1-9]/,
+    );
   });
 });
 

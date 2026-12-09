@@ -3,22 +3,31 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { generateRegexItem } from "../regex/drill";
+import {
+  generateRegexItemForLevel,
+  REGEX_LEVELS,
+  REGEX_LEVEL_NAMES,
+  REGEX_LEVEL_TIP_ITEMS,
+} from "../regex/levels";
 import { REGEX_ROUND_LENGTH } from "../regex/round";
-import { loadEvents } from "../storage/events";
+import { DAY_MS } from "../stats/summary";
+import { DEFAULT_ADAPTIVE_SETTINGS, loadAdaptiveSettings } from "../storage/adaptive";
+import { loadEvents, recordEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import {
   appendRegexResult,
   loadRegexResults,
   loadRegexSettings,
   REGEX_KEY,
+  REGEX_RESULTS_KEY,
+  saveRegexSettings,
 } from "../storage/regex";
-import { DAY_MS } from "../stats/summary";
 import { App } from "./App";
+import type { RegexPracticeFocus } from "./regex/PracticeDrill";
 import { RegexScreen } from "./RegexScreen";
 
-// T45 AC-5: Regex Prática screen — live highlight per key (rAF debounced),
-// Enter accepted only when every line is right, syntax error without crashing,
-// skip reveals canonical regex, 5-item results with per-item time & attempts and T22 events.
+// T45 AC-5 & T100 AC-1..AC-9: Regex Prática screen with 5 cumulative levels + Todos,
+// LevelPicker tooltips, auto-level, ephemeral focused practice, and v2 isolated metrics.
 
 const SEED = 31;
 let clock: ManualClock;
@@ -39,11 +48,20 @@ function flushFrame(ms = 20) {
   });
 }
 
-function setup(store: KeyValueStore = memoryStore(), start = true) {
+function setup(
+  store: KeyValueStore = memoryStore(),
+  start = true,
+  extra?: {
+    readonly practiceFocus?: RegexPracticeFocus | null;
+    readonly onExitPractice?: () => void;
+    readonly onProgress?: (sectionId: "regex-practice") => void;
+  },
+) {
   const onLearn = vi.fn();
   const onRunning = vi.fn();
   const onBack = vi.fn();
-  render(
+  const onProgress = extra?.onProgress ?? vi.fn();
+  const rendered = render(
     <RegexScreen
       drill="practice"
       clock={clock}
@@ -52,10 +70,13 @@ function setup(store: KeyValueStore = memoryStore(), start = true) {
       onBack={onBack}
       onRunning={onRunning}
       onLearn={onLearn}
+      onProgress={onProgress}
+      practiceFocus={extra?.practiceFocus}
+      onExitPractice={extra?.onExitPractice}
     />,
   );
   if (start) startRound();
-  return { store, onLearn, onRunning, onBack };
+  return { store, onLearn, onRunning, onBack, onProgress, unmount: rendered.unmount };
 }
 
 function startRound() {
@@ -65,12 +86,11 @@ function startRound() {
 const regexInput = () =>
   screen.getByRole<HTMLInputElement>("textbox", { name: "Expressão regular" });
 
-describe("RegexScreen Practice mode (AC-5)", () => {
+describe("RegexScreen Practice mode (T45, T100)", () => {
   it("live highlight updates on each key", () => {
-    const store = memoryStore({
-      [REGEX_KEY]: JSON.stringify({ dialect: "python", kinds: ["casar"] }),
+    setup(memoryStore(), true, {
+      practiceFocus: { title: "Casar", dialect: "python", kinds: ["casar"] },
     });
-    setup(store);
 
     const item0 = generateRegexItem(SEED, 0, "python", ["casar"]);
     expect(item0.kind).toBe("casar");
@@ -88,10 +108,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
   });
 
   it("Enter is accepted only when every line is right", () => {
-    const store = memoryStore({
-      [REGEX_KEY]: JSON.stringify({ dialect: "python", kinds: ["casar"] }),
+    setup(memoryStore(), true, {
+      practiceFocus: { title: "Casar", dialect: "python", kinds: ["casar"] },
     });
-    setup(store);
 
     const item0 = generateRegexItem(SEED, 0, "python", ["casar"]);
     const item1 = generateRegexItem(SEED, 1, "python", ["casar"]);
@@ -114,10 +133,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
   });
 
   it("syntax error is shown without crashing", () => {
-    const store = memoryStore({
-      [REGEX_KEY]: JSON.stringify({ dialect: "ere", kinds: ["casar"] }),
+    setup(memoryStore(), true, {
+      practiceFocus: { title: "Casar ERE", dialect: "ere", kinds: ["casar"] },
     });
-    setup(store);
 
     const box = regexInput();
     fireEvent.change(box, { target: { value: "(abc" } });
@@ -135,10 +153,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
   });
 
   it("skip shows the canonical regex", () => {
-    const store = memoryStore({
-      [REGEX_KEY]: JSON.stringify({ dialect: "python", kinds: ["casar"] }),
+    setup(memoryStore(), true, {
+      practiceFocus: { title: "Casar", dialect: "python", kinds: ["casar"] },
     });
-    setup(store);
 
     const item0 = generateRegexItem(SEED, 0, "python", ["casar"]);
     fireEvent.click(screen.getByRole("button", { name: "Pular" }));
@@ -151,12 +168,14 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     expect(screen.getByTestId("regex-progress").textContent).toBe("2 / 5");
   });
 
-  it("completes a 5-item round across all item kinds, shows per-item time and attempts, and records T22 events", () => {
-    const store = memoryStore();
+  it("completes a 5-item Todos round across item kinds, saves v2 result, and records leveled T22 events", () => {
+    const store = memoryStore({
+      [REGEX_KEY]: JSON.stringify({ version: 2, dialect: "python", level: "all" }),
+    });
     setup(store);
 
     for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
-      const item = generateRegexItem(SEED, i, "python");
+      const item = generateRegexItemForLevel(SEED, i, "python", "all");
       act(() => {
         clock.advance(2000);
         vi.advanceTimersByTime(2000);
@@ -189,15 +208,18 @@ describe("RegexScreen Practice mode (AC-5)", () => {
 
     expect(screen.getByTestId("result")).toBeTruthy();
     const table = screen.getByTestId("regex-result-table");
-    expect(within(table).getAllByRole("row")).toHaveLength(6); // header + 5 items
+    expect(within(table).getAllByRole("row")).toHaveLength(6);
 
     const events = loadEvents(store);
     expect(events).toHaveLength(5);
-    expect(events.every((e) => e.drill === "regex.practice")).toBe(true);
-    expect(loadRegexResults(store)).toHaveLength(1);
+    expect(events.every((e) => e.drill === "regex.practice" && e.config === "all")).toBe(true);
+    const saved = loadRegexResults(store);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.version).toBe(2);
+    expect(saved[0]?.level).toBe("all");
   });
 
-  it("renders page 1 config with GroupTabs, Segmented Dialeto, collapsed kinds with count and disabled last kind, collapsed Referência rápida, and opens page 2", () => {
+  it("renders page 1 config with GroupTabs, Segmented Dialeto, LevelPicker 1..5 + Todos without collapsed kinds, collapsed Referência rápida, and opens page 2", () => {
     const { store, onRunning } = setup(memoryStore(), false);
     expect(document.querySelector("form.screen.config.regex")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
@@ -216,6 +238,15 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     );
     expect(panels).toEqual(["title", "options", "reference", "history"]);
     expect(screen.queryByTestId("regex-progress")).toBeNull();
+    expect(screen.queryByTestId("regex-kinds-details")).toBeNull();
+
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+    const radios = within(levelGroup).getAllByRole<HTMLInputElement>("radio");
+    expect(radios).toHaveLength(6);
+    expect(radios[0]?.checked).toBe(true);
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: "Nível automático" }).checked,
+    ).toBe(false);
 
     const dialectGroup = screen.getByRole("radiogroup", { name: "Dialeto" });
     expect(
@@ -224,18 +255,6 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     fireEvent.click(within(dialectGroup).getByRole("radio", { name: "grep -E" }));
     expect(loadRegexSettings(store).dialect).toBe("ere");
 
-    const kindsDetails = screen.getByTestId<HTMLDetailsElement>("regex-kinds-details");
-    expect(kindsDetails.open).toBe(false);
-    expect(kindsDetails.querySelector("summary")?.textContent).toContain("4 de 4 marcados");
-    fireEvent.click(kindsDetails.querySelector("summary")!);
-    const cards = Array.from(
-      kindsDetails.querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
-    );
-    expect(cards).toHaveLength(4);
-    for (let i = 0; i < 3; i++) fireEvent.click(cards[i]!);
-    expect(kindsDetails.querySelector("summary")?.textContent).toContain("1 de 4 marcados");
-    expect(cards[3]?.disabled).toBe(true);
-
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(onRunning).toHaveBeenLastCalledWith(true);
     expect(screen.queryByRole("navigation", { name: "Regex" })).toBeNull();
@@ -243,12 +262,201 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     expect(document.body.textContent).toContain("O tempo começa na primeira tecla");
   });
 
-  it("measures complete 5/5 rounds in seconds (lowerIsBetter) and excludes incomplete rounds into perf-note", () => {
-    const now = clock.wallTime();
+  it("shows level names and reveals added families on hover and keyboard focus", () => {
+    setup(memoryStore(), false);
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+
+    const level2 = within(levelGroup).getByRole("radio", {
+      name: `2 · ${REGEX_LEVEL_NAMES[2]}`,
+    });
+    fireEvent.mouseEnter(level2.closest("label") ?? level2);
+    const tipHover = screen.getByTestId("regex-level-tip");
+    expect(tipHover.getAttribute("role")).toBe("tooltip");
+    expect(tipHover.textContent).toContain("O nível 2 acrescenta");
+    expect(tipHover.textContent).toContain(REGEX_LEVEL_TIP_ITEMS[2][0]?.text ?? "");
+    fireEvent.mouseLeave(level2.closest("label") ?? level2);
+    expect(screen.queryByTestId("regex-level-tip")).toBeNull();
+
+    const level5 = within(levelGroup).getByRole("radio", {
+      name: `5 · ${REGEX_LEVEL_NAMES[5]}`,
+    });
+    fireEvent.focus(level5);
+    const tipFocus = screen.getByTestId("regex-level-tip");
+    expect(tipFocus.textContent).toContain("O nível 5 acrescenta");
+    expect(tipFocus.textContent).toContain(REGEX_LEVEL_TIP_ITEMS[5][0]?.text ?? "");
+    fireEvent.blur(level5);
+    expect(screen.queryByTestId("regex-level-tip")).toBeNull();
+  });
+
+  it("allows selecting any level 1..5 or Todos freely and persists in popis.regex", () => {
     const store = memoryStore();
+    render(<App clock={clock} store={store} newSeed={() => SEED} />);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Prática" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
+    const levelGroup = screen.getByRole("radiogroup", { name: "Nível" });
+
+    for (const lv of REGEX_LEVELS) {
+      const radio = within(levelGroup).getByRole<HTMLInputElement>("radio", {
+        name: `${String(lv)} · ${REGEX_LEVEL_NAMES[lv]}`,
+      });
+      expect(radio.disabled).toBe(false);
+      fireEvent.click(radio);
+      expect(loadRegexSettings(store).level).toBe(lv);
+    }
+
+    fireEvent.click(within(levelGroup).getByRole("radio", { name: "Todos" }));
+    expect(loadRegexSettings(store).level).toBe("all");
+  });
+
+  it("focused practice draws only lesson kinds with lesson dialect, shows Praticando banner and Voltar aos níveis, and skips saving results/events", () => {
+    const store = memoryStore({
+      [REGEX_KEY]: JSON.stringify({ version: 2, dialect: "python", level: 4 }),
+    });
+    const onExit = vi.fn();
+    setup(store, false, {
+      practiceFocus: { title: "sed -E 's/…/…/g'", dialect: "ere", kinds: ["trocar"] },
+      onExitPractice: onExit,
+    });
+
+    expect(screen.getByTestId("regex-practice-focus").textContent).toContain(
+      "Praticando: sed -E 's/…/…/g'",
+    );
+    expect(screen.queryByRole("checkbox", { name: "Nível automático" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Nível" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Dialeto" })).toBeNull();
+
+    startRound();
+    const expected = generateRegexItem(SEED, 0, "ere", ["trocar"]);
+    expect(screen.getByTestId("regex-prompt").textContent).toBe(expected.prompt);
+    expect(screen.getByTestId("regex-dialect-badge").textContent).toBe("grep -E");
+    expect(screen.getByTestId("regex-mode-badge").textContent).toBe("sed -E");
+
+    for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Pular" }));
+      fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    }
+
+    expect(screen.getByTestId("result")).toBeTruthy();
+    expect(loadRegexResults(store)).toEqual([]);
+    expect(loadEvents(store)).toEqual([]);
+    expect(loadRegexSettings(store)).toEqual({ version: 2, dialect: "python", level: 4 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar aos níveis" }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables auto-level in Todos and updates saved level on round finish when auto-level is enabled", () => {
+    const store = memoryStore({
+      [REGEX_KEY]: JSON.stringify({ version: 2, dialect: "python", level: "all" }),
+    });
+    store.setItem(
+      "popis.adaptive.v1",
+      JSON.stringify({
+        ...DEFAULT_ADAPTIVE_SETTINGS,
+        autoLevel: { ...DEFAULT_ADAPTIVE_SETTINGS.autoLevel, "regex-practice": true },
+      }),
+    );
+    const first = setup(store, false);
+
+    const autoDisabled = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "Nível automático",
+    });
+    expect(autoDisabled.disabled).toBe(true);
+    expect(autoDisabled.checked).toBe(false);
+
+    startRound();
+    for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Pular" }));
+      fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    }
+    expect(loadRegexSettings(store).level).toBe("all");
+    expect(loadRegexResults(store)[0]?.level).toBe("all");
+    expect(loadEvents(store)[0]?.config).toBe("all");
+    first.unmount();
+
+    const now = clock.wallTime();
+    const autoStore = memoryStore({
+      [REGEX_KEY]: JSON.stringify({ version: 2, dialect: "python", level: 4 }),
+    });
+    setup(autoStore, false);
+    const autoCheck = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "Nível automático",
+    });
+    expect(autoCheck.disabled).toBe(false);
+    expect(autoCheck.checked).toBe(false);
+    fireEvent.click(autoCheck);
+    expect(loadAdaptiveSettings(autoStore).autoLevel["regex-practice"]).toBe(true);
+    expect(screen.getByRole("radiogroup", { name: "Nível" }).className).toContain("off");
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Meta de acerto" })).getByRole("radio", {
+        name: "90%",
+      }),
+    );
+    expect(loadAdaptiveSettings(autoStore).targetAccuracy).toBe(0.9);
+
+    startRound();
+    for (let i = 0; i < REGEX_ROUND_LENGTH; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Pular" }));
+      fireEvent.click(screen.getByRole("button", { name: "Próximo" }));
+    }
+    expect(loadRegexSettings(autoStore).level).toBe(3);
+
+    // Daily block opens Regex Prática at recommended level while preserving dialect.
+    const dailyStore = memoryStore({
+      [REGEX_KEY]: JSON.stringify({ version: 2, dialect: "ere", level: "all" }),
+    });
+    recordEvents(
+      dailyStore,
+      Array.from({ length: 22 }, (_, i) => ({
+        at: now - (22 - i) * DAY_MS,
+        drill: "regex.practice" as const,
+        config: "L1",
+        kc: "regex.extrair",
+        ok: i % 3 === 0,
+        timeMs: 3200,
+        extra: { seed: 1, i, kind: "extrair", dialect: "ere", attempts: 1, skipped: i % 3 !== 0 },
+      })),
+      now,
+    );
+    render(<App clock={clock} store={dailyStore} newSeed={() => SEED} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Treino do dia" }));
+    const dailyList = screen.getByTestId("daily-blocks");
+    const regexBlock = within(dailyList)
+      .getAllByRole("listitem")
+      .find((li) => (li.textContent ?? "").includes("Extrair grupo 1"));
+    expect(regexBlock).toBeDefined();
+    fireEvent.click(within(regexBlock!).getByRole("button", { name: "Abrir treino" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
+    const chosen = loadRegexSettings(dailyStore);
+    expect(chosen.dialect).toBe("ere");
+    expect(typeof chosen.level).toBe("number");
+    expect(chosen.level).toBeGreaterThanOrEqual(1);
+    expect(chosen.level).toBeLessThanOrEqual(5);
+  });
+
+  it("measures complete 5/5 rounds in seconds per level and dialect (including Todos), excludes incomplete rounds into perf-note, and discards v1", () => {
+    const now = clock.wallTime();
+    const store = memoryStore({
+      [REGEX_RESULTS_KEY]: JSON.stringify([
+        {
+          version: 1,
+          dialect: "python",
+          seed: 99,
+          correct: 5,
+          skipped: 0,
+          attempts: 5,
+          timeMs: 10_000,
+          finishedAt: now - 5 * DAY_MS,
+        },
+      ]),
+    });
+    saveRegexSettings(store, { version: 2, dialect: "python", level: 1 });
     appendRegexResult(store, {
-      version: 1,
+      version: 2,
       dialect: "python",
+      level: 1,
       seed: 1,
       correct: 3,
       skipped: 2,
@@ -256,12 +464,10 @@ describe("RegexScreen Practice mode (AC-5)", () => {
       timeMs: 12_000,
       finishedAt: now - 3 * DAY_MS,
     });
-    setup(store, false);
-    expect(screen.getByTestId("perf-note").textContent).toContain("1 rodada incompleta");
-
     appendRegexResult(store, {
-      version: 1,
+      version: 2,
       dialect: "python",
+      level: 1,
       seed: 2,
       correct: 5,
       skipped: 0,
@@ -270,8 +476,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
       finishedAt: now - 2 * DAY_MS,
     });
     appendRegexResult(store, {
-      version: 1,
+      version: 2,
       dialect: "python",
+      level: 1,
       seed: 3,
       correct: 5,
       skipped: 0,
@@ -279,44 +486,70 @@ describe("RegexScreen Practice mode (AC-5)", () => {
       timeMs: 22_000,
       finishedAt: now,
     });
+    appendRegexResult(store, {
+      version: 2,
+      dialect: "ere",
+      level: 1,
+      seed: 4,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 15_000,
+      finishedAt: now - DAY_MS,
+    });
+    appendRegexResult(store, {
+      version: 2,
+      dialect: "python",
+      level: "all",
+      seed: 5,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 55_000,
+      finishedAt: now - DAY_MS,
+    });
 
-    const view = render(
-      <RegexScreen
-        drill="practice"
-        clock={clock}
-        store={store}
-        newSeed={() => SEED}
-        onBack={vi.fn()}
-      />,
-    );
-    const summaries = screen.getAllByTestId("regex-summary");
-    const summary = summaries[summaries.length - 1]!;
-    expect(summary.textContent).toContain("Melhor22s");
-    expect(summary.textContent).toContain("Média das últimas 1031s");
+    const onProgress = vi.fn();
+    setup(store, false, { onProgress });
+    const summary = () => screen.getByTestId("regex-summary");
+    expect(summary().textContent).toContain("Melhor22s");
+    expect(summary().textContent).toContain("Média das últimas 1031s");
     expect(
-      within(summary).getByRole("img", { name: "Segundos nas últimas 30 rodadas" }),
+      within(summary()).getByRole("img", { name: "Segundos nas últimas 30 rodadas" }),
     ).toBeTruthy();
-    expect(within(summary).getByTestId("perf-note").textContent).toContain("1 rodada incompleta");
-    view.unmount();
+    expect(within(summary()).getByTestId("perf-note").textContent).toContain("1 rodada incompleta");
+    expect(summary().textContent).not.toContain("10s");
+    expect(summary().textContent).not.toContain("15s");
+
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Nível" })).getByRole("radio", {
+        name: "Todos",
+      }),
+    );
+    expect(summary().textContent).toContain("Melhor55s");
+
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Dialeto" })).getByRole("radio", {
+        name: "grep -E",
+      }),
+    );
+    expect(summary().textContent).not.toContain("55s");
+
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Nível" })).getByRole("radio", {
+        name: `1 · ${REGEX_LEVEL_NAMES[1]}`,
+      }),
+    );
+    expect(summary().textContent).toContain("Melhor15s");
+
+    fireEvent.click(within(summary()).getByRole("button", { name: "Ver Evolução →" }));
+    expect(onProgress).toHaveBeenCalledWith("regex-practice");
   });
 
-  it("supports keyboard shortcuts (Ctrl+Enter, Ctrl+Shift+Enter, Esc), kind toggles, ler/extrair/trocar errors and aprender jump", () => {
-    const store = memoryStore({
-      [REGEX_KEY]: JSON.stringify({ dialect: "python", kinds: ["casar", "ler", "trocar"] }),
+  it("supports keyboard shortcuts (Ctrl+Enter, Ctrl+Shift+Enter, Esc) during practice round", () => {
+    setup(memoryStore(), true, {
+      practiceFocus: { title: "Casar", dialect: "python", kinds: ["casar"] },
     });
-    setup(store, false);
-
-    // Open kinds details, toggle a kind checkbox off and persist.
-    const kindsBox = screen.getByTestId("regex-kinds-details");
-    fireEvent.click(kindsBox.querySelector("summary")!);
-    const lerCheck = within(kindsBox).getByLabelText<HTMLInputElement>("Ler regex");
-    fireEvent.click(lerCheck);
-    expect(loadRegexSettings(store).kinds).not.toContain("ler");
-
-    // Switch back to only casar to test empty Enter, zero-width highlight, Ctrl+Enter, Ctrl+Shift+Enter, Esc.
-    const trocarCheck = within(kindsBox).getByLabelText<HTMLInputElement>("Trocar texto");
-    fireEvent.click(trocarCheck);
-    startRound();
     const box = regexInput();
 
     // Empty Enter does nothing.
@@ -355,10 +588,9 @@ describe("RegexScreen Practice mode (AC-5)", () => {
   });
 
   it("handles ler wrong attempts, skip reveal, trocar replacement errors and results Enter/Escape/Configurar", () => {
-    const store = memoryStore({
-      [REGEX_KEY]: JSON.stringify({ dialect: "ere", kinds: ["ler"] }),
+    const lerView = setup(memoryStore(), true, {
+      practiceFocus: { title: "Ler", dialect: "ere", kinds: ["ler"] },
     });
-    setup(store);
 
     // Wrong ler submission shows feedback.
     fireEvent.click(screen.getByRole("button", { name: "Conferir" }));
@@ -398,30 +630,31 @@ describe("RegexScreen Practice mode (AC-5)", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
     expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
+    lerView.unmount();
+
+    // Trigger replacement error in sed -E (\g<1>).
+    setup(memoryStore(), true, {
+      practiceFocus: { title: "Trocar", dialect: "ere", kinds: ["trocar"] },
+    });
+    expect(screen.getByTestId("regex-mode-badge").textContent).toBe("sed -E");
+    fireEvent.change(regexInput(), { target: { value: "([0-9]+)" } });
+    const repl = screen.getByRole<HTMLInputElement>("textbox", { name: "Substituição" });
+    fireEvent.change(repl, { target: { value: "\\g<1>" } });
+    flushFrame();
+    expect(screen.getByTestId("regex-error").textContent).toMatch(/sed -E/);
   });
 
   it("jumps from Prática reference panel to the matching Aprender lesson inside App", () => {
-    const store = memoryStore({
-      [REGEX_KEY]: JSON.stringify({ dialect: "ere", kinds: ["trocar"] }),
-    });
+    const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => 9} />);
 
     fireEvent.click(screen.getByRole("radio", { name: "Prática" }));
     expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
 
     startRound();
-    expect(screen.getByTestId("regex-mode-badge").textContent).toBe("sed -E");
-
-    // Trigger replacement error in sed -E (\g<1>).
-    fireEvent.change(regexInput(), { target: { value: "([0-9]+)" } });
-    const repl = screen.getByRole<HTMLInputElement>("textbox", { name: "Substituição" });
-    fireEvent.change(repl, { target: { value: "\\g<1>" } });
-    flushFrame();
-    expect(screen.getByTestId("regex-error").textContent).toMatch(/sed -E/);
-
     // T76 AC-1: the reference leaves the round; Escape brings it back.
     expect(screen.queryByRole("group", { name: "Referência rápida" })).toBeNull();
-    fireEvent.keyDown(regexInput(), { key: "Escape" });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     // Open Referência rápida and click a .cmd button -> opens Aprender directly on that lesson.
     const ref = screen.getByRole<HTMLDetailsElement>("group", { name: "Referência rápida" });
@@ -435,5 +668,32 @@ describe("RegexScreen Practice mode (AC-5)", () => {
       true,
     );
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
+  });
+
+  it("ler mode lines use CheckLine without card elevation", () => {
+    setup(memoryStore(), true, {
+      practiceFocus: { title: "Ler", dialect: "ere", kinds: ["ler"] },
+    });
+
+    const lines = screen.getAllByTestId("regex-line");
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      const box = within(line).getByRole<HTMLInputElement>("checkbox");
+      const label = box.closest("label");
+      expect(label).not.toBeNull();
+      expect(label?.classList.contains("check-line")).toBe(true);
+      expect(label?.classList.contains("regex-ler-label")).toBe(true);
+      expect(label?.classList.contains("choice-card")).toBe(false);
+      expect(label?.classList.contains("switch")).toBe(false);
+    }
+
+    const firstLine = lines[0]!;
+    const firstBox = within(firstLine).getByRole<HTMLInputElement>("checkbox");
+    const firstCode = firstLine.querySelector("code")!;
+    expect(firstBox.checked).toBe(false);
+    fireEvent.click(firstCode);
+    expect(firstBox.checked).toBe(true);
+    fireEvent.click(firstCode);
+    expect(firstBox.checked).toBe(false);
   });
 });

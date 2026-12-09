@@ -5,7 +5,10 @@ import { manualClock } from "../../core/clock";
 import { parseDay, WEEK_MS } from "../../stats/learning";
 import { DAY_MS } from "../../stats/summary";
 import { recordEvents } from "../../storage/events";
+import { appendGdbOutResult, appendGdbResult } from "../../storage/gdb";
 import { appendSession, memoryStore, type SessionRecord } from "../../storage/history";
+import { appendRegexResult } from "../../storage/regex";
+import { appendShellResult } from "../../storage/shell";
 import { appendTextResult } from "../../storage/text-typing";
 import { appendTypingResult } from "../../storage/typing";
 import { appendVimEditResult, appendVimResult } from "../../storage/vim";
@@ -327,5 +330,135 @@ describe("RoundHistory AC-5", () => {
       const first = screen.getAllByTestId(/^progress-section-/)[0];
       expect(first?.getAttribute("data-testid")).toBe(expectedSection);
     }
+  });
+
+  it("renders Evolução section for gdb-commands grouped by level and Todos", () => {
+    const store = memoryStore();
+    appendGdbResult(store, {
+      version: 2,
+      level: 1,
+      durationS: 60,
+      seed: 1,
+      correct: 6,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE,
+    });
+    appendGdbResult(store, {
+      version: 2,
+      level: "all",
+      durationS: 60,
+      seed: 2,
+      correct: 9,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE + DAY_MS,
+    });
+
+    const clock = manualClock(BASE + 10 * DAY_MS);
+    render(<ProgressScreen store={store} clock={clock} />);
+
+    const section = screen.getByTestId("progress-section-gdb-commands");
+    expect(section.textContent).toContain("GDB: Comandos");
+    expect(section.textContent).toContain("Nível 1 · 60 s");
+    expect(section.textContent).toContain("Todos · 60 s");
+  });
+
+  it("renders Evolução section for gdb-output grouped by level and Todos", () => {
+    const store = memoryStore();
+    appendGdbOutResult(store, {
+      version: 2,
+      level: 1,
+      durationS: 60,
+      seed: 1,
+      correct: 5,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE,
+    });
+    appendGdbOutResult(store, {
+      version: 2,
+      level: "all",
+      durationS: 60,
+      seed: 2,
+      correct: 8,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE + DAY_MS,
+    });
+
+    const clock = manualClock(BASE + 10 * DAY_MS);
+    render(<ProgressScreen store={store} clock={clock} />);
+
+    const section = screen.getByTestId("progress-section-gdb-output");
+    expect(section.textContent).toContain("GDB: Saída");
+    expect(section.textContent).toContain("Nível 1 · 60 s");
+    expect(section.textContent).toContain("Todos · 60 s");
+  });
+
+  it("renders Evolução section for shell-commands grouped by level and Todos", () => {
+    const store = memoryStore();
+    appendShellResult(store, {
+      version: 2,
+      level: 1,
+      durationS: 60,
+      seed: 1,
+      correct: 5,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE,
+    });
+    appendShellResult(store, {
+      version: 2,
+      level: "all",
+      durationS: 60,
+      seed: 2,
+      correct: 8,
+      wrong: 1,
+      skipped: 0,
+      finishedAt: BASE + DAY_MS,
+    });
+
+    const clock = manualClock(BASE + 10 * DAY_MS);
+    render(<ProgressScreen store={store} clock={clock} />);
+
+    const section = screen.getByTestId("progress-section-shell-commands");
+    expect(section.textContent).toContain("Shell: Comandos");
+    expect(section.textContent).toContain("Nível 1 · 60 s");
+    expect(section.textContent).toContain("Todos · 60 s");
+  });
+
+  it("renders Evolução section for regex-practice grouped by level, dialect, and Todos", () => {
+    const store = memoryStore();
+    appendRegexResult(store, {
+      version: 2,
+      dialect: "python",
+      level: 1,
+      seed: 1,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 30_000,
+      finishedAt: BASE,
+    });
+    appendRegexResult(store, {
+      version: 2,
+      dialect: "ere",
+      level: "all",
+      seed: 2,
+      correct: 5,
+      skipped: 0,
+      attempts: 5,
+      timeMs: 42_000,
+      finishedAt: BASE + DAY_MS,
+    });
+
+    const clock = manualClock(BASE + 10 * DAY_MS);
+    render(<ProgressScreen store={store} clock={clock} />);
+
+    const section = screen.getByTestId("progress-section-regex-practice");
+    expect(section.textContent).toContain("Regex: Prática");
+    expect(section.textContent).toContain("Nível 1 · Python re");
+    expect(section.textContent).toContain("Todos · grep -E");
   });
 });

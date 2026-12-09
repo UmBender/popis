@@ -52,6 +52,10 @@ export const DEFAULT_ADAPTIVE_SETTINGS: AdaptiveSettings = {
   autoLevel: {
     "vim-motion": false,
     "vim-edit": false,
+    "gdb-commands": false,
+    "gdb-output": false,
+    "shell-commands": false,
+    "regex-practice": false,
     arithmetic: false,
     estimation: false,
     sums: false,

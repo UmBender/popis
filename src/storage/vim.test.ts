@@ -188,4 +188,32 @@ describe("vimSummary", () => {
     expect(vimSummary(all, 4, 60)).toEqual({ best: 12, recentMean: 10 });
     expect(assistedRoundCount(all, 4, 60)).toBe(1);
   });
+
+  it("parseVimSettings, loadVimResults, vimSummary and assistedRoundCount support and isolate all (T94 AC-1, AC-7)", () => {
+    expect(parseVimSettings({})).toEqual({ level: 1, durationS: 60 });
+    expect(parseVimSettings({ level: "all", durationS: 30 })).toEqual({
+      level: "all",
+      durationS: 30,
+    });
+    expect(parseVimSettings({ level: "other", durationS: 30 })).toEqual({
+      level: 1,
+      durationS: 30,
+    });
+
+    const store = memoryStore();
+    appendVimResult(store, result({ level: "all", durationS: 60, reached: 18, seed: 10 }));
+    appendVimResult(
+      store,
+      result({ level: "all", durationS: 60, reached: 24, seed: 11, assisted: true }),
+    );
+    appendVimResult(store, result({ level: 4, durationS: 60, reached: 99, seed: 12 }));
+    appendVimResult(store, result({ level: "all", durationS: 30, reached: 50, seed: 13 }));
+
+    const loaded = loadVimResults(store);
+    expect(loaded).toHaveLength(4);
+    expect(loaded[0]?.level).toBe("all");
+    expect(vimSummary(loaded, "all", 60)).toEqual({ best: 18, recentMean: 18 });
+    expect(assistedRoundCount(loaded, "all", 60)).toBe(1);
+    expect(vimSummary(loaded, 4, 60)).toEqual({ best: 99, recentMean: 99 });
+  });
 });

@@ -1,0 +1,64 @@
+.challenge-panel {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.challenge-panel fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.challenge-panel label,
+.challenge-result label {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.challenge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.challenge-lobby {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 32rem;
+}
+
+.challenge-countdown {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.challenge-muted {
+  color: var(--muted);
+}
+
+.challenge-result {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.challenge-result table {
+  border-collapse: collapse;
+}
+
+.challenge-result th,
+.challenge-result td {
+  padding: var(--space-1) var(--space-3);
+  text-align: left;
+}

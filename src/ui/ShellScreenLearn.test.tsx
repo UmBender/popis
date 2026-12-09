@@ -117,7 +117,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
   });
 
-  it("Treinar opens Comandos with the lesson kinds selected", () => {
+  it("Treinar opens Comandos in ephemeral focused practice without changing saved level or recording history", () => {
     const store = memoryStore();
     render(<App clock={clock} store={store} newSeed={() => 17} />);
 
@@ -134,7 +134,13 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Comandos (Shell)" }).checked).toBe(
       true,
     );
-    expect(loadShellSettings(store).kinds).toEqual(lesson.practiceKinds);
+    expect(screen.getByTestId("shell-practice-focus").textContent).toContain(
+      `Praticando: ${lesson.title}`,
+    );
+    expect(loadShellSettings(store).level).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar aos níveis" }));
+    expect(screen.queryByTestId("shell-practice-focus")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "Nível" })).toBeTruthy();
   });
 
   it("command button in Comandos opens the command lesson and supports pause/replay/reset/already-done", () => {

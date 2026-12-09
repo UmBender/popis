@@ -221,6 +221,7 @@ describe("Highlight line views", () => {
         onRunning={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
     const texts = [...screen.getByTestId("stl-code").querySelectorAll(".gdb-line-text")];
     const lines = texts.map((e) => e.textContent ?? "");
     expect(lines.length).toBeGreaterThan(0);
