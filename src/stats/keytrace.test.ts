@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pressKey, startLesson } from "../typing/learn/lesson-engine";
+import { pressDeadKey, pressKey, startLesson } from "../typing/learn/lesson-engine";
 import { backspace, pressEnter, startTyping, typeText, type TypingState } from "../typing/engine";
 import {
   backspaceWord,
@@ -448,5 +448,33 @@ describe("learnEvents", () => {
 
   it("learnEvents is empty for an empty trace", () => {
     expect(learnEvents([], meta)).toEqual([]);
+  });
+});
+
+describe("traceLesson with dead keys", () => {
+  it("traceLesson records the dead key and the letter as two stamps", () => {
+    const s0 = startLesson("á b");
+    const s1 = pressDeadKey(s0, "BracketLeft", false, 1000);
+    const s2 = pressKey(s1, "a", 2000);
+    const s3 = pressDeadKey(s2, "BracketLeft", false, 3000);
+    const s4 = pressKey(s3, "á", 4000);
+    let trace = traceLesson([], s0, s1, 1000);
+    trace = traceLesson(trace, s1, s2, 2000);
+    trace = traceLesson(trace, s2, s3, 3000);
+    trace = traceLesson(trace, s3, s4, 4000);
+    expect(trace).toEqual([
+      { at: 1000, unit: 0, expected: "´", typed: "´", ok: true },
+      { at: 2000, unit: 0, expected: "á", typed: "a", ok: false },
+      { at: 3000, unit: 0, expected: "´", typed: "´", ok: true },
+      { at: 4000, unit: 0, expected: "á", typed: "á", ok: true },
+    ]);
+  });
+
+  it("traceLesson stamps a wrong dead key with the accent it typed", () => {
+    const s0 = startLesson("á");
+    const s1 = pressDeadKey(s0, "Quote", false, 1000);
+    expect(traceLesson([], s0, s1, 1000)).toEqual([
+      { at: 1000, unit: 0, expected: "´", typed: "~", ok: false },
+    ]);
   });
 });

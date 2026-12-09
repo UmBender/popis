@@ -9,6 +9,7 @@ import {
   lessonPassed,
   nextLesson,
 } from "./curriculum";
+import { ACCENTED_CHARS, composition } from "./accents";
 import { KEYBOARD_LAYOUTS, keyStroke } from "./layouts";
 
 const UNIT_IDS = [
@@ -33,16 +34,46 @@ describe("curriculum", () => {
     expect(UNIT_WPM_TARGETS).toEqual({ "cp-1": 15, "cp-2": 20, final: 30 });
   });
 
-  it.each(KEYBOARD_LAYOUTS)(
-    "curriculum for %s has 11 units with 6 4 6 5 5 6 6 5 5 6 3 lessons",
-    (layout) => {
-      const units = curriculum(layout);
-      expect(units.map((u) => u.id)).toEqual(UNIT_IDS);
-      expect(units.map((u) => u.lessons.length)).toEqual([6, 4, 6, 5, 5, 6, 6, 5, 5, 6, 3]);
-      expect(units[0]?.title).toBe("Fileira base");
-      expect(units[10]?.title).toBe("Treino final");
-    },
-  );
+  it("curriculum for us has 11 units with 6 4 6 5 5 6 6 5 5 6 3 lessons", () => {
+    const units = curriculum("us");
+    expect(units.map((u) => u.id)).toEqual(UNIT_IDS);
+    expect(units.map((u) => u.lessons.length)).toEqual([6, 4, 6, 5, 5, 6, 6, 5, 5, 6, 3]);
+    expect(units[0]?.title).toBe("Fileira base");
+    expect(units[10]?.title).toBe("Treino final");
+  });
+
+  it("curriculum for abnt2 has 12 units with the accents unit before cp-1", () => {
+    const units = curriculum("abnt2");
+    const ids = [...UNIT_IDS];
+    ids.splice(ids.indexOf("cp-1"), 0, "accents");
+    expect(units.map((u) => u.id)).toEqual(ids);
+    expect(units.map((u) => u.lessons.length)).toEqual([6, 4, 6, 5, 5, 6, 6, 5, 6, 5, 6, 3]);
+    expect(units[0]?.title).toBe("Fileira base");
+    expect(units[11]?.title).toBe("Treino final");
+  });
+
+  it("accents unit on abnt2 teaches the accented vowels in four new-keys lessons", () => {
+    const accents = curriculum("abnt2").find((u) => u.id === "accents")!;
+    expect(accents.title).toBe("Acentos");
+    expect(accents.lessons.map((l) => l.kind)).toEqual([
+      "new-keys",
+      "new-keys",
+      "new-keys",
+      "new-keys",
+      "practice",
+      "unit-test",
+    ]);
+    expect(accents.lessons.map((l) => l.title)).toEqual([
+      "á é í",
+      "ó ú à",
+      "ã õ â",
+      "ê ô",
+      "Prática",
+      "Teste da unidade",
+    ]);
+    expect(accents.lessons[5]!.focusKeys).toEqual([...ACCENTED_CHARS]);
+    expect(accents.lessons[5]!.wpmTarget).toBeNull();
+  });
 
   it("home row lessons teach f j, d k, s l, a ç on abnt2 and a ; on us", () => {
     const abnt2 = curriculum("abnt2")[0]!.lessons;
@@ -110,10 +141,12 @@ describe("curriculum", () => {
           expect(lesson.accuracyTarget).toBe(lesson.kind === "unit-test" ? 0.97 : 0.95);
           expect(lesson.wpmTarget).toBe(wpm);
           for (const k of lesson.keys)
-            expect(keyStroke(layout, k), `${layout} ${k}`).not.toBeNull();
+            expect(keyStroke(layout, k) ?? composition(layout, k), `${layout} ${k}`).not.toBeNull();
         }
       }
-      expect(seen.size).toBe(8 + 2 + 4 + 6 + 9 + 26 + 10 + (layout === "abnt2" ? 6 : 5) + 6 + 11);
+      expect(seen.size).toBe(
+        8 + 2 + 4 + 6 + 9 + 26 + 10 + (layout === "abnt2" ? 6 + 11 : 5) + 6 + 11,
+      );
     },
   );
 
