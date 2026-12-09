@@ -61,7 +61,7 @@ import { RoundBar } from "./shell/RoundBar";
 import { isControl, isField } from "./shell/Shell";
 import { useTimer } from "./useTimer";
 
-export type TypingTabId = "text" | "typing" | "typing-weak";
+export type TypingTabId = "text" | "typing" | "typing-weak" | "typing-learn";
 
 export type TypingPhase = "config" | "round";
 

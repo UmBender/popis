@@ -9,6 +9,7 @@ export type ItemId =
   | "typing"
   | "text"
   | "typing-weak"
+  | "typing-learn"
   | "vim-learn"
   | "vim-motion"
   | "vim-edit"

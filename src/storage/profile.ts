@@ -28,6 +28,7 @@ import { TEXT_TYPING_KEY, TEXT_TYPING_SETTINGS_KEY } from "./text-typing";
 import { TYPING_KEY, TYPING_SETTINGS_KEY } from "./typing";
 import { TYPING_PACE_KEY } from "./typing-pace";
 import { VIM_EDIT_SETTINGS_KEY, VIM_KEY, VIM_SETTINGS_KEY } from "./vim";
+import { TYPING_LEARN_KEY } from "./typing-learn";
 import { VIM_LEARN_KEY } from "./vim-learn";
 import { WA_KEY, WA_RESULTS_KEY } from "./wa";
 
@@ -125,6 +126,7 @@ export const EXCLUDED_KEYS: readonly string[] = [
   SHELL_LEARN_KEY,
   GDB_LEARN_KEY,
   REGEX_LEARN_KEY,
+  TYPING_LEARN_KEY,
   EVENTS_KEY,
   MIGRATED_KEY,
   QUOTA_NOTICE_KEY,

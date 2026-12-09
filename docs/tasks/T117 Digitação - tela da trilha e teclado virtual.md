@@ -220,3 +220,4 @@ da árvore em telas de toque (`touch: false`).
   some da árvore em toque (`touch: false`), como Código.
 - 2026-12-09 — UNATTENDED CHOICE: `popis.typing-learn` fica fora do
   backup e do perfil (`EXCLUDED_KEYS`), como shell/gdb/regex-learn.
+- 2026-12-09: modelos commitados. Falta (fase 1): `src/storage/profile.test.ts` ("makeProfile ... keeps only profile keys") lista as chaves excluídas e precisa de `popis.typing-learn` (mudança de expectativa pedida pelo AC-10, commit `test` próprio). Fase 2 registra o item em `sections.ts`, a aba em `TYPING_TABS` e o `case` em `App.tsx`, e atualiza os testes de `src/ui/shell` que listam a árvore.
