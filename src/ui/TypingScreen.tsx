@@ -69,6 +69,7 @@ export const TYPING_TABS: readonly GroupTab<TypingTabId>[] = [
   { id: "text", label: "Texto" },
   { id: "typing", label: "Código" },
   { id: "typing-weak", label: "Pontos fracos" },
+  { id: "typing-learn", label: "Aprender" },
 ];
 
 export type TypingScreenProps = {

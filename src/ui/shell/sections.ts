@@ -116,6 +116,7 @@ const GROUP_TABLE: readonly (readonly [
           ["typing", "Código", false],
           ["text", "Texto"],
           ["typing-weak", "Pontos fracos", false],
+          ["typing-learn", "Aprender", false, "Aprender (Digitação)"],
         ],
       ],
       [

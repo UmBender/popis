@@ -91,6 +91,7 @@ import { TextTypingScreen } from "./TextTypingScreen";
 import { TypingScreen, type TypingTabId } from "./TypingScreen";
 import type { EditPracticeFocus } from "./vim/EditDrill";
 import { chooseVimDrill, VimScreen } from "./VimScreen";
+import { TypingLearnScreen } from "./TypingLearnScreen";
 import { WeakTypingScreen } from "./WeakTypingScreen";
 import { GdbScreen, type GdbDrill } from "./GdbScreen";
 import type { GdbCmdPracticeFocus } from "./gdb/CommandDrill";
@@ -1189,6 +1190,18 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             onOpenText={() => {
               choose("text");
             }}
+            onSelectTab={selectTypingTab}
+            autoFocusTab={focusTypingTab}
+          />
+        );
+      case "typing-learn":
+        return (
+          <TypingLearnScreen
+            clock={clock}
+            store={viewStore}
+            newSeed={viewSeed}
+            onBack={backToMode}
+            onRunning={handleRunning}
             onSelectTab={selectTypingTab}
             autoFocusTab={focusTypingTab}
           />
