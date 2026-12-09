@@ -1,7 +1,7 @@
 ---
 id: T110
 title: Teste intermitente do KactlScreen link-only
-status: in-progress
+status: review
 wave: 0
 branch: fix/kactl-link-flake
 depends_on: []
@@ -53,11 +53,27 @@ módulos. Se outro arquivo já importou `KactlScreen` com os dados reais, o
 
 ## Subtasks
 
-- [ ] Teste de regressão vermelho
-- [ ] Prop `data` em `KactlScreen`
-- [ ] Teste link-only sem `vi.mock`
-- [ ] Gates
+- [x] Teste de regressão vermelho
+- [x] Prop `data` em `KactlScreen`
+- [x] Teste link-only sem `vi.mock`
+- [x] Gates
 
 ## Log
 
 - 2026-12-08: nota criada (ADR-T108-1).
+- 2026-12-08: **bug** os testes link-only viam os dados reais do KACTL.
+  **Causa:** `isolate: false` divide o cache de módulos, e o `vi.mock` não
+  alcançava um `KactlScreen` já importado; a carga só mudava quais arquivos
+  caíam no mesmo worker. **Teste:**
+  `tests/regressions/T110-kactl-link-flake.test.ts`.
+- Correção: `KactlScreen` ganhou a prop `data` (padrão: o KACTL importado) e o
+  teste link-only a usa no lugar do `vi.mock`, com as mesmas asserções
+  (ADR-T110-1). O `= {}` do parâmetro saiu: impedia o `createElement` de
+  inferir as props.
+- A branch parte da `main`; o commit que criou esta nota veio da
+  `task/T93-shared-challenge` por cherry-pick.
+- Passo 6 não gerou commit: nada mudou, e os limiares de cobertura ficaram
+  como estavam.
+- Gates: `npm run check`, `npm run coverage` (315 arquivos, 5973 testes),
+  `npm run test:fuzz` (350 testes) e `tests/e2e/kactl.spec.ts` (5) verdes. O
+  E2E completo não rodou (mudança restrita a uma tela, ADR-0003).
