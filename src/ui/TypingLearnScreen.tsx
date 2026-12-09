@@ -74,7 +74,6 @@ export function TypingLearnScreen({
   const [progress, setProgress] = useState<TypingLearnProgress>(() => loadTypingLearn(store));
   const [open, setOpen] = useState<Open | null>(null);
   const openRef = useRef<Open | null>(null);
-  const savedRef = useRef(false);
   const { layout } = progress;
   const units = useMemo(() => curriculum(layout), [layout]);
   const passed = useMemo(() => new Set(progress.passed[layout]), [progress, layout]);
@@ -90,7 +89,6 @@ export function TypingLearnScreen({
   };
 
   const begin = (unit: UnitSpec, lesson: LessonSpec) => {
-    savedRef.current = false;
     update({
       unit,
       lesson,
@@ -100,13 +98,11 @@ export function TypingLearnScreen({
   };
 
   const finish = (current: Open) => {
-    if (savedRef.current) return;
     const result = {
       accuracy: lessonAccuracy(current.state),
       wpm: lessonWpm(current.state, clock.now()),
     };
     if (lessonPassed(current.lesson, result)) {
-      savedRef.current = true;
       setProgress(passTypingLesson(store, layout, current.lesson.id));
     }
   };
@@ -188,18 +184,18 @@ export function TypingLearnScreen({
         <div className="typing-learn-bar" data-panel="options">
           <div className="seg" role="radiogroup" aria-label="Teclado">
             {KEYBOARD_LAYOUTS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={value === layout}
-                className={value === layout ? "seg-btn on" : "seg-btn"}
-                onClick={() => {
-                  chooseLayout(value);
-                }}
-              >
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="typing-learn-layout"
+                  value={value}
+                  checked={value === layout}
+                  onChange={() => {
+                    chooseLayout(value);
+                  }}
+                />
                 {LAYOUT_LABELS[value]}
-              </button>
+              </label>
             ))}
           </div>
           {next !== null && nextUnit !== null ? (
@@ -292,14 +288,10 @@ function LessonView({
 }): ReactNode {
   const { state, unit } = open;
   const help = showsKeyboardHelp(unit.id);
-  const expected = state.target[state.cursor] ?? null;
-  const stroke = expected === null ? null : keyStroke(layout, expected);
+  const expected = state.target[state.cursor]!;
+  const stroke = keyStroke(layout, expected)!;
   const hint =
-    state.lastError === null
-      ? null
-      : help && expected !== null
-        ? `Esperado: ${keyCaption(expected)}`
-        : "Tecla errada";
+    state.lastError === null ? null : help ? `Esperado: ${keyCaption(expected)}` : "Tecla errada";
   return (
     <Card title={open.lesson.title} className="typing-learn-card">
       <div className="typing-learn-text" data-testid="typing-learn-text">
@@ -320,9 +312,8 @@ function LessonView({
       {help ? (
         <>
           <p data-testid="typing-learn-finger">
-            {stroke === null
-              ? null
-              : `${fingerLabel(stroke.finger)}${stroke.shift ? " + Shift" : ""}`}
+            {fingerLabel(stroke.finger)}
+            {stroke.shift ? " + Shift" : ""}
           </p>
           <VirtualKeyboard layout={layout} next={expected} wrong={state.lastError} />
         </>

@@ -42,7 +42,8 @@
 }
 
 .typing-learn-text {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: 1.6em;
   line-height: 1.6;
   white-space: pre-wrap;
