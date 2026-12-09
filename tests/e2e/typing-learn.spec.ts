@@ -6,7 +6,10 @@ test("typing path lesson in the real app (continue → type → passed → next 
 }) => {
   await page.goto("/");
   await pickItem(page, "Texto");
-  await page.getByRole("tab", { name: "Aprender" }).click();
+  await page
+    .getByRole("navigation", { name: "Digitação" })
+    .getByRole("button", { name: "Aprender" })
+    .click();
   const path = page.getByRole("region", { name: "Trilha" });
   await expect(path).toBeVisible();
   await page.getByRole("button", { name: "Continuar" }).click();
