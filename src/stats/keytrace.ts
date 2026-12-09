@@ -86,7 +86,7 @@ export function traceLesson(
   const expected = before.target[pos] as string;
   const unit = [...before.target.slice(0, pos)].filter((c) => c === " ").length;
   const ok = after.cursor > pos;
-  const typed = ok ? expected : (after.lastError ?? "");
+  const typed = ok ? expected : (after.lastError as string);
   return [...trace, { at: now, unit, expected, typed, ok }];
 }
 
