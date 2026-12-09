@@ -1,7 +1,7 @@
 ---
 id: T111
 title: Desafio continua ativo depois da rodada
-status: review
+status: done
 wave: 0
 branch: fix/challenge-mode-sticks
 depends_on: []
