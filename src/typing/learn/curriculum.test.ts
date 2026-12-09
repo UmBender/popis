@@ -122,7 +122,7 @@ describe("curriculum", () => {
     expect(units[6]!.lessons[3]!.focusKeys).toEqual(["0"]);
     expect(units[7]!.lessons[0]!.focusKeys).toEqual([";", ":"]);
     expect(curriculum("us")[7]!.lessons[0]!.focusKeys).toEqual([":", "'"]);
-    expect(units[9]!.lessons[3]!.focusKeys).toEqual(["|", "_"]);
+    expect(units[10]!.lessons[3]!.focusKeys).toEqual(["|", "_"]);
   });
 
   it("final unit has two practice lessons and a test with no new keys", () => {
@@ -154,7 +154,7 @@ describe("curriculum", () => {
 
   it("lessonPassed checks accuracy and the WPM target when there is one", () => {
     const [home] = curriculum("abnt2");
-    const cp1 = curriculum("abnt2")[8]!.lessons[0]!;
+    const cp1 = curriculum("abnt2")[9]!.lessons[0]!;
     expect(lessonPassed(home!.lessons[0]!, { accuracy: 0.95, wpm: 1 })).toBe(true);
     expect(lessonPassed(home!.lessons[0]!, { accuracy: 0.94, wpm: 99 })).toBe(false);
     expect(lessonPassed(home!.lessons[5]!, { accuracy: 0.96, wpm: 99 })).toBe(false);

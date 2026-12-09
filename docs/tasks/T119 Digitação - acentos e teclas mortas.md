@@ -176,3 +176,4 @@ Escolhas sem o dono (UNATTENDED CHOICE): ver *Log*.
   `test(T119): assert the accents unit exists …` troca um `TypeError` por
   asserção no teste da unidade, sem mudar o que ele exige.
 
+- 2026-12-09 — TEST REPAIR: `curriculum.test.ts` (`new keys come in blocks…`, `lessonPassed checks…`) indexed the ABNT2 units by position (`units[9]` = CP II, `[8]` = CP I); the Acentos unit (AC-1) shifts them to `[10]` and `[9]`. Same assertions, same values.
