@@ -1,7 +1,7 @@
 ---
 id: T114
 title: Caça ao WA sem título nas classes de bug
-status: in-progress
+status: review
 wave: 0
 branch: task/T114-wa-classes-title
 depends_on: []
@@ -42,3 +42,4 @@ A configuração do Caça ao WA diz o que as caixas marcam.
   (o texto visível não contém `Classes de bug`). Passo 4 (modelos): nada
   a produzir, só texto de JSX.
 - 2026-12-09 — (batch) Teste renomeado para `.test.ts` (o Vitest só inclui `tests/**/*.test.ts`) e escrito com `createElement`.
+- 2026-12-09 — (batch) Passos 5–7: o texto `Classes de bug · N de 8 marcados` agora é visível em `WaScreen.tsx`; `npm run check` verde. Teste: `tests/regressions/T114-wa-classes-title.test.ts`.
