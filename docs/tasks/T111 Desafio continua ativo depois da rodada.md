@@ -1,7 +1,7 @@
 ---
 id: T111
 title: Desafio continua ativo depois da rodada
-status: todo
+status: in-progress
 wave: 0
 branch: fix/challenge-mode-sticks
 depends_on: []
@@ -46,10 +46,21 @@ tem placar, `viewSeed` continua devolvendo a seed do desafio.
 - **AC-2** — O jogar de novo e o `Esc` do resultado do treino saem do modo
   desafio, com seed nova. *Test:* o mesmo arquivo.
 
+- **AC-1** vale para o Cálculo (`Esc` no meio da rodada) e para os treinos
+  com tela própria (`Esc` de volta à configuração).
+- **AC-2** vale para o jogar de novo por `Enter` e pelo botão do resultado do
+  treino. A rodada nova começa direto, com a configuração salva.
+
 ## Files owned
 
 - `src/ui/App.tsx`
 - `tests/regressions/T111-challenge-mode-sticks.test.tsx`
+
+## Subtasks
+
+- [ ] Testes de regressão vermelhos
+- [ ] Sair do modo desafio ao abandonar ou repetir a rodada
+- [ ] Gates verdes
 
 ## Log
 
