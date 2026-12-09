@@ -186,10 +186,8 @@ test("T53: play a full Sessão on desktop and mobile", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./");
-  // chooseItem only opens the menu in the mobile project; this viewport is narrow in both.
-  if (test.info().project.name !== "mobile") {
-    await page.getByRole("button", { name: "Menu" }).click();
-  }
+  // This viewport is phone-wide in both projects, so the tree is behind the Menu button.
+  await page.getByRole("button", { name: "Menu" }).click();
   await pickItem(page, "Sessão");
   await expect(page.getByRole("button", { name: "Começar" })).toBeVisible();
 });
