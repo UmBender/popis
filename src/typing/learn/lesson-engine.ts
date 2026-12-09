@@ -30,7 +30,7 @@ export function startLesson(target: string): LessonState {
 export function pressKey(state: LessonState, key: string, now: number): LessonState {
   if (key.length !== 1 || isLessonDone(state)) return state;
   const startedAt = state.startedAt ?? now;
-  const accented = composition("abnt2", state.target[state.cursor] ?? "") !== null;
+  const accented = composition("abnt2", state.target[state.cursor]!) !== null;
   if (key === state.target[state.cursor] && (!accented || state.deadPending)) {
     const cursor = state.cursor + 1;
     return {
@@ -63,7 +63,7 @@ export function pressDeadKey(
   if (isLessonDone(state)) return state;
   const startedAt = state.startedAt ?? now;
   const dead = deadCharFor(code, shift);
-  const comp = composition("abnt2", state.target[state.cursor] ?? "");
+  const comp = composition("abnt2", state.target[state.cursor]!);
   if (comp !== null && !state.deadPending && dead === comp.dead.char) {
     return {
       ...state,
@@ -86,7 +86,7 @@ export function pressDeadKey(
 /** What the trace expects now: the accent, the composed letter or the char. */
 export function expectedStep(state: LessonState): string {
   if (isLessonDone(state)) return "";
-  const ch = state.target[state.cursor] ?? "";
+  const ch = state.target[state.cursor]!;
   const comp = composition("abnt2", ch);
   return comp !== null && !state.deadPending ? comp.dead.char : ch;
 }
@@ -94,7 +94,7 @@ export function expectedStep(state: LessonState): string {
 /** The char whose key is pressed now: the accent, the plain vowel or the char. */
 export function stepKey(state: LessonState): string {
   if (isLessonDone(state)) return "";
-  const ch = state.target[state.cursor] ?? "";
+  const ch = state.target[state.cursor]!;
   const comp = composition("abnt2", ch);
   if (comp === null) return ch;
   return state.deadPending ? comp.letter : comp.dead.char;
