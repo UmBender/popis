@@ -198,10 +198,18 @@ formato quebrar os dados de um deles, migre os dados e mantenha o teste.
 | Gate | Comando | Precisa |
 |------|---------|---------|
 | Tipos | `tsc --noEmit` | zero erros, `strict` ligado |
-| Lint | `eslint .` | zero avisos |
+| Lint | `node scripts/lint.mjs` (ESLint em lotes) | zero avisos |
 | Formato | `prettier --check .` | sem diff |
 | Testes | `vitest run` | tudo passa, incluindo propriedade e regressões; falha com `.only`/`.skip` |
 | Build | `vite build` | compila |
+
+**Limite de recursos (ADR-T122-1).** Todo `npm run` e `npx` passa pelo
+`scripts/limit-shell.sh` (`script-shell` do `.npmrc`): no máximo 1 GiB de
+memória, sem swap, e uma CPU. O Vitest e o Playwright usam um worker. Não
+contorne o limite: nada de rodar `node_modules/.bin/...` direto, aumentar o
+heap ou rodar comandos pesados em paralelo. O lint roda em lotes de pastas
+para caber no limite. Um comando que não caiba é dividido ou ganha uma
+exceção num ADR.
 
 Fora do `check`:
 

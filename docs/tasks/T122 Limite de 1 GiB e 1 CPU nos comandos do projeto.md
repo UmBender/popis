@@ -1,7 +1,7 @@
 ---
 id: T122
 title: Limite de 1 GiB e 1 CPU nos comandos do projeto
-status: in-progress
+status: review
 wave: 0
 branch: fix/resource-limits
 depends_on: []
@@ -65,11 +65,11 @@ cabem nesse limite (decisões do dono, 2026-12-10).
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T122): …`
-- [ ] tests — `test(T122): …`
-- [ ] behaviour — `feat(T122): …`
-- [ ] quality — `chore(T122): …`
-- [ ] docs — `docs(T122): …`
+- [x] spec — `docs(T122): …`
+- [x] tests — `test(T122): …`
+- [x] behaviour — `feat(T122): …`
+- [x] quality — `chore(T122): …`
+- [x] docs — `docs(T122): …`
 
 ## Log
 
@@ -82,3 +82,21 @@ cabem nesse limite (decisões do dono, 2026-12-10).
   arquivos. As pastas continuam inteiras, mas as pequenas agora se juntam em
   lotes de até 160 arquivos. A declaração `scripts/lint.d.mts` entra em
   *Files owned* para que o `tsc` aceite o import do teste.
+- 2026-12-10 — Pronta para revisão.
+  - **Lotes do lint:** com o teto de 160 arquivos, os 26 grupos viraram 7
+    lotes (146, 136, 119, 115, 160, 120 e 72 arquivos). O lint inteiro levou
+    5 min 51 s, com pico de 933 MB. A primeira rodada achou um erro real (um
+    cast desnecessário no teste novo), corrigido antes do commit.
+  - **Gates, já dentro do limite pelo `.npmrc`:**
+    - `npm run check` verde em 12 min 03 s: 6405 testes, pico de 936 MB;
+    - `npm exec` confirma `memory.max = 1073741824`, `nproc = 1` e
+      `POPIS_LIMITED=1`;
+    - `npm run test:e2e -- tests/e2e/gdb.spec.ts`: 8/8 com 1 worker.
+
+    Na T53 o e2e completo, com o mesmo limite aplicado à mão, deu 125/125
+    em 10 min.
+  - **Quality:** passo sem commit próprio, porque o lint e o formato já
+    passaram no commit de comportamento.
+  - **Pendente fora desta task:** a branch `task/T53-gdb-session` e as
+    demais em revisão não têm o `.npmrc`. Elas ficam limitadas depois de
+    rebase ou merge com a `main`.
