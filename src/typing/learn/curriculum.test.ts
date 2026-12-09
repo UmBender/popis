@@ -53,7 +53,9 @@ describe("curriculum", () => {
   });
 
   it("accents unit on abnt2 teaches the accented vowels in four new-keys lessons", () => {
-    const accents = curriculum("abnt2").find((u) => u.id === "accents")!;
+    const found = curriculum("abnt2").find((u) => u.id === "accents");
+    expect(found).toBeDefined();
+    const accents = found!;
     expect(accents.title).toBe("Acentos");
     expect(accents.lessons.map((l) => l.kind)).toEqual([
       "new-keys",
