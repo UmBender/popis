@@ -203,9 +203,8 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
 - 2026-12-09 — WIP (sessão com o dono, limite de uso atingido). Feito: o
   motor foi comparado com o gdb 18.1 comando a comando, e 17 bugs da própria
   feature foram corrigidos, cada um com o teste de regressão vermelho antes
-  (`tests/regressions/T53-session-*.test.ts`); oráculo 119/119 após as
-  correções anteriores (a última rodada, depois de
-  `fix(T53): scope condition names…`, não foi conferida). Limitações
+  (`tests/regressions/T53-session-*.test.ts`); `npm run gdb:oracle --
+  --session`: 119/119 depois da última correção. Limitações
   conhecidas, sem correção: watch numa variável do `main` até o fim e
   `step` para fora do `main` (o gdb para na libc, sem fonte); `x` e `p/x`
   seguem o avaliador da T26. **Falta:** testes de cobertura para
