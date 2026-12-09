@@ -1,11 +1,11 @@
 ---
 id: T116
 title: Digitação - trilha de aprendizado
-status: todo
+status: in-progress
 wave: 0
 branch: task/T116-typing-path
 depends_on: []
-adrs: []
+adrs: [ADR-T116-1, ADR-T116-2]
 tags: [task]
 ---
 
@@ -102,7 +102,138 @@ lições como dados, o mapa tecla→dedo por layout e a precisão ao vivo.
 
 ## Spec
 
-_A escrever depois que as decisões fecharem._
+Tudo em `src/typing/learn/`, TypeScript puro (sem DOM, sem tela: a tela
+é a T117). Layout padrão **ABNT2**; a escolha na config e sua
+persistência ficam para a T117.
+
+### Layouts (`layouts.ts`, ADR-T116-1)
+
+- `KeyboardLayout = "abnt2" | "us"`, `KEYBOARD_LAYOUTS = ["abnt2", "us"]`,
+  `DEFAULT_KEYBOARD_LAYOUT = "abnt2"`.
+- `Finger`: `left-pinky`, `left-ring`, `left-middle`, `left-index`,
+  `right-index`, `right-middle`, `right-ring`, `right-pinky`, `thumb`.
+- `LAYOUTS[layout] = { name, homeKeys: "fj", rows }`; cada linha tem
+  `base`, `shifted` (mesmo comprimento) e `fingers` (um por tecla),
+  como no protótipo:
+  - ABNT2: `'1234567890-=` / `"!@#$%¨&*()_+`; `qwertyuiop´[` /
+    `` QWERTYUIOP`{ ``; `asdfghjklç~]` / `ASDFGHJKLÇ^}`;
+    `\zxcvbnm,.;/` / `|ZXCVBNM<>:?`.
+  - US: `` `1234567890-= `` / `~!@#$%^&*()_+`; `qwertyuiop[]\` /
+    `QWERTYUIOP{}|`; `asdfghjkl;'` / `ASDFGHJKL:"`; `zxcvbnm,./` /
+    `ZXCVBNM<>?`.
+  - Dedos por coluna: número `Emi Emi Ean Eme Ein Ein Din Din Dme Dan
+    Dmi Dmi Dmi`; superior e base `Emi Ean Eme Ein Ein Din Din Dme Dan
+    Dmi Dmi…` (o resto `Dmi`); inferior US `Emi Ean Eme Ein Ein Din Din
+    Dme Dan Dmi`, inferior ABNT2 com `\` (`Emi`) antes do `z`.
+- `keyStroke(layout, ch)`: `{ key, shift, finger }` da tecla que produz
+  `ch` (`key` é o caractere da linha `base`); espaço é
+  `{ key: " ", shift: false, finger: "thumb" }`; caractere fora do
+  layout dá `null`. `fingerFor(layout, ch)` é o `finger` (ou `null`).
+
+### Motor de lição (`lesson-engine.ts`, ADR-T116-2)
+
+- `startLesson(target)` → `LessonState { target, cursor: 0, errors: 0,
+  keystrokes: 0, lastError: null, startedAt: null, finishedAt: null }`.
+- `pressKey(state, key, now)`: `key` é o `KeyboardEvent.key`.
+  - `key` com comprimento ≠ 1 (`Backspace`, `Shift`, `Dead`…) ou lição
+    já terminada: estado inalterado (mesma referência). Não há apagar
+    letra nem apagar palavra (Ctrl+Backspace não faz nada).
+  - Primeira tecla contada: `startedAt = now`.
+  - Certa (`key === target[cursor]`): `cursor + 1`, `keystrokes + 1`,
+    `lastError = null`; se chegou ao fim, `finishedAt = now`.
+  - Errada: cursor parado, `errors + 1`, `keystrokes + 1`,
+    `lastError = key`; o texto não muda.
+- `lessonAccuracy(s)` = `cursor / keystrokes` (1 sem teclas).
+- `lessonWpm(s, now)` = `(cursor / 5) / minutos`, com minutos de
+  `startedAt` até `finishedAt ?? now`; 0 sem início ou tempo ≤ 0.
+- `isLessonDone(s)` = `cursor === target.length`.
+
+### Currículo (`curriculum.ts`)
+
+- Metas num só lugar: `LESSON_ACCURACY_TARGET = 0.95`,
+  `UNIT_TEST_ACCURACY_TARGET = 0.97`, `LESSON_LENGTH = 40`,
+  `UNIT_WPM_TARGETS = { "cp-1": 15, "cp-2": 20, final: 30 }` (as outras
+  unidades: `null`).
+- `UNIT_DEFS(layout)` → 11 unidades, em ordem (id, título, teclas novas
+  em ordem de ensino):
+  `home-row` Fileira base `f j d k s l a ç` (US: `;` no lugar de `ç`);
+  `index` Indicadores `g h`; `top-1` Fileira superior I `e i r u`;
+  `top-2` Fileira superior II `t y o p q w`; `bottom` Fileira inferior
+  `z x c v b n m , .`; `shift` Shift e maiúsculas `A`…`Z`; `numbers`
+  Números `1`…`9 0`; `punctuation` Pontuação `; : ' " ? !` menos as já
+  vistas (US: sem `;`); `cp-1` Símbolos de CP I `( ) [ ] { }`; `cp-2`
+  Símbolos de CP II `< > = + - * / % & | _`; `final` Treino final (sem
+  teclas novas).
+- `curriculum(layout)` → `UnitSpec[]` (`{ id, title, lessons }`). Regra
+  das lições de cada unidade com `n` teclas novas:
+  - `kind: "new-keys"`: as teclas em blocos consecutivos de
+    `ceil(n / 4)`, um bloco por lição (`focusKeys` = o bloco; título =
+    as teclas unidas por `" "`);
+  - `kind: "practice"` (título `Prática`): uma lição, ou duas se `n = 0`;
+  - `kind: "unit-test"` (título `Teste da unidade`), sempre a última;
+    `focusKeys` de prática e teste = todas as teclas novas da unidade.
+  - `id` = `<unidade>-<n>` (1, 2, …); `keys` = todas as teclas vistas
+    até esta lição, inclusive o bloco dela (sem o espaço);
+    `accuracyTarget` = 0.97 no teste, 0.95 nas outras; `wpmTarget` =
+    `UNIT_WPM_TARGETS` da unidade.
+  - Lições por unidade: `6 4 6 5 5 6 6 5 5 6 3` (57 nos dois layouts).
+- `lessonPassed(lesson, { accuracy, wpm })`: precisão ≥ meta e, se há
+  `wpmTarget`, WPM ≥ meta.
+- Bloqueio rígido: `isLessonUnlocked(units, id, passed)` é verdade só
+  para a primeira lição ou se a anterior (na ordem achatada) está em
+  `passed`; id desconhecido dá `false`. `nextLesson(units, passed)` é a
+  primeira lição não aprovada (`null` com tudo aprovado).
+- Acentos: **fora desta task** (T119 acrescenta a unidade no ABNT2).
+
+### Texto das lições (`lesson-text.ts`)
+
+`generateLesson(layout, lesson, seed)` é determinístico (RNG com seed)
+e devolve um texto que:
+
+- tem comprimento entre `LESSON_LENGTH` e `LESSON_LENGTH + 12`;
+- usa só caracteres de `lesson.keys` e o espaço; não começa nem termina
+  com espaço e não tem espaço duplo;
+- em `new-keys` e `unit-test`, contém cada tecla de `focusKeys`; em
+  `new-keys`, pelo menos metade dos caracteres não-espaço são do bloco;
+- em `practice` com 15 letras minúsculas vistas ou mais, é feito só de
+  palavras da lista do T12 (`wordList(pt|en, 1000)`: ABNT2 usa `pt`, US
+  usa `en`) formadas pelas teclas vistas; antes disso, grupos de teclas.
+
+### Critérios
+
+- **AC-1** Mapas tecla→dedo por layout, com Shift, espaço e `null` —
+  `src/typing/learn/layouts.test.ts`.
+- **AC-2** Motor de lição: cursor parado no erro, erro conta na
+  precisão, teclas não imprimíveis e Backspace ignorados, WPM e fim —
+  `src/typing/learn/lesson-engine.test.ts`.
+- **AC-3** Currículo como dados: 11 unidades, contagem de lições,
+  metas, teclas vistas, todo caractere existe no layout —
+  `src/typing/learn/curriculum.test.ts`.
+- **AC-4** Bloqueio rígido e próxima lição —
+  `src/typing/learn/curriculum.test.ts` (`isLessonUnlocked`,
+  `nextLesson`, `lessonPassed`).
+- **AC-5** Texto das lições: só teclas vistas, limites, foco, mesma seed
+  → mesmo texto — `src/typing/learn/lesson-text.prop.test.ts`; palavras
+  reais na prática — `src/typing/learn/lesson-text.test.ts`.
+
+## Files owned
+
+- `src/typing/learn/layouts.ts`, `layouts.test.ts`
+- `src/typing/learn/lesson-engine.ts`, `lesson-engine.test.ts`
+- `src/typing/learn/curriculum.ts`, `curriculum.test.ts`
+- `src/typing/learn/lesson-text.ts`, `lesson-text.test.ts`,
+  `lesson-text.prop.test.ts`
+- `docs/decisions/ADR-T116-1 …`, `docs/decisions/ADR-T116-2 …`
+- `vite.config.ts` (só limiar de cobertura, se subir)
+
+## Subtasks
+
+- [ ] Spec e ADRs
+- [ ] Testes falhando
+- [ ] Modelos
+- [ ] Comportamento
+- [ ] Qualidade
+- [ ] Docs
 
 ## Out of scope
 
@@ -114,3 +245,8 @@ _A escrever depois que as decisões fecharem._
 ## Log
 
 - 2026-12-09: nota criada durante o `grill`; spec ainda por escrever.
+- 2026-12-09: spec escrito (batch). UNATTENDED CHOICE: a unidade de
+  Acentos fica para a T119 (decisão do dono no plano), então a T116
+  entrega 11 unidades nos dois layouts, não 12/11 como no protótipo.
+- 2026-12-09: UNATTENDED CHOICE: a prática usa a lista `pt` no ABNT2 e
+  `en` no US; o teste de unidade mistura grupos e não exige palavras.
