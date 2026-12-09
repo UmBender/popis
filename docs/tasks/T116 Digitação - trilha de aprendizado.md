@@ -1,7 +1,7 @@
 ---
 id: T116
 title: Digitação - trilha de aprendizado
-status: review
+status: done
 wave: 0
 branch: task/T116-typing-path
 depends_on: []
