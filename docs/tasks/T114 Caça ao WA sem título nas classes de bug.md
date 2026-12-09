@@ -26,12 +26,12 @@ A configuração do Caça ao WA diz o que as caixas marcam.
 ## Spec
 
 - **AC-1** — O texto **Classes de bug** aparece na configuração. *Test:*
-  `tests/regressions/T114-wa-classes-title.test.tsx` (`wa config shows the visible text 'Classes de bug · 8 de 8 marcados'`).
+  `tests/regressions/T114-wa-classes-title.test.ts` (`wa config shows the visible text 'Classes de bug · 8 de 8 marcados'`).
 
 ## Files owned
 
 - `src/ui/WaScreen.tsx`
-- `tests/regressions/T114-wa-classes-title.test.tsx`
+- `tests/regressions/T114-wa-classes-title.test.ts`
 
 ## Log
 
@@ -41,3 +41,4 @@ A configuração do Caça ao WA diz o que as caixas marcam.
   nota e o teste de regressão juntos); o teste falha pelo motivo certo
   (o texto visível não contém `Classes de bug`). Passo 4 (modelos): nada
   a produzir, só texto de JSX.
+- 2026-12-09 — (batch) Teste renomeado para `.test.ts` (o Vitest só inclui `tests/**/*.test.ts`) e escrito com `createElement`.
