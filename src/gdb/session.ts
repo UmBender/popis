@@ -97,6 +97,7 @@ class Engine implements GdbSession {
 
   private readonly source: string[];
   private readonly funcs: ReadonlyMap<string, FunctionDef>;
+  private readonly globals: readonly string[];
   private readonly code: Set<number>;
   private machine: Machine | null = null;
   private gen: Generator<ExecEvent, ExitStatus> | null = null;
@@ -113,6 +114,10 @@ class Engine implements GdbSession {
   /** The innermost frame stopped in the middle of a line (after a signal or a return). */
   private mid = false;
   private lastLine: number[] = [];
+  /** Per depth, the line event before the last one: tells a for init from its step. */
+  private lineBefore: number[] = [];
+  /** Where the next bare `list` starts; null lists around the current line. */
+  private listNext: number | null = null;
   private pendingExit: ExitStatus | null = null;
 
   constructor(
@@ -123,6 +128,7 @@ class Engine implements GdbSession {
     this.source = program.replace(/\n$/, "").split("\n");
     const ast = parseProgram(program);
     this.funcs = ast.functions;
+    this.globals = ast.globals.map((g) => g.name);
     this.code = new Set<number>();
     for (const f of ast.functions.values()) for (const l of funcCodeLines(f)) this.code.add(l);
   }
@@ -137,14 +143,20 @@ class Engine implements GdbSession {
     return `${String(line)}\t${this.source[line - 1] ?? ""}`;
   }
 
+  /** The line of a frame; a watch stop in a `for` header leaves frame 0 on the header. */
+  private lineOf(level: number): number {
+    if (level === 0 && this.replay !== null) return this.replay.prev;
+    return this.machine!.frame(level).line;
+  }
+
   private frameText(level: number, mid: boolean): string {
     const f = this.machine!.frame(level);
     const args = f.args.map((a) => `${a.name}=${a.value}`).join(", ");
-    return `${mid ? "ADDR in " : ""}${f.func} (${args}) at ${this.file}:${String(f.line)}`;
+    return `${mid ? "ADDR in " : ""}${f.func} (${args}) at ${this.file}:${String(this.lineOf(level))}`;
   }
 
   private location(level: number, mid: boolean): string[] {
-    return [this.frameText(level, mid), this.src(this.machine!.frame(level).line)];
+    return [this.frameText(level, mid), this.src(this.lineOf(level))];
   }
 
   private flush(out: string[]): void {
@@ -184,6 +196,8 @@ class Engine implements GdbSession {
     this.selected = 0;
     this.mid = false;
     this.lastLine = [];
+    this.lineBefore = [];
+    this.listNext = null;
     this.replay = null;
     this.pendingExit = null;
     for (const b of this.bps) b.hits = 0;
@@ -261,6 +275,7 @@ class Engine implements GdbSession {
     let returned: { value?: string } | null = null;
     const done = (lines: string[]): void => {
       this.selected = 0;
+      this.listNext = null;
       out.push(...lines);
       this.showDisplays(out);
     };
@@ -294,6 +309,7 @@ class Engine implements GdbSession {
       if (e.kind === "return") {
         const gone = this.watches.filter((w) => w.enabled && w.depth === e.depth);
         this.lastLine.length = e.depth;
+        this.lineBefore.length = e.depth;
         if (gone.length > 0) {
           this.watches = this.watches.filter((w) => !gone.includes(w));
           this.mid = true;
@@ -331,6 +347,8 @@ class Engine implements GdbSession {
 
       // A line event: the machine is about to run `e.line`.
       const prev = this.lastLine[e.depth] ?? 0;
+      const before = this.lineBefore[e.depth] ?? 0;
+      this.lineBefore[e.depth] = prev;
       this.lastLine[e.depth] = e.line;
       this.mid = false;
 
@@ -345,8 +363,10 @@ class Engine implements GdbSession {
           const inHeader =
             prev > 0 && prev !== e.line && /^\s*for\s*\(/.test(this.source[prev - 1] ?? "");
           if (inHeader) {
-            this.mid = true;
+            // The step (coming back from the body) stops mid-line; the init at its start.
+            this.mid = before > prev;
             this.lastLine[e.depth] = prev;
+            this.lineBefore[e.depth] = before;
             this.replay = { event: e, prev };
           }
           const bp = inHeader ? undefined : this.breakpointAt(e.line, prev);
@@ -356,11 +376,7 @@ class Engine implements GdbSession {
             "",
             `Old value = ${old}`,
             `New value = ${now}`,
-            ...(inHeader
-              ? [this.frameText(0, true).replace(/:\d+$/, `:${String(prev)}`), this.src(prev)]
-              : bp !== undefined
-                ? this.breakpointStop(bp, e.line)
-                : this.location(0, false)),
+            ...(bp !== undefined ? this.breakpointStop(bp, e.line) : this.location(0, this.mid)),
           ]);
           return;
         }
@@ -452,6 +468,22 @@ class Engine implements GdbSession {
     return { line: next, func: "main" };
   }
 
+  /** gdb parses a condition in the breakpoint's function: names must be its variables or globals. */
+  private unknownName(cond: string, func: string): string | null {
+    const f = this.funcs.get(func)!;
+    const known = new Set([
+      ...this.globals,
+      ...f.params.map((p) => p.name),
+      ...f.scopes.flatMap((sc) => sc.vars.map((v) => v.name)),
+      "true",
+      "false",
+    ]);
+    for (const m of cond.matchAll(/(?<![\w.]|->)[A-Za-z_]\w*/g)) {
+      if (!known.has(m[0])) return m[0];
+    }
+    return null;
+  }
+
   private addBreak(
     a: Extract<GdbAction, { kind: "break" }>,
     out: string[],
@@ -459,6 +491,11 @@ class Engine implements GdbSession {
   ): void {
     const where = this.resolve(a.at, out);
     if (where === null) return;
+    const unknown = cond === null ? null : this.unknownName(cond, where.func);
+    if (unknown !== null) {
+      out.push(`No symbol "${unknown}" in current context.`);
+      return;
+    }
     const bp: Breakpoint = {
       id: this.nextId++,
       line: where.line,
@@ -520,8 +557,9 @@ class Engine implements GdbSession {
 
   private selectFrame(level: number, out: string[]): void {
     this.selected = level;
+    this.listNext = null;
     out.push(`#${String(level)}  ${this.frameText(level, level > 0 || this.mid)}`);
-    out.push(this.src(this.machine!.frame(level).line));
+    out.push(this.src(this.lineOf(level)));
   }
 
   private backtrace(count: number | undefined, out: string[]): void {
@@ -615,11 +653,17 @@ class Engine implements GdbSession {
   }
 
   private list(out: string[]): void {
-    const centre = this.running
-      ? this.machine!.frame(this.selected).line
-      : (this.funcs.get("main")?.line ?? 1);
-    const start = Math.max(1, centre - 5);
-    for (let l = start; l < start + 10 && l <= this.source.length; l++) out.push(this.src(l));
+    const centre = this.running ? this.lineOf(this.selected) : this.funcs.get("main")!.line;
+    const start = this.listNext ?? Math.max(1, centre - 5);
+    if (start > this.source.length) {
+      out.push(
+        'End of the file was already reached, use "list ." to list the current location again',
+      );
+      return;
+    }
+    const end = Math.min(start + 10, this.source.length + 1);
+    for (let l = start; l < end; l++) out.push(this.src(l));
+    this.listNext = end;
   }
 
   private dispatch(action: GdbAction, text: string, out: string[]): void {
@@ -643,8 +687,14 @@ class Engine implements GdbSession {
         return;
       case "condition": {
         const b = this.bps.find((x) => x.id === action.id);
-        if (b === undefined) out.push(`No breakpoint number ${String(action.id)}.`);
-        else b.cond = /^\S+\s+\d+\s+(.+)$/.exec(text)?.[1]?.trim() ?? action.cond;
+        if (b === undefined) {
+          out.push(`No breakpoint number ${String(action.id)}.`);
+          return;
+        }
+        const cond = /^\S+\s+\d+\s+(.+)$/.exec(text)?.[1]?.trim() ?? action.cond;
+        const unknown = this.unknownName(cond, b.func);
+        if (unknown !== null) out.push(`No symbol "${unknown}" in current context.`);
+        else b.cond = cond;
         return;
       }
       case "ignore": {
@@ -796,9 +846,14 @@ class Engine implements GdbSession {
     this.commandCount++;
     const out: string[] = [];
     try {
-      const printLike =
-        /^(?:p|print|inspect|call|output|x|whatis|ptype)(?:\/[a-z0-9]+)?(?:\s|$)/.test(text);
-      if (printLike) {
+      const printLike = /^(?:p|print|inspect|call|x|whatis|ptype)(?:\/[a-z0-9]+)?(?:\s|$)/.test(
+        text,
+      );
+      const output = /^output\s+(.+)$/.exec(text);
+      if (output !== null) {
+        const r = evalGdbCommand(`print ${output[1]!}`, this.scope());
+        out.push(r.ok ? r.output : gdbError(r.error));
+      } else if (printLike) {
         this.print(text.replace(/^(?:inspect|call)\b/, "print"), out);
       } else if (/^f(?:rame)?$/.test(text)) {
         if (this.running) this.selectFrame(this.selected, out);
