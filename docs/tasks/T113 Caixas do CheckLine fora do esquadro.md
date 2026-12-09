@@ -1,7 +1,7 @@
 ---
 id: T113
 title: Caixas do CheckLine fora do esquadro
-status: review
+status: done
 wave: 0
 branch: fix/checkline-not-square
 depends_on: []
