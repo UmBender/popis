@@ -166,3 +166,24 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
   - `scripts/gdb-oracle.mjs --session` (AC-2) e o resultado no Log.
   - Passos 6 e 7: `npm run check:full`, `npm run test:e2e`, limiares de
     cobertura, status `review`.
+- 2026-12-09 — WIP (sessão de implementação 2, orçamento esgotado). Feito:
+  unidade 15 completa (3 exercícios por lição, transcrições gravadas),
+  `gdb:oracle -- --session` (119/119 contra o gdb 18.1; sem `-batch` e com
+  `stdbuf -oL`; a recursão sem caso base normaliza `n=` e a linha, pois o
+  ponto do estouro da pilha depende da máquina), watch em cabeçalho de
+  `for` para no meio da linha (`ADDR in`), erro `No symbol "x" in current
+  context.`, página de configuração da Sessão (abas, painel de opções),
+  testes antigos atualizados (15 unidades, seção `gdb-session`,
+  `coherence.test.tsx`, `coherence.spec.ts`, `Telas.md` + captura, snapshot
+  do hash do currículo) e dois `test(T53): repair` no e2e da Sessão (menu
+  atrás do botão em tela estreita). `npm run check:full`: testes verdes,
+  **cobertura abaixo dos limiares** (`src/gdb/**` linhas 97.7 < 99, funções
+  98.98 < 100, branches 93.47 < 96; `src/ui/**` 99.95 < 100). **Falta:**
+  testes para as linhas não cobertas do motor (`session.ts`),
+  `SessionDrill.tsx`, `u15-cacar.ts`/`executeLessonCommand`
+  (`npx vitest run --coverage src/gdb src/ui/gdb`), depois
+  `npm run check:full`, `npm run test:e2e` (3 falhas antigas corrigidas;
+  rodar de novo), marcar subtasks, status `review` e `UNATTENDED CHOICE`
+  para `scripts/screenshots.mjs` (item `gdb-session`) e `Telas.md`
+  (arquivos fora de *Files owned*).
+

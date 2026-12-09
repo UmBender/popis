@@ -141,7 +141,7 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
   }
 
   return (
-    <section>
+    <section className="gdb-area" data-panel="area">
       <CodeView
         file="sol.cpp"
         lines={item.lines}
@@ -151,7 +151,7 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
       />
       {item.input === "" ? null : <p>{`Entrada: ${item.input.trim()}`}</p>}
       <p>{item.question}</p>
-      <div data-testid="gdb-session-transcript">
+      <div className="gdb-session-transcript" data-testid="gdb-session-transcript">
         {entries.map((entry, i) => (
           <div key={i}>
             <div>{`(gdb) ${entry.command}`}</div>
