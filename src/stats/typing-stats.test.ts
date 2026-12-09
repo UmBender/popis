@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TrainingEvent } from "./event";
-import { errorChars, isCodeSymbol, slowestBigrams } from "./typing-stats";
+import { errorChars, isCodeSymbol, slowestBigrams, typingUnitText } from "./typing-stats";
 
 function textEv(word: string, iv: number[], bad: string[][], i: number, at = 1000): TrainingEvent {
   return {
@@ -181,5 +181,32 @@ describe("typing-stats", () => {
     const errs = errorChars(weakEvents);
     expect(errs[0]?.char).toBe(">");
     expect(errs[0]?.symbol).toBe(true);
+  });
+
+  it("typingUnitText reads the word of a typing.learn event", () => {
+    const event: TrainingEvent = {
+      at: 1,
+      drill: "typing.learn",
+      config: "abnt2|home-row-1",
+      kc: "typing.learn.home-row",
+      ok: true,
+      timeMs: 10,
+      extra: { seed: 1, i: 0, w: "fad", iv: [], bad: [] },
+    };
+    expect(typingUnitText(event)).toBe("fad");
+  });
+
+  it("errorChars counts the wrong keys of the path", () => {
+    const learn = (bad: string[][], i: number): TrainingEvent => ({
+      at: 1000 + i,
+      drill: "typing.learn",
+      config: "abnt2|home-row-1",
+      kc: "typing.learn.home-row",
+      ok: bad.length === 0,
+      timeMs: 10,
+      extra: { seed: 1, i, w: "fad", iv: [], bad },
+    });
+    const stats = errorChars([learn([["f", "g"]], 0), learn([], 1)]);
+    expect(stats.map((s) => [s.char, s.errors, s.total])).toEqual([["f", 1, 2]]);
   });
 });

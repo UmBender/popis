@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "../core/clock";
+import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import { loadTypingLearn, saveTypingLearn } from "../storage/typing-learn";
 import { curriculum } from "../typing/learn/curriculum";
@@ -215,5 +216,48 @@ describe("TypingLearnScreen", () => {
     expect(screen.queryByTestId("typing-learn-text")).toBeNull();
     expect(onRunning).toHaveBeenLastCalledWith(false);
     expect(loadTypingLearn(store).passed.abnt2).toEqual([]);
+  });
+
+  it("finishing a lesson records one typing.learn event per word", () => {
+    const { store } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    typeText(text);
+    const events = loadEvents(store).filter((e) => e.drill === "typing.learn");
+    const words = text.split(" ");
+    expect(events.map((e) => e.extra["w"])).toEqual(words);
+    expect(events.every((e) => e.ok && e.kc === `typing.learn.${ABNT2[0]!.id}`)).toBe(true);
+    expect(events[0]?.config).toBe(`abnt2|${FIRST.id}`);
+    expect(events[0]?.extra["seed"]).toBe(1);
+  });
+
+  it("a wrong key is recorded as a wrong stamp and the right key as ok", () => {
+    const { store } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    press(wrongFor(text[0]!));
+    typeText(text);
+    const events = loadEvents(store).filter((e) => e.drill === "typing.learn");
+    expect(events[0]?.ok).toBe(false);
+    expect(events[0]?.extra["bad"]).toEqual([[text[0], wrongFor(text[0]!)]]);
+    expect(events[1]?.ok).toBe(true);
+  });
+
+  it("escape after typing records the keys typed", () => {
+    const { store } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const text = shownText();
+    press(text[0]!);
+    press("Escape");
+    const events = loadEvents(store).filter((e) => e.drill === "typing.learn");
+    expect(events).toHaveLength(1);
+    expect(events[0]?.extra["w"]).toBe(text.split(" ")[0]);
+  });
+
+  it("escape without typing records nothing", () => {
+    const { store } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    press("Escape");
+    expect(loadEvents(store)).toEqual([]);
   });
 });

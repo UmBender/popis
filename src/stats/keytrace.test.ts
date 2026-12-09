@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pressKey, startLesson } from "../typing/learn/lesson-engine";
 import { backspace, pressEnter, startTyping, typeText, type TypingState } from "../typing/engine";
 import {
   backspaceWord,
@@ -10,9 +11,11 @@ import {
 import {
   codeEvents,
   codePaceUnits,
+  learnEvents,
   textEvents,
   textPaceUnits,
   traceCode,
+  traceLesson,
   traceText,
   type KeyTrace,
 } from "./keytrace";
@@ -358,5 +361,92 @@ describe("pace units", () => {
       { ok: true, complete: true, chars: 3, timeMs: 200 },
       { ok: false, complete: true, chars: 2, timeMs: 1000 },
     ]);
+  });
+});
+
+/** Presses `keys` on a lesson, tracing each key one second apart. */
+function lessonTrace(target: string, keys: string[]): KeyTrace {
+  let state = startLesson(target);
+  let trace: KeyTrace = [];
+  keys.forEach((key, k) => {
+    const after = pressKey(state, key, 1000 * (k + 1));
+    trace = traceLesson(trace, state, after, 1000 * (k + 1));
+    state = after;
+  });
+  return trace;
+}
+
+describe("traceLesson", () => {
+  it("traceLesson stamps a right key as ok", () => {
+    expect(lessonTrace("ab", ["a"])).toEqual([
+      { at: 1000, unit: 0, expected: "a", typed: "a", ok: true },
+    ]);
+  });
+
+  it("traceLesson stamps a wrong key with the expected key and the typed key", () => {
+    expect(lessonTrace("ab", ["x"])).toEqual([
+      { at: 1000, unit: 0, expected: "a", typed: "x", ok: false },
+    ]);
+  });
+
+  it("traceLesson keeps the position after an error", () => {
+    expect(lessonTrace("ab", ["x", "y", "a"])).toEqual([
+      { at: 1000, unit: 0, expected: "a", typed: "x", ok: false },
+      { at: 2000, unit: 0, expected: "a", typed: "y", ok: false },
+      { at: 3000, unit: 0, expected: "a", typed: "a", ok: true },
+    ]);
+  });
+
+  it("traceLesson returns the same trace when nothing was typed", () => {
+    const before = startLesson("ab");
+    const trace: KeyTrace = [];
+    expect(traceLesson(trace, before, pressKey(before, "Shift", 5), 5)).toBe(trace);
+    expect(traceLesson(trace, before, before, 5)).toBe(trace);
+  });
+
+  it("traceLesson numbers words by spaces and gives the space to the word it closes", () => {
+    const trace = lessonTrace("ab cd", ["a", "b", " ", "c"]);
+    expect(trace.map((s) => [s.unit, s.expected])).toEqual([
+      [0, "a"],
+      [0, "b"],
+      [0, " "],
+      [1, "c"],
+    ]);
+  });
+});
+
+describe("learnEvents", () => {
+  const meta = { at: 9000, config: "abnt2|home-row-1", kc: "typing.learn.home-row", seed: 7 };
+
+  it("learnEvents emits one event per word", () => {
+    const events = learnEvents(lessonTrace("ab cd", ["a", "b", " ", "c", "d"]), meta);
+    expect(events).toHaveLength(2);
+    expect(events.map((e) => [e.drill, e.config, e.kc, e.ok])).toEqual([
+      ["typing.learn", "abnt2|home-row-1", "typing.learn.home-row", true],
+      ["typing.learn", "abnt2|home-row-1", "typing.learn.home-row", true],
+    ]);
+    expect(events.map((e) => [e.extra["i"], e.extra["w"], e.extra["seed"]])).toEqual([
+      [0, "ab", 7],
+      [1, "cd", 7],
+    ]);
+    expect(events[0]?.at).toBe(9000);
+    expect(events[1]?.extra["iv"]).toEqual([1000]);
+  });
+
+  it("learnEvents marks a word with a wrong key as not ok and lists the pair in bad", () => {
+    const events = learnEvents(lessonTrace("ab cd", ["x", "a", "b", " ", "c", "d"]), meta);
+    expect(events[0]?.ok).toBe(false);
+    expect(events[0]?.extra["bad"]).toEqual([["a", "x"]]);
+    expect(events[1]?.ok).toBe(true);
+    expect(events[1]?.extra["bad"]).toEqual([]);
+  });
+
+  it("learnEvents uses the unit as the knowledge component", () => {
+    const events = learnEvents(lessonTrace("ab", ["a"]), { ...meta, kc: "typing.learn.index" });
+    expect(events[0]?.kc).toBe("typing.learn.index");
+  });
+
+  it("learnEvents is empty for an empty trace", () => {
+    expect(learnEvents([], meta)).toEqual([]);
   });
 });

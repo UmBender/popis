@@ -40,6 +40,8 @@ import { loadVimSettings, saveVimSettings } from "../storage/vim";
 import { MODE_IDS } from "../modes";
 import { App } from "./App";
 import { answerText } from "./format";
+import { saveTypingLearn } from "../storage/typing-learn";
+import { curriculum } from "../typing/learn/curriculum";
 import { leaveHome } from "./testing/leaveHome";
 
 const SEED = 5;
@@ -1445,5 +1447,18 @@ describe("T96 AC-1 & AC-2: Maratona group tabs and two-page flow in App", () => 
       expect(screen.getByRole("region", { name: "Configuração" })).toBeTruthy();
       expect(screen.getByRole("radiogroup", { name: "Treinos" })).toBeTruthy();
     }
+  });
+});
+
+describe("home typing path suggestion (T118)", () => {
+  it("starting the path suggestion opens Aprender", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, {
+      layout: "abnt2",
+      passed: { abnt2: curriculum("abnt2")[0]!.lessons.map((l) => l.id), us: [] },
+    });
+    render(<App clock={clock} store={store} newSeed={() => SEED} />);
+    fireEvent.click(screen.getByRole("button", { name: "Começar" }));
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
   });
 });
