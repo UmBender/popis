@@ -1,7 +1,7 @@
 ---
 id: T119
 title: Digitação - acentos e teclas mortas
-status: review
+status: done
 wave: 0
 branch: task/T119-typing-accents
 depends_on: [T117]
