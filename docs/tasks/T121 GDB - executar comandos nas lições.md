@@ -1,7 +1,7 @@
 ---
 id: T121
 title: GDB - executar comandos nas lições
-status: todo
+status: in-progress
 branch: task/T121-gdb-lesson-run
 depends_on: [T53]
 adrs: []
@@ -48,7 +48,63 @@ Critério herdado da T53 (AC-4, segunda metade):
 - **AC-1** As unidades 2 a 9 têm ao menos um exercício executável no
   simulador (`executeLessonCommand(e, e.canonical)` não é `null` e não
   contém `Undefined command`), e a transcrição é a do programa da lição.
-- **AC-2** O Aprender mostra o modo executar nesses exercícios.
+  Testes: `src/gdb/curriculum.test.ts` →
+  `executable lesson exercises exist in every unit from 2 to 9`,
+  `executeLessonCommand runs the canonical command of every executable exercise`,
+  `isExecutableExercise marks only command exercises of the rewritten programs`,
+  `every rewritten lesson program parses in the T27 subset`;
+  `src/gdb/cases/session.test.ts` (já existente: o simulador contra as
+  transcrições regravadas no gdb real).
+- **AC-2** O Aprender mostra o modo executar nesses exercícios: num
+  exercício de comando executável aparece `data-testid="learn-executable"`
+  com o texto `Executar: o comando roda no programa da lição.`; a cada
+  envio de um comando gdb válido, `data-testid="learn-run-output"` (um
+  `<pre>`) mostra `executeLessonCommand(exercise, digitado)`, certo ou
+  errado. A saída fica visível até o próximo envio ou até "Recomeçar
+  exercício" (que a limpa); avançar de exercício **não** a limpa. Texto que
+  não é comando gdb (`executeLessonCommand` devolve `null`) não mostra
+  saída. Exercícios não executáveis (de saída ou de outros programas) não
+  mostram nenhum dos dois. Testes: `src/ui/GdbScreenLearnRun.test.tsx` →
+  `learn exercise on an executable program shows the executar mark`,
+  `learn executable exercise shows the run transcript of a wrong command`,
+  `learn executable exercise keeps the run transcript after a correct answer`,
+  `learn executable exercise shows no transcript for text that is not a gdb command`,
+  `learn exercise on a non-executable program shows no executar mode`.
+
+### Desenho (decidido no spec, ver *Log*)
+
+Programas reescritos (um ou mais por unidade; `sum-loop` serve 2, 3, 4, 6
+e 8, que só usam ele ou outros fora do subconjunto):
+
+| Unidade | Programa | Mudança |
+|---|---|---|
+| 2, 3, 4, 6, 8 | `sum-loop` | linha 2 `using namespace std;`, `cout` |
+| 5 | `dfs-tree` | `using namespace std;`, `adj` vira `int adj[6][3]` + `int deg[6]` preenchidos em `main`, laço por índice no lugar do range-for; o `continue` e a recursão ficam |
+| 7 | `two-pointers` | linha 2 `using namespace std;`, `cout` (declarações múltiplas viram uma por linha só se o parser recusar) |
+| 9 | `segfault-ptr` | linha 2 `using namespace std;`, `cout`; `Node a{5, nullptr};` vira `Node a;` + `a.val = 5;` + `a.next = nullptr;` (ou `0` se o parser recusar `nullptr`); o SIGSEGV continua vindo de `p->val` com `p` nulo |
+
+O parser da T27 exige `#include <iostream>` na linha 1 e
+`using namespace std;` logo depois, por isso **todas as linhas** desses
+programas mudam. Na implementação, atualize junto, para cada programa
+reescrito: `functions` e `targets` em `src/gdb/programs.ts`; as paradas
+(`stopAt`, `line`, `breakpoints`), prompts, canônicos e `expected` que
+citam números de linha em `src/gdb/curriculum/u*.ts` (inclusive u15 e
+outros que usem esses programas); e as transcrições em
+`src/gdb/cases/transcripts.ts` regravadas com
+`npm run gdb:oracle -- --write`. Os demais programas não mudam.
+
+Modelo (em `src/gdb/session.ts`, ao lado de `executeLessonCommand`):
+
+- `EXECUTABLE_PROGRAM_IDS: readonly string[]` =
+  `["sum-loop", "dfs-tree", "two-pointers", "segfault-ptr"]`.
+- `isExecutableExercise(e: GdbLessonExercise): boolean`: `true` só para
+  exercícios de comando (`mode !== "output"`) cujo `programId` está na
+  lista. É o que marca o exercício como executável.
+- O teste da T53 `executeLessonCommand returns null for every lesson
+  program, all outside the T27 subset` deixa de valer (a decisão do dono o
+  substitui) e é trocado pelos testes do AC-1: os programas fora da lista
+  continuam devolvendo `null`.
+- `LearnDrill.tsx` usa `isExecutableExercise` e `executeLessonCommand`.
 
 ## Out of scope
 
@@ -56,11 +112,20 @@ Critério herdado da T53 (AC-4, segunda metade):
 
 ## Files owned
 
-- a definir no spec
+- `src/gdb/programs.ts` (só os 4 programas reescritos)
+- `src/gdb/session.ts` (`EXECUTABLE_PROGRAM_IDS`, `isExecutableExercise`)
+- `src/gdb/curriculum/*.ts` (linhas dos exercícios desses programas)
+- `src/gdb/cases/transcripts.ts`, `src/gdb/cases/session.ts` (regravação
+  e casos que citem linhas desses programas)
+- `src/gdb/curriculum.test.ts`, `src/gdb/programs.test.ts` e demais testes
+  de `src/gdb/` que fixem linhas desses programas (migração de dados, não
+  afrouxamento)
+- `src/ui/gdb/LearnDrill.tsx`, `src/ui/GdbScreenLearnRun.test.tsx`
+- `src/ui/GdbScreen*.test.tsx` só se fixarem linhas desses programas
 
 ## Subtasks (one commit each)
 
-- [ ] spec
+- [x] spec
 - [ ] tests
 - [ ] models
 - [ ] behaviour
@@ -68,3 +133,10 @@ Critério herdado da T53 (AC-4, segunda metade):
 - [ ] docs
 
 ## Log
+
+- 2026-12-09 — UNATTENDED CHOICE: `sum-loop` cobre as unidades 2, 3, 4, 6
+  e 8 (é o programa com menos mudança e o único das unidades 6 e 8 que
+  cabe); `dfs-tree` (5), `two-pointers` (7) e `segfault-ptr` (9; o
+  `divzero-fpe` não aparece nos exercícios da unidade 9). A marca
+  executável é a lista `EXECUTABLE_PROGRAM_IDS`. O modo executar mostra a
+  transcrição do comando digitado, sem mudar a correção do exercício.
