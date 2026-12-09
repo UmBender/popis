@@ -42,6 +42,7 @@ type Watchpoint = {
   old: string;
   enabled: boolean;
   hits: number;
+  ignore: number;
   /** Disabled, and its frame returned while another watchpoint stopped the program. */
   left: boolean;
 };
@@ -64,6 +65,13 @@ function gdbError(error: string): string {
   return error
     .replace(/^unknown symbol "(.*)"$/, 'No symbol "$1" in current context.')
     .replace(/^division by zero$/, "Division by zero");
+}
+
+/** What gdb prints as it sets an ignore count. */
+function ignoreText(id: number, count: number): string {
+  if (count === 0) return `Will stop next time breakpoint ${String(id)} is reached.`;
+  if (count === 1) return `Will ignore next crossing of breakpoint ${String(id)}.`;
+  return `Will ignore next ${String(count)} crossings of breakpoint ${String(id)}.`;
 }
 
 /** gdb's words for a disabled watchpoint deleted as its frame returns (wrapped unlike a stop). */
@@ -132,6 +140,8 @@ class Engine implements GdbSession {
   private lineBefore: number[] = [];
   /** Where the next bare `list` starts; null lists around the current line. */
   private listNext: number | null = null;
+  /** The breakpoint or watchpoint of the last stop: `continue N` sets its ignore count. */
+  private stopBy: Breakpoint | Watchpoint | null = null;
 
   constructor(
     private readonly program: string,
@@ -212,6 +222,7 @@ class Engine implements GdbSession {
     this.lineBefore = [];
     this.listNext = null;
     this.replay = null;
+    this.stopBy = null;
     for (const b of this.bps) b.hits = 0;
     out.push(`Starting program: ./sol`);
   }
@@ -296,6 +307,7 @@ class Engine implements GdbSession {
       this.watches = this.watches.filter((w) => !w.left);
       out.push(...left.flatMap(leftBlockDisabled));
     }
+    this.stopBy = null;
     if (replay !== null) line = replay.prev;
     let entering = false;
     let returned: { value?: string } | null = null;
@@ -396,6 +408,11 @@ class Engine implements GdbSession {
           const old = w.old;
           w.old = now;
           w.hits++;
+          if (w.ignore > 0) {
+            w.ignore--;
+            continue;
+          }
+          this.stopBy = w;
           // A `for` header writes in its init or step, and gdb stops in the middle of that line.
           const inHeader =
             prev > 0 && prev !== e.line && /^\s*for\s*\(/.test(this.source[prev - 1] ?? "");
@@ -461,6 +478,7 @@ class Engine implements GdbSession {
   /** What gdb prints for a breakpoint stop; a temporary breakpoint is deleted. */
   private breakpointStop(bp: Breakpoint, line: number): string[] {
     if (bp.temporary) this.bps = this.bps.filter((b) => b !== bp);
+    else this.stopBy = bp;
     return [
       "",
       `${bp.temporary ? "Temporary breakpoint" : "Breakpoint"} ${String(bp.id)}, ${this.frameText(0, false)}`,
@@ -715,6 +733,7 @@ class Engine implements GdbSession {
       old: current.output,
       enabled: true,
       hits: 0,
+      ignore: 0,
       left: false,
     };
     this.watches.push(w);
@@ -774,19 +793,13 @@ class Engine implements GdbSession {
         return;
       }
       case "ignore": {
-        const b = this.bps.find((x) => x.id === action.id);
+        const b = [...this.bps, ...this.watches].find((x) => x.id === action.id);
         if (b === undefined) {
           out.push(`No breakpoint number ${String(action.id)}.`);
           return;
         }
         b.ignore = action.count;
-        out.push(
-          action.count === 0
-            ? `Will stop next time breakpoint ${String(b.id)} is reached.`
-            : action.count === 1
-              ? `Will ignore next crossing of breakpoint ${String(b.id)}.`
-              : `Will ignore next ${String(action.count)} crossings of breakpoint ${String(b.id)}.`,
-        );
+        out.push(ignoreText(b.id, action.count));
         return;
       }
       case "bp-op": {
@@ -824,7 +837,13 @@ class Engine implements GdbSession {
         return;
       case "continue":
         if (this.notRunning(out)) return;
-        out.push("Continuing.");
+        if (!/^\S+\s+\S/.test(text)) out.push("Continuing.");
+        else if (this.stopBy === null)
+          out.push("Not stopped at any breakpoint; argument ignored.", "Continuing.");
+        else {
+          this.stopBy.ignore = action.count - 1;
+          out.push(`${ignoreText(this.stopBy.id, action.count - 1)}  Continuing.`);
+        }
         this.go({ kind: "continue" }, out, { func: "", depth: 0 });
         return;
       case "finish": {
@@ -891,8 +910,15 @@ class Engine implements GdbSession {
       case "list":
         this.list(out);
         return;
-      default:
+      case "set-var":
+      case "catch":
+      case "quit":
+      case "launch":
+      case "repeat": {
+        const name = action.kind === "set-var" ? "set var" : text.split(/\s+/)[0]!;
+        out.push(`Comando "${name}" não faz parte deste treino.`);
         return;
+      }
     }
   }
 
