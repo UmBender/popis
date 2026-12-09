@@ -1,7 +1,7 @@
 ---
 id: T122
 title: Limite de 1 GiB e 1 CPU nos comandos do projeto
-status: review
+status: done
 wave: 0
 branch: fix/resource-limits
 depends_on: []
