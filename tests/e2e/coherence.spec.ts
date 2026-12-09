@@ -23,6 +23,7 @@ const GROUP_BY_LABEL: Readonly<Record<string, string>> = {
   Texto: "Digitação",
   "Pontos fracos": "Digitação",
   "Aprender (Digitação)": "Digitação",
+  Notebook: "Digitação",
   Aprender: "Vim",
   Movimento: "Vim",
   Edição: "Vim",
