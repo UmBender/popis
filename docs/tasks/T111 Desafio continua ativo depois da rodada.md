@@ -42,7 +42,7 @@ tem placar, `viewSeed` continua devolvendo a seed do desafio.
 
 - **AC-1** — Sair de uma rodada de desafio com `Esc` volta ao modo normal: a
   configuração salva é lida e gravada. *Test:*
-  `tests/regressions/T111-challenge-mode-sticks.test.tsx`.
+  `tests/regressions/T111-challenge-mode-sticks.test.ts`.
 - **AC-2** — O jogar de novo e o `Esc` do resultado do treino saem do modo
   desafio, com seed nova. *Test:* o mesmo arquivo.
 
@@ -54,7 +54,7 @@ tem placar, `viewSeed` continua devolvendo a seed do desafio.
 ## Files owned
 
 - `src/ui/App.tsx`
-- `tests/regressions/T111-challenge-mode-sticks.test.tsx`
+- `tests/regressions/T111-challenge-mode-sticks.test.ts`
 
 ## Subtasks
 
