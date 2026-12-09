@@ -218,3 +218,10 @@ describe("event drills", () => {
     expect(loadEvents(store)).toEqual([ev]);
   });
 });
+
+// T48 AC-3e: notebook typing leaves events of its own drill.
+describe("typing.notebook drill", () => {
+  it("DRILLS includes typing.notebook", () => {
+    expect(DRILLS).toContain("typing.notebook");
+  });
+});
