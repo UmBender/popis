@@ -1,13 +1,16 @@
-// T122 (ADR-T122-1): every npm script and npx command runs within 1 GiB of memory and one CPU.
+// T122 (ADR-T122-1, -2, -3): every npm script and npx command runs within a memory cap on two CPUs.
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import viteConfig from "../vite.config";
 import { read } from "./source-files";
 
 const SHELL = "scripts/limit-shell.sh";
+
+/** Two CPUs (ADR-T122-3), or one on a single-CPU machine. */
+const EXPECTED_CPUS = String(Math.min(2, cpus().length));
 
 /** Runs `script` through the limit shell from outside any limit (as npm would). */
 function limited(script: string, env: Record<string, string> = {}) {
@@ -31,14 +34,14 @@ describe("resource limits (T122)", () => {
     }).not.toThrow();
   });
 
-  it("limit shell runs the command on one cpu with a capped node heap", () => {
+  it("limit shell runs the command on two cpus with a capped node heap", () => {
     const r = limited(
       "echo \"$POPIS_LIMITED\"; node -e \"console.log(require('os').availableParallelism()); console.log(require('v8').getHeapStatistics().heap_size_limit)\"",
     );
     expect(r.status).toBe(0);
     const [flag, cpus, heap] = r.stdout.trim().split("\n");
     expect(flag).toBe("1");
-    expect(cpus).toBe("1");
+    expect(cpus).toBe(EXPECTED_CPUS);
     expect(Number(heap)).toBeLessThanOrEqual(800 * 1024 * 1024);
   });
 
@@ -118,7 +121,7 @@ describe("resource limits (T122)", () => {
     const [cgroup, oom, cpus, heap] = r.stdout.trim().split("\n");
     expect(cgroup).toBe(own);
     expect(Number(oom)).toBeGreaterThanOrEqual(500);
-    expect(cpus).toBe("1");
+    expect(cpus).toBe(EXPECTED_CPUS);
     expect(Number(heap)).toBeLessThanOrEqual(800 * 1024 * 1024);
   });
 
