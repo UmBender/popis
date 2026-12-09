@@ -10,6 +10,7 @@ export const DRILLS = [
   "typing.weak",
   "gdb.cmd",
   "gdb.out",
+  "gdb.session",
   "shell.cmd",
   "compile.read",
   "wa.hunt",

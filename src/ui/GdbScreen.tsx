@@ -13,6 +13,7 @@ export const GDB_TABS: readonly GroupTab<GdbDrill>[] = [
   { id: "learn", label: "Aprender" },
   { id: "commands", label: "Comandos" },
   { id: "output", label: "Saída" },
+  { id: "session", label: "Sessão" },
 ];
 
 export type GdbScreenProps = {

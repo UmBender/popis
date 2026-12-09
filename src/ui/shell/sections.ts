@@ -15,6 +15,7 @@ export type ItemId =
   | "gdb-learn"
   | "gdb-commands"
   | "gdb-output"
+  | "gdb-session"
   | "shell-learn"
   | "shell-commands"
   | "regex-learn"
@@ -133,6 +134,7 @@ const GROUP_TABLE: readonly (readonly [
           ["gdb-learn", "Aprender", undefined, "Aprender (GDB)"],
           ["gdb-commands", "Comandos"],
           ["gdb-output", "Saída"],
+          ["gdb-session", "Sessão"],
         ],
       ],
       [

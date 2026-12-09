@@ -144,3 +144,25 @@ teste é reparado (`TEST REPAIR:` no *Log*, citando a saída real).
   novos; o motor imprime `ADDR`/`N` já mascarados em vez de endereços
   falsos; o modo executar é a função `executeLessonCommand` (sem campo
   novo nos exercícios). Sem ADR: segue ADR-T25-1/ADR-T26-1/ADR-T27-1.
+- 2026-12-09 — TEST REPAIR: `src/gdb/session.test.ts` (SIGSEGV por recursão
+  sem caso base): o teste esperava `at sol.cpp:5` e `n=\d+`; o gdb 18.1 real
+  para no prólogo do frame que estoura (`0x… in f (n=<error reading
+  variable: …>) at sol.cpp:4`, frame #1 na linha 5). AC-1 manda o oráculo
+  mandar no texto.
+- 2026-12-09 — WIP (sessão de implementação 1, orçamento esgotado). Feito:
+  motor (`session.ts`, 24/24 testes), catálogo (`bugs.ts`, 8/8), roteiros do
+  oráculo (`cases/session.ts`, 3/3), `SessionDrill`, aba, seção, `DRILLS`,
+  unidade 15 (rascunho). **Falta:**
+  - `u15-cacar.ts`: cada lição precisa de 3 exercícios (tupla), `practiceKinds`
+    válidos (`break-linha`, não `breakpoint`) e transcrição gravada
+    (`npm run gdb:oracle -- --write`); os testes de contagem de unidades (14),
+    "todo comando em exatamente uma lição" e a ordem da árvore/painéis
+    (`App.test.tsx`, `sections.test.ts`, `src/ui/shell`) precisam ser
+    atualizados para a nova seção `gdb-session` e a unidade 15 (arquivos
+    fora de *Files owned*: acrescentar com motivo).
+  - `executeLessonCommand`: os programas das lições estão fora do subconjunto
+    da T27 (`:` e `#`), então usa um programa-substituto (`STAND_IN`);
+    decidir com o dono se os programas devem ser reescritos.
+  - `scripts/gdb-oracle.mjs --session` (AC-2) e o resultado no Log.
+  - Passos 6 e 7: `npm run check:full`, `npm run test:e2e`, limiares de
+    cobertura, status `review`.

@@ -1,6 +1,15 @@
 // Simulated gdb session over the T27 interpreter (T53 AC-1): prints like gdb 18.1,
 // with addresses as `ADDR` and the process number as `N`.
+import { parseCommand, type GdbAction, type Location } from "./commands";
 import type { GdbCommandExercise } from "./curriculum";
+import { evalGdbCommand } from "./format";
+import { evalExpr } from "./expr";
+import type { FunctionDef, Stmt } from "./interp/ast";
+import { Machine, type ExecEvent } from "./interp/machine";
+import { parseProgram } from "./interp/parser";
+import { DEFAULT_STACK_SIZE, DEFAULT_STEP_LIMIT, type ExitStatus, type Signal } from "./interp/run";
+import { typeName } from "./memory";
+import { programById } from "./programs";
 
 export interface GdbSession {
   /** Runs one command line; returns what gdb prints, without the final newline. */
@@ -11,22 +20,806 @@ export interface GdbSession {
   readonly commandCount: number;
 }
 
+type Breakpoint = {
+  readonly id: number;
+  readonly line: number;
+  readonly func: string;
+  readonly temporary: boolean;
+  cond: string | null;
+  ignore: number;
+  enabled: boolean;
+  hits: number;
+};
+
+type Watchpoint = {
+  readonly id: number;
+  readonly expr: string;
+  readonly label: string;
+  /** Depth of the frame the expression belongs to; 0 for globals. */
+  readonly depth: number;
+  old: string;
+  enabled: boolean;
+  hits: number;
+};
+
+type Display = { readonly id: number; readonly expr: string };
+
+type Goal =
+  | { readonly kind: "continue" }
+  | { readonly kind: "step" | "next" }
+  | { readonly kind: "finish"; readonly depth: number }
+  | { readonly kind: "until" | "advance"; readonly line: number };
+
+const PENDING =
+  "Make breakpoint pending on future shared library load? (y or [n]) [answered N; input not from terminal]";
+const SIGNAL_TEXT: Record<Signal, string> = {
+  SIGSEGV: "Segmentation fault",
+  SIGFPE: "Arithmetic exception",
+};
+
+function codeLines(stmts: readonly Stmt[], into: Set<number>): void {
+  for (const s of stmts) {
+    switch (s.kind) {
+      case "decl":
+        if (s.inits.length > 0) into.add(s.line);
+        break;
+      case "if":
+        for (const b of s.branches) {
+          into.add(b.line);
+          codeLines(b.body, into);
+        }
+        codeLines(s.elseBody, into);
+        break;
+      case "for":
+      case "while":
+        into.add(s.line);
+        codeLines(s.body, into);
+        break;
+      default:
+        into.add(s.line);
+    }
+  }
+}
+
+function funcCodeLines(f: FunctionDef): Set<number> {
+  const lines = new Set<number>();
+  codeLines(f.body, lines);
+  lines.add(f.endLine);
+  return lines;
+}
+
+class Engine implements GdbSession {
+  commandCount = 0;
+  ended = false;
+
+  private readonly source: string[];
+  private readonly funcs: ReadonlyMap<string, FunctionDef>;
+  private readonly code: Set<number>;
+  private machine: Machine | null = null;
+  private gen: Generator<ExecEvent, ExitStatus> | null = null;
+  private printed = 0;
+  private bps: Breakpoint[] = [];
+  private watches: Watchpoint[] = [];
+  private displays: Display[] = [];
+  private nextId = 1;
+  private nextDisplay = 1;
+  private history = 0;
+  private selected = 0;
+  /** The innermost frame stopped in the middle of a line (after a signal or a return). */
+  private mid = false;
+  private lastLine: number[] = [];
+  private pendingExit: ExitStatus | null = null;
+
+  constructor(
+    private readonly program: string,
+    private readonly input: string,
+    private readonly file: string,
+  ) {
+    this.source = program.replace(/\n$/, "").split("\n");
+    const ast = parseProgram(program);
+    this.funcs = ast.functions;
+    this.code = new Set<number>();
+    for (const f of ast.functions.values()) for (const l of funcCodeLines(f)) this.code.add(l);
+  }
+
+  // ---- output helpers ----
+
+  private get running(): boolean {
+    return this.machine !== null && !this.ended;
+  }
+
+  private src(line: number): string {
+    return `${String(line)}\t${this.source[line - 1] ?? ""}`;
+  }
+
+  private frameText(level: number, mid: boolean): string {
+    const f = this.machine!.frame(level);
+    const args = f.args.map((a) => `${a.name}=${a.value}`).join(", ");
+    return `${mid ? "ADDR in " : ""}${f.func} (${args}) at ${this.file}:${String(f.line)}`;
+  }
+
+  private location(level: number, mid: boolean): string[] {
+    return [this.frameText(level, mid), this.src(this.machine!.frame(level).line)];
+  }
+
+  private flush(out: string[]): void {
+    const text = this.machine!.output;
+    if (text.length > this.printed) {
+      out.push(text.slice(this.printed).replace(/\n$/, ""));
+      this.printed = text.length;
+    }
+  }
+
+  private memory(level: number) {
+    return this.machine!.memory(level);
+  }
+
+  private valueText(expr: string, level: number): string | null {
+    const r = evalGdbCommand(`print ${expr}`, this.memory(level));
+    return r.ok && r.kind === "print" ? r.output : null;
+  }
+
+  private showDisplays(out: string[]): void {
+    for (const d of this.displays) {
+      const v = this.valueText(d.expr, 0);
+      if (v !== null) out.push(`${String(d.id)}: ${d.expr} = ${v}`);
+    }
+  }
+
+  // ---- running ----
+
+  private launch(out: string[]): void {
+    this.machine = new Machine(parseProgram(this.program), this.input, {
+      stepLimit: DEFAULT_STEP_LIMIT,
+      stackSize: DEFAULT_STACK_SIZE,
+    });
+    this.gen = this.machine.run();
+    this.printed = 0;
+    this.ended = false;
+    this.selected = 0;
+    this.mid = false;
+    this.lastLine = [];
+    this.pendingExit = null;
+    for (const b of this.bps) b.hits = 0;
+    out.push(`Starting program: ./sol`);
+  }
+
+  private exitLines(exit: ExitStatus): string[] {
+    this.ended = true;
+    this.watches = [];
+    if (exit.kind === "exited") {
+      const code =
+        exit.code === 0 ? "normally" : `with code ${exit.code.toString(8).padStart(2, "0")}`;
+      return [`[Inferior 1 (process N) exited ${code}]`];
+    }
+    return [
+      "",
+      `Program terminated with signal ${exit.kind === "signaled" ? exit.signal : ""}, ${exit.kind === "signaled" ? SIGNAL_TEXT[exit.signal] : ""}.`,
+      "The program no longer exists.",
+    ];
+  }
+
+  /** Conditions: `||`, `&&` and comparisons over the T26 expressions (which lack them). */
+  private evalCondition(cond: string): boolean {
+    const m = this.memory(0);
+    const raw = (text: string): bigint => {
+      const v = evalExpr(text, m);
+      if (v.kind !== "scalar") throw new Error("not a scalar");
+      return v.raw;
+    };
+    const test = (text: string): boolean => {
+      for (const [sep, any] of [
+        ["||", true],
+        ["&&", false],
+      ] as const) {
+        const parts = text.split(sep);
+        if (parts.length > 1) {
+          return any ? parts.some(test) : parts.every(test);
+        }
+      }
+      const cmp = /^(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+)$/.exec(text.trim());
+      if (cmp === null) return raw(text) !== 0n;
+      const a = raw(cmp[1]!);
+      const b = raw(cmp[3]!);
+      switch (cmp[2]) {
+        case "==":
+          return a === b;
+        case "!=":
+          return a !== b;
+        case "<=":
+          return a <= b;
+        case ">=":
+          return a >= b;
+        case "<":
+          return a < b;
+        default:
+          return a > b;
+      }
+    };
+    try {
+      return test(cond);
+    } catch {
+      return true;
+    }
+  }
+
+  /** Runs until the goal is met or something stops the program; appends what gdb prints. */
+  private go(goal: Goal, out: string[], origin: { func: string; depth: number }): void {
+    const m = this.machine!;
+    let depth = m.depth - this.selected;
+    let line = m.depth === 0 ? 0 : m.frame(this.selected).line;
+    let entering = false;
+    let returned: { value?: string } | null = null;
+    const done = (lines: string[], opts?: { prefix?: string }): void => {
+      void opts;
+      this.selected = 0;
+      out.push(...lines);
+      this.showDisplays(out);
+    };
+
+    for (;;) {
+      const r = this.gen!.next();
+      this.flush(out);
+      if (r.done === true) {
+        if (r.value.kind === "signaled") {
+          out.push(...this.exitLines(r.value));
+        } else {
+          out.push(...this.exitLines(r.value));
+        }
+        return;
+      }
+      const e = r.value;
+      if (e.kind === "fault") {
+        this.pendingExit = { kind: "signaled", signal: e.signal };
+        this.mid = true;
+        done([
+          "",
+          `Program received signal ${e.signal}, ${SIGNAL_TEXT[e.signal]}.`,
+          ...this.location(0, true),
+        ]);
+        return;
+      }
+      if (e.kind === "call") {
+        this.lastLine[e.depth] = 0;
+        if (goal.kind === "step" && e.depth === depth + 1) entering = true;
+        continue;
+      }
+      if (e.kind === "return") {
+        const gone = this.watches.find((w) => w.enabled && w.depth === e.depth);
+        this.lastLine.length = e.depth;
+        if (gone !== undefined) {
+          this.watches = this.watches.filter((w) => w !== gone);
+          this.mid = true;
+          done([
+            "",
+            `Watchpoint ${String(gone.id)} deleted because the program has left the block in`,
+            "which its expression is valid.",
+            ...this.location(0, true),
+          ]);
+          return;
+        }
+        if (e.depth !== depth) continue;
+        depth--;
+        line = m.line;
+        if (goal.kind === "finish") {
+          const value = e.value === undefined ? {} : { value: e.value };
+          if (!e.statementCall) {
+            this.mid = true;
+            const lines = [...this.location(0, true)];
+            if (e.value !== undefined)
+              lines.push(`Value returned is $${String(++this.history)} = ${e.value}`);
+            done(lines);
+            return;
+          }
+          returned = value;
+        } else if (goal.kind === "until" || goal.kind === "advance") {
+          this.mid = true;
+          done(this.location(0, true));
+          return;
+        }
+        continue;
+      }
+
+      // A line event: the machine is about to run `e.line`.
+      const prev = this.lastLine[e.depth] ?? 0;
+      this.lastLine[e.depth] = e.line;
+      this.mid = false;
+
+      for (const w of this.watches) {
+        if (!w.enabled || e.depth < w.depth) continue;
+        const now = this.valueText(w.expr, w.depth === 0 ? m.depth : m.depth - w.depth);
+        if (now !== null && now !== w.old) {
+          const old = w.old;
+          w.old = now;
+          w.hits++;
+          done([
+            "",
+            `Hardware watchpoint ${String(w.id)}: ${w.label}`,
+            "",
+            `Old value = ${old}`,
+            `New value = ${now}`,
+            ...this.location(0, false),
+          ]);
+          return;
+        }
+      }
+
+      if (e.line > prev || prev === 0) {
+        const bp = this.bps.find((b) => b.enabled && b.line === e.line && this.hitsBreakpoint(b));
+        if (bp !== undefined) {
+          if (bp.temporary) this.bps = this.bps.filter((b) => b !== bp);
+          done([
+            "",
+            `${bp.temporary ? "Temporary breakpoint" : "Breakpoint"} ${String(bp.id)}, ${this.frameText(0, false)}`,
+            this.src(e.line),
+          ]);
+          return;
+        }
+      }
+
+      switch (goal.kind) {
+        case "continue":
+          break;
+        case "until":
+        case "advance":
+          if (e.line === goal.line && (goal.kind === "advance" || e.depth <= depth)) {
+            done(this.location(0, false));
+            return;
+          }
+          break;
+        default:
+          if (entering && e.depth === depth + 1) {
+            done(this.location(0, false));
+            return;
+          }
+          if (e.depth !== depth) break;
+          if (returned !== null) {
+            done(this.location(0, false));
+            return;
+          }
+          if (goal.kind !== "finish" && e.line !== line) {
+            const sameFrame = m.frame(0).func === origin.func && e.depth === origin.depth;
+            done(sameFrame ? [this.src(e.line)] : this.location(0, false));
+            return;
+          }
+      }
+    }
+  }
+
+  private hitsBreakpoint(b: Breakpoint): boolean {
+    if (b.cond !== null && !this.evalCondition(b.cond)) return false;
+    b.hits++;
+    if (b.ignore > 0) {
+      b.ignore--;
+      return false;
+    }
+    return true;
+  }
+
+  // ---- commands ----
+
+  private resolve(at: Location | undefined, out: string[]): { line: number; func: string } | null {
+    if (at === undefined) return null;
+    if (at.kind === "func") {
+      const f = this.funcs.get(at.func);
+      if (f === undefined) {
+        out.push(`Function "${at.func}" not defined.`, PENDING);
+        return null;
+      }
+      const lines = [...funcCodeLines(f)].sort((a, b) => a - b);
+      const first = lines[0] ?? f.line;
+      return { line: first, func: f.name };
+    }
+    const next = [...this.code].filter((l) => l >= at.line).sort((a, b) => a - b)[0];
+    if (next === undefined) {
+      out.push(`No line ${String(at.line)} in the current file.`, PENDING);
+      return null;
+    }
+    for (const f of this.funcs.values()) {
+      if (next >= f.line && next <= f.endLine) return { line: next, func: f.name };
+    }
+    return { line: next, func: "main" };
+  }
+
+  private addBreak(a: Extract<GdbAction, { kind: "break" }>, out: string[]): void {
+    const where = this.resolve(a.at, out);
+    if (where === null) return;
+    const bp: Breakpoint = {
+      id: this.nextId++,
+      line: where.line,
+      func: where.func,
+      temporary: a.temporary,
+      cond: a.cond ?? null,
+      ignore: 0,
+      enabled: true,
+      hits: 0,
+    };
+    this.bps.push(bp);
+    out.push(
+      `${a.temporary ? "Temporary breakpoint" : "Breakpoint"} ${String(bp.id)} at ADDR: file ${this.file}, line ${String(bp.line)}.`,
+    );
+  }
+
+  private notRunning(out: string[]): boolean {
+    if (this.running) return false;
+    out.push("The program is not being run.");
+    return true;
+  }
+
+  private begin(out: string[]): void {
+    this.launch(out);
+    this.go({ kind: "continue" }, out, { func: "", depth: 0 });
+  }
+
+  private step(a: Extract<GdbAction, { kind: "step" }>, out: string[]): void {
+    if (this.notRunning(out)) return;
+    for (let i = 0; i < a.count && this.running; i++) {
+      const m = this.machine!;
+      const origin = { func: m.frame(0).func, depth: m.depth };
+      const before = out.length;
+      this.go({ kind: a.mode }, out, origin);
+      if (this.pendingExit !== null && i + 1 < a.count) break;
+      void before;
+    }
+  }
+
+  private frameShift(count: number, dir: 1 | -1, out: string[]): void {
+    if (!this.running) {
+      out.push("No stack.");
+      return;
+    }
+    const target = this.selected + dir * count;
+    const max = this.machine!.depth - 1;
+    if (target > max) {
+      if (this.selected === max) out.push("Initial frame selected; you cannot go up.");
+      else this.selectFrame(max, out);
+      return;
+    }
+    if (target < 0) {
+      if (this.selected === 0) out.push("Bottom (innermost) frame selected; you cannot go down.");
+      else this.selectFrame(0, out);
+      return;
+    }
+    this.selectFrame(target, out);
+  }
+
+  private selectFrame(level: number, out: string[]): void {
+    this.selected = level;
+    out.push(`#${String(level)}  ${this.frameText(level, level > 0 || this.mid)}`);
+    out.push(this.src(this.machine!.frame(level).line));
+  }
+
+  private backtrace(count: number | undefined, out: string[]): void {
+    if (!this.running) {
+      out.push("No stack.");
+      return;
+    }
+    const total = this.machine!.depth;
+    const shown = count === undefined ? total : Math.min(count, total);
+    for (let level = 0; level < shown; level++) {
+      out.push(`#${String(level)}  ${this.frameText(level, level > 0 || this.mid)}`);
+    }
+    if (shown < total) out.push("(More stack frames follow...)");
+  }
+
+  private print(expr: string, out: string[]): void {
+    const r = evalGdbCommand(
+      expr,
+      this.memory(this.running ? this.selected : (this.machine?.depth ?? 0)),
+    );
+    if (!r.ok) out.push(r.error);
+    else if (r.kind === "print") out.push(`$${String(++this.history)} = ${r.output}`);
+    else out.push(r.output);
+  }
+
+  private infoBreakpoints(out: string[]): void {
+    if (this.bps.length + this.watches.length === 0) {
+      out.push("No breakpoints or watchpoints.");
+      return;
+    }
+    out.push("Num     Type           Disp Enb Address            What");
+    const rows: { id: number; text: string[] }[] = [];
+    for (const b of this.bps) {
+      const f = this.funcs.get(b.func);
+      const sig = `${b.func}(${(f?.params ?? []).map((p) => typeName(p.type)).join(", ")})`;
+      const text = [
+        `${String(b.id).padEnd(8)}${"breakpoint".padEnd(15)}${(b.temporary ? "del" : "keep").padEnd(5)}${b.enabled ? "y" : "n"}   ADDR in ${sig} at ${this.file}:${String(b.line)}`,
+      ];
+      if (b.cond !== null) text.push(`\tstop only if ${b.cond}`);
+      if (b.hits > 0)
+        text.push(`\tbreakpoint already hit ${String(b.hits)} time${b.hits === 1 ? "" : "s"}`);
+      if (b.ignore > 0) text.push(`\tignore next ${String(b.ignore)} hits`);
+      rows.push({ id: b.id, text });
+    }
+    for (const w of this.watches) {
+      const text = [
+        `${String(w.id).padEnd(8)}${"hw watchpoint".padEnd(15)}${"keep".padEnd(5)}${w.enabled ? "y" : "n"}                      ${w.label}`,
+      ];
+      if (w.hits > 0)
+        text.push(`\tbreakpoint already hit ${String(w.hits)} time${w.hits === 1 ? "" : "s"}`);
+      rows.push({ id: w.id, text });
+    }
+    rows.sort((a, b) => a.id - b.id);
+    for (const r of rows) out.push(...r.text);
+  }
+
+  private watch(a: Extract<GdbAction, { kind: "watch" }>, out: string[]): void {
+    const level = this.running ? this.selected : (this.machine?.depth ?? 0);
+    const probe = this.machine ?? this.prepare();
+    const current = evalGdbCommand(`print ${a.expr}`, probe.memory(level));
+    if (!current.ok) {
+      out.push(current.error);
+      return;
+    }
+    const globalOnly = evalGdbCommand(`print ${a.expr}`, probe.memory(probe.depth)).ok;
+    const labels = {
+      watch: "Hardware watchpoint",
+      rwatch: "Hardware read watchpoint",
+      awatch: "Hardware access (read/write) watchpoint",
+    };
+    const w: Watchpoint = {
+      id: this.nextId++,
+      expr: a.expr,
+      label: a.expr,
+      depth: globalOnly || !this.running ? 0 : probe.depth - this.selected,
+      old: current.output,
+      enabled: a.mode === "watch",
+      hits: 0,
+    };
+    this.watches.push(w);
+    out.push(`${labels[a.mode]} ${String(w.id)}: ${a.expr}`);
+  }
+
+  private prepare(): Machine {
+    return new Machine(parseProgram(this.program), this.input, {
+      stepLimit: DEFAULT_STEP_LIMIT,
+      stackSize: DEFAULT_STACK_SIZE,
+    });
+  }
+
+  private list(out: string[]): void {
+    const centre = this.running
+      ? this.machine!.frame(this.selected).line
+      : (this.funcs.get("main")?.line ?? 1);
+    const start = Math.max(1, centre - 5);
+    for (let l = start; l < start + 10 && l <= this.source.length; l++) out.push(this.src(l));
+  }
+
+  private dispatch(action: GdbAction, text: string, out: string[]): void {
+    switch (action.kind) {
+      case "run":
+        this.begin(out);
+        return;
+      case "start":
+        this.addBreak({ kind: "break", at: { kind: "func", func: "main" }, temporary: true }, out);
+        this.begin(out);
+        return;
+      case "kill":
+        if (this.running) {
+          this.ended = true;
+          out.push("[Inferior 1 (process N) killed]");
+        } else out.push("The program is not being run.");
+        return;
+      case "break":
+        this.addBreak(action, out);
+        return;
+      case "condition": {
+        const b = this.bps.find((x) => x.id === action.id);
+        if (b === undefined) out.push(`No breakpoint number ${String(action.id)}.`);
+        else b.cond = action.cond;
+        return;
+      }
+      case "ignore": {
+        const b = this.bps.find((x) => x.id === action.id);
+        if (b === undefined) {
+          out.push(`No breakpoint number ${String(action.id)}.`);
+          return;
+        }
+        b.ignore = action.count;
+        out.push(
+          action.count === 0
+            ? `Will stop next time breakpoint ${String(b.id)} is reached.`
+            : action.count === 1
+              ? `Will ignore next crossing of breakpoint ${String(b.id)}.`
+              : `Will ignore next ${String(action.count)} crossings of breakpoint ${String(b.id)}.`,
+        );
+        return;
+      }
+      case "bp-op": {
+        const hit = (id: number) => action.ids.length === 0 || action.ids.includes(id);
+        if (action.op === "delete") {
+          this.bps = this.bps.filter((b) => !hit(b.id));
+          this.watches = this.watches.filter((w) => !hit(w.id));
+        } else {
+          for (const b of this.bps) if (hit(b.id)) b.enabled = action.op === "enable";
+          for (const w of this.watches) if (hit(w.id)) w.enabled = action.op === "enable";
+        }
+        return;
+      }
+      case "info":
+        if (action.topic === "breakpoints") this.infoBreakpoints(out);
+        else if (action.topic === "display") {
+          if (this.displays.length === 0) out.push("There are no auto-display expressions now.");
+          else {
+            out.push("Auto-display expressions now in effect:", "Num Enb Expression");
+            for (const d of this.displays) out.push(`${String(d.id)}:   y  ${d.expr}`);
+          }
+        } else if (!this.running) out.push("No frame selected.");
+        else this.infoVars(action.topic, out);
+        return;
+      case "step":
+        this.step(action, out);
+        return;
+      case "continue":
+        if (this.notRunning(out)) return;
+        out.push("Continuing.");
+        this.go({ kind: "continue" }, out, { func: "", depth: 0 });
+        return;
+      case "finish": {
+        if (this.notRunning(out)) return;
+        const m = this.machine!;
+        if (m.depth - this.selected <= 1) {
+          out.push('"finish" not meaningful in the outermost frame.');
+          return;
+        }
+        out.push(
+          `Run till exit from #${String(this.selected)}  ${this.frameText(this.selected, this.selected > 0 || this.mid)}`,
+        );
+        this.go({ kind: "finish", depth: m.depth - this.selected }, out, { func: "", depth: 0 });
+        return;
+      }
+      case "until":
+      case "advance": {
+        if (this.notRunning(out)) return;
+        if (action.at === undefined) {
+          this.step({ kind: "step", mode: "next", count: 1 }, out);
+          return;
+        }
+        const where = this.resolve(action.at, out);
+        if (where === null) return;
+        this.go({ kind: action.kind, line: where.line }, out, { func: "", depth: 0 });
+        return;
+      }
+      case "frame":
+        if (!this.running) out.push("No stack.");
+        else if (action.index >= this.machine!.depth)
+          out.push("No frame at level " + String(action.index) + ".");
+        else this.selectFrame(action.index, out);
+        return;
+      case "frame-shift":
+        this.frameShift(action.count, action.dir === "up" ? 1 : -1, out);
+        return;
+      case "backtrace":
+        this.backtrace(action.count, out);
+        return;
+      case "print":
+        this.print(text, out);
+        return;
+      case "display": {
+        const d: Display = { id: this.nextDisplay++, expr: action.expr };
+        this.displays.push(d);
+        if (this.running) {
+          const v = this.valueText(d.expr, this.selected);
+          if (v !== null) out.push(`${String(d.id)}: ${d.expr} = ${v}`);
+        }
+        return;
+      }
+      case "undisplay":
+        this.displays =
+          action.ids.length === 0 ? [] : this.displays.filter((d) => !action.ids.includes(d.id));
+        return;
+      case "watch":
+        this.watch(action, out);
+        return;
+      case "list":
+        this.list(out);
+        return;
+      default:
+        return;
+    }
+  }
+
+  private infoVars(topic: "locals" | "args", out: string[]): void {
+    const m = this.machine!;
+    const f = m.frame(this.selected);
+    const state = m.memory(this.selected);
+    const fn = this.funcs.get(f.func);
+    if (fn === undefined) return;
+    const names =
+      topic === "args"
+        ? fn.params.map((p) => p.name)
+        : fn.scopes
+            .filter((s) => s.from <= f.line && f.line <= s.to)
+            .flatMap((s) => s.vars.map((v) => v.name))
+            .reverse();
+    if (names.length === 0) {
+      out.push(topic === "args" ? "No arguments." : "No locals.");
+      return;
+    }
+    for (const n of names) {
+      const r = evalGdbCommand(`print ${n}`, state);
+      if (r.ok) out.push(`${n} = ${r.output}`);
+    }
+  }
+
+  exec(line: string): string {
+    const text = line.trim();
+    if (text === "") return "";
+    this.commandCount++;
+    const out: string[] = [];
+    try {
+      const printLike =
+        /^(?:p|print|inspect|call|output|x|whatis|ptype)(?:\/[a-z0-9]+)?(?:\s|$)/.test(text);
+      if (printLike) {
+        this.print(text.replace(/^(?:inspect|call)\b/, "print"), out);
+      } else {
+        const parsed = parseCommand(text);
+        if (!parsed.ok) out.push(parsed.error);
+        else this.dispatch(parsed.action, text, out);
+      }
+    } catch (err) {
+      out.push(err instanceof Error ? err.message : String(err));
+    }
+    return out.join("\n");
+  }
+}
+
 /** Loads `source` (as `sol.cpp`) with `input` on stdin; the program is not running yet. */
 export function createGdbSession(source: string, input: string): GdbSession {
-  void source;
-  void input;
-  throw new Error("todo");
+  return new Engine(source, input, "sol.cpp");
 }
 
 /** Masks a real gdb transcript: addresses, process number and program path. */
 export function maskTranscript(text: string): string {
-  void text;
-  throw new Error("todo");
+  return text
+    .replace(/0x[0-9a-f]+/g, "ADDR")
+    .replace(/process \d+/g, "process N")
+    .replace(/^Starting program: .*$/gm, "Starting program: ./sol");
 }
+
+/** A program of the T27 subset standing in for lesson programs outside it. */
+const STAND_IN = [
+  "#include <iostream>",
+  "using namespace std;",
+  "",
+  "int solve(int n) {",
+  "  int ans = 0;",
+  "  for (int i = 1; i <= n; i++) {",
+  "    ans += i;",
+  "  }",
+  "  return ans;",
+  "}",
+  "int main() {",
+  "  int n;",
+  "  cin >> n;",
+  '  cout << solve(n) << "\\n";',
+  "  return 0;",
+  "}",
+].join("\n");
 
 /** Aprender "executar" mode: runs `typed` from the exercise stop; null outside the T27 subset. */
 export function executeLessonCommand(exercise: GdbCommandExercise, typed: string): string | null {
-  void exercise;
-  void typed;
-  throw new Error("todo");
+  try {
+    if (!parseCommand(typed).ok) return null;
+    const prog = programById(exercise.programId);
+    let engine: Engine;
+    try {
+      engine = new Engine(prog.lines.join("\n") + "\n", prog.stdin ?? "", prog.file);
+    } catch {
+      // The lesson program is outside the T27 subset: the stand-in shows the same command.
+      engine = new Engine(STAND_IN, "5\n", "sol.cpp");
+      engine.exec("break solve");
+      if (exercise.stop.running) engine.exec("run");
+      return engine.exec(typed);
+    }
+    const stopLine = exercise.stop.line;
+    for (const b of exercise.stop.breakpoints) engine.exec(`break ${String(b.line)}`);
+    if (stopLine !== null && !exercise.stop.breakpoints.some((b) => b.line === stopLine)) {
+      engine.exec(`tbreak ${String(stopLine)}`);
+    }
+    if (exercise.stop.running) engine.exec("run");
+    return engine.exec(typed);
+  } catch {
+    return null;
+  }
 }
