@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 describe("regression T123 typecheck-memory", () => {
   it("the limit shell gives node a heap of at least 1024 MB", () => {
-    const env = { ...process.env, NODE_OPTIONS: "" };
+    const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: "" };
     delete env.POPIS_LIMITED;
     const r = spawnSync(
       "scripts/limit-shell.sh",
