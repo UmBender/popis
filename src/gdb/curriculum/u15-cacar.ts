@@ -18,16 +18,16 @@ export const U15_CACAR: GdbUnit = {
         programId: "sum-loop",
         setup: [],
         steps: [
-          { cmd: "break 7", note: "para no meio do laço" },
-          { cmd: "run", note: "roda até a linha 7" },
+          { cmd: "break 8", note: "para no meio do laço" },
+          { cmd: "run", note: "roda até a linha 8" },
         ],
       },
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
-          "Pare o programa na linha 8, no meio do trecho suspeito.",
-          "break 8",
+          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          "Pare o programa na linha 9, no meio do trecho suspeito.",
+          "break 9",
         ),
         ex(
           "prefix-sum",
@@ -37,9 +37,9 @@ export const U15_CACAR: GdbUnit = {
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
-          "O valor já estava errado na linha 6; pare na linha 7 para olhar o que veio depois.",
-          "break 7",
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
+          "O valor já estava errado na linha 7; pare na linha 8 para olhar o que veio depois.",
+          "break 8",
         ),
       ],
       practiceKinds: ["break-linha"],
@@ -54,7 +54,7 @@ export const U15_CACAR: GdbUnit = {
       commands: ["watch", "watch <expr>"],
       example: {
         programId: "sum-loop",
-        setup: ["break 6", "run"],
+        setup: ["break 7", "run"],
         steps: [
           { cmd: "watch sum", note: "vigia sum" },
           { cmd: "continue", note: "para na primeira escrita" },
@@ -63,13 +63,13 @@ export const U15_CACAR: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
+          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
           "Descubra qual linha altera sum: vigie a variável.",
           "watch sum",
         ),
         ex(
           "two-pointers",
-          stopAt("two-pointers", 6, ["Breakpoint 1, main () at twoptr.cpp:6"]),
+          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
           "best acaba com um valor errado: vigie best.",
           "watch best",
         ),
@@ -98,13 +98,13 @@ export const U15_CACAR: GdbUnit = {
       exercises: [
         ex(
           "segfault-ptr",
-          stopAt("segfault-ptr", 9, ["Program received signal SIGSEGV, Segmentation fault."], {
+          stopAt("segfault-ptr", 10, ["Program received signal SIGSEGV, Segmentation fault."], {
             breakpoints: [],
             signal: "SIGSEGV",
             frames: [
-              { index: 0, func: "sum_nodes", file: "segv.cpp", line: 9, isUser: true },
-              { index: 1, func: "solve", file: "segv.cpp", line: 16, isUser: true },
-              { index: 2, func: "main", file: "segv.cpp", line: 19, isUser: true },
+              { index: 0, func: "sum_nodes", file: "segv.cpp", line: 10, isUser: true },
+              { index: 1, func: "solve", file: "segv.cpp", line: 19, isUser: true },
+              { index: 2, func: "main", file: "segv.cpp", line: 22, isUser: true },
             ],
           }),
           "O programa travou: mostre a pilha de chamadas.",

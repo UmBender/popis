@@ -17,7 +17,7 @@ export const U6_CONDICOES: GdbUnit = {
       example: {
         programId: "sum-loop",
         steps: [
-          { cmd: "break 7 if i == 4", note: "cria parada na linha 7 apenas quando i == 4" },
+          { cmd: "break 8 if i == 4", note: "cria parada na linha 8 apenas quando i == 4" },
           { cmd: "run", note: "pula direto para a iteração i == 4" },
           { cmd: "print i", note: "confirma i == 4" },
         ],
@@ -26,8 +26,8 @@ export const U6_CONDICOES: GdbUnit = {
         ex(
           "sum-loop",
           emptyStop(["Reading symbols from ./sol..."]),
-          "Pare na linha 7 só quando i == 4.",
-          "break 7 if i == 4",
+          "Pare na linha 8 só quando i == 4.",
+          "break 8 if i == 4",
         ),
         ex(
           "dfs-tree",
@@ -38,8 +38,8 @@ export const U6_CONDICOES: GdbUnit = {
         ex(
           "two-pointers",
           emptyStop(["Reading symbols from ./twoptr..."]),
-          "Pare na linha 7 só quando cur > 5.",
-          "break 7 if cur > 5",
+          "Pare na linha 8 só quando cur > 5.",
+          "break 8 if cur > 5",
         ),
       ],
       practiceKinds: ["break-cond"],
@@ -55,7 +55,7 @@ export const U6_CONDICOES: GdbUnit = {
       example: {
         programId: "sum-loop",
         steps: [
-          { cmd: "break 7", note: "cria breakpoint 1 sem condição" },
+          { cmd: "break 8", note: "cria breakpoint 1 sem condição" },
           { cmd: "condition 1 i == 3", note: "anexa a condição i == 3 ao breakpoint 1" },
           { cmd: "run", note: "para já na iteração i == 3" },
         ],
@@ -63,7 +63,7 @@ export const U6_CONDICOES: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1 at ADDR: file sol.cpp, line 7."]),
+          stopAt("sum-loop", 8, ["Breakpoint 1 at ADDR: file sol.cpp, line 8."]),
           "Configure o breakpoint 1 para parar só quando i == 3.",
           "condition 1 i == 3",
         ),
@@ -80,7 +80,7 @@ export const U6_CONDICOES: GdbUnit = {
         ),
         ex(
           "two-pointers",
-          stopAt("two-pointers", 7, ["Breakpoint 1 at ADDR: file twoptr.cpp, line 7."]),
+          stopAt("two-pointers", 8, ["Breakpoint 1 at ADDR: file twoptr.cpp, line 8."]),
           "Faça o breakpoint 1 disparar apenas quando cur > 6.",
           "condition 1 cur > 6",
         ),
@@ -98,7 +98,7 @@ export const U6_CONDICOES: GdbUnit = {
       example: {
         programId: "sum-loop",
         steps: [
-          { cmd: "break 7", note: "cria breakpoint 1 dentro do laço" },
+          { cmd: "break 8", note: "cria breakpoint 1 dentro do laço" },
           { cmd: "ignore 1 3", note: "ignora as 3 primeiras passagens (i = 0, 1, 2)" },
           { cmd: "run", note: "para na 4ª passagem (i = 3)" },
           { cmd: "print i", note: "confirma i = 3" },
@@ -107,7 +107,7 @@ export const U6_CONDICOES: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1 at ADDR: file sol.cpp, line 7."]),
+          stopAt("sum-loop", 8, ["Breakpoint 1 at ADDR: file sol.cpp, line 8."]),
           "Ignore as próximas 3 passagens do breakpoint 1.",
           "ignore 1 3",
         ),
@@ -124,7 +124,7 @@ export const U6_CONDICOES: GdbUnit = {
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1 at ADDR: file sol.cpp, line 7."]),
+          stopAt("sum-loop", 8, ["Breakpoint 1 at ADDR: file sol.cpp, line 8."]),
           "Zere a contagem de ignore do breakpoint 1 (ignore 1 0).",
           "ignore 1 0",
         ),

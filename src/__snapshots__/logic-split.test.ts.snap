@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`logic split > gdb command items match the pinned hash 1`] = `"3d971aaaad6b52f72e7aff9d2639a7495a1165acc2e71423c9832f86a7610ef0"`;
+exports[`logic split > gdb command items match the pinned hash 1`] = `"2b4d82541edaa18560cab21de94907f0602590cac1f987f953887c0078662a1e"`;
 
 exports[`logic split > gdb output items match the pinned hash 1`] = `"497a1cc45b5392fc5fce59f0d79cfe49d4ceff5e298b8511cfc25579e29685ce"`;
 

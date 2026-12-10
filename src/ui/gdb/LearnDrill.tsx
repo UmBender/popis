@@ -11,6 +11,7 @@ import {
   type GdbLesson,
 } from "../../gdb/curriculum";
 import { programById } from "../../gdb/programs";
+import { executeLessonCommand, isExecutableExercise } from "../../gdb/session";
 import { nextFadingStep, nextUncompleted, type ExerciseStep } from "../../learn/curriculum";
 import { completeGdbLesson, loadGdbCompleted } from "../../storage/gdb-learn";
 import type { KeyValueStore } from "../../storage/history";
@@ -248,6 +249,8 @@ function GdbExercise({
   const [text, setText] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  // T121: transcript of the last command run; it outlives the step that produced it.
+  const [runOutput, setRunOutput] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const exercise = lesson.exercises[step];
@@ -266,10 +269,16 @@ function GdbExercise({
   };
 
   const isOut = exercise.mode === "output";
+  const executable = isExecutableExercise(exercise);
 
   const submit = () => {
     const trimmed = text.trim();
     if (trimmed.length === 0) return;
+    setRunOutput(
+      exercise.mode !== "output" && isExecutableExercise(exercise)
+        ? executeLessonCommand(exercise, trimmed)
+        : null,
+    );
     const res =
       exercise.mode === "output"
         ? checkOutput(trimmed, exercise.canonical, {
@@ -307,6 +316,12 @@ function GdbExercise({
         breakpoints={exercise.stop.breakpoints}
         sessionLines={exercise.stop.sessionLines}
       />
+
+      {executable && (
+        <p className="muted" data-testid="learn-executable">
+          Executar: o comando roda no programa da lição.
+        </p>
+      )}
 
       {step === 0 && (
         <p className="vim-reference" data-testid="learn-reference">
@@ -374,6 +389,12 @@ function GdbExercise({
         </p>
       )}
 
+      {runOutput !== null && (
+        <pre className="gdb-session" data-testid="learn-run-output">
+          {runOutput}
+        </pre>
+      )}
+
       {(finished || done) && (
         <p className="vim-better" data-testid={finished ? "learn-done" : "learn-was-done"}>
           {finished
@@ -386,6 +407,7 @@ function GdbExercise({
         <button
           type="button"
           onClick={() => {
+            setRunOutput(null);
             resetStep(step);
             inputRef.current?.focus();
           }}

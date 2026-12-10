@@ -20,7 +20,7 @@ exports[`curriculum split > gdb curriculum keeps unit and lesson ids in order 1`
 15 u15-cacar: u15-bissecao u15-vigia u15-crash"
 `;
 
-exports[`curriculum split > gdb curriculum serialised content matches the pinned hash 1`] = `"8460e9a65ae7cd30def80541b2fccb95ab0c8f3a636e7fee5e9732f61e52ae37"`;
+exports[`curriculum split > gdb curriculum serialised content matches the pinned hash 1`] = `"c4eb75fdd4153121c7f8f38637a5dab0de1726e320a6bbe5e8e72ce088254268"`;
 
 exports[`curriculum split > regex curriculum index keeps the public export names 1`] = `"REGEX_LESSONS REGEX_UNITS regexLessonById regexLessonForToken"`;
 

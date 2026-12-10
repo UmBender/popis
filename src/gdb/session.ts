@@ -1,7 +1,7 @@
 // Simulated gdb session over the T27 interpreter (T53 AC-1): prints like gdb 18.1,
 // with addresses as `ADDR` and the process number as `N`.
 import { parseCommand, type GdbAction, type Location } from "./commands";
-import type { GdbCommandExercise } from "./curriculum";
+import type { GdbCommandExercise, GdbLessonExercise } from "./curriculum";
 import { evalGdbCommand } from "./format";
 import { evalExpr } from "./expr";
 import type { FunctionDef, Stmt } from "./interp/ast";
@@ -998,6 +998,27 @@ export function maskTranscript(text: string): string {
     .replace(/^Starting program: .*$/gm, "Starting program: ./sol");
 }
 
+/** Brings a freshly loaded program to the state the exercise shows. */
+function restoreStop(engine: Engine, stop: GdbCommandExercise["stop"]): void {
+  // A crash is reached by running into it: a breakpoint would stop the program earlier.
+  const crashes = stop.signal !== undefined;
+  const marks = crashes ? [] : stop.breakpoints;
+  for (const b of marks) {
+    const condition = b.cond === undefined ? "" : ` if ${b.cond}`;
+    engine.exec(`break ${String(b.line)}${condition}`);
+    if (!b.enabled) engine.exec(`disable ${String(b.id)}`);
+  }
+  // `stop.line` is the selected frame; the program stops on the innermost one.
+  const line = stop.frames[0]?.line ?? stop.line;
+  if (!crashes && line !== null && !marks.some((b) => b.enabled && b.line === line)) {
+    engine.exec(`tbreak ${String(line)}`);
+  }
+  if (!stop.running) return;
+  engine.exec("run");
+  if (stop.currentFrame > 0) engine.exec(`frame ${String(stop.currentFrame)}`);
+  for (const d of stop.displays) engine.exec(`display ${d.expr}`);
+}
+
 /** Aprender "executar" mode: runs `typed` from the exercise stop; null outside the T27 subset. */
 export function executeLessonCommand(
   exercise: GdbCommandExercise,
@@ -1011,11 +1032,19 @@ export function executeLessonCommand(
   } catch {
     return null;
   }
-  const stopLine = exercise.stop.line;
-  for (const b of exercise.stop.breakpoints) engine.exec(`break ${String(b.line)}`);
-  if (stopLine !== null && !exercise.stop.breakpoints.some((b) => b.line === stopLine)) {
-    engine.exec(`tbreak ${String(stopLine)}`);
-  }
-  if (exercise.stop.running) engine.exec("run");
+  restoreStop(engine, exercise.stop);
   return engine.exec(typed);
+}
+
+/** Lesson programs rewritten into the T27 subset (T121): their command exercises run in Aprender. */
+export const EXECUTABLE_PROGRAM_IDS: readonly string[] = [
+  "sum-loop",
+  "dfs-tree",
+  "two-pointers",
+  "segfault-ptr",
+];
+
+/** True for command exercises whose program is in `EXECUTABLE_PROGRAM_IDS` (T121 AC-1). */
+export function isExecutableExercise(exercise: GdbLessonExercise): boolean {
+  return exercise.mode !== "output" && EXECUTABLE_PROGRAM_IDS.includes(exercise.programId);
 }

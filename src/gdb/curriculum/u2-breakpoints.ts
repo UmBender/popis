@@ -26,8 +26,8 @@ export const U2_BREAKPOINTS: GdbUnit = {
         ex(
           "sum-loop",
           emptyStop(["Reading symbols from ./sol..."]),
-          "Crie um breakpoint na linha 7.",
-          "break 7",
+          "Crie um breakpoint na linha 8.",
+          "break 8",
         ),
         ex(
           "prefix-sum",
@@ -55,8 +55,8 @@ export const U2_BREAKPOINTS: GdbUnit = {
       example: {
         programId: "sum-loop",
         steps: [
-          { cmd: "tbreak 7", note: "cria breakpoint temporário (Disp = del)" },
-          { cmd: "run", note: "para uma vez na linha 7 e remove o breakpoint" },
+          { cmd: "tbreak 8", note: "cria breakpoint temporário (Disp = del)" },
+          { cmd: "run", note: "para uma vez na linha 8 e remove o breakpoint" },
           { cmd: "info breakpoints", note: "não resta nenhum breakpoint ativo" },
         ],
       },
@@ -64,8 +64,8 @@ export const U2_BREAKPOINTS: GdbUnit = {
         ex(
           "sum-loop",
           emptyStop(["Reading symbols from ./sol..."]),
-          "Crie um breakpoint temporário na linha 7.",
-          "tbreak 7",
+          "Crie um breakpoint temporário na linha 8.",
+          "tbreak 8",
         ),
         ex(
           "gcd-rec",
@@ -76,8 +76,8 @@ export const U2_BREAKPOINTS: GdbUnit = {
         ex(
           "two-pointers",
           emptyStop(["Reading symbols from ./twoptr..."]),
-          "Crie um breakpoint temporário na linha 12.",
-          "tbreak 12",
+          "Crie um breakpoint temporário na linha 13.",
+          "tbreak 13",
         ),
       ],
       practiceKinds: ["tbreak"],
@@ -93,15 +93,15 @@ export const U2_BREAKPOINTS: GdbUnit = {
       example: {
         programId: "sum-loop",
         steps: [
-          { cmd: "break 6", note: "cria breakpoint 1" },
-          { cmd: "break 9", note: "cria breakpoint 2" },
+          { cmd: "break 7", note: "cria breakpoint 1" },
+          { cmd: "break 10", note: "cria breakpoint 2" },
           { cmd: "info breakpoints", note: "mostra tabela com os dois pontos e seus IDs" },
         ],
       },
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
+          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
           "Liste todos os pontos de parada criados.",
           "info breakpoints",
         ),
@@ -113,7 +113,7 @@ export const U2_BREAKPOINTS: GdbUnit = {
         ),
         ex(
           "two-pointers",
-          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
+          stopAt("two-pointers", 8, ["Breakpoint 1, main () at twoptr.cpp:8"]),
           "Exiba a tabela de breakpoints usando o comando completo ou i b.",
           "info breakpoints",
         ),
@@ -130,7 +130,7 @@ export const U2_BREAKPOINTS: GdbUnit = {
       commands: ["delete <N>", "disable <N>", "enable <N>"],
       example: {
         programId: "sum-loop",
-        setup: ["break 7", "break 9"],
+        setup: ["break 8", "break 10"],
         steps: [
           { cmd: "disable 1", note: "desativa o breakpoint 1 (Enb = n)" },
           { cmd: "enable 1", note: "reativa o breakpoint 1 (Enb = y)" },
@@ -141,10 +141,10 @@ export const U2_BREAKPOINTS: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"], {
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"], {
             breakpoints: [
-              { id: 1, line: 7, enabled: true },
-              { id: 2, line: 9, enabled: true },
+              { id: 1, line: 8, enabled: true },
+              { id: 2, line: 10, enabled: true },
             ],
           }),
           "Desative o breakpoint 1 sem apagá-lo.",
@@ -152,10 +152,10 @@ export const U2_BREAKPOINTS: GdbUnit = {
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"], {
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"], {
             breakpoints: [
-              { id: 1, line: 7, enabled: true },
-              { id: 2, line: 9, enabled: false },
+              { id: 1, line: 8, enabled: true },
+              { id: 2, line: 10, enabled: false },
             ],
           }),
           "Reative o breakpoint 2 que está desativado.",
@@ -163,10 +163,10 @@ export const U2_BREAKPOINTS: GdbUnit = {
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"], {
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"], {
             breakpoints: [
-              { id: 1, line: 7, enabled: true },
-              { id: 2, line: 9, enabled: true },
+              { id: 1, line: 8, enabled: true },
+              { id: 2, line: 10, enabled: true },
             ],
           }),
           "Apague apenas o breakpoint 2.",

@@ -74,7 +74,7 @@ export const U3_ANDAR: GdbUnit = {
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
           "Retome a execução até a próxima parada.",
           "continue",
         ),
@@ -102,30 +102,30 @@ export const U3_ANDAR: GdbUnit = {
       commands: ["until [linha]", "advance <alvo>"],
       example: {
         programId: "sum-loop",
-        setup: ["break 7", "run", "delete 1"],
+        setup: ["break 8", "run", "delete 1"],
         steps: [
-          { cmd: "until 9", note: "termina o laço e para direto na linha 9" },
-          { cmd: "advance 10", note: "avança até o return 0 na linha 10" },
+          { cmd: "until 10", note: "termina o laço e para direto na linha 10" },
+          { cmd: "advance 11", note: "avança até o return 0 na linha 11" },
         ],
       },
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
-          "Saia do laço indo até a linha 9 com until.",
-          "until 9",
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
+          "Saia do laço indo até a linha 10 com until.",
+          "until 10",
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 5, ["Breakpoint 1, main () at sol.cpp:5"]),
-          "Avance até a linha 9 usando advance.",
-          "advance 9",
+          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
+          "Avance até a linha 10 usando advance.",
+          "advance 10",
         ),
         ex(
           "two-pointers",
-          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
-          "Salte o laço até a linha 14 com until.",
-          "until 14",
+          stopAt("two-pointers", 8, ["Breakpoint 1, main () at twoptr.cpp:8"]),
+          "Salte o laço até a linha 17 com until.",
+          "until 17",
         ),
       ],
       practiceKinds: ["andar"],
@@ -140,7 +140,7 @@ export const U3_ANDAR: GdbUnit = {
       commands: ["next <N>", "step <N>", "continue <N>", "Enter (repetir)"],
       example: {
         programId: "sum-loop",
-        setup: ["break 7", "run"],
+        setup: ["break 8", "run"],
         steps: [
           { cmd: "continue 3", note: "ignora 2 passagens e para na 3ª iteração (i = 3)" },
           { cmd: "print i", note: "confirma que i avançou 3 iterações" },
@@ -149,19 +149,19 @@ export const U3_ANDAR: GdbUnit = {
       exercises: [
         ex(
           "sum-loop",
-          stopAt("sum-loop", 5, ["Breakpoint 1, main () at sol.cpp:5"]),
+          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
           "Avance 3 linhas de uma vez usando contagem no next.",
           "next 3",
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
+          stopAt("sum-loop", 8, ["Breakpoint 1, main () at sol.cpp:8"]),
           "Continue parando somente na 4ª próxima passagem pelo breakpoint.",
           "continue 4",
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 5, ["Breakpoint 1, main () at sol.cpp:5"]),
+          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
           "Avance 2 passos entrando em chamadas com step.",
           "step 2",
         ),

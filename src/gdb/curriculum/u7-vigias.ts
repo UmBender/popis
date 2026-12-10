@@ -16,7 +16,7 @@ export const U7_VIGIAS: GdbUnit = {
       commands: ["watch <expr>"],
       example: {
         programId: "two-pointers",
-        setup: ["break 6", "run"],
+        setup: ["break 7", "run"],
         steps: [
           { cmd: "watch best", note: "cria hardware watchpoint em best" },
           { cmd: "continue", note: "para assim que best muda de 0 para 1" },
@@ -25,13 +25,13 @@ export const U7_VIGIAS: GdbUnit = {
       exercises: [
         ex(
           "two-pointers",
-          stopAt("two-pointers", 6, ["Breakpoint 1, main () at twoptr.cpp:6"]),
+          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
           "Crie uma vigia que pare quando best mudar.",
           "watch best",
         ),
         ex(
           "sum-loop",
-          stopAt("sum-loop", 6, ["Breakpoint 1, main () at sol.cpp:6"]),
+          stopAt("sum-loop", 7, ["Breakpoint 1, main () at sol.cpp:7"]),
           "Crie uma vigia de escrita sobre sum.",
           "watch sum",
         ),
@@ -54,7 +54,7 @@ export const U7_VIGIAS: GdbUnit = {
       commands: ["rwatch <expr>", "awatch <expr>"],
       example: {
         programId: "two-pointers",
-        setup: ["break 6", "run"],
+        setup: ["break 7", "run"],
         steps: [
           { cmd: "rwatch limit", note: "vigia leituras de limit" },
           { cmd: "awatch cur", note: "vigia qualquer leitura ou escrita em cur" },
@@ -64,13 +64,13 @@ export const U7_VIGIAS: GdbUnit = {
       exercises: [
         ex(
           "two-pointers",
-          stopAt("two-pointers", 6, ["Breakpoint 1, main () at twoptr.cpp:6"]),
+          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
           "Crie uma vigia de leitura sobre limit.",
           "rwatch limit",
         ),
         ex(
           "two-pointers",
-          stopAt("two-pointers", 6, ["Breakpoint 1, main () at twoptr.cpp:6"]),
+          stopAt("two-pointers", 7, ["Breakpoint 1, main () at twoptr.cpp:7"]),
           "Crie uma vigia de acesso (leitura ou escrita) sobre cur.",
           "awatch cur",
         ),
