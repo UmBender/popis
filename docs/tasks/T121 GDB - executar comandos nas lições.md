@@ -1,7 +1,7 @@
 ---
 id: T121
 title: GDB - executar comandos nas lições
-status: in-progress
+status: review
 branch: task/T121-gdb-lesson-run
 depends_on: [T53]
 adrs: []
@@ -122,15 +122,18 @@ Modelo (em `src/gdb/session.ts`, ao lado de `executeLessonCommand`):
   afrouxamento)
 - `src/ui/gdb/LearnDrill.tsx`, `src/ui/GdbScreenLearnRun.test.tsx`
 - `src/ui/GdbScreen*.test.tsx` só se fixarem linhas desses programas
+- `src/gdb/cmd-drill/*.ts` (acrescentado na implementação, ver *Log*)
+- `src/__snapshots__/{curriculum,logic}-split.test.ts.snap` (2 hashes)
+- `tests/regressions/T121-lesson-run-stop-state.test.ts`
 
 ## Subtasks (one commit each)
 
 - [x] spec
 - [x] tests
 - [x] models
-- [ ] behaviour
-- [ ] quality
-- [ ] docs
+- [x] behaviour
+- [x] quality
+- [x] docs
 
 ## Log
 
@@ -150,3 +153,31 @@ Modelo (em `src/gdb/session.ts`, ao lado de `executeLessonCommand`):
   the pinned hash` (`src/curriculum-split.test.ts`): os snapshots fixavam o
   conteúdo anterior à reescrita dos 4 programas, que o AC-1 e a decisão do
   dono exigem. Só os dois hashes mudaram.
+- 2026-12-09 — *Files owned* ampliado: o gerador do modo Comandos
+  (`src/gdb/cmd-drill/`) fixa linhas dos 4 programas e teria ficado errado
+  com a reescrita. Só os números de linha mudaram.
+- 2026-12-09 — UNATTENDED CHOICE: o parser pede mais mudanças que a tabela
+  do *Desenho*: arrays com tamanho (`int a[6]`), `if` sempre com bloco em
+  várias linhas e uma instrução por linha. Ele também não tem `continue`,
+  então o `dfs-tree` usa `if (v != parent) { ... }` (a recursão fica). O
+  interpretador não foi ampliado.
+- 2026-12-09 — Bug da própria feature: `executeLessonCommand` só recriava
+  as linhas dos breakpoints, então a execução ignorava a profundidade da
+  recursão, o crash, o frame selecionado, os breakpoints desativados e os
+  displays. Teste: `tests/regressions/T121-lesson-run-stop-state.test.ts`.
+  Correção: `restoreStop` em `src/gdb/session.ts` e a condição `u == 4` nos
+  breakpoints dos exercícios da unidade 5.
+- 2026-12-09 — **Para o dono revisar:** o motor da T53 não tem `set var`,
+  `rwatch` nem `awatch`. Nesses exercícios a saída mostrada é
+  `Comando "…" não faz parte deste treino.`. Na unidade 8, os dois
+  exercícios executáveis são de `set var`: o AC-1 passa como escrito, mas
+  nela o comando canônico não roda de verdade (outros comandos digitados
+  rodam). Recomendação: uma task para o motor aceitar `set var`.
+- 2026-12-09 — Gates: `npm run check` verde (6838 passaram, 2 pulados);
+  `tests/e2e/gdb.spec.ts` 10/10; `npm run gdb:oracle` completo sem falhas;
+  `LearnDrill.tsx` com 100% das linhas. A cobertura global não foi medida
+  (fica para a integração); a medição dirigida de `session.ts` sozinho fica
+  abaixo do limiar da pasta `src/gdb/**`.
+- *Manual checks:* no Aprender, rodar um exercício executável de cada
+  unidade de 2 a 9 e ler a transcrição.
+
