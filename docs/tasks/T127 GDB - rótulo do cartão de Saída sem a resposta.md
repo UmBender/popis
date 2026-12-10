@@ -1,7 +1,7 @@
 ---
 id: T127
 title: GDB - rótulo do cartão de Saída sem a resposta
-status: in-progress
+status: review
 branch: task/T127-gdb-out-card-label
 depends_on: [T28]
 adrs: []
@@ -49,7 +49,7 @@ Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
 - [x] Testes
 - [x] Comportamento (AC-1, AC-2)
 - [x] Qualidade
-- [ ] Docs
+- [x] Docs
 
 ## Log
 
@@ -68,3 +68,7 @@ Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
   testes, 2 pulados) e `src/storage/review.ts` com 100% de cobertura (testes
   de `src/storage` e das telas de GDB, Diário e Vim). Nenhuma tela mudou, então
   não houve E2E.
+- 2026-12-10 — pronta para revisão. A verificação manual do plano (um erro na
+  Saída aparece no Revisar só com o comando) depende da T128: hoje o cartão
+  de Saída não chega a ser gravado. Pelo mesmo motivo, a migração do AC-2 só
+  alcança cartões que já estejam no armazenamento.
