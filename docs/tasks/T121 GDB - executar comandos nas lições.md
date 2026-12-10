@@ -1,7 +1,7 @@
 ---
 id: T121
 title: GDB - executar comandos nas lições
-status: review
+status: done
 branch: task/T121-gdb-lesson-run
 depends_on: [T53]
 adrs: []
