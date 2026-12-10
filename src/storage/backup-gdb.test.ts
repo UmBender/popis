@@ -28,4 +28,14 @@ describe("gdb backup (T28 AC-5)", () => {
     expect(loadReviewCards(target).map((c) => c.kind)).toEqual(["gdb-session"]);
     expect(loadGdbCompleted(target)).toEqual([GDB_LESSONS[0]!.id]);
   });
+
+  it("import adds the completed gdb lessons to the ones already stored", () => {
+    const [first, second] = GDB_LESSONS.map((l) => l.id) as [string, string];
+    const source = memoryStore({ [GDB_LEARN_KEY]: JSON.stringify({ completed: [second] }) });
+    const target = memoryStore({ [GDB_LEARN_KEY]: JSON.stringify({ completed: [first] }) });
+
+    expect(importData(target, exportData(source, NOW), NOW).ok).toBe(true);
+
+    expect(loadGdbCompleted(target)).toEqual([first, second]);
+  });
 });
