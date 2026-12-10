@@ -1,7 +1,7 @@
 ---
 id: T125
 title: Cobertura abaixo dos limiares na main
-status: in-progress
+status: review
 branch: task/T125-coverage-thresholds
 depends_on: []
 adrs: []
@@ -85,13 +85,31 @@ Critérios:
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T125): specify coverage acceptance criteria`
-- [ ] tests — `test(T125): cover the notebook screen controls`
-- [ ] models — sem modelos novos
-- [ ] behaviour — sem comportamento novo
-- [ ] quality — `refactor(T125): drop unreachable fallbacks`
-- [ ] docs — `docs(T125): record coverage log`
+- [x] spec — `docs(T125): specify coverage acceptance criteria`
+- [x] tests — `test(T125): cover the notebook screen controls`
+- [x] models — sem modelos novos
+- [x] behaviour — sem comportamento novo
+- [x] quality — `refactor(T125): drop unreachable fallbacks`
+- [x] docs — `docs(T125): record coverage log`
 
 ## Log
 
 - 2026-12-10 — registrada durante a T28.
+- 2026-12-10 — A nota nasceu na branch da T28 (`96ac2eb`); foi trazida
+  para esta branch com `cherry-pick` para a correção sair da `main`.
+- 2026-12-10 — Passo 3 sem vermelho: o comportamento coberto já existia,
+  então os 14 testes novos passam ao nascer. O gate vermelho era o
+  `npm run coverage`. O `setup` do teste passou a devolver o
+  `onSelectTab` para o AC-1 poder conferi-lo.
+- 2026-12-10 — Passos 4 e 5 pulados: sem modelos nem comportamento novos.
+- 2026-12-10 — AC-2: os ramos mortos saíram por refatoração. O
+  `pickSlowest` sorteia entre os templates achados na mesma ordem dos ids,
+  então a mesma seed escolhe o mesmo template. Ficaram na tela só ramos
+  de `??`/`?.` sem instrução própria (`steps[0]?.text`, `lines[unit]`,
+  `box.current?.`, `MARKS_BY_CODE[…] ?? "pending"`), fora do escopo e
+  sem impedir os limiares.
+- 2026-12-10 — Resultados: `npm run check:full` verde (6841 testes,
+  nenhum `ERROR: Coverage`, build ok). `src/typing/**` em 100% nas quatro
+  métricas; `src/ui/**` em 100% de linhas, funções e instruções e 97,06%
+  de ramos (limiar 97). Nenhum limiar mudou: os valores inteiros
+  continuam os mesmos. `tests/e2e/notebook-typing.spec.ts` passa.
