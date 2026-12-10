@@ -47,8 +47,8 @@ Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
 
 - [x] Spec
 - [x] Testes
-- [ ] Comportamento (AC-1, AC-2)
-- [ ] Qualidade
+- [x] Comportamento (AC-1, AC-2)
+- [x] Qualidade
 - [ ] Docs
 
 ## Log
@@ -64,6 +64,7 @@ Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
 - 2026-12-10 — achada a T128: itens de Saída têm `BigInt` e o baralho não é
   gravado. Não é corrigida aqui. Por isso os testes do AC-2 usam um cartão
   guardado literal.
-- Falta: comportamento (rótulo em `recordGdbOutputReview` e migração em
-  `loadReviewCards`), qualidade, docs.
-
+- 2026-12-10 — qualidade sem mudança de código: `npm run check` verde (6886
+  testes, 2 pulados) e `src/storage/review.ts` com 100% de cobertura (testes
+  de `src/storage` e das telas de GDB, Diário e Vim). Nenhuma tela mudou, então
+  não houve E2E.
