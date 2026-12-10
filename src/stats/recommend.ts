@@ -57,6 +57,7 @@ export type DailyBlock = {
     | "vim-edit"
     | "gdb-commands"
     | "gdb-output"
+    | "gdb-session"
     | "shell-commands"
     | "regex-practice";
   readonly kc: string | null;

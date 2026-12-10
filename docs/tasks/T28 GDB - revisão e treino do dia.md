@@ -129,3 +129,12 @@ Comandos e a Saída (`drillLevelCount("gdb-output") === 6`, ADR-T98-1) e o
 - 2026-12-09 — UNATTENDED CHOICE: as telas (AC-6) ficam sem teste de
   componente para caber no orçamento do batch; as regras ficam nos testes
   das funções puras, e a tela é verificação manual.
+- 2026-12-09 — Fase de spec concluída (passos 1–4). Modelos: os tipos
+  `GdbCmdReviewCard`, `GdbOutReviewCard`, `GdbSessionReviewCard`,
+  `GdbReviewEntry` e as três funções `recordGdb*Review` (corpo `todo`) em
+  `review.ts`; `"gdb-session"` em `DailyBlock.drill`, com o
+  `DailyScreen` devolvendo `null` para ele, como os outros drills de GDB.
+  Falta (passos 5–7): implementar as funções, aceitar os tipos em
+  `isReviewCard`, `gdb.session` em `buildDailyPlan`/`eventsForDrill`/
+  `drillOfEvent`, `findLesson` para os drills de GDB em `recommendAll`,
+  `GDB_LEARN_KEY` em `BACKUP_KEYS`, e as telas do AC-6.

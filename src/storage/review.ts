@@ -13,6 +13,11 @@ import {
   type FsrsCard,
   type Rating,
 } from "../stats/fsrs";
+import type { SessionItem } from "../gdb/bugs";
+import type { GdbCommandItem } from "../gdb/cmd-drill";
+import type { GdbOutputItem } from "../gdb/out-drill";
+import type { GdbOutItemResult } from "../gdb/out-round";
+import type { GdbItemResult } from "../gdb/round";
 import { generateTarget } from "../vim/drills/target";
 import { LEVELS, type Level } from "../vim/levels";
 import type { Round } from "../vim/round";
@@ -54,7 +59,38 @@ export type VimReviewCard = {
   readonly card: FsrsCard;
 };
 
-export type ReviewCard = CalcReviewCard | VimReviewCard;
+export type GdbCmdReviewCard = {
+  readonly id: string;
+  readonly kind: "gdb-cmd";
+  readonly kc: string;
+  readonly item: GdbCommandItem;
+  readonly label: string;
+  readonly card: FsrsCard;
+};
+
+export type GdbOutReviewCard = {
+  readonly id: string;
+  readonly kind: "gdb-out";
+  readonly kc: string;
+  readonly item: GdbOutputItem;
+  readonly label: string;
+  readonly card: FsrsCard;
+};
+
+export type GdbSessionReviewCard = {
+  readonly id: string;
+  readonly kind: "gdb-session";
+  readonly kc: string;
+  readonly item: SessionItem;
+  readonly label: string;
+  readonly card: FsrsCard;
+};
+
+/** One finished GDB item with the literal item that produced it (T28 AC-1). */
+export type GdbReviewEntry<R, I> = { readonly result: R; readonly item: I };
+
+export type ReviewCard =
+  CalcReviewCard | VimReviewCard | GdbCmdReviewCard | GdbOutReviewCard | GdbSessionReviewCard;
 
 /** Mean time of the right answers of each skill in one session's log. */
 function meanTimes(log: readonly Attempt[]): Map<string, number> {
@@ -378,4 +414,37 @@ export function reviewVimCardAttempt(
   cards[idx] = { ...target, card: reviewCard(target.card, rating, now) };
   saveReviewCards(store, cards);
   return cards;
+}
+
+/** Adds or reschedules cards for wrong, skipped or slow GDB commands (T28 AC-1). */
+export function recordGdbCommandReview(
+  store: KeyValueStore,
+  entries: readonly GdbReviewEntry<GdbItemResult, GdbCommandItem>[],
+  allEvents: readonly TrainingEvent[],
+  now: number,
+): ReviewCard[] {
+  void [store, entries, allEvents, now];
+  throw new Error("todo");
+}
+
+/** Adds or reschedules cards for wrong or skipped GDB output values (T28 AC-1). */
+export function recordGdbOutputReview(
+  store: KeyValueStore,
+  entries: readonly GdbReviewEntry<GdbOutItemResult, GdbOutputItem>[],
+  now: number,
+): ReviewCard[] {
+  void [store, entries, now];
+  throw new Error("todo");
+}
+
+/** Adds a card for a failed GDB session, or reschedules its existing card (T28 AC-1). */
+export function recordGdbSessionReview(
+  store: KeyValueStore,
+  item: SessionItem,
+  correct: boolean,
+  timeMs: number,
+  now: number,
+): ReviewCard[] {
+  void [store, item, correct, timeMs, now];
+  throw new Error("todo");
 }
