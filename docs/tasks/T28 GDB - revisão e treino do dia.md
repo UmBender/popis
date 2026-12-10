@@ -1,7 +1,7 @@
 ---
 id: T28
 title: GDB - revisão e treino do dia
-status: review
+status: done
 depends_on: [T53]
 branch: task/T28-gdb-adaptive
 adrs: []
