@@ -65,6 +65,35 @@ describe("gdb review card (T28 AC-6)", () => {
 
     expect(onMark).toHaveBeenCalledWith("s", 1);
   });
+
+  it("gdb-out card lists the locals only when the stop has some", () => {
+    const withLocals = { ...out, locals: [{ name: "x", value: "3" }] };
+    render(<ReviewCard card={{ ...cards[1]![0], item: withLocals } as GdbReviewCard} />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(document.body.textContent).toContain("Locais: x = 3");
+    cleanup();
+
+    render(
+      <ReviewCard card={{ ...cards[1]![0], item: { ...out, locals: [] } } as GdbReviewCard} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(document.body.textContent).not.toContain("Locais:");
+    expect(document.body.textContent).toContain(`(gdb) ${out.command}`);
+  });
+
+  it("gdb-session card shows the input only when the program reads one", () => {
+    const withInput = { ...session, input: "5\n" };
+    render(<ReviewCard card={{ ...cards[2]![0], item: withInput } as GdbReviewCard} />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(document.body.textContent).toContain("Entrada: 5");
+    cleanup();
+
+    const noInput = { ...session, input: "" };
+    render(<ReviewCard card={{ ...cards[2]![0], item: noInput } as GdbReviewCard} />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    expect(document.body.textContent).not.toContain("Entrada:");
+    expect(document.body.textContent).toContain(session.question);
+  });
 });
 
 describe("gdb in the app (T28 AC-6)", () => {
