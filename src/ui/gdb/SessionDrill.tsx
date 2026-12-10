@@ -67,15 +67,15 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
   };
 
   const submit = (): void => {
-    const now = clock.now();
+    const wallTime = clock.wallTime();
     const correct = checkSessionAnswer(item, answer);
     const result = scoreSession(item, {
       correct,
       commands: session.current!.commandCount,
-      ms: now - startedAt.current,
+      ms: clock.now() - startedAt.current,
     });
     const event: TrainingEvent = {
-      at: now,
+      at: wallTime,
       drill: "gdb.session",
       config: "session",
       kc: sessionKc(item.bug),
@@ -83,8 +83,8 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
       timeMs: result.ms,
       extra: { seed, i: 0, item: item.id, bug: item.bug, commands: result.commands },
     };
-    recordEvents(store, [event], now);
-    recordGdbSessionReview(store, item, correct, result.ms, clock.wallTime());
+    recordEvents(store, [event], wallTime);
+    recordGdbSessionReview(store, item, correct, result.ms, wallTime);
     setScore(result);
     setPhase("done");
   };
