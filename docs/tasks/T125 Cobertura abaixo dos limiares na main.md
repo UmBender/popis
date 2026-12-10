@@ -1,7 +1,7 @@
 ---
 id: T125
 title: Cobertura abaixo dos limiares na main
-status: review
+status: done
 branch: task/T125-coverage-thresholds
 depends_on: []
 adrs: []
