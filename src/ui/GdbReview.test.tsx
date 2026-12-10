@@ -101,12 +101,15 @@ describe("gdb in the app (T28 AC-6)", () => {
       extra: { seed: i + 1, i },
     }));
     events.push({ ...events[0]!, drill: "gdb.session", kc: "gdb.session.off-by-one" });
+    events.push(
+      ...events.slice(0, 22).map((e) => ({ ...e, drill: "gdb.out" as const, kc: out.kc })),
+    );
     recordEvents(store, events, NOW);
     open(store);
 
     fireEvent.click(screen.getByRole("radio", { name: "Evolução" }));
     expect(document.body.textContent).toContain("GDB: Sessão");
-    fireEvent.click(screen.getByRole("button", { name: "Ver lição no Aprender" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Ver lição no Aprender" })[0]!);
 
     expect(screen.queryByRole("button", { name: "Ver lição no Aprender" })).toBeNull();
   });
