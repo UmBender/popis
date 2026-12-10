@@ -1,7 +1,7 @@
 ---
 id: T126
 title: GDB - set var, rwatch e awatch no motor das lições
-status: in-progress
+status: review
 branch: task/T126-gdb-set-var
 depends_on: [T121]
 adrs: [ADR-T126-1]
@@ -65,9 +65,9 @@ da task (conferir com `npm run gdb:oracle`).
 
 ## Subtasks
 
-- [ ] `Machine`: log de leituras (`MemoryRead`, `takeReads`) e `assign`.
-- [ ] Sessão: `set var` com `Machine.assign`.
-- [ ] Sessão: vigias `rwatch`/`awatch` (tipo no `Watchpoint`), paradas de
+- [x] `Machine`: log de leituras (`MemoryRead`, `takeReads`) e `assign`.
+- [x] Sessão: `set var` com `Machine.assign`.
+- [x] Sessão: vigias `rwatch`/`awatch` (tipo no `Watchpoint`), paradas de
       leitura com `replay`, `info breakpoints`.
 
 ## Log
@@ -81,3 +81,20 @@ da task (conferir com `npm run gdb:oracle`).
   rodava também o exercício `binary-search`, que não é executável
   (`executeLessonCommand` devolve `null`). O AC-3 fala só dos exercícios
   executáveis; o teste agora filtra por `isExecutableExercise` e exige os 2.
+- 2026-12-10 — implementação (batch, fase 2). `Machine` guarda as leituras
+  do programa (`argumentText` do `bt` não conta) e descarta o log acima de
+  1000 entradas quando ninguém o consome (`run.ts`). `npm run check` verde;
+  `tests/e2e/gdb.spec.ts` 10/10. Bug de fora achado: T129 (`print x = 10`).
+- 2026-12-10 — UNATTENDED CHOICE: casos fora do spec, para o dono revisar:
+  - `set var` só aceita uma variável inteira e um valor escalar; elemento,
+    membro, `*p`, vetor ou struct respondem `Comando "set var" não faz parte
+    deste treino.`;
+  - `set var` num global antes do `run` responde `The program is not being
+    run.` (não conferido no gdb);
+  - o que o `set var` escreve não vira parada de `watch`;
+  - `rwatch`/`awatch` de algo sem endereço (`rwatch 5`) é recusado;
+  - leitura seguida de chamada (`id(x)`): a parada de leitura aparece já
+    dentro da função chamada, não na linha que leu como no gdb.
+- 2026-12-10 — limites do modelo (ADR-T126-1): só a linha é conhecida, então
+  a leitura num cabeçalho de `for` que também escreve a variável não para o
+  `rwatch`, e uma escrita do mesmo valor sem leitura não para o `awatch`.
