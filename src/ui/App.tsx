@@ -50,9 +50,11 @@ import {
   reviewVimCardAttempt,
   syncReviewDeck,
   type CalcReviewCard,
+  type GdbReviewCard,
   type VimReviewCard,
 } from "../storage/review";
 import { isGdbCmdLevel } from "../gdb/cmd-levels";
+import { gdbLessonById } from "../gdb/curriculum";
 import { isGdbOutDrillLevel } from "../gdb/out-levels";
 import { isShellLevel } from "../shell/levels";
 import { isRegexLevel } from "../regex/levels";
@@ -441,6 +443,14 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   );
   const dueVimCards = useMemo(
     () => dueCards.filter((c): c is VimReviewCard => c.kind === "vim-motion"),
+    [dueCards],
+  );
+  const dueGdbCards = useMemo(
+    () =>
+      dueCards.filter(
+        (c): c is GdbReviewCard =>
+          c.kind === "gdb-cmd" || c.kind === "gdb-out" || c.kind === "gdb-session",
+      ),
     [dueCards],
   );
   const reviewCount = dueCards.length;
@@ -1325,6 +1335,11 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             clock={clock}
             focusItem={progressFocus}
             onLearn={(lessonId) => {
+              if (gdbLessonById(lessonId) !== undefined) {
+                choose("gdb-learn");
+                setGdbLesson(lessonId);
+                return;
+              }
               setLearnLesson(lessonId);
               choose("vim-learn");
             }}
@@ -1420,6 +1435,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             }}
             recommendations={modeRecommendations}
             vimReviewCards={settings.mode === "review" ? dueVimCards : []}
+            gdbReviewCards={settings.mode === "review" ? dueGdbCards : []}
             onMarkVimCard={(cardId, rating) => {
               reviewVimCardAttempt(store, cardId, rating, clock.wallTime());
               setDeckRev((n) => n + 1);

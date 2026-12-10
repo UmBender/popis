@@ -282,6 +282,10 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
     input.events.filter((e) => e.drill === "gdb.out"),
     now,
   );
+  pushSessionSection(
+    result,
+    input.events.filter((e) => e.drill === "gdb.session"),
+  );
   pushLeveledSection(
     result,
     "shell-commands",
@@ -298,6 +302,20 @@ export function computeProgress(input: ProgressInput, now: number): DrillProgres
   );
 
   return result;
+}
+
+/** GDB sessions have no timed rounds: the section lists only their skills (T28 AC-6). */
+function pushSessionSection(result: DrillProgress[], events: readonly TrainingEvent[]): void {
+  if (events.length === 0) return;
+  result.push({
+    id: "gdb-session",
+    label: "GDB: Sessão",
+    configs: [],
+    kcs: kcStats(events),
+    kcCurve: kcCurve(events),
+    bigrams: [],
+    charErrors: [],
+  });
 }
 
 function pushRegexPracticeSection(

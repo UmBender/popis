@@ -2,6 +2,7 @@ import { dayOf, unionDaily, type DailyRow } from "../stats/summary";
 import { DAILY_KEY, loadDaily, parseDaily, saveDaily } from "./daily";
 import { decodeEvents, EVENTS_KEY, loadEvents, recordEvents } from "./events";
 import { REVIEW_CARDS_KEY } from "./review";
+import { GDB_LEARN_KEY, loadGdbCompleted, parseGdbCompleted, saveGdbCompleted } from "./gdb-learn";
 import { eventKey } from "../stats/event";
 import {
   HISTORY_KEY,
@@ -27,10 +28,10 @@ const APP = "popis";
 const VERSION = 1;
 
 /** Per-key preferences: an import fills the ones that are not stored yet. */
-const PREFERENCE_KEYS = [...KEPT_KEYS, REVIEW_CARDS_KEY];
+const PREFERENCE_KEYS = [...KEPT_KEYS, REVIEW_CARDS_KEY, GDB_LEARN_KEY];
 
 /** Every key that goes in a backup: the profile's, plus raw events and lessons (T58 AC-6). */
-const BACKUP_KEYS = [...PROFILE_KEYS, EVENTS_KEY, VIM_LEARN_KEY];
+const BACKUP_KEYS = [...PROFILE_KEYS, EVENTS_KEY, VIM_LEARN_KEY, GDB_LEARN_KEY];
 
 /** `popis-YYYY-MM-DD.json`, by the UTC date of `now`. */
 export function backupFileName(now: number): string {
@@ -172,6 +173,11 @@ export function importData(store: KeyValueStore, text: string, now: number): Imp
     unlocked: [...loadUnlocked(store), ...parseUnlocked(data[VIM_LEARN_KEY])],
   });
   if (unlocked.length > 0) saveUnlocked(store, unlocked);
+  const known = loadGdbCompleted(store);
+  const completed = parseGdbCompleted({
+    completed: [...known, ...parseGdbCompleted(data[GDB_LEARN_KEY])],
+  });
+  if (completed.length > known.length) saveGdbCompleted(store, completed);
   if (readJson(store, MIGRATED_KEY) === undefined) tryWriteJson(store, MIGRATED_KEY, 1);
   return { ok: true, added };
 }

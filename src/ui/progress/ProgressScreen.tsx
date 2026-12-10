@@ -11,6 +11,7 @@ import {
 import { compareDailyModes, recommendAll, type Recommendation } from "../../stats/recommend";
 import { loadAdaptiveSettings } from "../../storage/adaptive";
 import { loadAllEvents, loadEvents } from "../../storage/events";
+import { GDB_LESSONS } from "../../gdb/curriculum";
 import { loadGdbOutResults, loadGdbResults } from "../../storage/gdb";
 import { loadRegexResults } from "../../storage/regex";
 import { loadShellResults } from "../../storage/shell";
@@ -35,6 +36,17 @@ export type ProgressScreenProps = {
 
 const findVimLesson = (kc: string): string | undefined =>
   (lessonForHelpKey(kc) ?? lessonForHelpKey(`${kc}{c}`))?.id;
+
+/** The first GDB lesson that practices a `gdb.cmd.*` or `gdb.out.*` KC. */
+const findGdbLesson = (kc: string): string | undefined =>
+  GDB_LESSONS.find(
+    (lesson) =>
+      lesson.practiceKinds.some((kind) => kc === `gdb.cmd.${kind}`) ||
+      (lesson.practiceOutputKinds ?? []).some((kind) => kc === `gdb.out.${kind}`),
+  )?.id;
+
+const findLesson = (kc: string): string | undefined =>
+  kc.startsWith("gdb.") ? findGdbLesson(kc) : findVimLesson(kc);
 
 /** Progress dashboard ("Evolução"): curves, plateaus, KCs, typing stats, recommendations and goals (T23, T24). */
 export function ProgressScreen({
@@ -68,7 +80,7 @@ export function ProgressScreen({
   );
 
   const recsByDrill = useMemo(
-    () => recommendAll(drills, allEvents, now, findVimLesson, skillLabel),
+    () => recommendAll(drills, allEvents, now, findLesson, skillLabel),
     [drills, allEvents, now],
   );
 
