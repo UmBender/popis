@@ -1,7 +1,7 @@
 ---
 id: T124
 title: GDB - hora errada nos eventos da Sessão
-status: in-progress
+status: review
 branch: task/T124-gdb-session-event-time
 depends_on: []
 adrs: []
@@ -48,11 +48,11 @@ Bug achado durante a T28, já presente na `main` (T53).
 
 ## Subtasks
 
-- [ ] Spec
-- [ ] Teste de regressão (vermelho)
-- [ ] Correção em `submit`
-- [ ] Qualidade (`npm run check`)
-- [ ] Docs
+- [x] Spec
+- [x] Teste de regressão (vermelho)
+- [x] Correção em `submit`
+- [x] Qualidade (`npm run check`)
+- [x] Docs
 
 ## Log
 
@@ -64,3 +64,13 @@ Bug achado durante a T28, já presente na `main` (T53).
   `include` passou a `tests/**/*.test.{ts,tsx}` no commit do teste.
 - 2026-12-10 — passo 4 (modelos) pulado: não há tipos nem assinaturas
   novos.
+- 2026-12-10 — bug: o evento `gdb.session` era datado perto de 1970.
+  Causa: `submit` usava `clock.now()` (relógio monotônico) como `at` e
+  como `now` de `recordEvents`. Correção: os dois vêm de
+  `clock.wallTime()`. Teste:
+  `tests/regressions/T124-gdb-session-event-time.test.tsx`.
+- 2026-12-10 — passo 6 (qualidade) sem commit: nada a refatorar.
+  `npm run check` verde, `SessionDrill.tsx` com 100% de cobertura e
+  `tests/e2e/gdb.spec.ts` verde (10 testes).
+- 2026-12-10 — conferência manual pendente: GDB → Sessão → responder uma
+  e ver a sessão de hoje em Evolução.
