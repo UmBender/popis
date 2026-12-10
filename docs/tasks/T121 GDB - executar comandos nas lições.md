@@ -145,3 +145,8 @@ Modelo (em `src/gdb/session.ts`, ao lado de `executeLessonCommand`):
   e transcrições, ver *Desenho*) e o modo executar do `LearnDrill.tsx`.
   O teste da T53 que esperava `null` para todos os programas foi trocado
   pelos testes do AC-1 (decisão do dono).
+- 2026-12-09 — TEST REPAIR: `gdb command items match the pinned hash`
+  (`src/logic-split.test.ts`) e `gdb curriculum serialised content matches
+  the pinned hash` (`src/curriculum-split.test.ts`): os snapshots fixavam o
+  conteúdo anterior à reescrita dos 4 programas, que o AC-1 e a decisão do
+  dono exigem. Só os dois hashes mudaram.
