@@ -1,7 +1,7 @@
 ---
 id: T127
 title: GDB - rótulo do cartão de Saída sem a resposta
-status: todo
+status: in-progress
 branch: task/T127-gdb-out-card-label
 depends_on: [T28]
 adrs: []
@@ -21,10 +21,19 @@ Achado na revisão da T28. O AC-1 da T28 define o rótulo do cartão de Saída
 como `<comando> → <valor>` (`src/storage/review.ts`), e o AC-6 manda o
 Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
 
-- **AC-1** — o rótulo de um cartão de Saída novo é só o comando.
+- **AC-1** — o rótulo de um cartão de Saída novo é só o comando
+  (`item.command`). Substitui o formato `<comando> → <valor>` do AC-1 da T28.
+  - `src/storage/review-gdb.test.ts`: *output review turns a wrong value into
+    a gdb-out card with the literal item*.
 - **AC-2** — cartões de Saída já guardados com o rótulo antigo passam a
-  mostrar só o comando (migrar ao carregar ou montar o rótulo na tela;
-  decidir no spec).
+  mostrar só o comando. `loadReviewCards` migra ao carregar: reescreve o
+  rótulo de todo cartão `gdb-out` para `item.command` e grava o baralho
+  quando algo mudou. Sem `item.command` de texto, o cartão fica como está.
+  `ReviewCard.tsx` não muda.
+  - `src/storage/review-gdb.test.ts`, `describe("gdb-out label migration
+    (T127 AC-2)")`: tabela com rótulos antigos (carregados e gravados); outros
+    tipos de cartão intactos; segunda carga não grava; cartão sem comando
+    intacto.
 
 ## Out of scope
 
@@ -33,8 +42,17 @@ Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
 ## Files owned
 
 - `src/storage/review.ts` e seus testes
-- `src/ui/gdb/ReviewCard.tsx` (se o rótulo passar a ser montado na tela)
+
+## Subtasks
+
+- [ ] Spec
+- [ ] Testes
+- [ ] Comportamento (AC-1, AC-2)
+- [ ] Qualidade
+- [ ] Docs
 
 ## Log
 
 - 2026-12-10 — registrada na triagem da batch da T28 (decisão do dono).
+- 2026-12-10 — decisão do dono (batch): migrar ao carregar em
+  `loadReviewCards`. Não contraria ADR existente, então não há ADR novo.
