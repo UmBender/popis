@@ -205,8 +205,7 @@ export function NotebookTypingScreen({
   };
 
   const restart = () => {
-    const run = latest.current;
-    if (run === null) return;
+    const run = latest.current as Session;
     const templates = [...new Map(run.steps.map((s) => [s.template.id, s.template])).values()];
     start(templates, run.contest);
   };
@@ -250,12 +249,8 @@ export function NotebookTypingScreen({
     recordEvents(store, events, at);
 
     const finished = [...run.finished, stepStats];
-    const worst = [...run.worst];
-    for (const line of wrongLines(step, trace)) {
-      const at = worst.findIndex((w) => w.key === line.key);
-      if (at >= 0) worst[at] = { ...line, count: (worst[at] as WorstLine).count + line.count };
-      else worst.push(line);
-    }
+    // Each line of a template is in one step only, so the keys never repeat.
+    const worst = [...run.worst, ...wrongLines(step, trace)];
     if (step.partIndex === step.partCount - 1) {
       appendNotebookResult(
         store,
@@ -472,8 +467,7 @@ export function NotebookTypingScreen({
               restart();
               return;
             }
-            const run = latest.current;
-            if (run === null) return;
+            const run = latest.current as Session;
             switch (e.key) {
               case "Enter":
                 e.preventDefault();
