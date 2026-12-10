@@ -44,6 +44,7 @@ Bug achado durante a T28, já presente na `main` (T53).
 
 - `src/ui/gdb/SessionDrill.tsx`
 - `tests/regressions/T124-gdb-session-event-time.test.tsx`
+- `vite.config.ts` (só o `include` dos testes)
 
 ## Subtasks
 
@@ -58,3 +59,8 @@ Bug achado durante a T28, já presente na `main` (T53).
 - 2026-12-09 — registrada durante a T28.
 - 2026-12-10 — decisão do dono: corrigir só a gravação. Os eventos já
   gravados com a hora errada **não são migrados**.
+- 2026-12-10 — UNATTENDED CHOICE: o `include` do Vitest só pegava
+  `tests/**/*.test.ts`, então o teste `.tsx` do AC-1 nunca rodaria. O
+  `include` passou a `tests/**/*.test.{ts,tsx}` no commit do teste.
+- 2026-12-10 — passo 4 (modelos) pulado: não há tipos nem assinaturas
+  novos.

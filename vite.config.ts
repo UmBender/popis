@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => ({
         ? [TIMING_TESTS]
         : mode === "stress"
           ? [STRESS_TESTS]
-          : ["src/**/*.test.{ts,tsx}", "tests/**/*.test.ts"],
+          : ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
     exclude: [
       ...configDefaults.exclude,
       ...(mode === "timing" || mode === "stress" ? [] : [TIMING_TESTS, STRESS_TESTS]),
