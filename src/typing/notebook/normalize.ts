@@ -10,8 +10,9 @@ export function normalizeCode(code: string): string {
   for (const raw of code.split(/\r\n|\r|\n/)) {
     const line = raw.trimEnd();
     if (line === "") continue;
-    const indent = /^[ \t]*/.exec(line)?.[0] ?? "";
-    const rest = line.slice(indent.length).replace(/\t/g, " ");
+    const unindented = line.replace(/^[ \t]*/, "");
+    const indent = line.slice(0, line.length - unindented.length);
+    const rest = unindented.replace(/\t/g, " ");
     out.push(indent.replace(/\t/g, "    ") + rest);
   }
   return out.join("\n");

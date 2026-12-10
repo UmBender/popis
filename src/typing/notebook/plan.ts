@@ -68,12 +68,11 @@ export function pickSlowest(
   templates: readonly NotebookTemplate[],
   seed: number,
 ): NotebookTemplate | null {
-  const listed = new Set(templates.map((t) => t.id));
-  const ids = slowestIds(
-    results.filter((r) => listed.has(r.templateId)),
+  const byId = new Map(templates.map((t) => [t.id, t]));
+  const slowest = slowestIds(
+    results.filter((r) => byId.has(r.templateId)),
     5,
-  );
-  if (ids.length === 0) return null;
-  const id = createRng(seed).pick(ids);
-  return templates.find((t) => t.id === id) ?? null;
+  ).map((id) => byId.get(id) as NotebookTemplate);
+  if (slowest.length === 0) return null;
+  return createRng(seed).pick(slowest);
 }

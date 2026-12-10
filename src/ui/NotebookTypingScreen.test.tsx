@@ -83,6 +83,7 @@ afterEach(() => {
 
 function setup(store: KeyValueStore = memoryStore(), data: NotebookData = DATA) {
   const onRunning = vi.fn();
+  const onSelectTab = vi.fn();
   render(
     <NotebookTypingScreen
       clock={clock}
@@ -92,10 +93,10 @@ function setup(store: KeyValueStore = memoryStore(), data: NotebookData = DATA) 
       onBack={vi.fn()}
       onRunning={onRunning}
       onProgress={vi.fn()}
-      onSelectTab={vi.fn()}
+      onSelectTab={onSelectTab}
     />,
   );
-  return { store, onRunning };
+  return { store, onRunning, onSelectTab };
 }
 
 function listIds(): string[] {
@@ -386,5 +387,197 @@ describe("notebook typing screen: Início de prova", () => {
     expect(results.map((r) => r.templateId).sort()).toEqual(
       ["contest:start", ...files.map((f) => f.id)].sort(),
     );
+  });
+});
+
+/** Types one character into the input. */
+function key(ch: string) {
+  fireEvent.change(box(), { target: { value: ch } });
+}
+
+/** Characters of the current part shown with this mark. */
+function marked(mark: "correct" | "wrong"): string {
+  return [...shown().querySelectorAll<HTMLElement>(`[data-mark="${mark}"]`)]
+    .map((e) => e.textContent)
+    .join("");
+}
+
+describe("notebook typing screen: controls", () => {
+  const MODPOW_PART = notebookParts(MODPOW.code)[0] ?? "";
+
+  it("Escape during a template returns to the list", () => {
+    const { onRunning } = setup();
+    openTemplate("math/modpow.cpp");
+    key("l");
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(screen.queryByTestId("notebook-code")).toBeNull();
+    expect(listIds()).toContain("math/modpow.cpp");
+    expect(onRunning).toHaveBeenLastCalledWith(false);
+  });
+
+  it("Voltar à lista on the result returns to the list", () => {
+    setup();
+    openTemplate("math/modpow.cpp");
+    typePart(MODPOW_PART);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à lista" }));
+    expect(screen.queryByTestId("notebook-code")).toBeNull();
+    expect(listIds()).toContain("math/modpow.cpp");
+  });
+
+  it("Ctrl+Enter restarts the template from the start", () => {
+    const { store } = setup();
+    openTemplate("math/modpow.cpp");
+    key("l");
+    key("l");
+    expect(marked("correct")).toBe("ll");
+    fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
+    expect(shown().dataset["templateId"]).toBe("math/modpow.cpp");
+    expect(marked("correct")).toBe("");
+    expect(loadNotebookResults(store)).toHaveLength(0);
+  });
+
+  it("Ctrl+Enter in Início de prova restarts the contest sequence", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Início de prova" }));
+    typePart(notebookParts(TEMPLATE_CPP.code)[0] ?? "");
+    expect(screen.getByTestId("notebook-step").textContent).toBe("Passo 2 de 3 · .bashrc");
+    fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true, shiftKey: true });
+    expect(screen.getByTestId("notebook-step").textContent).toBe("Passo 1 de 3 · template.cpp");
+    expect(shown().dataset["templateId"]).toBe("contest/template.cpp");
+  });
+
+  it("Jogar de novo types the same template again", () => {
+    const { store } = setup();
+    openTemplate("math/modpow.cpp");
+    typePart(MODPOW_PART);
+    fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
+    expect(screen.queryByTestId("cpm")).toBeNull();
+    expect(shown().dataset["templateId"]).toBe("math/modpow.cpp");
+    expect(marked("correct")).toBe("");
+    typePart(MODPOW_PART);
+    expect(screen.getByTestId("errors").textContent).toBe("0");
+    expect(loadNotebookResults(store)).toHaveLength(2);
+  });
+
+  it("Tab is swallowed and types nothing", () => {
+    setup();
+    openTemplate("math/modpow.cpp");
+    const notPrevented = fireEvent.keyDown(box(), { key: "Tab" });
+    expect(notPrevented).toBe(false);
+    expect(marked("correct")).toBe("");
+    expect(marked("wrong")).toBe("");
+  });
+
+  it("input during composition is ignored until composition ends", () => {
+    setup();
+    openTemplate("math/modpow.cpp");
+    fireEvent.input(box(), { target: { value: "l" }, isComposing: true });
+    expect(marked("correct")).toBe("");
+    fireEvent.compositionEnd(box(), { target: { value: "l" } });
+    expect(marked("correct")).toBe("l");
+    expect(box().value).toBe("");
+  });
+
+  it("clicking the code focuses the input", () => {
+    setup();
+    openTemplate("math/modpow.cpp");
+    box().blur();
+    expect(document.activeElement).not.toBe(box());
+    fireEvent.click(shown());
+    expect(document.activeElement).toBe(box());
+  });
+
+  it("keys after the result change nothing", () => {
+    const { store } = setup();
+    openTemplate("math/modpow.cpp");
+    typePart(MODPOW_PART);
+    const events = loadEvents(store).length;
+    key("x");
+    fireEvent.keyDown(box(), { key: "Backspace" });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(screen.getByTestId("errors").textContent).toBe("0");
+    expect(marked("wrong")).toBe("");
+    expect(loadEvents(store)).toHaveLength(events);
+    expect(loadNotebookResults(store)).toHaveLength(1);
+  });
+
+  it("the list shows the slower and steady trend arrows", () => {
+    const store = memoryStore();
+    for (const timeMs of [20_000, 30_000]) {
+      appendNotebookResult(store, saved({ templateId: "math/modpow.cpp", timeMs }));
+    }
+    for (const timeMs of [20_000, 20_000]) {
+      appendNotebookResult(store, saved({ templateId: "dsa/fenwick-tree.cpp", timeMs }));
+    }
+    setup(store);
+    const item = (id: string) =>
+      screen
+        .getByTestId("notebook-list")
+        .querySelector<HTMLElement>(`[data-template-id="${id}"]`) as HTMLElement;
+    const slower = item("math/modpow.cpp");
+    expect(within(slower).getByTestId("template-best").dataset["trend"]).toBe("slower");
+    expect(slower.textContent).toContain("↑");
+    const steady = item("dsa/fenwick-tree.cpp");
+    expect(within(steady).getByTestId("template-best").dataset["trend"]).toBe("steady");
+    expect(steady.textContent).toContain("→");
+  });
+
+  it("choosing another Digitação tab calls onSelectTab", () => {
+    const { onSelectTab } = setup();
+    const tabs = screen.getByRole("navigation", { name: "Digitação" });
+    fireEvent.click(within(tabs).getByRole("button", { name: "Código" }));
+    expect(onSelectTab).toHaveBeenCalledWith("typing");
+  });
+
+  it("choosing a tab without onSelectTab does nothing", () => {
+    render(
+      <NotebookTypingScreen
+        clock={clock}
+        store={memoryStore()}
+        newSeed={() => SEED}
+        data={DATA}
+        onBack={vi.fn()}
+      />,
+    );
+    const tabs = screen.getByRole("navigation", { name: "Digitação" });
+    fireEvent.click(within(tabs).getByRole("button", { name: "Código" }));
+    expect(listIds()).toContain("math/modpow.cpp");
+  });
+
+  it("worst lines are listed from most to fewest errors", () => {
+    setup();
+    openTemplate("math/modpow.cpp");
+    const [first, second, third] = MODPOW_PART.split("\n").map((l) => l.trimStart());
+    const typeLine = (line: string, mistakes: number) => {
+      for (let i = 0; i < mistakes; i++) {
+        key("~");
+        fireEvent.keyDown(box(), { key: "Backspace" });
+      }
+      for (const ch of line) key(ch);
+    };
+    typeLine(first ?? "", 1);
+    fireEvent.keyDown(box(), { key: "Enter" });
+    typeLine(second ?? "", 2);
+    fireEvent.keyDown(box(), { key: "Enter" });
+    typeLine(third ?? "", 0);
+    const items = [...screen.getByTestId("worst-lines").querySelectorAll("li")].map(
+      (li) => li.textContent,
+    );
+    expect(items).toEqual(["return a; · 2", "ll pw(ll a) { · 1"]);
+  });
+
+  it("a wrong space and a wrong line break are marked", () => {
+    setup();
+    openTemplate("math/modpow.cpp");
+    key("l");
+    key("l");
+    key("x");
+    const space = shown().querySelector<HTMLElement>(".space");
+    expect(space?.dataset["mark"]).toBe("wrong");
+    expect(space?.textContent).toBe(" ");
+    fireEvent.keyDown(box(), { key: "Backspace" });
+    for (const ch of " pw(ll a) {") key(ch);
+    key("x");
+    expect(marked("wrong")).toBe("↵\n");
   });
 });
