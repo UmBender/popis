@@ -821,9 +821,14 @@ class Engine implements GdbSession {
   }
 
   private setVar(a: Extract<GdbAction, { kind: "set-var" }>, out: string[]): void {
-    const refuse = () => out.push('Comando "set var" não faz parte deste treino.');
+    const refuse = (): void => {
+      out.push('Comando "set var" não faz parte deste treino.');
+    };
     // Only a whole variable can be assigned: not an element, a member or a dereference.
-    if (!/^[A-Za-z_]\w*$/.test(a.target)) return void refuse();
+    if (!/^[A-Za-z_]\w*$/.test(a.target)) {
+      refuse();
+      return;
+    }
     const state = this.scope();
     const binding = state.vars.get(a.target);
     if (binding === undefined) {
@@ -839,7 +844,10 @@ class Engine implements GdbSession {
       return;
     }
     const { kind } = binding.type;
-    if (value.kind !== "scalar" || kind === "array" || kind === "struct") return void refuse();
+    if (value.kind !== "scalar" || kind === "array" || kind === "struct") {
+      refuse();
+      return;
+    }
     this.machine!.assign(this.selected, a.target, value.raw);
     // The debugger's own write is not a change for a watchpoint to report.
     for (const w of this.watches) w.old = this.watchValue(w) ?? w.old;
