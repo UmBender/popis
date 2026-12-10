@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { GdbCommandExercise } from "./curriculum";
 import { U8_MUDAR } from "./curriculum/u8-mudar";
-import { createGdbSession, executeLessonCommand, maskTranscript } from "./session";
+import {
+  createGdbSession,
+  executeLessonCommand,
+  isExecutableExercise,
+  maskTranscript,
+} from "./session";
 
 const HEAD = ["#include <iostream>", "using namespace std;", ""];
 const SUM = [
@@ -607,7 +612,9 @@ describe("T126 set var, rwatch and awatch", () => {
 
   it("unit 8 exercises run their canonical command", () => {
     const lesson = U8_MUDAR.lessons.find((l) => l.id === "u8-set-var")!;
-    for (const exercise of lesson.exercises) {
+    const executable = lesson.exercises.filter(isExecutableExercise);
+    expect(executable).toHaveLength(2);
+    for (const exercise of executable) {
       const out = executeLessonCommand(exercise as GdbCommandExercise, exercise.canonical);
       expect(out).not.toBeNull();
       expect(out).not.toContain("não faz parte deste treino");

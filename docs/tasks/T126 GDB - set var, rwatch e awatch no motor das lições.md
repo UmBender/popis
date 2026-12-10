@@ -77,3 +77,7 @@ da task (conferir com `npm run gdb:oracle`).
   (`twoptr.cpp` como `sol.cpp`, `-O0`). No gdb, a leitura no início de
   `cur += a[r]` não gera parada separada: vira uma parada de mudança
   (ADR-T126-1). `trace.ts` não precisa mudar (a lista fica por segurança).
+- 2026-12-10 — TEST REPAIR: `unit 8 exercises run their canonical command`,
+  rodava também o exercício `binary-search`, que não é executável
+  (`executeLessonCommand` devolve `null`). O AC-3 fala só dos exercícios
+  executáveis; o teste agora filtra por `isExecutableExercise` e exige os 2.
