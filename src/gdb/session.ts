@@ -1005,9 +1005,8 @@ function restoreStop(engine: Engine, stop: GdbCommandExercise["stop"]): void {
   const marks = crashes ? [] : stop.breakpoints;
   for (const b of marks) {
     const condition = b.cond === undefined ? "" : ` if ${b.cond}`;
-    engine.exec(`${b.temporary ? "tbreak" : "break"} ${String(b.line)}${condition}`);
+    engine.exec(`break ${String(b.line)}${condition}`);
     if (!b.enabled) engine.exec(`disable ${String(b.id)}`);
-    if (b.ignore) engine.exec(`ignore ${String(b.id)} ${String(b.ignore)}`);
   }
   // `stop.line` is the selected frame; the program stops on the innermost one.
   const line = stop.frames[0]?.line ?? stop.line;
