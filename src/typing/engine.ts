@@ -133,8 +133,8 @@ export function deleteWord(state: TypingState): TypingState {
   while (i > floor && typed[i - 1] === " ") i--;
   const hadTrailingSpaces = i < typed.length;
   if (i > floor) {
-    const word = isWord(typed[i - 1] ?? "");
-    while (i > floor && typed[i - 1] !== " " && isWord(typed[i - 1] ?? "") === word) i--;
+    const word = isWord(typed.charAt(i - 1));
+    while (i > floor && typed[i - 1] !== " " && isWord(typed.charAt(i - 1)) === word) i--;
     // A symbol between spaces (" == ") goes with the spaces on its left.
     if (!word && hadTrailingSpaces) while (i > floor && typed[i - 1] === " ") i--;
   }
