@@ -45,8 +45,8 @@ Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
 
 ## Subtasks
 
-- [ ] Spec
-- [ ] Testes
+- [x] Spec
+- [x] Testes
 - [ ] Comportamento (AC-1, AC-2)
 - [ ] Qualidade
 - [ ] Docs
@@ -56,3 +56,14 @@ Revisar mostrá-lo. O jogador vê o valor esperado antes de abrir o cartão.
 - 2026-12-10 — registrada na triagem da batch da T28 (decisão do dono).
 - 2026-12-10 — decisão do dono (batch): migrar ao carregar em
   `loadReviewCards`. Não contraria ADR existente, então não há ADR novo.
+- 2026-12-10 — a expectativa antiga do rótulo (AC-1 da T28) mudou no teste
+  *output review turns a wrong value…*, porque o AC-1 desta task troca o
+  formato.
+- 2026-12-10 — passo 4 (modelos) sem código: não há tipos nem assinaturas
+  novos.
+- 2026-12-10 — achada a T128: itens de Saída têm `BigInt` e o baralho não é
+  gravado. Não é corrigida aqui. Por isso os testes do AC-2 usam um cartão
+  guardado literal.
+- Falta: comportamento (rótulo em `recordGdbOutputReview` e migração em
+  `loadReviewCards`), qualidade, docs.
+
