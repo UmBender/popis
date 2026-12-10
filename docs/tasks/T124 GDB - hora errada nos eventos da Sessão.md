@@ -1,7 +1,7 @@
 ---
 id: T124
 title: GDB - hora errada nos eventos da Sessão
-status: todo
+status: in-progress
 branch: task/T124-gdb-session-event-time
 depends_on: []
 adrs: []
@@ -29,7 +29,12 @@ Bug achado durante a T28, já presente na `main` (T53).
 - **AC-1** — a sessão respondida grava o evento com a hora de
   `clock.wallTime()`. Teste de regressão em
   `tests/regressions/T124-gdb-session-event-time.test.tsx`, com um relógio
-  falso em que `now()` e `wallTime()` diferem.
+  falso em que `now()` e `wallTime()` diferem. Casos:
+  - `Sessão answered stamps the gdb.session event with wall time` (o `at`
+    é o `wallTime()` da resposta, e a duração continua vindo de `now()`);
+  - `Sessão answered applies retention from wall time` (o `now` de
+    `recordEvents` é o `wallTime()`: um evento antigo já gravado sai dos
+    eventos crus).
 
 ## Out of scope
 
@@ -38,7 +43,18 @@ Bug achado durante a T28, já presente na `main` (T53).
 ## Files owned
 
 - `src/ui/gdb/SessionDrill.tsx`
+- `tests/regressions/T124-gdb-session-event-time.test.tsx`
+
+## Subtasks
+
+- [ ] Spec
+- [ ] Teste de regressão (vermelho)
+- [ ] Correção em `submit`
+- [ ] Qualidade (`npm run check`)
+- [ ] Docs
 
 ## Log
 
 - 2026-12-09 — registrada durante a T28.
+- 2026-12-10 — decisão do dono: corrigir só a gravação. Os eventos já
+  gravados com a hora errada **não são migrados**.
