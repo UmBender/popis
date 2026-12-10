@@ -99,16 +99,17 @@ Comandos e a Saída (`drillLevelCount("gdb-output") === 6`, ADR-T98-1) e o
 - `src/storage/review.ts`, `src/stats/recommend.ts`, `src/storage/daily.ts`,
   `src/storage/backup.ts`
 - `src/ui/gdb/`, as telas de Revisar, Treino do dia e Evolução
-- Testes novos: `src/storage/review-gdb.test.ts`,
+- `src/stats/progress.ts`: só a seção `gdb-session` da Evolução (AC-6)
+- Testes novos: `src/ui/GdbReview.test.tsx`, `src/storage/review-gdb.test.ts`,
   `src/stats/recommend-gdb.test.ts`, `src/storage/backup-gdb.test.ts`
 
 ## Subtasks
 
-- [ ] AC-1: tipos e funções de cartão GDB em `review.ts`
-- [ ] AC-2: `gdb.session` no `buildDailyPlan`
-- [ ] AC-4: `recommendAll` com `gdb-session` e lições do GDB
-- [ ] AC-5: `GDB_LEARN_KEY` no backup
-- [ ] AC-6: telas (drills, Revisar, Treino do dia, Evolução)
+- [x] AC-1: tipos e funções de cartão GDB em `review.ts`
+- [x] AC-2: `gdb.session` no `buildDailyPlan`
+- [x] AC-4: `recommendAll` com `gdb-session` e lições do GDB
+- [x] AC-5: `GDB_LEARN_KEY` no backup
+- [x] AC-6: telas (drills, Revisar, Treino do dia, Evolução)
 
 ## Notas para o batch
 
@@ -138,3 +139,34 @@ Comandos e a Saída (`drillLevelCount("gdb-output") === 6`, ADR-T98-1) e o
   `isReviewCard`, `gdb.session` em `buildDailyPlan`/`eventsForDrill`/
   `drillOfEvent`, `findLesson` para os drills de GDB em `recommendAll`,
   `GDB_LEARN_KEY` em `BACKUP_KEYS`, e as telas do AC-6.
+- 2026-12-10 — Passos 5–6 concluídos. `src/stats/progress.ts` entrou em
+  *Files owned*: a Evolução monta as seções nele, e sem isso o
+  `gdb.session` não apareceria (AC-6).
+- 2026-12-10 — A importação do backup soma as lições de GDB concluídas às
+  já guardadas, como no Vim; teste vermelho em commit próprio antes do
+  código (`import adds the completed gdb lessons…`). Os cartões de revisão
+  continuam só preenchendo um perfil sem baralho, como antes.
+- 2026-12-10 — UNATTENDED CHOICE: a Evolução liga um KC à primeira lição
+  que o pratica (`practiceKinds`/`practiceOutputKinds`). Nenhuma lição
+  pratica um `gdb.session.*`, então a recomendação de sessão não cita lição.
+- 2026-12-10 — **Para o dono revisar:** o AC-1 define o rótulo do cartão de
+  Saída como `<comando> → <valor>` e o AC-6 manda o Revisar mostrá-lo. Foi
+  seguido à risca, mas o rótulo mostra a resposta antes de abrir o cartão.
+  Sugestão: usar só o comando no rótulo, numa task nova.
+- 2026-12-10 — Bug de fora da feature, já na `main`: os eventos
+  `gdb.session` são datados com `clock.now()`. Registrado na T124.
+- *Manual checks:* uma resposta errada na Saída aparece no Revisar, abre,
+  confere e some após *Concluir*; o Treino do dia intercala um item de GDB;
+  a Evolução lista os treinos de GDB (a Sessão depende da T124 para ter a
+  hora certa) e o botão da lição abre o Aprender do GDB.
+- 2026-12-10 — Qualidade: `src/ui/GdbReview.test.tsx` cobre o cartão, o
+  Revisar e a Evolução (o AC-6 previa só verificação manual, mas os
+  limiares de `src/ui/` pediam testes). Resultados: 6851 testes passam (2
+  pulados), `npm run build` ok, `npm run test:e2e` 129/129. O
+  `npm run coverage` falha nos limiares de `src/ui/**` e `src/typing/**`.
+- 2026-12-10 — BLOCKED (batch, owner): `npm run check:full` não passa por
+  cobertura baixa em arquivos que esta branch não muda
+  (`NotebookTypingScreen.tsx`, `src/typing/`), registrada na T125. Todas
+  as linhas novas da T28 estão cobertas. Recomendação: fazer a T125 na
+  `main`, juntar à branch, rodar `npm run check:full` (conferir os ramos
+  de `src/ui/**`) e mudar o status para `review`.
