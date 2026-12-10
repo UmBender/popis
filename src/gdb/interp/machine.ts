@@ -39,6 +39,15 @@ export type ExecEvent =
     }
   | { readonly kind: "fault"; readonly signal: Signal };
 
+/** A read of program memory by the program itself (ADR-T126-1). */
+export type MemoryRead = {
+  readonly address: bigint;
+  readonly size: number;
+  /** The line being run by the activation that read. */
+  readonly line: number;
+  readonly depth: number;
+};
+
 /** A scalar argument, or the bytes of a struct passed by value. */
 type ArgValue = bigint | Uint8Array;
 
@@ -572,6 +581,19 @@ export class Machine {
       vars: new Map(bindings.map((binding) => [binding.name, binding])),
       types: this.program.structs,
     };
+  }
+
+  /** The program's reads since the last call, oldest first; empties the log. */
+  takeReads(): MemoryRead[] {
+    throw new Error("todo");
+  }
+
+  /** `set var`: stores `value`, converted to the variable's type; false when `name` is not in scope. */
+  assign(level: number, name: string, value: bigint): boolean {
+    void level;
+    void name;
+    void value;
+    throw new Error("todo");
   }
 
   /** Memory of the frame at `level`; with no frame left, only the globals. */

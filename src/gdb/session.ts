@@ -33,8 +33,12 @@ type Breakpoint = {
   hits: number;
 };
 
+/** `watch` stops on writes, `rwatch` on reads, `awatch` on both (ADR-T126-1). */
+type WatchMode = "watch" | "rwatch" | "awatch";
+
 type Watchpoint = {
   readonly id: number;
+  readonly mode: WatchMode;
   readonly expr: string;
   readonly label: string;
   /** Depth of the frame the expression belongs to; 0 for globals. */
@@ -731,6 +735,7 @@ class Engine implements GdbSession {
       id: this.nextId++,
       expr: a.expr,
       label: a.expr,
+      mode: "watch",
       depth: globalOnly || !this.running ? 0 : probe.depth - this.selected,
       old: current.output,
       enabled: true,
