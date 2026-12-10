@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createGdbSession, maskTranscript } from "./session";
+import type { GdbCommandExercise } from "./curriculum";
+import { U8_MUDAR } from "./curriculum/u8-mudar";
+import { createGdbSession, executeLessonCommand, maskTranscript } from "./session";
 
 const HEAD = ["#include <iostream>", "using namespace std;", ""];
 const SUM = [
@@ -503,5 +505,112 @@ describe("maskTranscript", () => {
         "[Inferior 1 (process N) exited normally]",
       ].join("\n"),
     );
+  });
+});
+
+// Transcripts from the real gdb (g++ -g -O0, the two-pointers program as sol.cpp).
+const TWO = src([
+  "int main() {",
+  "  int a[6] = {2, 3, 1, 2, 4, 3};",
+  "  int n = 6, limit = 7;",
+  "  int l = 0, cur = 0, best = 0;",
+  "  for (int r = 0; r < n; ++r) {",
+  "    cur += a[r];",
+  "    while (cur > limit) {",
+  "      cur -= a[l];",
+  "      ++l;",
+  "    }",
+  "    if (r - l + 1 > best) {",
+  "      best = r - l + 1;",
+  "    }",
+  "  }",
+  '  cout << best << "\\n";',
+  "  return 0;",
+  "}",
+]).replace("\n\nint main", "\nint main");
+
+function two() {
+  const s = createGdbSession(TWO, "");
+  s.exec("break 8");
+  s.exec("run");
+  return s;
+}
+
+describe("T126 set var, rwatch and awatch", () => {
+  it("set var prints nothing and the next print shows the new value", () => {
+    const s = two();
+    expect(s.exec("set var limit = 10")).toBe("");
+    expect(s.exec("print limit")).toBe("$1 = 10");
+  });
+
+  it("set var on an unknown name reports gdb's missing symbol", () => {
+    const s = two();
+    expect(s.exec("set var foo = 1")).toBe('No symbol "foo" in current context.');
+  });
+
+  it("set var changes how the program runs on", () => {
+    const s = two();
+    s.exec("set var limit = 10");
+    s.exec("delete");
+    expect(s.exec("continue")).toMatch(/^4$/m);
+  });
+
+  it("rwatch stops in the middle of the line that reads the variable", () => {
+    const s = two();
+    expect(s.exec("rwatch limit")).toBe("Hardware read watchpoint 2: limit");
+    const out = maskTranscript(s.exec("continue"));
+    expect(out).toContain(
+      [
+        "Hardware read watchpoint 2: limit",
+        "",
+        "Value = 7",
+        "ADDR in main () at sol.cpp:9",
+        "9\t    while (cur > limit) {",
+      ].join("\n"),
+    );
+    expect(out.endsWith("9\t    while (cur > limit) {")).toBe(true);
+  });
+
+  it("awatch reports a read-and-write line as a change, then a read as a value", () => {
+    const s = two();
+    s.exec("continue");
+    expect(s.exec("awatch cur")).toBe("Hardware access (read/write) watchpoint 2: cur");
+    expect(maskTranscript(s.exec("continue"))).toContain(
+      [
+        "Hardware access (read/write) watchpoint 2: cur",
+        "",
+        "Old value = 2",
+        "New value = 5",
+        "main () at sol.cpp:9",
+        "9\t    while (cur > limit) {",
+      ].join("\n"),
+    );
+    expect(maskTranscript(s.exec("continue"))).toContain(
+      [
+        "Hardware access (read/write) watchpoint 2: cur",
+        "",
+        "Value = 5",
+        "ADDR in main () at sol.cpp:9",
+        "9\t    while (cur > limit) {",
+      ].join("\n"),
+    );
+  });
+
+  it("info breakpoints lists read and access watchpoints with gdb's types", () => {
+    const s = two();
+    s.exec("rwatch limit");
+    s.exec("awatch cur");
+    const out = s.exec("info breakpoints");
+    expect(out).toContain("2       read watchpoint keep y                      limit");
+    expect(out).toContain("3       acc watchpoint  keep y                      cur");
+  });
+
+  it("unit 8 exercises run their canonical command", () => {
+    const lesson = U8_MUDAR.lessons.find((l) => l.id === "u8-set-var")!;
+    for (const exercise of lesson.exercises) {
+      const out = executeLessonCommand(exercise as GdbCommandExercise, exercise.canonical);
+      expect(out).not.toBeNull();
+      expect(out).not.toContain("não faz parte deste treino");
+    }
   });
 });

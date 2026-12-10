@@ -1,7 +1,7 @@
 // Bug: the T53 session engine accepted rwatch and awatch but stored them as
 // disabled write watchpoints, so they never stopped and info breakpoints
-// listed them wrong. The engine does not simulate reads: it must say the
-// command is not part of the drill instead of pretending.
+// listed them wrong. Since T126 (ADR-T126-1) the engine sees reads: each
+// command sets an enabled watchpoint listed with gdb's own type.
 import { describe, expect, it } from "vitest";
 import { createGdbSession } from "../../src/gdb/session";
 
@@ -25,12 +25,12 @@ const SUM = [
 ].join("\n");
 
 describe("regression T53 session-read-watch", () => {
-  it("rwatch says it is not part of the drill and sets nothing", () => {
+  it("rwatch and awatch set enabled watchpoints listed with their own type", () => {
     const s = createGdbSession(SUM, "3\n");
     s.exec("break 7");
     s.exec("run");
-    expect(s.exec("rwatch ans")).toBe('Comando "rwatch" não faz parte deste treino.');
-    expect(s.exec("awatch ans")).toBe('Comando "awatch" não faz parte deste treino.');
-    expect(s.exec("info breakpoints")).not.toContain("watchpoint");
+    expect(s.exec("rwatch ans")).toBe("Hardware read watchpoint 2: ans");
+    expect(s.exec("awatch ans")).toBe("Hardware access (read/write) watchpoint 3: ans");
+    expect(s.exec("info breakpoints")).not.toContain("hw watchpoint");
   });
 });
