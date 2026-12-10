@@ -1,7 +1,7 @@
 ---
 id: T28
 title: GDB - revisão e treino do dia
-status: in-progress
+status: review
 depends_on: [T53]
 branch: task/T28-gdb-adaptive
 adrs: []
@@ -170,3 +170,9 @@ Comandos e a Saída (`drillLevelCount("gdb-output") === 6`, ADR-T98-1) e o
   as linhas novas da T28 estão cobertas. Recomendação: fazer a T125 na
   `main`, juntar à branch, rodar `npm run check:full` (conferir os ramos
   de `src/ui/**`) e mudar o status para `review`.
+- 2026-12-10 — Desbloqueada: a T125 corrigiu a cobertura na `main`, que
+  foi juntada a esta branch (o conflito na nota da T125 ficou com a versão
+  da `main`). Faltavam ainda os ramos do cartão de Saída sem locais e do
+  cartão de Sessão sem entrada (`src/ui/**` em 96,99% de ramos, limiar
+  97), cobertos em `src/ui/GdbReview.test.tsx`. `npm run check:full`
+  verde: 6869 testes, `src/ui/**` em 97,09% de ramos, build ok.
