@@ -13,7 +13,7 @@ import {
   type FsrsCard,
   type Rating,
 } from "../stats/fsrs";
-import type { SessionItem } from "../gdb/bugs";
+import { sessionKc, type SessionItem } from "../gdb/bugs";
 import type { GdbCommandItem } from "../gdb/cmd-drill";
 import type { GdbOutputItem } from "../gdb/out-drill";
 import type { GdbOutItemResult } from "../gdb/out-round";
@@ -89,8 +89,9 @@ export type GdbSessionReviewCard = {
 /** One finished GDB item with the literal item that produced it (T28 AC-1). */
 export type GdbReviewEntry<R, I> = { readonly result: R; readonly item: I };
 
-export type ReviewCard =
-  CalcReviewCard | VimReviewCard | GdbCmdReviewCard | GdbOutReviewCard | GdbSessionReviewCard;
+export type GdbReviewCard = GdbCmdReviewCard | GdbOutReviewCard | GdbSessionReviewCard;
+
+export type ReviewCard = CalcReviewCard | VimReviewCard | GdbReviewCard;
 
 /** Mean time of the right answers of each skill in one session's log. */
 function meanTimes(log: readonly Attempt[]): Map<string, number> {
@@ -224,6 +225,17 @@ function isReviewCard(value: unknown): value is ReviewCard {
       typeof value["minimum"] === "number" &&
       typeof value["solution"] === "string" &&
       typeof value["label"] === "string"
+    );
+  }
+  if (
+    value["kind"] === "gdb-cmd" ||
+    value["kind"] === "gdb-out" ||
+    value["kind"] === "gdb-session"
+  ) {
+    return (
+      typeof value["kc"] === "string" &&
+      typeof value["label"] === "string" &&
+      isRecord(value["item"])
     );
   }
   return false;
@@ -416,6 +428,44 @@ export function reviewVimCardAttempt(
   return cards;
 }
 
+/** One GDB item that finished, ready to reschedule its card or to create it. */
+type GdbAttempt = {
+  readonly card: Omit<GdbReviewCard, "card">;
+  readonly create: boolean;
+  readonly ok: boolean;
+  readonly timeMs: number;
+  readonly medianMs: number | null;
+};
+
+/** Reschedules the cards that already exist and creates the ones that need review. */
+function applyGdbAttempts(
+  store: KeyValueStore,
+  attempts: readonly GdbAttempt[],
+  now: number,
+): ReviewCard[] {
+  const cards = loadReviewCards(store);
+  const byId = new Map(cards.map((c, idx) => [c.id, idx] as const));
+  let changed = false;
+
+  for (const { card, create, ok, timeMs, medianMs } of attempts) {
+    const existingIdx = byId.get(card.id);
+    if (existingIdx !== undefined) {
+      const rating = gradeAttempt({ ok, corrections: 0, timeMs, medianMs });
+      const existing = cards[existingIdx]!;
+      cards[existingIdx] = { ...existing, card: reviewCard(existing.card, rating, now) };
+    } else if (create) {
+      byId.set(card.id, cards.length);
+      cards.push({ ...card, card: newCard(now) } as ReviewCard);
+    } else {
+      continue;
+    }
+    changed = true;
+  }
+
+  if (changed) saveReviewCards(store, cards);
+  return cards;
+}
+
 /** Adds or reschedules cards for wrong, skipped or slow GDB commands (T28 AC-1). */
 export function recordGdbCommandReview(
   store: KeyValueStore,
@@ -423,8 +473,25 @@ export function recordGdbCommandReview(
   allEvents: readonly TrainingEvent[],
   now: number,
 ): ReviewCard[] {
-  void [store, entries, allEvents, now];
-  throw new Error("todo");
+  const attempts = entries.map(({ result, item }): GdbAttempt => {
+    const medianMs = kcTargetTimeMs(allEvents, item.kc, now);
+    const ok = result.ok && !result.skipped;
+    const slow = medianMs !== null && result.timeMs > medianMs * SLOW_FACTOR;
+    return {
+      card: {
+        id: `gdb.cmd#${String(item.seed)}#${String(item.index)}`,
+        kind: "gdb-cmd",
+        kc: item.kc,
+        item,
+        label: item.prompt,
+      },
+      create: !ok || slow,
+      ok,
+      timeMs: result.timeMs,
+      medianMs,
+    };
+  });
+  return applyGdbAttempts(store, attempts, now);
 }
 
 /** Adds or reschedules cards for wrong or skipped GDB output values (T28 AC-1). */
@@ -433,8 +500,23 @@ export function recordGdbOutputReview(
   entries: readonly GdbReviewEntry<GdbOutItemResult, GdbOutputItem>[],
   now: number,
 ): ReviewCard[] {
-  void [store, entries, now];
-  throw new Error("todo");
+  const attempts = entries.map(({ result, item }): GdbAttempt => {
+    const ok = result.ok && !result.skipped;
+    return {
+      card: {
+        id: `gdb.out#${String(item.seed)}#${String(item.index)}`,
+        kind: "gdb-out",
+        kc: item.kc,
+        item,
+        label: `${item.command} → ${item.canonical}`,
+      },
+      create: !ok,
+      ok,
+      timeMs: result.timeMs,
+      medianMs: null,
+    };
+  });
+  return applyGdbAttempts(store, attempts, now);
 }
 
 /** Adds a card for a failed GDB session, or reschedules its existing card (T28 AC-1). */
@@ -445,6 +527,18 @@ export function recordGdbSessionReview(
   timeMs: number,
   now: number,
 ): ReviewCard[] {
-  void [store, item, correct, timeMs, now];
-  throw new Error("todo");
+  const attempt: GdbAttempt = {
+    card: {
+      id: `gdb.session#${item.id}`,
+      kind: "gdb-session",
+      kc: sessionKc(item.bug),
+      item,
+      label: item.title,
+    },
+    create: !correct,
+    ok: correct,
+    timeMs,
+    medianMs: null,
+  };
+  return applyGdbAttempts(store, [attempt], now);
 }

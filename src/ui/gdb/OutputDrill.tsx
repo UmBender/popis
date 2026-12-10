@@ -17,7 +17,7 @@ import {
   type GdbOutDrillLevel,
   type GdbOutSelection,
 } from "../../gdb/out-levels";
-import { GDB_OUT_KIND_LABELS, type GdbOutKind } from "../../gdb/out-drill";
+import { GDB_OUT_KIND_LABELS, type GdbOutKind, type GdbOutputItem } from "../../gdb/out-drill";
 import {
   gdbOutRemainingMs,
   gdbOutRoundStats,
@@ -28,6 +28,7 @@ import {
   submitGdbOutput,
   tickGdbOutRound,
   touchGdbOutRound,
+  type GdbOutItemResult,
   type GdbOutRound,
 } from "../../gdb/out-round";
 import { GDB_DURATIONS_S } from "../../gdb/round";
@@ -58,6 +59,7 @@ import {
   type GdbOutSettings,
 } from "../../storage/gdb";
 import type { KeyValueStore } from "../../storage/history";
+import { recordGdbOutputReview } from "../../storage/review";
 import { Card } from "../common/Card";
 import { Segmented, StartButton, Switch } from "../common/Form";
 import { GroupTabs } from "../common/GroupTabs";
@@ -148,6 +150,8 @@ export function OutputDrill({
   const [text, setText] = useState("");
   const [now, setNow] = useState(() => clock.now());
   const latest = useRef(current);
+  // The literal item behind each result of the current round, for the review cards.
+  const answered = useRef(new Map<GdbOutItemResult, GdbOutputItem>());
   const inputRef = useRef<HTMLInputElement>(null);
 
   const updateAdaptive = (patch: Partial<AdaptiveSettings>) => {
@@ -165,6 +169,9 @@ export function OutputDrill({
     (round: GdbOutRound) => {
       const run = latest.current;
       if (round === run.round) return;
+      if (round.results.length > run.round.results.length) {
+        answered.current.set(round.results[round.results.length - 1]!, run.round.current);
+      }
       if (!isGdbOutRoundFinished(run.round) && isGdbOutRoundFinished(round) && !run.focused) {
         const stats = gdbOutRoundStats(round);
         const at = clock.wallTime();
@@ -180,6 +187,11 @@ export function OutputDrill({
         });
         recordEvents(store, gdbOutputEvents(round, at), at);
         const nextEvents = loadEvents(store).filter((e) => e.drill === "gdb.out");
+        const entries = round.results.flatMap((result) => {
+          const item = answered.current.get(result);
+          return item === undefined ? [] : [{ result, item }];
+        });
+        recordGdbOutputReview(store, entries, at);
         const curAdaptive = loadAdaptiveSettings(store);
         let nextSettings = run.settings;
         if (curAdaptive.autoLevel["gdb-output"] && isGdbOutDrillLevel(round.config.level)) {

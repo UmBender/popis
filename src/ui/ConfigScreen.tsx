@@ -19,10 +19,12 @@ import { TARGET_ACCURACY_STEPS } from "../stats/elo";
 import type { Plateau, RoundPoint } from "../stats/learning";
 import type { Recommendation } from "../stats/recommend";
 import { effectiveModeParams, isAllMode, type StoredSettings } from "../storage/history";
+import type { GdbReviewCard as GdbReviewCardData } from "../storage/review";
 import type { VimReviewCard as VimReviewCardData } from "../storage/review";
 import { Card } from "./common/Card";
 import { ChoiceCard, OptionGroup, Segmented, StartButton, Switch } from "./common/Form";
 import { PerformanceBlock } from "./common/PerformanceBlock";
+import { GdbReviewCard } from "./gdb/ReviewCard";
 import { PanelTitle } from "./shell/panel";
 import { VimReviewCard } from "./VimReviewCard";
 
@@ -143,6 +145,8 @@ type Props = {
   /** Due Vim command cards shown in Revisar (T24 AC-3). */
   readonly vimReviewCards?: readonly VimReviewCardData[];
   readonly onMarkVimCard?: (cardId: string, rating: 1 | 2 | 3 | 4) => void;
+  /** Due GDB cards shown in Revisar (T28 AC-6); marked through `onMarkVimCard`. */
+  readonly gdbReviewCards?: readonly GdbReviewCardData[];
 };
 
 export function ConfigScreen({
@@ -163,6 +167,7 @@ export function ConfigScreen({
   recommendations = [],
   vimReviewCards = [],
   onMarkVimCard,
+  gdbReviewCards = [],
 }: Props): ReactNode {
   const reviewing = settings.mode === "review";
   const allMode = isAllMode(settings.mode) ? settings.mode : null;
@@ -260,6 +265,19 @@ export function ConfigScreen({
             </div>
           )}
 
+          {reviewing && gdbReviewCards.length > 0 && (
+            <div className="vim-review-list" data-testid="gdb-review-cards">
+              <h3>Itens de GDB vencidos</h3>
+              <ul>
+                {gdbReviewCards.map((card) => (
+                  <li key={card.id} className="vim-review-card">
+                    <GdbReviewCard card={card} onMark={onMarkVimCard} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {settings.mode === "arithmetic" && (
             <ArithmeticFields
               arithmetic={effectiveModeParams(settings, "arithmetic")}
@@ -333,13 +351,14 @@ export function ConfigScreen({
             />
           )}
 
-          {generalErrors.length > 0 && !(reviewing && vimReviewCards.length > 0) && (
-            <ul role="alert" className="errors">
-              {generalErrors.map((e) => (
-                <li key={e}>{ERROR_MESSAGES[e]}</li>
-              ))}
-            </ul>
-          )}
+          {generalErrors.length > 0 &&
+            !(reviewing && vimReviewCards.length + gdbReviewCards.length > 0) && (
+              <ul role="alert" className="errors">
+                {generalErrors.map((e) => (
+                  <li key={e}>{ERROR_MESSAGES[e]}</li>
+                ))}
+              </ul>
+            )}
 
           <Segmented
             legend="Duração da rodada"
@@ -359,6 +378,9 @@ export function ConfigScreen({
             <p className="muted">
               Nenhuma questão de cálculo vencida — revise os comandos de Vim acima.
             </p>
+          )}
+          {reviewing && reviewCount === 0 && gdbReviewCards.length > 0 && (
+            <p className="muted">Nenhuma questão de cálculo vencida — revise o GDB acima.</p>
           )}
         </div>
 

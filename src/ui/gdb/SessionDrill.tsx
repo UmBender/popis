@@ -12,6 +12,7 @@ import { createGdbSession, type GdbSession } from "../../gdb/session";
 import type { TrainingEvent } from "../../stats/event";
 import { recordEvents } from "../../storage/events";
 import type { KeyValueStore } from "../../storage/history";
+import { recordGdbSessionReview } from "../../storage/review";
 import { Card } from "../common/Card";
 import { GroupTabs } from "../common/GroupTabs";
 import { GDB_TABS, type GdbDrill } from "../GdbScreen";
@@ -83,6 +84,7 @@ export function SessionDrill(props: SessionDrillProps): ReactNode {
       extra: { seed, i: 0, item: item.id, bug: item.bug, commands: result.commands },
     };
     recordEvents(store, [event], now);
+    recordGdbSessionReview(store, item, correct, result.ms, clock.wallTime());
     setScore(result);
     setPhase("done");
   };

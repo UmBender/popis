@@ -160,7 +160,7 @@ export function recommendForDrill(input: RecommendationInput): Recommendation[] 
   // Rule 4: KC without improvement after 20 opportunities
   for (const stat of kcs) {
     if (!isKcStalled(events, stat.kc)) continue;
-    const lessonId = isVim ? findLesson?.(stat.kc) : undefined;
+    const lessonId = findLesson?.(stat.kc);
     const label = labelOfKc(stat.kc);
     recs.push({
       kind: "stalled-kc",
@@ -182,6 +182,7 @@ function eventsForDrill(drillId: string, allEvents: readonly TrainingEvent[]): T
   if (drillId === "vim-edit") return allEvents.filter((e) => e.drill === "vim.edit");
   if (drillId === "gdb-commands") return allEvents.filter((e) => e.drill === "gdb.cmd");
   if (drillId === "gdb-output") return allEvents.filter((e) => e.drill === "gdb.out");
+  if (drillId === "gdb-session") return allEvents.filter((e) => e.drill === "gdb.session");
   if (drillId === "shell-commands") return allEvents.filter((e) => e.drill === "shell.cmd");
   if (drillId === "regex-practice") return allEvents.filter((e) => e.drill === "regex.practice");
   if (drillId === "typing") return allEvents.filter((e) => e.drill === "typing.code");
@@ -203,6 +204,8 @@ export function recommendAll(
   for (const drill of drills) {
     const primary = drill.configs[0];
     const isVim = drill.id === "vim-motion" || drill.id === "vim-edit";
+    // Only the Vim and GDB drills have lessons to point to.
+    const hasLessons = isVim || drill.id.startsWith("gdb-");
     result[drill.id] = recommendForDrill({
       drillId: drill.id,
       isVim,
@@ -210,7 +213,7 @@ export function recommendAll(
       events: eventsForDrill(drill.id, allEvents),
       kcs: drill.kcs,
       now,
-      findLesson,
+      findLesson: hasLessons ? findLesson : undefined,
       labelOfKc,
     });
   }
@@ -229,12 +232,14 @@ function drillOfEvent(
   | "vim-edit"
   | "gdb-commands"
   | "gdb-output"
+  | "gdb-session"
   | "shell-commands"
   | "regex-practice" {
   if (event.drill === "vim.motion") return "vim-motion";
   if (event.drill === "vim.edit") return "vim-edit";
   if (event.drill === "gdb.cmd") return "gdb-commands";
   if (event.drill === "gdb.out") return "gdb-output";
+  if (event.drill === "gdb.session") return "gdb-session";
   if (event.drill === "shell.cmd") return "shell-commands";
   if (event.drill === "regex.practice") return "regex-practice";
   const m = modeOfSkill(event.kc);
@@ -291,6 +296,7 @@ export function buildDailyPlan({
       e.drill === "vim.edit" ||
       e.drill === "gdb.cmd" ||
       e.drill === "gdb.out" ||
+      e.drill === "gdb.session" ||
       e.drill === "shell.cmd" ||
       e.drill === "regex.practice",
   );

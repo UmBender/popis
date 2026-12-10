@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Clock } from "../../core/clock";
-import { GDB_CMD_KIND_LABELS, type GdbCmdKind } from "../../gdb/cmd-drill";
+import { GDB_CMD_KIND_LABELS, type GdbCmdKind, type GdbCommandItem } from "../../gdb/cmd-drill";
 import {
   GDB_CMD_LEVELS,
   GDB_CMD_LEVEL_NAMES,
@@ -30,6 +30,7 @@ import {
   submitGdbCommand,
   tickGdbRound,
   touchGdbRound,
+  type GdbItemResult,
   type GdbRound,
 } from "../../gdb/round";
 import {
@@ -59,6 +60,7 @@ import {
   type GdbSettings,
 } from "../../storage/gdb";
 import type { KeyValueStore } from "../../storage/history";
+import { recordGdbCommandReview } from "../../storage/review";
 import { Card } from "../common/Card";
 import { Segmented, StartButton, Switch } from "../common/Form";
 import { GroupTabs } from "../common/GroupTabs";
@@ -145,6 +147,8 @@ export function CommandDrill({
   const [text, setText] = useState("");
   const [now, setNow] = useState(() => clock.now());
   const latest = useRef(current);
+  // The literal item behind each result of the current round, for the review cards.
+  const answered = useRef(new Map<GdbItemResult, GdbCommandItem>());
   const inputRef = useRef<HTMLInputElement>(null);
 
   const updateAdaptive = (patch: Partial<AdaptiveSettings>) => {
@@ -162,6 +166,9 @@ export function CommandDrill({
     (round: GdbRound) => {
       const run = latest.current;
       if (round === run.round) return;
+      if (round.results.length > run.round.results.length) {
+        answered.current.set(round.results[round.results.length - 1]!, run.round.current);
+      }
       if (!isGdbRoundFinished(run.round) && isGdbRoundFinished(round) && !run.focused) {
         const stats = gdbRoundStats(round);
         const at = clock.wallTime();
@@ -177,6 +184,11 @@ export function CommandDrill({
         });
         recordEvents(store, gdbCommandEvents(round, at), at);
         const nextEvents = loadEvents(store).filter((e) => e.drill === "gdb.cmd");
+        const entries = round.results.flatMap((result) => {
+          const item = answered.current.get(result);
+          return item === undefined ? [] : [{ result, item }];
+        });
+        recordGdbCommandReview(store, entries, nextEvents, at);
         const curAdaptive = loadAdaptiveSettings(store);
         let nextSettings = run.settings;
         if (curAdaptive.autoLevel["gdb-commands"] && isGdbCmdLevel(round.config.level)) {
