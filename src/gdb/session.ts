@@ -5,10 +5,10 @@ import type { GdbCommandExercise, GdbLessonExercise } from "./curriculum";
 import { evalGdbCommand } from "./format";
 import { evalExpr } from "./expr";
 import type { FunctionDef, Stmt } from "./interp/ast";
-import { Machine, type ExecEvent } from "./interp/machine";
+import { Machine, type ExecEvent, type MemoryRead } from "./interp/machine";
 import { parseProgram } from "./interp/parser";
 import { DEFAULT_STACK_SIZE, DEFAULT_STEP_LIMIT, type ExitStatus, type Signal } from "./interp/run";
-import { typeName } from "./memory";
+import { sizeOf, typeName } from "./memory";
 import { programById, type GdbProgram } from "./programs";
 
 export interface GdbSession {
@@ -39,6 +39,9 @@ type WatchMode = "watch" | "rwatch" | "awatch";
 type Watchpoint = {
   readonly id: number;
   readonly mode: WatchMode;
+  /** The bytes a read has to touch; empty for `watch`, which compares values. */
+  readonly address: bigint;
+  readonly size: number;
   readonly expr: string;
   readonly label: string;
   /** Depth of the frame the expression belongs to; 0 for globals. */
@@ -50,6 +53,22 @@ type Watchpoint = {
   /** Disabled, and its frame returned while another watchpoint stopped the program. */
   left: boolean;
 };
+
+const WATCH_TITLE: Record<WatchMode, string> = {
+  watch: "Hardware watchpoint",
+  rwatch: "Hardware read watchpoint",
+  awatch: "Hardware access (read/write) watchpoint",
+};
+
+const WATCH_TYPE: Record<WatchMode, string> = {
+  watch: "hw watchpoint",
+  rwatch: "read watchpoint",
+  awatch: "acc watchpoint",
+};
+
+function watchTitle(w: Watchpoint): string {
+  return `${WATCH_TITLE[w.mode]} ${String(w.id)}: ${w.label}`;
+}
 
 type Display = { readonly id: number; readonly expr: string };
 
@@ -201,6 +220,34 @@ class Engine implements GdbSession {
   private valueText(expr: string, level: number): string | null {
     const r = evalGdbCommand(`print ${expr}`, this.memory(level));
     return r.ok && r.kind === "print" ? r.output : null;
+  }
+
+  /** A watched expression now; null when it is out of scope. */
+  private watchValue(w: Watchpoint): string | null {
+    const { depth } = this.machine!;
+    return this.valueText(w.expr, w.depth === 0 ? depth : depth - w.depth);
+  }
+
+  /** Counts a watchpoint hit; false while its ignore count lasts. */
+  private hitsWatch(w: Watchpoint): boolean {
+    w.hits++;
+    if (w.ignore === 0) return true;
+    w.ignore--;
+    return false;
+  }
+
+  /** The `rwatch`/`awatch` watchpoints that stop for `reads`; a changed value is a write. */
+  private readHits(reads: readonly MemoryRead[]): { w: Watchpoint; read: MemoryRead }[] {
+    const hits: { w: Watchpoint; read: MemoryRead }[] = [];
+    for (const w of this.watches) {
+      if (!w.enabled || w.mode === "watch") continue;
+      const read = reads.find(
+        (r) => r.address < w.address + BigInt(w.size) && w.address < r.address + BigInt(r.size),
+      );
+      if (read === undefined || this.watchValue(w) !== w.old) continue;
+      if (this.hitsWatch(w)) hits.push({ w, read });
+    }
+    return hits;
   }
 
   private showDisplays(out: string[], level = 0): void {
@@ -405,17 +452,35 @@ class Engine implements GdbSession {
       this.lastLine[e.depth] = e.line;
       this.mid = false;
 
+      // The reads are those of the line that just ran.
+      const hits = this.readHits(m.takeReads());
+      if (hits.length > 0) {
+        const { w, read } = hits[0]!;
+        this.stopBy = w;
+        // gdb stops in the middle of the line that read, unless a call already left it.
+        const midLine = read.depth === e.depth;
+        if (midLine) {
+          this.mid = true;
+          this.lastLine[e.depth] = prev;
+          this.lineBefore[e.depth] = before;
+          this.replay = { event: e, prev: read.line };
+        }
+        const bp = midLine ? undefined : this.breakpointAt(e.line, prev, out);
+        done([
+          ...hits.flatMap((h) => ["", watchTitle(h.w), "", `Value = ${h.w.old}`]),
+          ...(bp !== undefined ? this.breakpointStop(bp, e.line) : this.location(0, this.mid)),
+        ]);
+        return false;
+      }
+
       for (const w of this.watches) {
         if (!w.enabled || e.depth < w.depth) continue;
-        const now = this.valueText(w.expr, w.depth === 0 ? m.depth : m.depth - w.depth);
+        const now = this.watchValue(w);
         if (now !== null && now !== w.old) {
           const old = w.old;
           w.old = now;
-          w.hits++;
-          if (w.ignore > 0) {
-            w.ignore--;
-            continue;
-          }
+          // A read watchpoint follows writes without stopping.
+          if (w.mode === "rwatch" || !this.hitsWatch(w)) continue;
           this.stopBy = w;
           // A `for` header writes in its init or step, and gdb stops in the middle of that line.
           const inHeader =
@@ -430,7 +495,7 @@ class Engine implements GdbSession {
           const bp = inHeader ? undefined : this.breakpointAt(e.line, prev, out);
           done([
             "",
-            `Hardware watchpoint ${String(w.id)}: ${w.label}`,
+            watchTitle(w),
             "",
             `Old value = ${old}`,
             `New value = ${now}`,
@@ -692,13 +757,15 @@ class Engine implements GdbSession {
       out.push("No breakpoints, watchpoints, tracepoints, or catchpoints.");
       return;
     }
-    out.push("Num     Type           Disp Enb Address            What");
+    // gdb widens the type column to the longest type listed.
+    const width = Math.max(14, ...this.watches.map((w) => WATCH_TYPE[w.mode].length)) + 1;
+    out.push(`Num     ${"Type".padEnd(width)}Disp Enb Address            What`);
     const rows: { id: number; text: string[] }[] = [];
     for (const b of this.bps) {
       const f = this.funcs.get(b.func);
       const sig = `${b.func}(${(f?.params ?? []).map((p) => typeName(p.type)).join(", ")})`;
       const text = [
-        `${String(b.id).padEnd(8)}${"breakpoint".padEnd(15)}${(b.temporary ? "del" : "keep").padEnd(5)}${b.enabled ? "y" : "n"}   ADDR ${b.bare ? "" : `in ${sig} at `}${this.file}:${String(b.line)}`,
+        `${String(b.id).padEnd(8)}${"breakpoint".padEnd(width)}${(b.temporary ? "del" : "keep").padEnd(5)}${b.enabled ? "y" : "n"}   ADDR ${b.bare ? "" : `in ${sig} at `}${this.file}:${String(b.line)}`,
       ];
       if (b.cond !== null) text.push(`\tstop only if ${b.cond}`);
       if (b.hits > 0)
@@ -708,7 +775,7 @@ class Engine implements GdbSession {
     }
     for (const w of this.watches) {
       const text = [
-        `${String(w.id).padEnd(8)}${"hw watchpoint".padEnd(15)}${"keep".padEnd(5)}${w.enabled ? "y" : "n"}                      ${w.label}`,
+        `${String(w.id).padEnd(8)}${WATCH_TYPE[w.mode].padEnd(width)}${"keep".padEnd(5)}${w.enabled ? "y" : "n"}                      ${w.label}`,
       ];
       if (w.hits > 0)
         text.push(`\tbreakpoint already hit ${String(w.hits)} time${w.hits === 1 ? "" : "s"}`);
@@ -719,15 +786,20 @@ class Engine implements GdbSession {
   }
 
   private watch(a: Extract<GdbAction, { kind: "watch" }>, out: string[]): void {
-    if (a.mode !== "watch") {
-      // The engine does not see reads: a read watchpoint would never stop.
-      out.push(`Comando "${a.mode}" não faz parte deste treino.`);
-      return;
-    }
     const current = evalGdbCommand(`print ${a.expr}`, this.scope());
     if (!current.ok) {
       out.push(gdbError(current.error));
       return;
+    }
+    let place = { address: 0n, size: 0 };
+    if (a.mode !== "watch") {
+      const target = evalExpr(a.expr, this.scope());
+      // Only something in memory can be read.
+      if (target.kind === "synthetic-array" || target.addr === undefined) {
+        out.push(`Comando "${a.mode}" não faz parte deste treino.`);
+        return;
+      }
+      place = { address: target.addr, size: sizeOf(target.type) };
     }
     const probe = this.machine ?? this.prepare();
     const globalOnly = evalGdbCommand(`print ${a.expr}`, probe.memory(probe.depth)).ok;
@@ -735,7 +807,8 @@ class Engine implements GdbSession {
       id: this.nextId++,
       expr: a.expr,
       label: a.expr,
-      mode: "watch",
+      mode: a.mode,
+      ...place,
       depth: globalOnly || !this.running ? 0 : probe.depth - this.selected,
       old: current.output,
       enabled: true,
@@ -744,7 +817,32 @@ class Engine implements GdbSession {
       left: false,
     };
     this.watches.push(w);
-    out.push(`Hardware watchpoint ${String(w.id)}: ${a.expr}`);
+    out.push(watchTitle(w));
+  }
+
+  private setVar(a: Extract<GdbAction, { kind: "set-var" }>, out: string[]): void {
+    const refuse = () => out.push('Comando "set var" não faz parte deste treino.');
+    // Only a whole variable can be assigned: not an element, a member or a dereference.
+    if (!/^[A-Za-z_]\w*$/.test(a.target)) return void refuse();
+    const state = this.scope();
+    const binding = state.vars.get(a.target);
+    if (binding === undefined) {
+      out.push(`No symbol "${a.target}" in current context.`);
+      return;
+    }
+    if (this.notRunning(out)) return;
+    let value;
+    try {
+      value = evalExpr(a.expr, state);
+    } catch (err) {
+      out.push(gdbError(err instanceof Error ? err.message : String(err)));
+      return;
+    }
+    const { kind } = binding.type;
+    if (value.kind !== "scalar" || kind === "array" || kind === "struct") return void refuse();
+    this.machine!.assign(this.selected, a.target, value.raw);
+    // The debugger's own write is not a change for a watchpoint to report.
+    for (const w of this.watches) w.old = this.watchValue(w) ?? w.old;
   }
 
   private prepare(): Machine {
@@ -920,12 +1018,13 @@ class Engine implements GdbSession {
         this.list(out);
         return;
       case "set-var":
+        this.setVar(action, out);
+        return;
       case "catch":
       case "quit":
       case "launch":
       case "repeat": {
-        const name = action.kind === "set-var" ? "set var" : text.split(/\s+/)[0]!;
-        out.push(`Comando "${name}" não faz parte deste treino.`);
+        out.push(`Comando "${text.split(/\s+/)[0]!}" não faz parte deste treino.`);
         return;
       }
     }

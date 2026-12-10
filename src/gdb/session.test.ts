@@ -560,6 +560,14 @@ describe("T126 set var, rwatch and awatch", () => {
     expect(s.exec("continue")).toMatch(/^4$/m);
   });
 
+  it("set var on a watched variable does not count as a stop of its watch", () => {
+    const s = two();
+    s.exec("watch limit");
+    s.exec("set var limit = 10");
+    s.exec("delete 1");
+    expect(s.exec("continue")).not.toContain("Old value");
+  });
+
   it("rwatch stops in the middle of the line that reads the variable", () => {
     const s = two();
     expect(s.exec("rwatch limit")).toBe("Hardware read watchpoint 2: limit");
@@ -619,5 +627,53 @@ describe("T126 set var, rwatch and awatch", () => {
       expect(out).not.toBeNull();
       expect(out).not.toContain("não faz parte deste treino");
     }
+  });
+});
+
+describe("T126 edges of set var and read watchpoints", () => {
+  it.each(["set var a[0] = 9", "set var a = 3"])("%s is outside the drill", (typed) => {
+    expect(two().exec(typed)).toBe('Comando "set var" não faz parte deste treino.');
+  });
+
+  it("set var with an unknown name in the value reports gdb's missing symbol", () => {
+    expect(two().exec("set var limit = foo")).toBe('No symbol "foo" in current context.');
+  });
+
+  it("set var on a global before run says the program is not running", () => {
+    const s = createGdbSession(src(["int g = 1;", "int main() {", "  return g;", "}"]), "");
+    expect(s.exec("set var g = 2")).toBe("The program is not being run.");
+  });
+
+  it("rwatch on a constant sets nothing", () => {
+    const s = two();
+    expect(s.exec("rwatch 5")).toBe('Comando "rwatch" não faz parte deste treino.');
+    expect(s.exec("info breakpoints")).not.toContain("read watchpoint");
+  });
+
+  it("rwatch skips ignored reads and stays quiet on a write", () => {
+    const s = two();
+    s.exec("delete");
+    s.exec("rwatch limit");
+    s.exec("ignore 2 100");
+    expect(s.exec("continue")).not.toContain("Value =");
+  });
+
+  it("rwatch on a value passed to a function stops inside the call", () => {
+    const code = src([
+      "int id(int v) {",
+      "  return v;",
+      "}",
+      "int main() {",
+      "  int x = 4;",
+      "  int y = id(x);",
+      "  return y - 4;",
+      "}",
+    ]);
+    const s = createGdbSession(code, "");
+    s.exec("break 9");
+    s.exec("run");
+    s.exec("rwatch x");
+    const out = s.exec("continue");
+    expect(out).toContain("Value = 4\nid (v=4) at sol.cpp:5");
   });
 });
