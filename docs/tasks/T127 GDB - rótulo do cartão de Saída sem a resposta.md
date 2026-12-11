@@ -1,7 +1,7 @@
 ---
 id: T127
 title: GDB - rótulo do cartão de Saída sem a resposta
-status: review
+status: done
 branch: task/T127-gdb-out-card-label
 depends_on: [T28]
 adrs: []
