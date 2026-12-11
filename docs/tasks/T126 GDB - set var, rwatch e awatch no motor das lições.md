@@ -1,7 +1,7 @@
 ---
 id: T126
 title: GDB - set var, rwatch e awatch no motor das lições
-status: review
+status: done
 branch: task/T126-gdb-set-var
 depends_on: [T121]
 adrs: [ADR-T126-1]
