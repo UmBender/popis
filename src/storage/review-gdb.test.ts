@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { sessionKc, SESSION_ITEMS } from "../gdb/bugs";
 import { GDB_CMD_KINDS, generateCommandItem } from "../gdb/cmd-drill";
 import { GDB_OUT_KINDS, GDB_OUT_LEVELS, generateOutputItem } from "../gdb/out-drill";
 import type { GdbOutItemResult } from "../gdb/out-round";
 import type { GdbItemResult } from "../gdb/round";
 import type { TrainingEvent } from "../stats/event";
+import { newCard } from "../stats/fsrs";
 import { memoryStore } from "./history";
 import {
   loadReviewCards,
@@ -143,7 +144,7 @@ describe("gdb review cards (T28 AC-1)", () => {
     if (card.kind !== "gdb-out") throw new Error("kind");
     expect(card.kc).toBe(outItem.kc);
     expect(card.item).toEqual(outItem);
-    expect(card.label).toBe(`${outItem.command} → ${outItem.canonical}`);
+    expect(card.label).toBe(outItem.command);
   });
 
   it("output review skips a right value even when it is slow", () => {
@@ -201,5 +202,80 @@ describe("gdb review cards (T28 AC-1)", () => {
     >[];
     store.setItem(REVIEW_CARDS_KEY, JSON.stringify([{ ...stored, item: undefined }]));
     expect(loadReviewCards(store)).toEqual([]);
+  });
+});
+
+describe("gdb-out label migration (T127 AC-2)", () => {
+  /** A literal stored output card, as T28 shaped it: the label carries the answer. */
+  function oldDeck(label: string, item: object = { command: outItem.command }): string {
+    const card = {
+      id: "gdb.out#9#0",
+      kind: "gdb-out",
+      kc: outItem.kc,
+      item,
+      label,
+      card: newCard(NOW),
+    };
+    return JSON.stringify([card]);
+  }
+
+  function storeWith(deck: string) {
+    const store = memoryStore();
+    store.setItem(REVIEW_CARDS_KEY, deck);
+    return store;
+  }
+
+  it.each([
+    ["the canonical value", `${outItem.command} → ${outItem.canonical}`],
+    ["a value with an arrow", `${outItem.command} → a → b`],
+    ["an already clean label", outItem.command],
+  ])("loadReviewCards with %s shows and stores only the command", (_name, label) => {
+    const store = storeWith(oldDeck(label));
+
+    const cards = loadReviewCards(store);
+
+    expect(cards).toMatchObject([
+      { kind: "gdb-out", label: outItem.command, item: { command: outItem.command } },
+    ]);
+    expect(JSON.parse(store.getItem(REVIEW_CARDS_KEY) ?? "[]")).toEqual(cards);
+  });
+
+  it("loadReviewCards leaves the labels of the other kinds untouched", () => {
+    const store = memoryStore();
+    recordGdbCommandReview(store, [{ result: cmdResult({ ok: false }), item: cmdItem }], [], NOW);
+    recordGdbSessionReview(store, sessionItem, false, 30_000, NOW);
+    const [old] = JSON.parse(oldDeck(`${outItem.command} → 1`)) as object[];
+    const others = JSON.parse(store.getItem(REVIEW_CARDS_KEY) ?? "[]") as object[];
+    store.setItem(REVIEW_CARDS_KEY, JSON.stringify([...others, old]));
+
+    const cards = loadReviewCards(store);
+
+    expect(cards.map((c) => (c.kind === "calc" ? c.prompt : c.label))).toEqual([
+      cmdItem.prompt,
+      sessionItem.title,
+      outItem.command,
+    ]);
+  });
+
+  it("loadReviewCards on a migrated deck does not write again", () => {
+    const store = storeWith(oldDeck(`${outItem.command} → ${outItem.canonical}`));
+    const first = loadReviewCards(store);
+    const setItem = vi.spyOn(store, "setItem");
+
+    const second = loadReviewCards(store);
+
+    expect(second).toEqual(first);
+    expect(second.map((c) => (c.kind === "gdb-out" ? c.label : null))).toEqual([outItem.command]);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("loadReviewCards keeps the label of an output card without a command", () => {
+    const store = storeWith(oldDeck("antigo", {}));
+    const setItem = vi.spyOn(store, "setItem");
+
+    const cards = loadReviewCards(store);
+
+    expect(cards).toMatchObject([{ kind: "gdb-out", label: "antigo" }]);
+    expect(setItem).not.toHaveBeenCalled();
   });
 });

@@ -241,9 +241,21 @@ function isReviewCard(value: unknown): value is ReviewCard {
   return false;
 }
 
+/** An output card's label is only its command: older ones carried the answer (T127 AC-2). */
+function withCommandLabel(card: ReviewCard): ReviewCard {
+  if (card.kind !== "gdb-out") return card;
+  const command: unknown = card.item.command;
+  if (typeof command !== "string" || card.label === command) return card;
+  return { ...card, label: command };
+}
+
+/** Loads the deck, storing it again when a card had to be migrated. */
 export function loadReviewCards(store: KeyValueStore): ReviewCard[] {
   const raw = readJson(store, REVIEW_CARDS_KEY);
-  return Array.isArray(raw) ? raw.filter(isReviewCard) : [];
+  const stored = Array.isArray(raw) ? raw.filter(isReviewCard) : [];
+  const cards = stored.map(withCommandLabel);
+  if (cards.some((card, idx) => card !== stored[idx])) saveReviewCards(store, cards);
+  return cards;
 }
 
 export function saveReviewCards(store: KeyValueStore, cards: readonly ReviewCard[]): void {
@@ -508,7 +520,7 @@ export function recordGdbOutputReview(
         kind: "gdb-out",
         kc: item.kc,
         item,
-        label: `${item.command} → ${item.canonical}`,
+        label: item.command,
       },
       create: !ok,
       ok,
