@@ -1,7 +1,7 @@
 ---
 id: T124
 title: GDB - hora errada nos eventos da Sessão
-status: review
+status: done
 branch: task/T124-gdb-session-event-time
 depends_on: []
 adrs: []
