@@ -1,7 +1,7 @@
 // Bug: the T53 session engine printed nothing for commands the drill parser
 // knows but the session does not run (set var, catch, quit, gdb ./sol), so the
 // person could think "set var" changed the variable. The session answers that
-// the command is not part of this drill, as it does for rwatch and awatch.
+// the command is not part of this drill (set var runs since T126).
 import { describe, expect, it } from "vitest";
 import { createGdbSession } from "../../src/gdb/session";
 
@@ -26,7 +26,7 @@ const SUM = [
 
 describe("regression T53 session-unsupported-commands", () => {
   it.each([
-    ["set var ans = 10", "set var"],
+    ["gdb ./sol", "gdb"],
     ["catch throw", "catch"],
     ["quit", "quit"],
   ])("%s is reported as outside the drill", (typed, name) => {

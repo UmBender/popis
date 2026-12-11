@@ -39,6 +39,15 @@ export type ExecEvent =
     }
   | { readonly kind: "fault"; readonly signal: Signal };
 
+/** A read of program memory by the program itself (ADR-T126-1). */
+export type MemoryRead = {
+  readonly address: bigint;
+  readonly size: number;
+  /** The line being run by the activation that read. */
+  readonly line: number;
+  readonly depth: number;
+};
+
 /** A scalar argument, or the bytes of a struct passed by value. */
 type ArgValue = bigint | Uint8Array;
 
@@ -68,6 +77,8 @@ type Activation = {
 
 const BASE_ADDR = 0x10000n;
 const FRAME_ALIGN = 16;
+/** Far more than one line can read: past it, nobody is taking the log. */
+const READ_LOG_LIMIT = 1000;
 
 class Fault extends Error {
   constructor(readonly signal: Signal) {
@@ -127,6 +138,7 @@ export class Machine {
   private readonly input: InputReader;
   private readonly stepLimit: number;
   private written = "";
+  private reads: MemoryRead[] = [];
 
   constructor(
     private readonly program: ProgramAst,
@@ -177,6 +189,7 @@ export class Machine {
       } else if (request.value.kind === "line") {
         if (++steps > this.stepLimit) return { kind: "step-limit", limit: this.stepLimit };
         top.line = request.value.line;
+        if (this.reads.length > READ_LOG_LIMIT) this.reads = [];
         yield { kind: "line", line: top.line, depth: this.stack.length };
       } else {
         const { func, args, statementCall } = request.value;
@@ -220,7 +233,21 @@ export class Machine {
     return Number(offset);
   }
 
+  /** A read by the program, which a read watchpoint can see. */
   private load(address: bigint, type: CType): bigint {
+    const value = this.peek(address, type);
+    this.logRead(address, sizeOf(type));
+    return value;
+  }
+
+  private logRead(address: bigint, size: number): void {
+    const depth = this.stack.length;
+    const { line } = this.stack[depth - 1]!;
+    this.reads.push({ address, size, line, depth });
+  }
+
+  /** A read that leaves no trace: the debugger's own. */
+  private peek(address: bigint, type: CType): bigint {
     const size = sizeOf(type);
     const offset = this.locate(address, size);
     const raw = readLittleEndian(this.bytes, offset, size, isSignedType(type));
@@ -243,6 +270,7 @@ export class Machine {
     if (type.kind !== "struct") return yield* this.value(expr, base);
     const address = yield* this.address(expr, base);
     const offset = this.locate(address, sizeOf(type));
+    this.logRead(address, sizeOf(type));
     return this.bytes.slice(offset, offset + sizeOf(type));
   }
 
@@ -387,6 +415,7 @@ export class Machine {
         const end = this.bytes.indexOf(0, start);
         // Without a terminator the read runs off the end of memory.
         if (end < 0) throw new Fault("SIGSEGV");
+        this.logRead(value, end - start + 1);
         this.written += new TextDecoder().decode(this.bytes.subarray(start, end));
         break;
       }
@@ -516,7 +545,7 @@ export class Machine {
   private argumentText(param: VarDecl, base: number): string {
     const { type } = param;
     if (type.kind === "struct") return "...";
-    const raw = this.load(this.addressOf(param, base), type);
+    const raw = this.peek(this.addressOf(param, base), type);
     const text = formatValue({ kind: "scalar", type, raw }, this.state([]), undefined, {
       topLevel: false,
     });
@@ -572,6 +601,21 @@ export class Machine {
       vars: new Map(bindings.map((binding) => [binding.name, binding])),
       types: this.program.structs,
     };
+  }
+
+  /** The program's reads since the last call, oldest first; empties the log. */
+  takeReads(): MemoryRead[] {
+    const reads = this.reads;
+    this.reads = [];
+    return reads;
+  }
+
+  /** `set var`: stores `value`, converted to the variable's type; false when `name` is not in scope. */
+  assign(level: number, name: string, value: bigint): boolean {
+    const binding = this.memory(level).vars.get(name);
+    if (binding === undefined) return false;
+    this.store(binding.addr, binding.type, value);
+    return true;
   }
 
   /** Memory of the frame at `level`; with no frame left, only the globals. */
