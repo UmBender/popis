@@ -52,7 +52,7 @@ Achado durante a T127; já está na `main`.
 ## Subtasks
 
 - [x] Spec
-- [ ] Testes
+- [x] Testes
 - [ ] Comportamento (AC-1)
 - [ ] Qualidade
 - [ ] Docs
@@ -65,3 +65,6 @@ Achado durante a T127; já está na `main`.
   intacto o contrato de `GdbOutputItem`/`MemoryState` e a compatibilidade com
   baralhos antigos em JSON simples (seguindo o padrão do plano em
   `.batch/plan.md`).
+- 2026-12-14 — passo 4 (modelos) sem código: não há tipos nem assinaturas
+  novos; a correção usa replacer/reviver interno em `loadReviewCards` e
+  `saveReviewCards`.
