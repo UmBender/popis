@@ -1,6 +1,6 @@
 // Simulated gdb session over the T27 interpreter (T53 AC-1): prints like gdb 18.1,
 // with addresses as `ADDR` and the process number as `N`.
-import { parseCommand, type GdbAction, type Location } from "./commands";
+import { parseCommand, resolveCommandName, type GdbAction, type Location } from "./commands";
 import type { GdbCommandExercise, GdbLessonExercise } from "./curriculum";
 import { evalGdbCommand } from "./format";
 import { evalExpr } from "./expr";
@@ -82,6 +82,43 @@ const SIGNAL_TEXT: Record<Signal, string> = {
   SIGSEGV: "Segmentation fault",
   SIGFPE: "Arithmetic exception",
 };
+
+/** Splits `<lhs> = <rhs>` on the first top-level `=`, ignoring `==`, `!=`, `<=`, `>=` and quotes. */
+function findTopLevelAssign(arg: string): { target: string; expr: string } | null {
+  let depth = 0;
+  for (let i = 0; i < arg.length; i++) {
+    const ch = arg[i]!;
+    if (ch === "'" || ch === '"') {
+      i += 1;
+      while (i < arg.length) {
+        if (arg[i] === "\\") i += 2;
+        else if (arg[i] === ch) break;
+        else i += 1;
+      }
+      continue;
+    }
+    if (ch === "(" || ch === "[") {
+      depth += 1;
+      continue;
+    }
+    if (ch === ")" || ch === "]") {
+      if (depth > 0) depth -= 1;
+      continue;
+    }
+    if (depth === 0 && ch === "=") {
+      const prev = i > 0 ? arg[i - 1] : "";
+      const next = i + 1 < arg.length ? arg[i + 1] : "";
+      if (prev === "=" || next === "=" || prev === "!" || prev === "<" || prev === ">") {
+        continue;
+      }
+      const target = arg.slice(0, i).trim();
+      const expr = arg.slice(i + 1).trim();
+      if (target.length === 0 || expr.length === 0) return null;
+      return { target, expr };
+    }
+  }
+  return null;
+}
 
 /** The evaluator's errors, worded like gdb. */
 function gdbError(error: string): string {
@@ -746,6 +783,22 @@ class Engine implements GdbSession {
   }
 
   private print(expr: string, out: string[]): void {
+    const assignMatch = /^(?:p|print)(?:\/([a-z0-9]+))?\s+([\s\S]+)$/.exec(expr.trim());
+    if (assignMatch !== null) {
+      const assigned = findTopLevelAssign(assignMatch[2]!);
+      if (assigned !== null) {
+        const fmt = assignMatch[1] === undefined ? "" : `/${assignMatch[1]}`;
+        if (fmt !== "") {
+          const check = evalGdbCommand(`print${fmt} 0`, this.scope());
+          if (!check.ok) {
+            out.push(gdbError(check.error));
+            return;
+          }
+        }
+        if (!this.assignVar("print", assigned.target, assigned.expr, out)) return;
+        expr = `print${fmt} ${assigned.target}`;
+      }
+    }
     const r = evalGdbCommand(expr, this.scope());
     if (!r.ok) out.push(gdbError(r.error));
     else if (r.kind === "print") out.push(`$${String(++this.history)} = ${r.output}`);
@@ -820,37 +873,42 @@ class Engine implements GdbSession {
     out.push(watchTitle(w));
   }
 
-  private setVar(a: Extract<GdbAction, { kind: "set-var" }>, out: string[]): void {
+  private assignVar(commandName: string, target: string, expr: string, out: string[]): boolean {
     const refuse = (): void => {
-      out.push('Comando "set var" não faz parte deste treino.');
+      out.push(`Comando "${commandName}" não faz parte deste treino.`);
     };
     // Only a whole variable can be assigned: not an element, a member or a dereference.
-    if (!/^[A-Za-z_]\w*$/.test(a.target)) {
+    if (!/^[A-Za-z_]\w*$/.test(target)) {
       refuse();
-      return;
+      return false;
     }
     const state = this.scope();
-    const binding = state.vars.get(a.target);
+    const binding = state.vars.get(target);
     if (binding === undefined) {
-      out.push(`No symbol "${a.target}" in current context.`);
-      return;
+      out.push(`No symbol "${target}" in current context.`);
+      return false;
     }
-    if (this.notRunning(out)) return;
+    if (this.notRunning(out)) return false;
     let value;
     try {
-      value = evalExpr(a.expr, state);
+      value = evalExpr(expr, state);
     } catch (err) {
       out.push(gdbError(err instanceof Error ? err.message : String(err)));
-      return;
+      return false;
     }
     const { kind } = binding.type;
     if (value.kind !== "scalar" || kind === "array" || kind === "struct") {
       refuse();
-      return;
+      return false;
     }
-    this.machine!.assign(this.selected, a.target, value.raw);
+    this.machine!.assign(this.selected, target, value.raw);
     // The debugger's own write is not a change for a watchpoint to report.
     for (const w of this.watches) w.old = this.watchValue(w) ?? w.old;
+    return true;
+  }
+
+  private setVar(a: Extract<GdbAction, { kind: "set-var" }>, out: string[]): void {
+    this.assignVar("set var", a.target, a.expr, out);
   }
 
   private prepare(): Machine {
@@ -1067,15 +1125,22 @@ class Engine implements GdbSession {
     this.commandCount++;
     const out: string[] = [];
     try {
-      const printLike = /^(?:p|print|inspect|call|x|whatis|ptype)(?:\/[a-z0-9]+)?(?:\s|$)/.test(
-        text,
-      );
+      const headMatch = /^([a-z]+)(?:\/([a-z0-9]+))?(?:\s+([\s\S]+))?$/.exec(text);
+      const resolvedHead = headMatch !== null ? resolveCommandName(headMatch[1]!) : null;
+      const isPrintPrefix =
+        headMatch !== null &&
+        (headMatch[2] !== undefined || headMatch[3] !== undefined) &&
+        resolvedHead?.ok === true &&
+        (resolvedHead.command === "print" || resolvedHead.command === "call");
+      const printLike =
+        isPrintPrefix ||
+        /^(?:p|print|inspect|call|x|whatis|ptype)(?:\/[a-z0-9]+)?(?:\s|$)/.test(text);
       const output = /^output\s+(.+)$/.exec(text);
       if (output !== null) {
         const r = evalGdbCommand(`print ${output[1]!}`, this.scope());
         out.push(r.ok ? r.output : gdbError(r.error));
       } else if (printLike) {
-        this.print(text.replace(/^(?:inspect|call)\b/, "print"), out);
+        this.print(isPrintPrefix ? text.replace(/^[a-z]+/, "print") : text, out);
       } else if (/^f(?:rame)?$/.test(text)) {
         if (this.running) this.selectFrame(this.selected, out);
         else out.push("No stack.");
