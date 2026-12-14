@@ -167,7 +167,6 @@ export function NotebookTypingScreen({
   const [edition, setEdition] = useState<NotebookEdition>("core");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
-  const [openCategories, setOpenCategories] = useState<ReadonlySet<string>>(() => new Set());
   const [results, setResults] = useState<readonly NotebookResult[]>(() =>
     loadNotebookResults(store),
   );
@@ -196,7 +195,7 @@ export function NotebookTypingScreen({
     }
     return categories.flatMap((c) => {
       const items = byCategory.get(c);
-      return items !== undefined && items.length > 0 ? [{ category: c, items }] : [];
+      return items !== undefined ? [{ category: c, items }] : [];
     });
   }, [categories, visible]);
 
@@ -342,10 +341,7 @@ export function NotebookTypingScreen({
                 { value: "extended", label: "Extended" },
               ]}
               value={edition}
-              onChange={(next) => {
-                setEdition(next);
-                setOpenCategories(new Set());
-              }}
+              onChange={setEdition}
             />
             <label>
               Categoria{" "}
@@ -353,7 +349,6 @@ export function NotebookTypingScreen({
                 value={activeCategory}
                 onChange={(e) => {
                   setCategory(e.target.value);
-                  setOpenCategories(new Set());
                 }}
               >
                 <option value="">Todas</option>
@@ -371,7 +366,6 @@ export function NotebookTypingScreen({
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                setOpenCategories(new Set());
               }}
             />
           </div>
@@ -386,74 +380,60 @@ export function NotebookTypingScreen({
         </Card>
 
         <div className="notebook-groups" data-testid="notebook-list">
-          {groups.map(({ category: groupCategory, items }) => {
-            const isOpen = autoExpanded || openCategories.has(groupCategory);
-            return (
-              <details
-                key={groupCategory}
-                className="notebook-group"
-                data-category={groupCategory}
-                open={isOpen}
-                onToggle={(e) => {
-                  if (autoExpanded) return;
-                  const nextOpen = e.currentTarget.open;
-                  setOpenCategories((prev) => {
-                    if (prev.has(groupCategory) === nextOpen) return prev;
-                    const next = new Set(prev);
-                    if (nextOpen) next.add(groupCategory);
-                    else next.delete(groupCategory);
-                    return next;
-                  });
-                }}
-              >
-                <summary className="notebook-group-summary">
-                  {`${groupCategory} (${String(items.length)})`}
-                </summary>
-                <ul className="notebook-list">
-                  {items.map((t) => {
-                    const history = templateHistory(results, t.id);
-                    return (
-                      <li key={t.id}>
-                        <button
-                          type="button"
-                          className="notebook-item"
-                          data-template-id={t.id}
-                          onClick={() => {
-                            start([t]);
-                          }}
-                        >
-                          <strong>{plainLatex(t.title)}</strong>
-                          {t.summary !== "" && (
-                            <span className="muted"> {plainLatex(t.summary)}</span>
-                          )}
-                          {history.bestMs !== null && (
-                            <>
-                              {" "}
-                              <span
-                                data-testid="template-best"
-                                data-trend={history.trend ?? undefined}
-                              >
-                                {seconds(history.bestMs)}
+          {groups.map(({ category: groupCategory, items }) => (
+            <details
+              key={`${groupCategory}:${edition}:${autoExpanded ? "open" : "closed"}`}
+              className="notebook-group"
+              data-category={groupCategory}
+              open={autoExpanded}
+            >
+              <summary className="notebook-group-summary">
+                {`${groupCategory} (${String(items.length)})`}
+              </summary>
+              <ul className="notebook-list">
+                {items.map((t) => {
+                  const history = templateHistory(results, t.id);
+                  return (
+                    <li key={t.id}>
+                      <button
+                        type="button"
+                        className="notebook-item"
+                        data-template-id={t.id}
+                        onClick={() => {
+                          start([t]);
+                        }}
+                      >
+                        <strong>{plainLatex(t.title)}</strong>
+                        {t.summary !== "" && (
+                          <span className="muted"> {plainLatex(t.summary)}</span>
+                        )}
+                        {history.bestMs !== null && (
+                          <>
+                            {" "}
+                            <span
+                              data-testid="template-best"
+                              data-trend={history.trend ?? undefined}
+                            >
+                              {seconds(history.bestMs)}
+                            </span>
+                            {history.trend !== null && (
+                              <span aria-hidden="true">
+                                {history.trend === "faster"
+                                  ? " ↓"
+                                  : history.trend === "slower"
+                                    ? " ↑"
+                                    : " →"}
                               </span>
-                              {history.trend !== null && (
-                                <span aria-hidden="true">
-                                  {history.trend === "faster"
-                                    ? " ↓"
-                                    : history.trend === "slower"
-                                      ? " ↑"
-                                      : " →"}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </details>
-            );
-          })}
+                            )}
+                          </>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ))}
         </div>
       </div>
     );
