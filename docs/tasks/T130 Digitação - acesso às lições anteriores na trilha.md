@@ -1,7 +1,7 @@
 ---
 id: T130
 title: Digitação - acesso às lições anteriores na trilha
-status: in-progress
+status: review
 branch: task/T130-typing-learn-previous-lessons
 depends_on: [T117]
 adrs: []
@@ -70,13 +70,16 @@ Critérios de aceitação e testes que os provam:
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T130): specify access to previous typing lessons`
-- [ ] tests — `test(T130): test reopening completed units and lessons`
-- [ ] behaviour — `feat(T130): keep completed units and lessons accessible`
-- [ ] quality — `chore(T130): clean up typing learn unit rows`
-- [ ] docs — `docs(T130): mark task ready for review`
+- [x] tests — `test(T130): test reopening completed units and lessons`
+- [x] behaviour — `feat(T130): keep completed units and lessons accessible`
+- [x] quality — `chore(T130): clean up typing learn unit rows`
+- [x] docs — `docs(T130): mark task ready for review`
 
 ## Log
 
 - 2026-12-14 — task criada.
 - 2026-12-14 — spec fechado (AC-1..AC-4 com nomes dos testes); passo de modelos omitido porque a mudança é apenas de UI em `UnitRow` (`TypingLearnScreen.tsx`), sem novos tipos ou assinaturas exportadas.
 - 2026-12-14 — UNATTENDED CHOICE: quando `nextUnit === null` (trilha completa), todas as unidades iniciam recolhidas (`open = false`) como `<details>` expansíveis com `X/Y concluídas`, mantendo comportamento uniforme para todas as unidades concluídas.
+- 2026-12-14 — behaviour implementado em `TypingLearnScreen.tsx` (`UnitRow` com `<details open={current}>`, `<summary className="unit-summary">` com contagem `{done}/{total} concluídas`, chave incluindo `layout` e `current` para reiniciar o estado ao trocar de layout) e `TypingLearnScreen.css`.
+- 2026-12-14 — quality: removido estado local redundante em `UnitRow` (mantendo `<details open={current}>` nativo) e adicionado teste para reset da expansão ao trocar o layout (`ABNT2` / `US`). Cobertura direcionada em `src/ui/TypingLearnScreen.tsx`: 100% statements/functions/lines e 97,46% branches. Verificado `npm run typecheck`, `npm run format:check`, `npm run build`, `npx eslint --max-warnings 0` nos arquivos alterados e `npm run test` (403 arquivos, 6912 testes passando; 2 testes `hasSystemdRun()` ignorados no sandbox). `npm run lint` completo atingiu o teto `MemoryHigh` de 1280 MiB compartilhado com o agente no cgroup (será revalidado pelo runner no `npm run check` após o encerramento da sessão), e `tests/e2e/typing-learn.spec.ts` não pôde rodar no sandbox por ausência do binário do Chromium.
+- 2026-12-14 — Manual checks: expandir uma unidade concluída em *Digitação → Aprender*, refazer uma lição anterior e conferir visualmente o `<summary>` e o triângulo de expansão nos layouts `ABNT2` e `US`.
