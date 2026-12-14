@@ -1,7 +1,7 @@
 ---
 id: T128
 title: GDB - cartão de Saída não é gravado no Revisar
-status: todo
+status: in-progress
 branch: task/T128-gdb-out-card-persist
 depends_on: [T28]
 adrs: []
@@ -29,8 +29,16 @@ Achado durante a T127; já está na `main`.
   se perdem.
 
 - **AC-1** — um cartão de Saída gravado é lido de volta com um item que o
-  Revisar consegue abrir e corrigir. *Teste:* regressão em
-  `tests/regressions/`, commitada vermelha antes da correção.
+  Revisar consegue abrir e corrigir, preservando o restante do baralho e a
+  compatibilidade com cartões antigos já gravados sem tags.
+  - `tests/regressions/T128-gdb-out-card-persist.test.ts`:
+    `recordGdbOutputReview` grava itens gerados com `BigInt`/`MemoryState`
+    (todos os níveis e tipos) e `loadReviewCards` os lê de volta iguais,
+    sem perder cartões concomitantes no baralho; o cartão abre no Revisar
+    (`GdbReviewCard`) e corrige via `checkOutput`.
+  - `src/storage/review-gdb.test.ts`: round-trip de `gdb-out` via
+    `loadReviewCards` (incluindo `MemoryState` com `bigint`, `Uint8Array` e
+    `Map`) e compatibilidade retroativa com cartões antigos em JSON simples.
 
 ## Out of scope
 
@@ -41,6 +49,19 @@ Achado durante a T127; já está na `main`.
 - `src/storage/review.ts` e seus testes
 - `tests/regressions/T128-gdb-out-card-persist.test.ts`
 
+## Subtasks
+
+- [x] Spec
+- [ ] Testes
+- [ ] Comportamento (AC-1)
+- [ ] Qualidade
+- [ ] Docs
+
 ## Log
 
 - 2026-12-10 — registrada durante a T127.
+- 2026-12-14 — UNATTENDED CHOICE: serializar `bigint`, `Map` e `Uint8Array`
+  com replacer/reviver JSON com tags em `src/storage/review.ts`, mantendo
+  intacto o contrato de `GdbOutputItem`/`MemoryState` e a compatibilidade com
+  baralhos antigos em JSON simples (seguindo o padrão do plano em
+  `.batch/plan.md`).
