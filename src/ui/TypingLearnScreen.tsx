@@ -221,15 +221,20 @@ export function TypingLearnScreen({
           <ResultView
             open={open}
             clock={clock}
-            hasNext={next !== null}
-            onNextStage={() => {
-              if (open.stage < 3) {
-                begin(open.unit, open.lesson, (open.stage + 1) as LessonStage);
-              }
-            }}
-            onNext={() => {
-              if (next !== null) begin(next.unit, next.lesson, next.stage.stage);
-            }}
+            onNextStage={
+              open.stage < 3
+                ? () => {
+                    begin(open.unit, open.lesson, (open.stage + 1) as LessonStage);
+                  }
+                : null
+            }
+            onNext={
+              open.stage === 3 && next !== null
+                ? () => {
+                    begin(next.unit, next.lesson, next.stage.stage);
+                  }
+                : null
+            }
             onRetry={() => {
               begin(open.unit, open.lesson, open.stage);
             }}
@@ -461,7 +466,6 @@ function LessonView({
 function ResultView({
   open,
   clock,
-  hasNext,
   onNextStage,
   onNext,
   onRetry,
@@ -469,9 +473,8 @@ function ResultView({
 }: {
   readonly open: Open;
   readonly clock: Clock;
-  readonly hasNext: boolean;
-  readonly onNextStage: () => void;
-  readonly onNext: () => void;
+  readonly onNextStage: (() => void) | null;
+  readonly onNext: (() => void) | null;
   readonly onRetry: () => void;
   readonly onBack: () => void;
 }): ReactNode {
@@ -503,12 +506,12 @@ function ResultView({
       )}
       {wrong.length > 0 ? <p>Teclas erradas: {wrong.map(keyCaption).join(" ")}</p> : null}
       <div className="typing-learn-actions">
-        {ok && stage < 3 ? (
+        {ok && onNextStage !== null ? (
           <button type="button" className="primary" onClick={onNextStage}>
             Próximo estágio
           </button>
         ) : null}
-        {ok && stage === 3 && hasNext ? (
+        {ok && onNext !== null ? (
           <button type="button" className="primary" onClick={onNext}>
             Próxima lição
           </button>

@@ -119,6 +119,14 @@ describe("typing learn storage", () => {
         us: {},
       },
     });
+    expect(
+      parseTypingLearn({
+        version: 2,
+        layout: "abnt2",
+        passed: { abnt2: [], us: [] },
+        stages: { abnt2: "bad", us: null },
+      }),
+    ).toEqual(EMPTY);
   });
 
   it("broken json and throwing stores fall back to empty progress", () => {

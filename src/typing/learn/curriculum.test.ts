@@ -273,9 +273,7 @@ describe("curriculum", () => {
     expect(isStageUnlocked(units, "home-row-1", 2, new Set(), {})).toBe(false);
     expect(isStageUnlocked(units, "home-row-1", 3, new Set(), { "home-row-1": [1] })).toBe(false);
     expect(isStageUnlocked(units, "home-row-1", 2, new Set(), { "home-row-1": [1] })).toBe(true);
-    expect(isStageUnlocked(units, "home-row-1", 3, new Set(), { "home-row-1": [1, 2] })).toBe(
-      true,
-    );
+    expect(isStageUnlocked(units, "home-row-1", 3, new Set(), { "home-row-1": [1, 2] })).toBe(true);
     expect(isStageUnlocked(units, "home-row-2", 1, new Set(), { "home-row-1": [1, 2] })).toBe(
       false,
     );
@@ -290,12 +288,13 @@ describe("curriculum", () => {
     expect(nextStage(units, new Set(), { "home-row-1": [1] })?.lesson.id).toBe("home-row-1");
     expect(nextStage(units, new Set(), { "home-row-1": [1] })?.stage.stage).toBe(2);
     expect(nextStage(units, new Set(), { "home-row-1": [1, 2] })?.stage.stage).toBe(3);
-    expect(
-      nextStage(units, new Set(["home-row-1"]), { "home-row-1": [1, 2, 3] })?.lesson.id,
-    ).toBe("home-row-2");
+    expect(nextStage(units, new Set(["home-row-1"]), { "home-row-1": [1, 2, 3] })?.lesson.id).toBe(
+      "home-row-2",
+    );
     expect(
       nextStage(units, new Set(["home-row-1"]), { "home-row-1": [1, 2, 3] })?.stage.stage,
     ).toBe(1);
+    expect(nextStage(units, new Set(), { "home-row-1": [1, 2, 3] })?.stage.stage).toBe(1);
 
     const all = new Set(units.flatMap((u) => u.lessons.map((l) => l.id)));
     expect(nextStage(units, all, {})).toBeNull();

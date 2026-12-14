@@ -58,7 +58,8 @@ describe("TypingLearnScreen flow", () => {
 
   it("back to the path leaves the result", () => {
     setup();
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const unit = within(screen.getByRole("listitem", { name: ABNT2[0]!.title }));
+    fireEvent.click(unit.getAllByRole("button")[0]!);
     typeAll();
     fireEvent.click(
       within(screen.getByRole("region", { name: "Resultado" })).getByRole("button", {
@@ -66,6 +67,11 @@ describe("TypingLearnScreen flow", () => {
       }),
     );
     expect(screen.getByRole("button", { name: "Continuar" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    typeAll();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
   });
 
   it("keys after the end of the lesson and modified keys change nothing", () => {
