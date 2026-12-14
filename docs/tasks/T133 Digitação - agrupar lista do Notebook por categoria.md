@@ -1,7 +1,7 @@
 ---
 id: T133
 title: Digitação - agrupar lista do Notebook por categoria
-status: review
+status: done
 branch: task/T133-notebook-category-accordion
 depends_on: [T48, T69]
 adrs: []
