@@ -214,6 +214,156 @@ describe("notebook typing screen: choosing", () => {
   });
 });
 
+function groups(): HTMLDetailsElement[] {
+  return [
+    ...screen
+      .getByTestId("notebook-list")
+      .querySelectorAll<HTMLDetailsElement>("details.notebook-group"),
+  ];
+}
+
+function groupSummary(details: HTMLDetailsElement): HTMLElement {
+  const summary = details.querySelector<HTMLElement>("summary");
+  expect(summary).not.toBeNull();
+  return summary as HTMLElement;
+}
+
+describe("notebook typing screen: category accordion (T133)", () => {
+  it("groups templates by category in collapsed details with counts when unfiltered", () => {
+    setup();
+    const all = groups();
+    expect(all.map((g) => g.dataset["category"])).toEqual(["contest", "dsa", "math"]);
+    expect(all.map((g) => g.open)).toEqual([false, false, false]);
+    expect(all.map((g) => groupSummary(g).textContent)).toEqual([
+      "contest (3)",
+      "dsa (1)",
+      "math (1)",
+    ]);
+    expect(
+      [...(all[0] as HTMLDetailsElement).querySelectorAll<HTMLElement>("[data-template-id]")].map(
+        (el) => el.dataset["templateId"],
+      ),
+    ).toEqual(["contest/template.cpp", "contest/.bashrc", "contest/.vimrc"]);
+    expect(
+      [...(all[1] as HTMLDetailsElement).querySelectorAll<HTMLElement>("[data-template-id]")].map(
+        (el) => el.dataset["templateId"],
+      ),
+    ).toEqual(["dsa/fenwick-tree.cpp"]);
+    expect(
+      [...(all[2] as HTMLDetailsElement).querySelectorAll<HTMLElement>("[data-template-id]")].map(
+        (el) => el.dataset["templateId"],
+      ),
+    ).toEqual(["math/modpow.cpp"]);
+  });
+
+  it("toggling a category summary expands and collapses its template list", () => {
+    setup();
+    const dsa = groups().find((g) => g.dataset["category"] === "dsa") as HTMLDetailsElement;
+    expect(dsa).toBeDefined();
+    expect(dsa.open).toBe(false);
+
+    fireEvent.click(groupSummary(dsa));
+    expect(dsa.open).toBe(true);
+    expect(groups().find((g) => g.dataset["category"] === "contest")?.open).toBe(false);
+
+    fireEvent.click(groupSummary(dsa));
+    expect(dsa.open).toBe(false);
+  });
+
+  it("selecting a category in the filter expands that category automatically and returning to Todas collapses groups", () => {
+    setup();
+    const select = screen.getByRole("combobox", { name: "Categoria" });
+    fireEvent.change(select, { target: { value: "math" } });
+
+    const filtered = groups();
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0]?.dataset["category"]).toBe("math");
+    expect(filtered[0]?.open).toBe(true);
+    expect(groupSummary(filtered[0] as HTMLDetailsElement).textContent).toBe("math (1)");
+
+    fireEvent.change(select, { target: { value: "" } });
+    const reset = groups();
+    expect(reset).toHaveLength(3);
+    expect(reset.every((g) => !g.open)).toBe(true);
+  });
+
+  it("searching hides categories without matches and expands matching categories automatically", () => {
+    setup();
+    const search = screen.getByRole("searchbox", { name: "Buscar template" });
+
+    fireEvent.change(search, { target: { value: "fenwick" } });
+    const matched = groups();
+    expect(matched).toHaveLength(1);
+    expect(matched[0]?.dataset["category"]).toBe("dsa");
+    expect(matched[0]?.open).toBe(true);
+    expect(groupSummary(matched[0] as HTMLDetailsElement).textContent).toBe("dsa (1)");
+
+    fireEvent.change(search, { target: { value: "zzzz-no-match" } });
+    expect(groups()).toHaveLength(0);
+    expect(listIds()).toEqual([]);
+
+    fireEvent.change(search, { target: { value: "" } });
+    const restored = groups();
+    expect(restored).toHaveLength(3);
+    expect(restored.every((g) => !g.open)).toBe(true);
+  });
+
+  it("clicking a template inside a category starts the typing round and keeps title, summary, best time and trend", () => {
+    const store = memoryStore();
+    for (const timeMs of [30_000, 30_000, 30_000, 20_000]) {
+      appendNotebookResult(store, saved({ templateId: "dsa/fenwick-tree.cpp", timeMs }));
+    }
+    setup(store);
+
+    const dsa = groups().find((g) => g.dataset["category"] === "dsa") as HTMLDetailsElement;
+    expect(dsa).toBeDefined();
+    fireEvent.click(groupSummary(dsa));
+    expect(dsa.open).toBe(true);
+
+    const button = within(dsa).getByRole("button", { name: /Árvore de Fenwick/ });
+    expect(button.textContent).toContain("Soma em prefixo.");
+    expect(within(button).getByTestId("template-best").textContent).toBe(seconds(20_000));
+    expect(within(button).getByTestId("template-best").dataset["trend"]).toBe("faster");
+
+    fireEvent.click(button);
+    expect(shown().dataset["templateId"]).toBe("dsa/fenwick-tree.cpp");
+  });
+
+  it("switching edition between Core and Extended updates category groups and counts", () => {
+    const graphExt = tpl("graphs/bfs.cpp", "void bfs() {}", {
+      title: "BFS",
+      edition: "extended",
+    });
+    setup(memoryStore(), { ...DATA, templates: [...DATA.templates, graphExt] });
+
+    expect(groups().map((g) => groupSummary(g).textContent)).toEqual([
+      "contest (3)",
+      "dsa (1)",
+      "math (1)",
+    ]);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Extended" }));
+    expect(groups().map((g) => groupSummary(g).textContent)).toEqual([
+      "contest (3)",
+      "dsa (2)",
+      "math (1)",
+      "graphs (1)",
+    ]);
+    expect(groups().every((g) => !g.open)).toBe(true);
+
+    const search = screen.getByRole("searchbox", { name: "Buscar template" });
+    fireEvent.click(screen.getByRole("radio", { name: "Core" }));
+    fireEvent.change(search, { target: { value: "bfs" } });
+    expect(groups()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Extended" }));
+    const expanded = groups();
+    expect(expanded).toHaveLength(1);
+    expect(expanded[0]?.dataset["category"]).toBe("graphs");
+    expect(expanded[0]?.open).toBe(true);
+  });
+});
+
 describe("notebook typing screen: typing a template", () => {
   it("a template is typed with auto-indent and shows the result", () => {
     const { onRunning } = setup();
