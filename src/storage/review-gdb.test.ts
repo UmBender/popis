@@ -279,3 +279,77 @@ describe("gdb-out label migration (T127 AC-2)", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 });
+
+describe("gdb-out persistence and tagged JSON (T128 AC-1)", () => {
+  it("recordGdbOutputReview writes valid JSON that loadReviewCards restores identically", () => {
+    const store = memoryStore();
+    const item = generateOutputItem(17, 0, 3, ["ponteiro"]);
+    const saved = recordGdbOutputReview(
+      store,
+      [
+        {
+          result: {
+            index: item.index,
+            seed: item.seed,
+            level: item.level,
+            kind: item.kind,
+            kc: item.kc,
+            command: item.command,
+            canonical: item.canonical,
+            typed: "0x0",
+            ok: false,
+            skipped: false,
+            reason: "",
+            timeMs: 1000,
+          },
+          item,
+        },
+      ],
+      NOW,
+    );
+
+    const raw = store.getItem(REVIEW_CARDS_KEY);
+    expect(raw).not.toBeNull();
+    expect(() => JSON.parse(raw!) as unknown).not.toThrow();
+
+    const loaded = loadReviewCards(store);
+    expect(loaded).toEqual(saved);
+  });
+
+  it("loadReviewCards keeps backward compatibility with legacy untagged JSON and malformed entries", () => {
+    const store = memoryStore({
+      [REVIEW_CARDS_KEY]: JSON.stringify([
+        {
+          id: "gdb.cmd#7#0",
+          kind: "gdb-cmd",
+          kc: cmdItem.kc,
+          item: cmdItem,
+          label: cmdItem.prompt,
+          card: newCard(NOW),
+        },
+        {
+          id: "gdb.out#bad-tag",
+          kind: "gdb-out",
+          kc: outItem.kc,
+          item: { command: outItem.command, extra: { __t: "bigint", v: "not-a-bigint" } },
+          label: outItem.command,
+          card: newCard(NOW),
+        },
+      ]),
+    });
+
+    const cards = loadReviewCards(store);
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toMatchObject({ id: "gdb.cmd#7#0", kind: "gdb-cmd" });
+    expect(cards[1]).toMatchObject({
+      id: "gdb.out#bad-tag",
+      kind: "gdb-out",
+      item: { command: outItem.command, extra: { __t: "bigint", v: "not-a-bigint" } },
+    });
+  });
+
+  it("loadReviewCards returns empty array when stored JSON is corrupt", () => {
+    const store = memoryStore({ [REVIEW_CARDS_KEY]: "{not valid json" });
+    expect(loadReviewCards(store)).toEqual([]);
+  });
+});
