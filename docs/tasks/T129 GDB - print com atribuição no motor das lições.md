@@ -1,7 +1,7 @@
 ---
 id: T129
 title: GDB - print com atribuição no motor das lições
-status: in-progress
+status: review
 branch: fix/gdb-print-assign
 depends_on: [T126]
 adrs: []
@@ -61,11 +61,11 @@ Critérios de aceite:
 
 ## Subtasks
 
-- [ ] Teste de regressão `tests/regressions/T129-print-assign.test.ts` e
+- [x] Teste de regressão `tests/regressions/T129-print-assign.test.ts` e
       testes unitários em `src/gdb/session.test.ts`.
-- [ ] Detecção segura de atribuição e compartilhamento da escrita de
+- [x] Detecção segura de atribuição e compartilhamento da escrita de
       variável entre `setVar` e `print` em `src/gdb/session.ts`.
-- [ ] Gates verdes (`npm run check`) e atualização final do log.
+- [x] Gates verdes (`npm run check`) e atualização final do log.
 
 ## Log
 
@@ -77,3 +77,18 @@ Critérios de aceite:
   - Passo 4 (modelos) será pulado: nenhum tipo, interface ou assinatura
     pública nova é necessária; a correção é interna ao `Engine` em
     `src/gdb/session.ts`.
+- 2026-12-14 — implementação e revisão (batch, fase 2):
+  - `src/gdb/session.ts`: adicionado `findTopLevelAssign` (ignora `==`, `!=`,
+    `<=`, `>=`, aspas e parênteses/colchetes) e extraído `assignVar`
+    compartilhado entre `setVar` e `print`; `Engine.exec` agora roteia
+    qualquer prefixo válido de `print`/`call` (com ou sem `/fmt`) para
+    `Engine.print`, que valida o formato, aplica a atribuição sem disparar
+    `watch` e imprime `$N = <valor novo>` incrementando o histórico.
+  - `src/gdb/session.test.ts`: adicionados casos extras de borda para
+    formato inválido (`/z`), escape em literal de caractere (`'\''`),
+    atribuição incompleta e parênteses.
+  - Verificação: cobertura direcionada de `src/gdb/**` (594 testes) dentro
+    dos limiares (99/99/100/96) e `npm run check` verde (404 arquivos, 6922
+    passaram / 2 pré-existentes ignorados).
+  - Manual checks: rodar `print x = 10` e depois `print x` na unidade 8 do
+    GDB no navegador.
