@@ -1,7 +1,7 @@
 ---
 id: T133
 title: Digitação - agrupar lista do Notebook por categoria
-status: todo
+status: in-progress
 branch: task/T133-notebook-category-accordion
 depends_on: [T48, T69]
 adrs: []
@@ -20,20 +20,54 @@ facilitando a navegação pelos ~134 templates sem sair da tela.
 
 Abordagem escolhida pelo dono: **acordeão por categoria** (Abordagem A).
 
-Critérios iniciais (fechar os nomes dos testes no passo de spec):
+Estrutura da lista em `NotebookTypingScreen`:
+
+- O contêiner `data-testid="notebook-list"` agrupa os blocos por categoria, na
+  ordem de `categoriesOf(listed)`.
+- Cada categoria com pelo menos 1 item visível é renderizada em
+  `<details className="notebook-group" data-category={category}>` com
+  `<summary className="notebook-group-summary">{category} ({count})</summary>`
+  e uma `<ul className="notebook-list">` interna com os botões `.notebook-item`.
+- Quando `Categoria` está em `Todas` (`""`) e a busca está vazia, os grupos
+  começam recolhidos (`open === false`); clicar no `<summary>` alterna a
+  abertura manualmente.
+- Quando uma categoria específica é escolhida ou a busca não está vazia, apenas
+  as categorias com resultados aparecem e elas abrem automaticamente
+  (`open === true`). Ao voltar para `Todas` com busca vazia, voltam a recolher.
+- Nenhum modelo ou tipo exportado novo é necessário (a lógica é local de
+  `NotebookTypingScreen`), portanto o passo 4 (`models`) não produz artefatos
+  e é pulado.
+
+Critérios de aceite e testes em `src/ui/NotebookTypingScreen.test.tsx`:
 
 - **AC-1** — quando `Categoria` está em `Todas` e a busca está vazia, os
-  templates são agrupados por categoria em seções recolhíveis (`<details>` ou
-  equivalente acessível), começando recolhidas e mostrando o nome da categoria
-  e a contagem de templates (ex.: `Grafos (18)`).
+  templates são agrupados por categoria em seções recolhíveis (`<details>`),
+  começando recolhidas e mostrando o nome da categoria e a contagem de
+  templates (ex.: `Grafos (18)`).
+  Provas: `groups templates by category in collapsed details with counts when unfiltered`,
+  `toggling a category summary expands and collapses its template list`.
 - **AC-2** — quando o usuário escolhe uma categoria específica no filtro, essa
-  categoria aparece expandida automaticamente com seus templates.
+  categoria aparece expandida automaticamente com seus templates (e volta a
+  recolher ao retornar para `Todas` com busca vazia).
+  Provas: `selecting a category in the filter expands that category automatically and returning to Todas collapses groups`,
+  `category and search filter the template list`.
 - **AC-3** — quando o usuário digita na busca, apenas categorias com resultados
-  aparecem e elas expandem automaticamente para mostrar os itens encontrados.
+  aparecem e elas expandem automaticamente para mostrar os itens encontrados
+  (limpar a busca recolhe novamente quando `Categoria` está em `Todas`).
+  Provas: `searching hides categories without matches and expands matching categories automatically`,
+  `category and search filter the template list`.
 - **AC-4** — os itens dentro de cada categoria permanecem clicáveis para iniciar
-  o treino, exibindo título e melhor tempo/tendência de forma compacta.
+  o treino, exibindo título, resumo (sem LaTeX) e melhor tempo/tendência de
+  forma compacta.
+  Provas: `clicking a template inside a category starts the typing round and keeps title, summary, best time and trend`,
+  `the list shows titles and summaries without LaTeX`,
+  `the list shows the best time and the trend of each template`,
+  `the list shows the slower and steady trend arrows`.
 - **AC-5** — trocar a edição (`Core` / `Extended`) atualiza os grupos e
-  contagens corretamente.
+  contagens corretamente (inclusive expandindo novos grupos quando há filtro
+  ativo).
+  Provas: `switching edition between Core and Extended updates category groups and counts`,
+  `edition defaults to core and extended lists more templates`.
 
 ## Out of scope
 
@@ -48,7 +82,7 @@ Critérios iniciais (fechar os nomes dos testes no passo de spec):
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T133): specify category accordion for notebook templates`
+- [x] spec — `docs(T133): specify category accordion for notebook templates`
 - [ ] tests — `test(T133): test grouped notebook accordion and search expansion`
 - [ ] behaviour — `feat(T133): group notebook templates in collapsible categories`
 - [ ] quality — `chore(T133): polish notebook accordion styles`
@@ -57,3 +91,4 @@ Critérios iniciais (fechar os nomes dos testes no passo de spec):
 ## Log
 
 - 2026-12-14 — task criada (abordagem A escolhida: acordeão por categoria).
+- 2026-12-14 — spec fechado com critérios AC-1..AC-5 e nomes de testes; passo 4 (`models`) pulado por ser alteração puramente de UI em `NotebookTypingScreen` sem novos modelos ou assinaturas exportadas.
