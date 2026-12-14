@@ -142,7 +142,10 @@ function maxSecondsForWpm(length: number, wpmTarget: number): number {
   return Math.ceil((length / 5 / wpmTarget) * 60);
 }
 
-function buildStages(accuracyTarget: number, wpmTarget: number): readonly [StageSpec, StageSpec, StageSpec] {
+function buildStages(
+  accuracyTarget: number,
+  wpmTarget: number,
+): readonly [StageSpec, StageSpec, StageSpec] {
   return [
     {
       stage: 1,
@@ -249,28 +252,43 @@ export function nextLesson(
   return flatten(units).find((l) => !passed.has(l.id)) ?? null;
 }
 
-export function evaluateStage(_stage: StageSpec, _result: StageResult): StageOutcome {
-  throw new Error("todo");
+export function evaluateStage(stage: StageSpec, result: StageResult): StageOutcome {
+  const accuracyOk = result.accuracy >= stage.accuracyTarget;
+  const wpmOk = stage.wpmTarget === null || result.wpm >= stage.wpmTarget;
+  const timeOk = stage.maxSeconds === null || result.elapsedMs <= stage.maxSeconds * 1000;
+  const paceOk = wpmOk && timeOk;
+  return { passed: accuracyOk && paceOk, accuracyOk, paceOk };
 }
 
-export function stagePassed(_stage: StageSpec, _result: StageResult): boolean {
-  throw new Error("todo");
+export function stagePassed(stage: StageSpec, result: StageResult): boolean {
+  return evaluateStage(stage, result).passed;
 }
 
 export function isStageUnlocked(
-  _units: readonly UnitSpec[],
-  _lessonId: string,
-  _stage: LessonStage,
-  _passed: ReadonlySet<string>,
-  _stages: StageProgress,
+  units: readonly UnitSpec[],
+  lessonId: string,
+  stage: LessonStage,
+  passed: ReadonlySet<string>,
+  stages: StageProgress,
 ): boolean {
-  throw new Error("todo");
+  if (!isLessonUnlocked(units, lessonId, passed)) return false;
+  if (stage === 1 || passed.has(lessonId)) return true;
+  const done = stages[lessonId] ?? [];
+  return done.includes(stage) || done.includes((stage - 1) as LessonStage);
 }
 
 export function nextStage(
-  _units: readonly UnitSpec[],
-  _passed: ReadonlySet<string>,
-  _stages: StageProgress,
+  units: readonly UnitSpec[],
+  passed: ReadonlySet<string>,
+  stages: StageProgress,
 ): NextStage | null {
-  throw new Error("todo");
+  for (const unit of units) {
+    for (const lesson of unit.lessons) {
+      if (passed.has(lesson.id)) continue;
+      const done = stages[lesson.id] ?? [];
+      const stage = lesson.stages.find((s) => !done.includes(s.stage)) ?? lesson.stages[0];
+      return { unit, lesson, stage };
+    }
+  }
+  return null;
 }

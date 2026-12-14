@@ -49,6 +49,36 @@
   color: var(--correct);
 }
 
+.chip-stages {
+  color: var(--muted);
+  font-size: 0.85em;
+  margin-left: var(--space-1);
+}
+
+.typing-learn-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.typing-learn-stages .chip.done {
+  color: var(--correct);
+}
+
+.typing-learn-stages .chip[aria-current="step"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.typing-learn-target,
+.typing-learn-failure {
+  margin: 0;
+}
+
+.typing-learn-failure {
+  color: var(--wrong);
+}
+
 .typing-learn-text {
   font-family: var(--font-mono);
   font-variant-ligatures: none;
