@@ -177,6 +177,7 @@ export function NotebookTypingScreen({
   const listed = useMemo(() => templatesOf(data.templates, edition), [data, edition]);
   const categories = useMemo(() => categoriesOf(listed), [listed]);
   const activeCategory = categories.includes(category) ? category : "";
+  const autoExpanded = activeCategory !== "" || query.trim() !== "";
   const visible = useMemo(
     () =>
       searchTemplates(
@@ -185,6 +186,18 @@ export function NotebookTypingScreen({
       ),
     [listed, activeCategory, query],
   );
+  const groups = useMemo(() => {
+    const byCategory = new Map<string, NotebookTemplate[]>();
+    for (const t of visible) {
+      const bucket = byCategory.get(t.category);
+      if (bucket !== undefined) bucket.push(t);
+      else byCategory.set(t.category, [t]);
+    }
+    return categories.flatMap((c) => {
+      const items = byCategory.get(c);
+      return items !== undefined ? [{ category: c, items }] : [];
+    });
+  }, [categories, visible]);
 
   const show = (next: Session | null) => {
     latest.current = next;
@@ -366,43 +379,62 @@ export function NotebookTypingScreen({
           </div>
         </Card>
 
-        <ul className="notebook-list" data-testid="notebook-list">
-          {visible.map((t) => {
-            const history = templateHistory(results, t.id);
-            return (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  className="notebook-item"
-                  data-template-id={t.id}
-                  onClick={() => {
-                    start([t]);
-                  }}
-                >
-                  <strong>{plainLatex(t.title)}</strong>
-                  {t.summary !== "" && <span className="muted"> {plainLatex(t.summary)}</span>}
-                  {history.bestMs !== null && (
-                    <>
-                      {" "}
-                      <span data-testid="template-best" data-trend={history.trend ?? undefined}>
-                        {seconds(history.bestMs)}
-                      </span>
-                      {history.trend !== null && (
-                        <span aria-hidden="true">
-                          {history.trend === "faster"
-                            ? " ↓"
-                            : history.trend === "slower"
-                              ? " ↑"
-                              : " →"}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="notebook-groups" data-testid="notebook-list">
+          {groups.map(({ category: groupCategory, items }) => (
+            <details
+              key={`${groupCategory}:${edition}:${autoExpanded ? "open" : "closed"}`}
+              className="notebook-group"
+              data-category={groupCategory}
+              open={autoExpanded}
+            >
+              <summary className="notebook-group-summary">
+                {`${groupCategory} (${String(items.length)})`}
+              </summary>
+              <ul className="notebook-list">
+                {items.map((t) => {
+                  const history = templateHistory(results, t.id);
+                  return (
+                    <li key={t.id}>
+                      <button
+                        type="button"
+                        className="notebook-item"
+                        data-template-id={t.id}
+                        onClick={() => {
+                          start([t]);
+                        }}
+                      >
+                        <strong>{plainLatex(t.title)}</strong>
+                        {t.summary !== "" && (
+                          <span className="muted"> {plainLatex(t.summary)}</span>
+                        )}
+                        {history.bestMs !== null && (
+                          <>
+                            {" "}
+                            <span
+                              data-testid="template-best"
+                              data-trend={history.trend ?? undefined}
+                            >
+                              {seconds(history.bestMs)}
+                            </span>
+                            {history.trend !== null && (
+                              <span aria-hidden="true">
+                                {history.trend === "faster"
+                                  ? " ↓"
+                                  : history.trend === "slower"
+                                    ? " ↑"
+                                    : " →"}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ))}
+        </div>
       </div>
     );
   }
