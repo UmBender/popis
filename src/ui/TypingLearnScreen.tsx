@@ -5,16 +5,22 @@ import { recordEvents } from "../storage/events";
 import type { KeyValueStore } from "../storage/history";
 import {
   loadTypingLearn,
-  passTypingLesson,
+  passTypingStage,
   setTypingLearnLayout,
   type TypingLearnProgress,
+  type TypingLearnStages,
 } from "../storage/typing-learn";
 import {
   curriculum,
+  evaluateStage,
   isLessonUnlocked,
-  lessonPassed,
-  nextLesson,
+  isStageUnlocked,
+  LESSON_STAGES,
+  nextStage,
+  stagePassed,
   type LessonSpec,
+  type LessonStage,
+  type StageSpec,
   type UnitSpec,
 } from "../typing/learn/curriculum";
 import { compositionHint } from "../typing/learn/accents";
@@ -22,6 +28,7 @@ import {
   expectedStep,
   isLessonDone,
   lessonAccuracy,
+  lessonElapsedMs,
   lessonWpm,
   pressDeadKey,
   pressKey,
@@ -58,6 +65,7 @@ export type TypingLearnScreenProps = {
 type Open = {
   readonly unit: UnitSpec;
   readonly lesson: LessonSpec;
+  readonly stage: LessonStage;
   readonly state: LessonState;
   readonly wrongKeys: readonly string[];
   readonly trace: KeyTrace;
@@ -70,6 +78,22 @@ const LAYOUT_LABELS: Readonly<Record<KeyboardLayout, string>> = {
 };
 
 const percent = (ratio: number): number => Math.round(ratio * 100);
+
+function defaultStageFor(
+  lessonId: string,
+  passed: ReadonlySet<string>,
+  stages: TypingLearnStages,
+): LessonStage {
+  if (passed.has(lessonId)) return 1;
+  const done = stages[lessonId] ?? [];
+  return LESSON_STAGES.find((s) => !done.includes(s)) ?? 1;
+}
+
+function stageTargetText(stage: StageSpec): string {
+  const base = `Meta: precisão ≥ ${percent(stage.accuracyTarget)}%`;
+  if (stage.wpmTarget === null || stage.maxSeconds === null) return base;
+  return `${base} · até ${stage.maxSeconds} s · ≥ ${stage.wpmTarget} ppm`;
+}
 
 export function TypingLearnScreen({
   clock,
@@ -85,8 +109,9 @@ export function TypingLearnScreen({
   const { layout } = progress;
   const units = useMemo(() => curriculum(layout), [layout]);
   const passed = useMemo(() => new Set(progress.passed[layout]), [progress, layout]);
-  const next = nextLesson(units, passed);
-  const nextUnit = next === null ? null : units.find((u) => u.lessons.includes(next))!;
+  const stagesProgress = progress.stages[layout];
+  const next = nextStage(units, passed, stagesProgress);
+  const nextUnit = next === null ? null : next.unit;
 
   const running = open !== null && !isLessonDone(open.state);
   useRunning(onRunning, running);
@@ -96,12 +121,13 @@ export function TypingLearnScreen({
     setOpen(value);
   };
 
-  const begin = (unit: UnitSpec, lesson: LessonSpec) => {
+  const begin = (unit: UnitSpec, lesson: LessonSpec, stage: LessonStage) => {
     const seed = newSeed();
     update({
       unit,
       lesson,
-      state: startLesson(generateLesson(layout, lesson, seed)),
+      stage,
+      state: startLesson(generateLesson(layout, lesson, seed, stage)),
       wrongKeys: [],
       trace: [],
       seed,
@@ -123,12 +149,15 @@ export function TypingLearnScreen({
   };
 
   const finish = (current: Open) => {
+    const now = clock.now();
+    const stageSpec = current.lesson.stages[current.stage - 1]!;
     const result = {
       accuracy: lessonAccuracy(current.state),
-      wpm: lessonWpm(current.state, clock.now()),
+      wpm: lessonWpm(current.state, now),
+      elapsedMs: lessonElapsedMs(current.state, now),
     };
-    if (lessonPassed(current.lesson, result)) {
-      setProgress(passTypingLesson(store, layout, current.lesson.id));
+    if (stagePassed(stageSpec, result)) {
+      setProgress(passTypingStage(store, layout, current.lesson.id, current.stage));
     }
   };
 
@@ -192,19 +221,38 @@ export function TypingLearnScreen({
           <ResultView
             open={open}
             clock={clock}
-            hasNext={next !== null && nextUnit !== null}
-            onNext={() => {
-              if (next !== null && nextUnit !== null) begin(nextUnit, next);
-            }}
+            onNextStage={
+              open.stage < 3
+                ? () => {
+                    begin(open.unit, open.lesson, (open.stage + 1) as LessonStage);
+                  }
+                : null
+            }
+            onNext={
+              open.stage === 3 && next !== null
+                ? () => {
+                    begin(next.unit, next.lesson, next.stage.stage);
+                  }
+                : null
+            }
             onRetry={() => {
-              begin(open.unit, open.lesson);
+              begin(open.unit, open.lesson, open.stage);
             }}
             onBack={() => {
               update(null);
             }}
           />
         ) : (
-          <LessonView open={open} layout={layout} />
+          <LessonView
+            open={open}
+            layout={layout}
+            units={units}
+            passed={passed}
+            stagesProgress={stagesProgress}
+            onSelectStage={(stage) => {
+              begin(open.unit, open.lesson, stage);
+            }}
+          />
         )}
       </div>
     );
@@ -231,12 +279,12 @@ export function TypingLearnScreen({
               </label>
             ))}
           </div>
-          {next !== null && nextUnit !== null ? (
+          {next !== null ? (
             <button
               type="button"
               className="primary"
               onClick={() => {
-                begin(nextUnit, next);
+                begin(next.unit, next.lesson, next.stage.stage);
               }}
             >
               Continuar
@@ -255,8 +303,9 @@ export function TypingLearnScreen({
               locked={nextUnit !== null && index > units.indexOf(nextUnit)}
               units={units}
               passed={passed}
+              stagesProgress={stagesProgress}
               onOpen={(lesson) => {
-                begin(unit, lesson);
+                begin(unit, lesson, defaultStageFor(lesson.id, passed, stagesProgress));
               }}
             />
           ))}
@@ -277,6 +326,7 @@ function UnitRow({
   locked,
   units,
   passed,
+  stagesProgress,
   onOpen,
 }: {
   readonly unit: UnitSpec;
@@ -285,6 +335,7 @@ function UnitRow({
   readonly locked: boolean;
   readonly units: readonly UnitSpec[];
   readonly passed: ReadonlySet<string>;
+  readonly stagesProgress: TypingLearnStages;
   readonly onOpen: (lesson: LessonSpec) => void;
 }): ReactNode {
   if (locked) {
@@ -306,19 +357,23 @@ function UnitRow({
           </span>
         </summary>
         <div className="unit-lessons">
-          {unit.lessons.map((lesson) => (
-            <button
-              key={lesson.id}
-              type="button"
-              className={passed.has(lesson.id) ? "chip done" : "chip"}
-              disabled={!isLessonUnlocked(units, lesson.id, passed)}
-              onClick={() => {
-                onOpen(lesson);
-              }}
-            >
-              {lesson.title}
-            </button>
-          ))}
+          {unit.lessons.map((lesson) => {
+            const lessonDone = passed.has(lesson.id);
+            const stageCount = lessonDone ? 3 : (stagesProgress[lesson.id]?.length ?? 0);
+            return (
+              <button
+                key={lesson.id}
+                type="button"
+                className={lessonDone ? "chip done" : "chip"}
+                disabled={!isLessonUnlocked(units, lesson.id, passed)}
+                onClick={() => {
+                  onOpen(lesson);
+                }}
+              >
+                {lesson.title} <span className="chip-stages">{stageCount}/3</span>
+              </button>
+            );
+          })}
         </div>
       </details>
     </li>
@@ -328,11 +383,21 @@ function UnitRow({
 function LessonView({
   open,
   layout,
+  units,
+  passed,
+  stagesProgress,
+  onSelectStage,
 }: {
   readonly open: Open;
   readonly layout: KeyboardLayout;
+  readonly units: readonly UnitSpec[];
+  readonly passed: ReadonlySet<string>;
+  readonly stagesProgress: TypingLearnStages;
+  readonly onSelectStage: (stage: LessonStage) => void;
 }): ReactNode {
-  const { state, unit } = open;
+  const { state, unit, lesson, stage } = open;
+  const stageSpec = lesson.stages[stage - 1]!;
+  const doneStages = passed.has(lesson.id) ? LESSON_STAGES : (stagesProgress[lesson.id] ?? []);
   const help = showsKeyboardHelp(unit.id);
   const expected = expectedStep(state);
   const step = stepKey(state);
@@ -341,7 +406,30 @@ function LessonView({
   const hint =
     state.lastError === null ? null : help ? `Esperado: ${keyCaption(expected)}` : "Tecla errada";
   return (
-    <Card title={open.lesson.title} className="typing-learn-card">
+    <Card title={lesson.title} className="typing-learn-card">
+      <div className="typing-learn-stages" role="group" aria-label="Estágios">
+        {lesson.stages.map((spec) => {
+          const unlocked = isStageUnlocked(units, lesson.id, spec.stage, passed, stagesProgress);
+          const stageDone = doneStages.includes(spec.stage);
+          return (
+            <button
+              key={spec.stage}
+              type="button"
+              className={stageDone ? "chip done" : "chip"}
+              disabled={!unlocked}
+              aria-current={spec.stage === stage ? "step" : undefined}
+              onClick={() => {
+                onSelectStage(spec.stage);
+              }}
+            >
+              {spec.stage}/3 {spec.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="typing-learn-target muted" data-testid="typing-learn-target">
+        {stageTargetText(stageSpec)}
+      </p>
       <div className="typing-learn-text" data-testid="typing-learn-text">
         {[...state.target].map((ch, i) => (
           <span
@@ -378,34 +466,52 @@ function LessonView({
 function ResultView({
   open,
   clock,
-  hasNext,
+  onNextStage,
   onNext,
   onRetry,
   onBack,
 }: {
   readonly open: Open;
   readonly clock: Clock;
-  readonly hasNext: boolean;
-  readonly onNext: () => void;
+  readonly onNextStage: (() => void) | null;
+  readonly onNext: (() => void) | null;
   readonly onRetry: () => void;
   readonly onBack: () => void;
 }): ReactNode {
-  const { state, lesson } = open;
+  const { state, lesson, stage } = open;
+  const stageSpec = lesson.stages[stage - 1]!;
+  const now = clock.now();
   const accuracy = lessonAccuracy(state);
-  const ok = lessonPassed(lesson, { accuracy, wpm: lessonWpm(state, clock.now()) });
+  const wpm = lessonWpm(state, now);
+  const elapsedMs = lessonElapsedMs(state, now);
+  const outcome = evaluateStage(stageSpec, { accuracy, wpm, elapsedMs });
+  const ok = outcome.passed;
   const wrong = [...new Set(open.wrongKeys)];
+  const missing: string[] = [];
+  if (!outcome.accuracyOk) missing.push("precisão");
+  if (!outcome.paceOk) missing.push("ritmo/tempo");
   return (
     <section aria-label="Resultado" className="typing-learn-result">
       <h2>{ok ? "Aprovada" : "Reprovada"}</h2>
       <p>
-        Precisão {percent(accuracy)}% (meta {percent(lesson.accuracyTarget)}%)
-        {lesson.wpmTarget === null
+        Precisão {percent(accuracy)}% (meta {percent(stageSpec.accuracyTarget)}%)
+        {stageSpec.wpmTarget === null || stageSpec.maxSeconds === null
           ? ""
-          : `, ${Math.round(lessonWpm(state, clock.now()))} ppm (meta ${lesson.wpmTarget})`}
+          : `, ${Math.round(wpm)} ppm · ${Math.ceil(elapsedMs / 1000)} s (meta: até ${stageSpec.maxSeconds} s · ≥ ${stageSpec.wpmTarget} ppm)`}
       </p>
+      {ok ? null : (
+        <p className="typing-learn-failure" data-testid="typing-learn-failure-reason">
+          Critério não atingido: {missing.join(" e ")}.
+        </p>
+      )}
       {wrong.length > 0 ? <p>Teclas erradas: {wrong.map(keyCaption).join(" ")}</p> : null}
       <div className="typing-learn-actions">
-        {ok && hasNext ? (
+        {ok && onNextStage !== null ? (
+          <button type="button" className="primary" onClick={onNextStage}>
+            Próximo estágio
+          </button>
+        ) : null}
+        {ok && onNext !== null ? (
           <button type="button" className="primary" onClick={onNext}>
             Próxima lição
           </button>

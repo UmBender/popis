@@ -3,6 +3,7 @@ import {
   expectedStep,
   isLessonDone,
   lessonAccuracy,
+  lessonElapsedMs,
   lessonWpm,
   pressDeadKey,
   pressKey,
@@ -95,6 +96,15 @@ describe("lesson engine", () => {
     const s = pressKey(startLesson("fjfjf"), "f", 0);
     expect(lessonWpm(s, 12000)).toBeCloseTo(0.2 / 0.2);
     expect(lessonWpm(s, 0)).toBe(0);
+  });
+
+  it("lessonElapsedMs measures active and finished lesson duration", () => {
+    expect(lessonElapsedMs(startLesson("fj"), 5000)).toBe(0);
+    const s1 = pressKey(startLesson("fj"), "f", 1000);
+    expect(lessonElapsedMs(s1, 3500)).toBe(2500);
+    expect(lessonElapsedMs(s1, 500)).toBe(0);
+    const s2 = pressKey(s1, "j", 4200);
+    expect(lessonElapsedMs(s2, 99999)).toBe(3200);
   });
 });
 

@@ -104,6 +104,11 @@ export function lessonAccuracy(state: LessonState): number {
   return state.keystrokes === 0 ? 1 : (state.keystrokes - state.errors) / state.keystrokes;
 }
 
+export function lessonElapsedMs(state: LessonState, now: number): number {
+  if (state.startedAt === null) return 0;
+  return Math.max(0, (state.finishedAt ?? now) - state.startedAt);
+}
+
 export function lessonWpm(state: LessonState, now: number): number {
   if (state.startedAt === null) return 0;
   const minutes = ((state.finishedAt ?? now) - state.startedAt) / 60000;

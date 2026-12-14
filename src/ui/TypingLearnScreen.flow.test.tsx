@@ -58,7 +58,8 @@ describe("TypingLearnScreen flow", () => {
 
   it("back to the path leaves the result", () => {
     setup();
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    const unit = within(screen.getByRole("listitem", { name: ABNT2[0]!.title }));
+    fireEvent.click(unit.getAllByRole("button")[0]!);
     typeAll();
     fireEvent.click(
       within(screen.getByRole("region", { name: "Resultado" })).getByRole("button", {
@@ -66,6 +67,11 @@ describe("TypingLearnScreen flow", () => {
       }),
     );
     expect(screen.getByRole("button", { name: "Continuar" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    typeAll();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
   });
 
   it("keys after the end of the lesson and modified keys change nothing", () => {
@@ -82,16 +88,44 @@ describe("TypingLearnScreen flow", () => {
 
   it("a finished path shows no continue button and no next lesson", () => {
     const store = memoryStore();
-    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: ALL.slice(0, -1), us: [] } });
+    const lastId = ALL[ALL.length - 1]!;
+    saveTypingLearn(store, {
+      layout: "abnt2",
+      passed: { abnt2: ALL.slice(0, -1), us: [] },
+      stages: { abnt2: { [lastId]: [1, 2] }, us: {} },
+    });
     setup(store);
     expect(screen.getByRole("button", { name: "Continuar" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    // The last lessons carry a speed target a stopped clock never reaches.
+    // Stage 3 carries a pace target a stopped clock never reaches.
     typeAll();
     const result = within(screen.getByRole("region", { name: "Resultado" }));
     expect(result.getByText("Reprovada")).toBeTruthy();
-    expect(result.getByText(/ppm \(meta 30\)/)).toBeTruthy();
+    expect(result.getByText(/até 60 s · ≥ 30 ppm/)).toBeTruthy();
     expect(result.queryByRole("button", { name: "Próxima lição" })).toBeNull();
+    expect(result.queryByRole("button", { name: "Próximo estágio" })).toBeNull();
+  });
+
+  it("stage selector inside a lesson switches between unlocked and completed stages", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, {
+      layout: "abnt2",
+      passed: { abnt2: [], us: [] },
+      stages: { abnt2: { [FIRST.id]: [1] }, us: {} },
+    });
+    setup(store);
+    const unit = within(screen.getByRole("listitem", { name: ABNT2[0]!.title }));
+    fireEvent.click(unit.getAllByRole("button")[0]!);
+    expect(shown()).toBe(generateLesson("abnt2", FIRST, 5, 2));
+    const stages = within(screen.getByRole("group", { name: "Estágios" }));
+    const buttons = stages.getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    expect((buttons[0] as HTMLButtonElement).disabled).toBe(false);
+    expect((buttons[1] as HTMLButtonElement).disabled).toBe(false);
+    expect((buttons[2] as HTMLButtonElement).disabled).toBe(true);
+    expect(buttons[1]!.getAttribute("aria-current")).toBe("step");
+    fireEvent.click(buttons[0]!);
+    expect(shown()).toBe(generateLesson("abnt2", FIRST, 5, 1));
   });
 
   it("a fully passed path says it is complete", () => {

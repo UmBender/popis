@@ -1,13 +1,38 @@
 import { ACCENTED_CHARS } from "./accents";
 import type { KeyboardLayout } from "./layouts";
 
-/** Every target of the path lives here (owner decisions of T116). */
+/** Every target of the path lives here (owner decisions of T116 & T131). */
 export const LESSON_ACCURACY_TARGET = 0.95;
 export const UNIT_TEST_ACCURACY_TARGET = 0.97;
-export const LESSON_LENGTH = 40;
-export const UNIT_WPM_TARGETS: Readonly<Partial<Record<UnitId, number>>> = {
-  "cp-1": 15,
-  "cp-2": 20,
+
+export type LessonStage = 1 | 2 | 3;
+
+export const LESSON_STAGES: readonly LessonStage[] = [1, 2, 3];
+
+export const STAGE_LABELS: Readonly<Record<LessonStage, string>> = {
+  1: "Curta",
+  2: "Longa",
+  3: "Ritmo",
+};
+
+export const STAGE_LENGTHS: Readonly<Record<LessonStage, number>> = {
+  1: 65,
+  2: 200,
+  3: 150,
+};
+
+export const UNIT_WPM_TARGETS: Readonly<Record<UnitId, number>> = {
+  "home-row": 12,
+  index: 15,
+  "top-1": 15,
+  "top-2": 18,
+  bottom: 18,
+  shift: 20,
+  numbers: 20,
+  punctuation: 24,
+  accents: 24,
+  "cp-1": 25,
+  "cp-2": 25,
   final: 30,
 };
 
@@ -27,6 +52,15 @@ export type UnitId =
 
 export type LessonKind = "new-keys" | "practice" | "unit-test";
 
+export type StageSpec = {
+  readonly stage: LessonStage;
+  readonly label: string;
+  readonly length: number;
+  readonly accuracyTarget: number;
+  readonly wpmTarget: number | null;
+  readonly maxSeconds: number | null;
+};
+
 export type LessonSpec = {
   readonly id: string;
   readonly title: string;
@@ -37,6 +71,8 @@ export type LessonSpec = {
   readonly keys: readonly string[];
   readonly accuracyTarget: number;
   readonly wpmTarget: number | null;
+  readonly maxSeconds: number | null;
+  readonly stages: readonly [StageSpec, StageSpec, StageSpec];
 };
 
 export type UnitSpec = {
@@ -46,6 +82,26 @@ export type UnitSpec = {
 };
 
 export type LessonResult = { readonly accuracy: number; readonly wpm: number };
+
+export type StageResult = {
+  readonly accuracy: number;
+  readonly wpm: number;
+  readonly elapsedMs: number;
+};
+
+export type StageOutcome = {
+  readonly passed: boolean;
+  readonly accuracyOk: boolean;
+  readonly paceOk: boolean;
+};
+
+export type StageProgress = Readonly<Record<string, readonly LessonStage[]>>;
+
+export type NextStage = {
+  readonly unit: UnitSpec;
+  readonly lesson: LessonSpec;
+  readonly stage: StageSpec;
+};
 
 type UnitDef = { readonly id: UnitId; readonly title: string; readonly keys: readonly string[] };
 
@@ -82,8 +138,44 @@ function unitDefs(layout: KeyboardLayout): readonly UnitDef[] {
   ];
 }
 
+function maxSecondsForWpm(length: number, wpmTarget: number): number {
+  return Math.ceil((length / 5 / wpmTarget) * 60);
+}
+
+function buildStages(
+  accuracyTarget: number,
+  wpmTarget: number,
+): readonly [StageSpec, StageSpec, StageSpec] {
+  return [
+    {
+      stage: 1,
+      label: STAGE_LABELS[1],
+      length: STAGE_LENGTHS[1],
+      accuracyTarget,
+      wpmTarget: null,
+      maxSeconds: null,
+    },
+    {
+      stage: 2,
+      label: STAGE_LABELS[2],
+      length: STAGE_LENGTHS[2],
+      accuracyTarget,
+      wpmTarget: null,
+      maxSeconds: null,
+    },
+    {
+      stage: 3,
+      label: STAGE_LABELS[3],
+      length: STAGE_LENGTHS[3],
+      accuracyTarget,
+      wpmTarget,
+      maxSeconds: maxSecondsForWpm(STAGE_LENGTHS[3], wpmTarget),
+    },
+  ];
+}
+
 function buildUnit(def: UnitDef, seenBefore: readonly string[]): UnitSpec {
-  const wpmTarget = UNIT_WPM_TARGETS[def.id] ?? null;
+  const wpmTarget = UNIT_WPM_TARGETS[def.id];
   const unitKeys = [...seenBefore, ...def.keys];
   const lesson = (
     n: number,
@@ -91,15 +183,22 @@ function buildUnit(def: UnitDef, seenBefore: readonly string[]): UnitSpec {
     title: string,
     focusKeys: readonly string[],
     keys: readonly string[],
-  ): LessonSpec => ({
-    id: `${def.id}-${n}`,
-    title,
-    kind,
-    focusKeys,
-    keys,
-    accuracyTarget: kind === "unit-test" ? UNIT_TEST_ACCURACY_TARGET : LESSON_ACCURACY_TARGET,
-    wpmTarget,
-  });
+  ): LessonSpec => {
+    const accuracyTarget =
+      kind === "unit-test" ? UNIT_TEST_ACCURACY_TARGET : LESSON_ACCURACY_TARGET;
+    const stages = buildStages(accuracyTarget, wpmTarget);
+    return {
+      id: `${def.id}-${n}`,
+      title,
+      kind,
+      focusKeys,
+      keys,
+      accuracyTarget,
+      wpmTarget,
+      maxSeconds: stages[2].maxSeconds,
+      stages,
+    };
+  };
   const lessons: LessonSpec[] = [];
   const size = Math.ceil(def.keys.length / 4);
   for (let from = 0; from < def.keys.length; from += size) {
@@ -151,4 +250,45 @@ export function nextLesson(
   passed: ReadonlySet<string>,
 ): LessonSpec | null {
   return flatten(units).find((l) => !passed.has(l.id)) ?? null;
+}
+
+export function evaluateStage(stage: StageSpec, result: StageResult): StageOutcome {
+  const accuracyOk = result.accuracy >= stage.accuracyTarget;
+  const wpmOk = stage.wpmTarget === null || result.wpm >= stage.wpmTarget;
+  const timeOk = stage.maxSeconds === null || result.elapsedMs <= stage.maxSeconds * 1000;
+  const paceOk = wpmOk && timeOk;
+  return { passed: accuracyOk && paceOk, accuracyOk, paceOk };
+}
+
+export function stagePassed(stage: StageSpec, result: StageResult): boolean {
+  return evaluateStage(stage, result).passed;
+}
+
+export function isStageUnlocked(
+  units: readonly UnitSpec[],
+  lessonId: string,
+  stage: LessonStage,
+  passed: ReadonlySet<string>,
+  stages: StageProgress,
+): boolean {
+  if (!isLessonUnlocked(units, lessonId, passed)) return false;
+  if (stage === 1 || passed.has(lessonId)) return true;
+  const done = stages[lessonId] ?? [];
+  return done.includes(stage) || done.includes((stage - 1) as LessonStage);
+}
+
+export function nextStage(
+  units: readonly UnitSpec[],
+  passed: ReadonlySet<string>,
+  stages: StageProgress,
+): NextStage | null {
+  for (const unit of units) {
+    for (const lesson of unit.lessons) {
+      if (passed.has(lesson.id)) continue;
+      const done = stages[lesson.id] ?? [];
+      const stage = lesson.stages.find((s) => !done.includes(s.stage)) ?? lesson.stages[0];
+      return { unit, lesson, stage };
+    }
+  }
+  return null;
 }

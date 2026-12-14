@@ -21,4 +21,23 @@ describe("generateLesson", () => {
     const texts = new Set([1, 2, 3, 4, 5].map((seed) => generateLesson("abnt2", first, seed)));
     expect(texts.size).toBeGreaterThan(1);
   });
+
+  it("generateLesson produces distinct lengths across stages 1, 2, and 3 deterministically", () => {
+    const lesson = curriculum("abnt2")[3]!.lessons.find((l) => l.kind === "practice")!;
+    const s1a = generateLesson("abnt2", lesson, 42, 1);
+    const s1b = generateLesson("abnt2", lesson, 42, 1);
+    const s2a = generateLesson("abnt2", lesson, 42, 2);
+    const s2b = generateLesson("abnt2", lesson, 42, 2);
+    const s3a = generateLesson("abnt2", lesson, 42, 3);
+    const s3b = generateLesson("abnt2", lesson, 42, 3);
+
+    expect(s1a).toBe(s1b);
+    expect(s2a).toBe(s2b);
+    expect(s3a).toBe(s3b);
+    expect(s1a.length).toBeGreaterThanOrEqual(65);
+    expect(s3a.length).toBeGreaterThanOrEqual(150);
+    expect(s2a.length).toBeGreaterThanOrEqual(200);
+    expect(s1a.length).toBeLessThan(s3a.length);
+    expect(s3a.length).toBeLessThan(s2a.length);
+  });
 });
