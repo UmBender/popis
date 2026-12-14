@@ -308,4 +308,89 @@ describe("TypingLearnScreen", () => {
     press("Escape");
     expect(loadEvents(store)).toEqual([]);
   });
+
+  it("completed units start collapsed with progress count and expand to show all lesson chips", () => {
+    const store = memoryStore();
+    const unit0 = ABNT2[0]!;
+    const unit1 = ABNT2[1]!;
+    saveTypingLearn(store, {
+      layout: "abnt2",
+      passed: { abnt2: [...passedUpTo(1), unit1.lessons[0]!.id], us: [] },
+    });
+    setup(store);
+
+    const completedRow = screen.getByRole("listitem", { name: unit0.title });
+    const completedDetails = completedRow.querySelector("details");
+    expect(completedDetails).not.toBeNull();
+    expect(completedDetails!.open).toBe(false);
+    const completedSummary = completedDetails!.querySelector("summary");
+    expect(completedSummary?.textContent).toContain(unit0.title);
+    expect(completedSummary?.textContent).toContain(
+      `${unit0.lessons.length}/${unit0.lessons.length} concluídas`,
+    );
+
+    const currentRow = screen.getByRole("listitem", { name: unit1.title });
+    const currentDetails = currentRow.querySelector("details");
+    expect(currentDetails).not.toBeNull();
+    expect(currentDetails!.open).toBe(true);
+    expect(currentDetails!.querySelector("summary")?.textContent).toContain(
+      `1/${unit1.lessons.length} concluídas`,
+    );
+
+    fireEvent.click(completedSummary!);
+    expect(completedDetails!.open).toBe(true);
+    const chips = within(completedDetails!).getAllByRole("button");
+    expect(chips).toHaveLength(unit0.lessons.length);
+    expect(chips.every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+    expect(chips.every((b) => b.classList.contains("done"))).toBe(true);
+  });
+
+  it("locked future units show the lock hint and render no lesson buttons or details", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: passedUpTo(1), us: [] } });
+    setup(store);
+
+    const lockedRow = screen.getByRole("listitem", { name: ABNT2[2]!.title });
+    expect(lockedRow.textContent).toContain("libera ao fechar a unidade 2");
+    expect(lockedRow.querySelector("details")).toBeNull();
+    expect(within(lockedRow).queryAllByRole("button")).toEqual([]);
+  });
+
+  it("replaying a passed lesson preserves all progress and records events on pass and fail", () => {
+    const store = memoryStore();
+    const initialPassed = [...passedUpTo(1), ABNT2[1]!.lessons[0]!.id];
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: initialPassed, us: [] } });
+    setup(store);
+
+    const unit0Row = screen.getByRole("listitem", { name: ABNT2[0]!.title });
+    fireEvent.click(unit0Row.querySelector("summary")!);
+    fireEvent.click(within(unit0Row).getAllByRole("button")[0]!);
+    const text1 = shownText();
+    typeText(text1);
+    expect(
+      within(screen.getByRole("region", { name: "Resultado" })).getByText("Aprovada"),
+    ).toBeTruthy();
+    expect(loadTypingLearn(store).passed.abnt2).toEqual(initialPassed);
+    const passEvents = loadEvents(store).filter((e) => e.drill === "typing.learn");
+    expect(passEvents).toHaveLength(text1.split(" ").length);
+    expect(passEvents.every((e) => e.config === `abnt2|${FIRST.id}`)).toBe(true);
+
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Resultado" })).getByRole("button", {
+        name: "Voltar à trilha",
+      }),
+    );
+    const unit0RowAfter = screen.getByRole("listitem", { name: ABNT2[0]!.title });
+    fireEvent.click(unit0RowAfter.querySelector("summary")!);
+    fireEvent.click(within(unit0RowAfter).getAllByRole("button")[0]!);
+    const text2 = shownText();
+    for (let i = 0; i < 5; i++) press(wrongFor(text2[0]!));
+    typeText(text2);
+    expect(
+      within(screen.getByRole("region", { name: "Resultado" })).getByText("Reprovada"),
+    ).toBeTruthy();
+    expect(loadTypingLearn(store).passed.abnt2).toEqual(initialPassed);
+    const allEvents = loadEvents(store).filter((e) => e.drill === "typing.learn");
+    expect(allEvents).toHaveLength(text1.split(" ").length + text2.split(" ").length);
+  });
 });

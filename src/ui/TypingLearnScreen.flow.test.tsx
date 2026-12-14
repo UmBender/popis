@@ -102,6 +102,49 @@ describe("TypingLearnScreen flow", () => {
     expect(screen.getByText("Trilha completa")).toBeTruthy();
   });
 
+  it("expanding a completed unit opens any of its lessons for re-practice", () => {
+    const store = memoryStore();
+    const unit0 = ABNT2[0]!;
+    saveTypingLearn(store, {
+      layout: "abnt2",
+      passed: { abnt2: unit0.lessons.map((l) => l.id), us: [] },
+    });
+    setup(store);
+
+    const row = screen.getByRole("listitem", { name: unit0.title });
+    fireEvent.click(row.querySelector("summary")!);
+    const lastLesson = unit0.lessons[unit0.lessons.length - 1]!;
+    const buttons = within(row).getAllByRole("button");
+    fireEvent.click(buttons[buttons.length - 1]!);
+    expect(shown()).toBe(generateLesson("abnt2", lastLesson, 5));
+  });
+
+  it("completed track keeps every unit expandable and playable", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: ALL, us: [] } });
+    setup(store);
+
+    expect(screen.getByText("Trilha completa")).toBeTruthy();
+    for (const unit of ABNT2) {
+      const row = screen.getByRole("listitem", { name: unit.title });
+      expect(row.textContent).not.toContain("libera ao fechar");
+      const details = row.querySelector("details");
+      expect(details).not.toBeNull();
+      expect(details!.open).toBe(false);
+      expect(details!.querySelector("summary")?.textContent).toContain(
+        `${unit.lessons.length}/${unit.lessons.length} concluídas`,
+      );
+    }
+
+    const lastUnit = ABNT2[ABNT2.length - 1]!;
+    const lastRow = screen.getByRole("listitem", { name: lastUnit.title });
+    fireEvent.click(lastRow.querySelector("summary")!);
+    expect(lastRow.querySelector("details")!.open).toBe(true);
+    const targetLesson = lastUnit.lessons[0]!;
+    fireEvent.click(within(lastRow).getAllByRole("button")[0]!);
+    expect(shown()).toBe(generateLesson("abnt2", targetLesson, 5));
+  });
+
   it("virtual keyboard ignores chars that have no key", () => {
     render(<VirtualKeyboard layout="abnt2" next="€" wrong="€" />);
     expect(screen.getByTestId("virtual-keyboard").querySelector("[data-next]")).toBeNull();
