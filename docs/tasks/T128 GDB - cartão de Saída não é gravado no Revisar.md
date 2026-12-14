@@ -1,7 +1,7 @@
 ---
 id: T128
 title: GDB - cartão de Saída não é gravado no Revisar
-status: review
+status: done
 branch: task/T128-gdb-out-card-persist
 depends_on: [T28]
 adrs: []
