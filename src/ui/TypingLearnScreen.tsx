@@ -248,7 +248,7 @@ export function TypingLearnScreen({
         <ol className="typing-learn-units">
           {units.map((unit, index) => (
             <UnitRow
-              key={unit.id}
+              key={`${layout}:${unit.id}:${String(unit === nextUnit)}`}
               unit={unit}
               number={index + 1}
               current={unit === nextUnit}
@@ -287,11 +287,24 @@ function UnitRow({
   readonly passed: ReadonlySet<string>;
   readonly onOpen: (lesson: LessonSpec) => void;
 }): ReactNode {
+  if (locked) {
+    return (
+      <li aria-label={unit.title} className="unit locked">
+        <strong>{unit.title}</strong>
+        <span className="muted"> libera ao fechar a unidade {number - 1}</span>
+      </li>
+    );
+  }
+  const done = unit.lessons.filter((lesson) => passed.has(lesson.id)).length;
   return (
-    <li aria-label={unit.title} className={locked ? "unit locked" : "unit"}>
-      <strong>{unit.title}</strong>
-      {locked ? <span className="muted"> libera ao fechar a unidade {number - 1}</span> : null}
-      {current ? (
+    <li aria-label={unit.title} className="unit">
+      <details open={current}>
+        <summary className="unit-summary">
+          <strong>{unit.title}</strong>{" "}
+          <span className="muted">
+            {done}/{unit.lessons.length} concluídas
+          </span>
+        </summary>
         <div className="unit-lessons">
           {unit.lessons.map((lesson) => (
             <button
@@ -307,7 +320,7 @@ function UnitRow({
             </button>
           ))}
         </div>
-      ) : null}
+      </details>
     </li>
   );
 }

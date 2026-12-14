@@ -30,6 +30,14 @@
   color: var(--muted);
 }
 
+.unit-summary {
+  cursor: pointer;
+}
+
+.unit-summary .muted {
+  margin-left: var(--space-1);
+}
+
 .unit-lessons {
   display: flex;
   flex-wrap: wrap;
