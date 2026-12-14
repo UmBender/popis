@@ -1,7 +1,7 @@
 ---
 id: T133
 title: Digitação - agrupar lista do Notebook por categoria
-status: in-progress
+status: review
 branch: task/T133-notebook-category-accordion
 depends_on: [T48, T69]
 adrs: []
@@ -83,12 +83,15 @@ Critérios de aceite e testes em `src/ui/NotebookTypingScreen.test.tsx`:
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T133): specify category accordion for notebook templates`
-- [ ] tests — `test(T133): test grouped notebook accordion and search expansion`
-- [ ] behaviour — `feat(T133): group notebook templates in collapsible categories`
-- [ ] quality — `chore(T133): polish notebook accordion styles`
-- [ ] docs — `docs(T133): mark task ready for review`
+- [x] tests — `test(T133): test grouped notebook accordion and search expansion`
+- [x] behaviour — `feat(T133): group notebook templates in collapsible categories`
+- [x] quality — `chore(T133): polish notebook accordion styles`
+- [x] docs — `docs(T133): mark task ready for review`
 
 ## Log
 
 - 2026-12-14 — task criada (abordagem A escolhida: acordeão por categoria).
 - 2026-12-14 — spec fechado com critérios AC-1..AC-5 e nomes de testes; passo 4 (`models`) pulado por ser alteração puramente de UI em `NotebookTypingScreen` sem novos modelos ou assinaturas exportadas.
+- 2026-12-14 — implementação concluída em `src/ui/NotebookTypingScreen.tsx` (`<details className="notebook-group">` por categoria com abertura automática sob filtro/busca e recolhimento ao voltar para `Todas` com busca vazia) e estilos em `src/ui/app.css` usando apenas tokens de `theme.css`.
+- 2026-12-14 — gates executados após a última edição de código: `npm run typecheck`, `npx eslint src/ui/NotebookTypingScreen.tsx src/ui/NotebookTypingScreen.test.tsx`, `npm run format:check`, `npm run test` (403 arquivos, 6912 testes passando, 2 condicionais pulados), `tests/colors.test.ts` (3/3), `npm run build` e cobertura direcionada em `src/ui/NotebookTypingScreen.tsx` (100% linhas/funções/statements; 95,83% branches, ramos descobertos apenas no código pré-existente). `npm run lint` em lote completo excedeu 15 min no sandbox e foi substituído pelo lint direcionado dos arquivos alterados; E2E (`tests/e2e/notebook-typing.spec.ts`) não pôde rodar no sandbox por ausência do binário headless do Chromium em `~/.cache/ms-playwright`.
+- Manual checks: conferir espaçamento visual do acordeão e expandir/recolher pelo teclado em *Digitação → Notebook*.
