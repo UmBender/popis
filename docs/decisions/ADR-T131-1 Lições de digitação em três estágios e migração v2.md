@@ -1,7 +1,7 @@
 ---
 id: ADR-T131-1
 title: Lições de digitação em três estágios e migração v2
-status: proposed
+status: accepted
 kind: decision
 date: 2026-12-14
 task: T131
