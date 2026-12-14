@@ -1,7 +1,7 @@
 ---
 id: T131
 title: Digitação - lições mais longas e graduais em três estágios
-status: review
+status: done
 branch: task/T131-typing-learn-three-stages
 depends_on: [T116, T117]
 adrs: ["[[ADR-T131-1 Lições de digitação em três estágios e migração v2]]"]
