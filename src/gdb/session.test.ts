@@ -677,3 +677,79 @@ describe("T126 edges of set var and read watchpoints", () => {
     expect(out).toContain("Value = 4\nid (v=4) at sol.cpp:5");
   });
 });
+
+describe("T129 print assignment", () => {
+  it("print and p assign the variable, increment history, and print the new value", () => {
+    const s = two();
+    expect(s.exec("print limit = 10")).toBe("$1 = 10");
+    expect(s.exec("p limit = limit + 2")).toBe("$2 = 12");
+    expect(s.exec("print limit")).toBe("$3 = 12");
+  });
+
+  it("print prefixes and format specifiers work with assignment", () => {
+    const s = two();
+    expect(s.exec("insp limit = 10")).toBe("$1 = 10");
+    expect(s.exec("print/x limit = 15")).toBe("$2 = 0xf");
+  });
+
+  it("print assignment changes how the program continues and stays quiet for watch", () => {
+    const s = two();
+    s.exec("watch limit");
+    expect(s.exec("print limit = 10")).toBe("$1 = 10");
+    s.exec("delete 1");
+    const out = s.exec("continue");
+    expect(out).not.toContain("Old value");
+    expect(out).toMatch(/^4$/m);
+  });
+
+  it("char literal containing = on the rhs assigns properly", () => {
+    const s = createGdbSession(src(["int main() {", "  char c = 'a';", "  return c;", "}"]), "");
+    s.exec("break 5");
+    s.exec("run");
+    expect(s.exec("print c = '='")).toBe("$1 = 61 '='");
+    expect(s.exec("print c")).toBe("$2 = 61 '='");
+  });
+
+  it.each(["print limit == 7", "print limit != 7", "print limit <= 7", "print limit >= 7"])(
+    "%s does not treat comparison operators as assignment",
+    (typed) => {
+      const s = two();
+      const out = s.exec(typed);
+      expect(out).not.toMatch(/^\$1 =/);
+      expect(s.exec("print limit")).toBe("$1 = 7");
+    },
+  );
+
+  it("reports missing symbol without advancing history", () => {
+    const s = two();
+    expect(s.exec("print foo = 1")).toBe('No symbol "foo" in current context.');
+    expect(s.exec("print limit = foo")).toBe('No symbol "foo" in current context.');
+    expect(s.exec("print limit")).toBe("$1 = 7");
+  });
+
+  it("reports not running when assigning a global before run", () => {
+    const s = createGdbSession(src(["int g = 1;", "int main() {", "  return g;", "}"]), "");
+    expect(s.exec("print g = 2")).toBe("The program is not being run.");
+    expect(s.exec("print g")).toBe("$1 = 1");
+  });
+
+  it.each(["print a[0] = 9", "print a = 3", "print 5 = 10"])(
+    "%s refuses non-scalar or non-variable targets without advancing history",
+    (typed) => {
+      const s = two();
+      expect(s.exec(typed)).toBe('Comando "print" não faz parte deste treino.');
+      expect(s.exec("print limit")).toBe("$1 = 7");
+    },
+  );
+
+  it("unit 8 executable exercises accept print assignment via executeLessonCommand", () => {
+    const lesson = U8_MUDAR.lessons.find((l) => l.id === "u8-set-var")!;
+    const executable = lesson.exercises.filter(isExecutableExercise);
+    expect(executable).toHaveLength(2);
+    for (const exercise of executable) {
+      const printCmd = exercise.canonical.replace(/^set var\s+/, "print ");
+      const out = executeLessonCommand(exercise as GdbCommandExercise, printCmd);
+      expect(out).toMatch(/^\$1 = \d+$/);
+    }
+  });
+});
