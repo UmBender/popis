@@ -1083,15 +1083,9 @@ class Engine implements GdbSession {
       case "list":
         this.list(out);
         return;
-      case "set-var": {
-        const resolved = resolveCommandName(text.split(/\s+/)[0]!);
-        if (resolved.ok && (resolved.command === "print" || resolved.command === "call")) {
-          this.print(text.replace(/^[a-z]+/, "print"), out);
-        } else {
-          this.setVar(action, out);
-        }
+      case "set-var":
+        this.setVar(action, out);
         return;
-      }
       case "catch":
       case "quit":
       case "launch":

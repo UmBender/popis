@@ -752,4 +752,17 @@ describe("T129 print assignment", () => {
       expect(out).toMatch(/^\$1 = \d+$/);
     }
   });
+
+  it("handles unknown format, escaped quotes, parens, and incomplete assignment safely", () => {
+    const s = createGdbSession(src(["int main() {", "  char c = 'a';", "  return c;", "}"]), "");
+    s.exec("break 5");
+    s.exec("run");
+    expect(s.exec("print/z c = 'b'")).toBe('unknown print format "/z"');
+    expect(s.exec("print c = '\\''")).toBe("$1 = 39 '\\''");
+    expect(s.exec("print = 1")).not.toMatch(/^\$2 =/);
+    expect(s.exec("print c =")).not.toMatch(/^\$2 =/);
+    expect(s.exec('print "a=b"')).not.toMatch(/^\$2 =/);
+    expect(s.exec("print (c + 1) == 40")).not.toMatch(/^\$2 =/);
+    expect(s.exec("print c")).toBe("$2 = 39 '\\''");
+  });
 });
