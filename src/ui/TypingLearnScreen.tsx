@@ -287,7 +287,6 @@ function UnitRow({
   readonly passed: ReadonlySet<string>;
   readonly onOpen: (lesson: LessonSpec) => void;
 }): ReactNode {
-  const [expanded, setExpanded] = useState(current);
   if (locked) {
     return (
       <li aria-label={unit.title} className="unit locked">
@@ -299,12 +298,7 @@ function UnitRow({
   const done = unit.lessons.filter((lesson) => passed.has(lesson.id)).length;
   return (
     <li aria-label={unit.title} className="unit">
-      <details
-        open={expanded}
-        onToggle={(event) => {
-          setExpanded(event.currentTarget.open);
-        }}
-      >
+      <details open={current}>
         <summary className="unit-summary">
           <strong>{unit.title}</strong>{" "}
           <span className="muted">

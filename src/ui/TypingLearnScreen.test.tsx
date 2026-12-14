@@ -393,4 +393,28 @@ describe("TypingLearnScreen", () => {
     const allEvents = loadEvents(store).filter((e) => e.drill === "typing.learn");
     expect(allEvents).toHaveLength(text1.split(" ").length + text2.split(" ").length);
   });
+
+  it("switching keyboard layout resets expanded units to that layout's default", () => {
+    const store = memoryStore();
+    saveTypingLearn(store, {
+      layout: "abnt2",
+      passed: { abnt2: passedUpTo(1), us: [] },
+    });
+    setup(store);
+
+    const abntUnit0 = screen.getByRole("listitem", { name: ABNT2[0]!.title });
+    fireEvent.click(abntUnit0.querySelector("summary")!);
+    expect(abntUnit0.querySelector("details")!.open).toBe(true);
+
+    const group = screen.getByRole("radiogroup", { name: "Teclado" });
+    fireEvent.click(within(group).getByRole("radio", { name: "US" }));
+    expect(
+      screen.getByRole("listitem", { name: US[0]!.title }).querySelector("details")!.open,
+    ).toBe(true);
+
+    fireEvent.click(within(group).getByRole("radio", { name: "ABNT2" }));
+    expect(
+      screen.getByRole("listitem", { name: ABNT2[0]!.title }).querySelector("details")!.open,
+    ).toBe(false);
+  });
 });
