@@ -1,7 +1,7 @@
 ---
 id: T130
 title: Digitação - acesso às lições anteriores na trilha
-status: review
+status: done
 branch: task/T130-typing-learn-previous-lessons
 depends_on: [T117]
 adrs: []
