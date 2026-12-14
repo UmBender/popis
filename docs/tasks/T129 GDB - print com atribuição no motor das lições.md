@@ -1,7 +1,7 @@
 ---
 id: T129
 title: GDB - print com atribuição no motor das lições
-status: review
+status: done
 branch: fix/gdb-print-assign
 depends_on: [T126]
 adrs: []
