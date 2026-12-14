@@ -1,6 +1,6 @@
 import { createRng, type Rng } from "../../core/rng";
 import { wordList } from "../words";
-import { LESSON_LENGTH, type LessonSpec } from "./curriculum";
+import { STAGE_LENGTHS, type LessonSpec, type LessonStage } from "./curriculum";
 import type { KeyboardLayout } from "./layouts";
 
 const MIN_WORD_LETTERS = 15;
@@ -14,7 +14,7 @@ const isLowerLetter = (ch: string): boolean => ch !== ch.toUpperCase();
 function build(next: () => string): string {
   const tokens: string[] = [];
   let length = -1;
-  while (length < LESSON_LENGTH) {
+  while (length < STAGE_LENGTHS[1]) {
     const token = next();
     tokens.push(token);
     length += token.length + 1;
@@ -59,7 +59,12 @@ function groups(
 }
 
 /** Deterministic lesson text from the seeded RNG (see the T116 spec). */
-export function generateLesson(layout: KeyboardLayout, lesson: LessonSpec, seed: number): string {
+export function generateLesson(
+  layout: KeyboardLayout,
+  lesson: LessonSpec,
+  seed: number,
+  _stage: LessonStage = 1,
+): string {
   const rng = createRng(seed);
   if (lesson.kind === "new-keys") return groups(rng, lesson.focusKeys, lesson.keys, true);
   if (lesson.kind === "unit-test") return groups(rng, lesson.focusKeys, lesson.keys, false);

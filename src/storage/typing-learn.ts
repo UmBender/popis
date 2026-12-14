@@ -1,4 +1,4 @@
-import { curriculum, type UnitSpec } from "../typing/learn/curriculum";
+import { curriculum, type LessonStage, type UnitSpec } from "../typing/learn/curriculum";
 import {
   DEFAULT_KEYBOARD_LAYOUT,
   KEYBOARD_LAYOUTS,
@@ -8,11 +8,21 @@ import type { KeyValueStore } from "./history";
 import { readJson, tryWriteJson } from "./kv";
 
 export const TYPING_LEARN_KEY = "popis.typing-learn";
+export const TYPING_LEARN_VERSION = 2;
 
-/** Passed lesson ids per keyboard layout, plus the chosen layout (T117). */
+export type TypingLearnStages = Readonly<Record<string, readonly LessonStage[]>>;
+
+/** Passed lesson ids and per-stage progress per keyboard layout, plus chosen layout (T117, T131). */
 export type TypingLearnProgress = {
   readonly layout: KeyboardLayout;
   readonly passed: Readonly<Record<KeyboardLayout, readonly string[]>>;
+  readonly stages: Readonly<Record<KeyboardLayout, TypingLearnStages>>;
+};
+
+export type TypingLearnProgressInput = {
+  readonly layout: KeyboardLayout;
+  readonly passed: Readonly<Record<KeyboardLayout, readonly string[]>>;
+  readonly stages?: Readonly<Record<KeyboardLayout, TypingLearnStages>>;
 };
 
 const lessonIds = (units: readonly UnitSpec[]): string[] =>
@@ -45,6 +55,7 @@ export function parseTypingLearn(value: unknown): TypingLearnProgress {
       abnt2: parsePassed("abnt2", passed["abnt2"]),
       us: parsePassed("us", passed["us"]),
     },
+    stages: { abnt2: {}, us: {} },
   };
 }
 
@@ -52,8 +63,17 @@ export function loadTypingLearn(store: KeyValueStore): TypingLearnProgress {
   return parseTypingLearn(readJson(store, TYPING_LEARN_KEY));
 }
 
-export function saveTypingLearn(store: KeyValueStore, progress: TypingLearnProgress): void {
+export function saveTypingLearn(store: KeyValueStore, progress: TypingLearnProgressInput): void {
   tryWriteJson(store, TYPING_LEARN_KEY, { version: 1, ...progress });
+}
+
+export function passTypingStage(
+  _store: KeyValueStore,
+  _layout: KeyboardLayout,
+  _lessonId: string,
+  _stage: LessonStage,
+): TypingLearnProgress {
+  throw new Error("todo");
 }
 
 export function passTypingLesson(
