@@ -23,7 +23,6 @@ import { LEVELS, type Level } from "../vim/levels";
 import type { Round } from "../vim/round";
 import type { Pos } from "../vim/state";
 import type { KeyValueStore, SessionRecord } from "./history";
-import { readJson, tryWriteJson } from "./kv";
 
 export const REVIEW_CARDS_KEY = "popis.review-cards.v1";
 
@@ -241,6 +240,185 @@ function isReviewCard(value: unknown): value is ReviewCard {
   return false;
 }
 
+function isByte(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 255;
+}
+
+function isMapEntry(value: unknown): value is [unknown, unknown] {
+  return Array.isArray(value) && value.length === 2;
+}
+
+function isRefId(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+/** Finds objects referenced multiple times (including cycles like self-referential StructType). */
+function collectShared(root: unknown): Map<object, number> {
+  const seen = new Set<object>();
+  const shared = new Map<object, number>();
+  let nextId = 0;
+
+  function visit(value: unknown): void {
+    if (typeof value !== "object" || value === null || value instanceof Uint8Array) return;
+    if (seen.has(value)) {
+      if (!shared.has(value)) shared.set(value, nextId++);
+      return;
+    }
+    seen.add(value);
+    if (value instanceof Map) {
+      for (const [k, v] of value.entries()) {
+        visit(k);
+        visit(v);
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const elem of value) visit(elem);
+      return;
+    }
+    for (const v of Object.values(value)) visit(v);
+  }
+
+  visit(root);
+  return shared;
+}
+
+function encodeTaggedValue(root: unknown): unknown {
+  const shared = collectShared(root);
+  const emitted = new Set<number>();
+
+  function encode(value: unknown): unknown {
+    if (
+      value === null ||
+      typeof value === "boolean" ||
+      typeof value === "number" ||
+      typeof value === "string"
+    ) {
+      return value;
+    }
+    if (typeof value === "bigint") {
+      return { __t: "bigint", v: value.toString() };
+    }
+    if (value instanceof Uint8Array) {
+      return { __t: "u8", v: Array.from(value) };
+    }
+    if (typeof value !== "object") {
+      return undefined;
+    }
+
+    const id = shared.get(value);
+    if (id !== undefined) {
+      if (emitted.has(id)) return { __t: "ref", v: id };
+      emitted.add(id);
+    }
+
+    if (value instanceof Map) {
+      const entries = [...value.entries()].map(([k, v]) => [encode(k), encode(v)]);
+      return id === undefined ? { __t: "map", v: entries } : { __t: "map", id, v: entries };
+    }
+    if (Array.isArray(value)) {
+      const items = value.map((elem) => {
+        const encoded = encode(elem);
+        return encoded === undefined ? null : encoded;
+      });
+      return id === undefined ? items : { __t: "arr", id, v: items };
+    }
+    const obj: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      const encoded = encode(v);
+      if (encoded !== undefined) obj[k] = encoded;
+    }
+    return id === undefined ? obj : { __t: "obj", id, v: obj };
+  }
+
+  return encode(root);
+}
+
+function decodeTaggedValue(raw: unknown): unknown {
+  const refs = new Map<number, unknown>();
+
+  function decode(value: unknown): unknown {
+    if (Array.isArray(value)) {
+      return value.map(decode);
+    }
+    if (!isRecord(value)) return value;
+
+    const tag = value["__t"];
+    if (typeof tag === "string") {
+      const payload = value["v"];
+      const id = value["id"];
+      const keyCount = Object.keys(value).length;
+
+      if (
+        tag === "bigint" &&
+        keyCount === 2 &&
+        typeof payload === "string" &&
+        /^-?\d+$/.test(payload)
+      ) {
+        return BigInt(payload);
+      }
+      if (tag === "u8" && keyCount === 2 && Array.isArray(payload) && payload.every(isByte)) {
+        return Uint8Array.from(payload);
+      }
+      if (tag === "ref" && keyCount === 2 && isRefId(payload) && refs.has(payload)) {
+        return refs.get(payload);
+      }
+      if (
+        tag === "map" &&
+        ((keyCount === 2 && id === undefined) || (keyCount === 3 && isRefId(id))) &&
+        Array.isArray(payload) &&
+        payload.every(isMapEntry)
+      ) {
+        const map = new Map<unknown, unknown>();
+        if (typeof id === "number") refs.set(id, map);
+        for (const [k, v] of payload) {
+          map.set(decode(k), decode(v));
+        }
+        return map;
+      }
+      if (tag === "arr" && keyCount === 3 && isRefId(id) && Array.isArray(payload)) {
+        const arr: unknown[] = [];
+        refs.set(id, arr);
+        for (const elem of payload) arr.push(decode(elem));
+        return arr;
+      }
+      if (tag === "obj" && keyCount === 3 && isRefId(id) && isRecord(payload)) {
+        const obj: Record<string, unknown> = {};
+        refs.set(id, obj);
+        for (const [k, v] of Object.entries(payload)) {
+          obj[k] = decode(v);
+        }
+        return obj;
+      }
+    }
+
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = decode(v);
+    }
+    return out;
+  }
+
+  return decode(raw);
+}
+
+function readReviewJson(store: KeyValueStore): unknown {
+  try {
+    const raw = store.getItem(REVIEW_CARDS_KEY);
+    return raw === null ? undefined : decodeTaggedValue(JSON.parse(raw) as unknown);
+  } catch {
+    return undefined;
+  }
+}
+
+function writeReviewJson(store: KeyValueStore, cards: readonly ReviewCard[]): void {
+  try {
+    store.setItem(REVIEW_CARDS_KEY, JSON.stringify(encodeTaggedValue(cards)));
+  } catch {
+    // Ignore storage quota or serialization errors just like tryWriteJson.
+  }
+}
+
 /** An output card's label is only its command: older ones carried the answer (T127 AC-2). */
 function withCommandLabel(card: ReviewCard): ReviewCard {
   if (card.kind !== "gdb-out") return card;
@@ -251,7 +429,7 @@ function withCommandLabel(card: ReviewCard): ReviewCard {
 
 /** Loads the deck, storing it again when a card had to be migrated. */
 export function loadReviewCards(store: KeyValueStore): ReviewCard[] {
-  const raw = readJson(store, REVIEW_CARDS_KEY);
+  const raw = readReviewJson(store);
   const stored = Array.isArray(raw) ? raw.filter(isReviewCard) : [];
   const cards = stored.map(withCommandLabel);
   if (cards.some((card, idx) => card !== stored[idx])) saveReviewCards(store, cards);
@@ -259,7 +437,7 @@ export function loadReviewCards(store: KeyValueStore): ReviewCard[] {
 }
 
 export function saveReviewCards(store: KeyValueStore, cards: readonly ReviewCard[]): void {
-  tryWriteJson(store, REVIEW_CARDS_KEY, cards.slice(-MAX_REVIEW_CARDS));
+  writeReviewJson(store, cards.slice(-MAX_REVIEW_CARDS));
 }
 
 export function dueReviewCards(cards: readonly ReviewCard[], now: number): ReviewCard[] {
