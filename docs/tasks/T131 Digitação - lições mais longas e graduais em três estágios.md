@@ -1,10 +1,10 @@
 ---
 id: T131
 title: Digitação - lições mais longas e graduais em três estágios
-status: todo
+status: in-progress
 branch: task/T131-typing-learn-three-stages
 depends_on: [T116, T117]
-adrs: []
+adrs: ["[[ADR-T131-1 Lições de digitação em três estágios e migração v2]]"]
 tags: [task]
 ---
 
@@ -18,42 +18,78 @@ uma rodada com ritmo/tempo mínimo para liberar a próxima atividade.
 
 ## Spec
 
-Hoje todas as lições usam `LESSON_LENGTH = 40` em
-`src/typing/learn/curriculum.ts` e só as três últimas unidades exigem
-velocidade mínima (`UNIT_WPM_TARGETS`).
+Cada lição passa a conter 3 sub-estágios (`LessonStage = 1 | 2 | 3`) descritos
+em [[ADR-T131-1 Lições de digitação em três estágios e migração v2]]:
 
-### Estrutura proposta dos 3 estágios por atividade
+1. **1/3 Curta:** alvo nominal de `65` caracteres (`STAGE_LENGTHS[1]`),
+   critério apenas de precisão (`0.95`, ou `0.97` em `unit-test`).
+2. **2/3 Longa:** alvo nominal de `200` caracteres (`STAGE_LENGTHS[2]`),
+   critério apenas de precisão.
+3. **3/3 Ritmo:** alvo nominal de `150` caracteres (`STAGE_LENGTHS[3]`),
+   critério de precisão **e** ritmo/tempo (`wpm >= wpmTarget` e
+   `elapsedMs <= maxSeconds * 1000`), com `UNIT_WPM_TARGETS` progressivo de
+   `12` ppm (`home-row`) até `30` ppm (`final`) e
+   `maxSeconds = Math.ceil(((150 / 5) / wpmTarget) * 60)`:
+   - `home-row`: `12` ppm (`150` s)
+   - `index`: `15` ppm (`120` s)
+   - `top-1`: `15` ppm (`120` s)
+   - `top-2`: `18` ppm (`100` s)
+   - `bottom`: `18` ppm (`100` s)
+   - `shift`: `20` ppm (`90` s)
+   - `numbers`: `20` ppm (`90` s)
+   - `punctuation`: `24` ppm (`75` s)
+   - `accents`: `24` ppm (`75` s)
+   - `cp-1`: `25` ppm (`72` s)
+   - `cp-2`: `25` ppm (`72` s)
+   - `final`: `30` ppm (`60` s)
 
-1. **Curta (aquecimento / fixação):** texto curto (ex.: ~60–80 caracteres),
-   critério apenas de precisão (ex.: ≥ 95%).
-2. **Longa (resistência / fluência):** texto longo (ex.: ~180–250 caracteres),
-   critério de precisão mantido sob maior volume, sem trava de velocidade.
-3. **Ritmo / tempo mínimo (portão de avanço):** texto médio/longo (ex.: ~120–180
-   caracteres) exigindo precisão e **tempo limite máximo** (ou **PPM mínimo**
-   equivalente, crescendo gradualmente ao longo das unidades) para liberar a
-   atividade seguinte.
+### Decisões fechadas
 
-### Decisões a fechar antes de implementar
+- **Apresentação na trilha:** 3 sub-estágios dentro de cada lição (`1/3 Curta`,
+  `2/3 Longa`, `3/3 Ritmo`), mantendo a lista de lições da unidade compacta
+  (um chip por lição com contagem `X/3`).
+- **Métrica do estágio 3:** exibir ambos — tempo máximo em segundos e PPM mínimo
+  equivalente (ex.: `até 60 s · ≥ 30 ppm`).
+- **Desbloqueio e re-treino:** estágios abrem em `1 → 2 → 3`; a lição seguinte
+  só libera após passar nos 3 estágios; estágios e lições concluídos seguem
+  rejogáveis (compatível com T130).
+- **Migração de progresso salvo (`src/storage/typing-learn.ts`):** registros
+  legados com `version: 1` (sem `stages`) migram os IDs de `passed` como
+  apenas estágio `1` concluído (`[1]`), exigindo completar os estágios `2` e
+  `3` para concluir a lição no novo currículo.
 
-- **Apresentação na trilha:** 3 sub-estágios dentro de cada lição (ex.: `1/3 ·
-  2/3 · 3/3`, mantendo a lista de lições enxuta) ou 3 lições separadas na
-  unidade.
-- **Métrica do estágio 3:** exibir como tempo máximo (segundos), PPM mínimo ou
-  ambos.
-- **Tabela de comprimentos e metas por unidade:** calibrar os valores de cada
-  unidade (da fileira base ao treino final).
-- **Migração de progresso salvo:** como tratar `passed` já gravado em
-  `localStorage` (`src/storage/typing-learn.ts`).
-
-### Critérios iniciais (detalhar no passo de spec)
+### Critérios de aceitação e testes que os provam
 
 - **AC-1** — cada atividade gera os 3 estágios com comprimentos distintos e
-  determinísticos pela seed.
+  determinísticos pela seed:
+  - `src/typing/learn/curriculum.test.ts`: `each lesson defines three stages with distinct lengths and stage 3 pace targets`
+  - `src/typing/learn/lesson-text.test.ts`: `generateLesson produces distinct lengths across stages 1, 2, and 3 deterministically`
 - **AC-2** — o avanço para a atividade seguinte só libera após passar nos 3
-  estágios, incluindo o critério de ritmo/tempo do estágio 3.
-- **AC-3** — a tela de resultado deixa claro qual critério faltou (precisão ou
-  ritmo/tempo) quando reprovar.
-- **AC-4** — testes de propriedade do gerador cobrem todos os estágios e níveis.
+  estágios (`1 → 2 → 3`), incluindo o critério de ritmo/tempo do estágio 3,
+  mantendo estágios concluídos acessíveis:
+  - `src/typing/learn/curriculum.test.ts`: `evaluateStage and stagePassed enforce accuracy on all stages and both WPM and maxSeconds on stage 3`
+  - `src/typing/learn/curriculum.test.ts`: `isStageUnlocked and nextStage advance 1 -> 2 -> 3 before unlocking the next lesson`
+  - `src/typing/learn/lesson-engine.test.ts`: `lessonElapsedMs measures active and finished lesson duration`
+  - `src/ui/TypingLearnScreen.test.tsx`: `passing stage 1 unlocks stage 2 inside the lesson while keeping the next lesson locked`
+  - `src/ui/TypingLearnScreen.test.tsx`: `completing all 3 stages passes the lesson and unlocks the next lesson`
+  - `src/ui/TypingLearnScreen.flow.test.tsx`: `stage selector inside a lesson switches between unlocked and completed stages`
+- **AC-3** — a tela da lição mostra a meta do estágio 3 (`até X s · ≥ Y ppm`) e
+  a tela de resultado deixa claro qual critério faltou (precisão, ritmo/tempo ou
+  ambos) quando reprovar:
+  - `src/ui/TypingLearnScreen.test.tsx`: `stage 3 displays maxSeconds and min WPM target during the lesson and result`
+  - `src/ui/TypingLearnScreen.test.tsx`: `failing stage 3 by accuracy only reports accuracy failure`
+  - `src/ui/TypingLearnScreen.test.tsx`: `failing stage 3 by pace only reports pace failure`
+  - `src/ui/TypingLearnScreen.test.tsx`: `failing stage 3 by both accuracy and pace reports both criteria`
+- **AC-4** — migração v1 → v2 trata `passed` legado como estágio 1 apenas, e o
+  armazenamento v2 persiste estágios e lições concluídas por layout:
+  - `src/storage/typing-learn.test.ts`: `legacy version 1 progress migrates passed lesson ids as stage 1 only`
+  - `src/storage/typing-learn.test.ts`: `passTypingStage records stages 1, 2, 3 and promotes lesson to passed only after stage 3`
+  - `src/storage/typing-learn.test.ts`: `parseTypingLearn validates stage numbers, drops unknown ids and sorts stages`
+- **AC-5** — testes de propriedade do gerador cobrem todos os estágios e níveis:
+  - `src/typing/learn/lesson-text.prop.test.ts`: `lesson text uses only seen keys and spaces within each stage length bounds`
+  - `src/typing/learn/lesson-text.prop.test.ts`: `new-keys and unit-test lessons contain every focus key in every stage`
+  - `src/typing/learn/lesson-text.prop.test.ts`: `new-keys lessons give at least half of the non-space chars to the new block in every stage`
+  - `src/typing/learn/lesson-text.prop.test.ts`: `the same seed gives the same lesson text for each stage and preserves stage length ordering`
 
 ## Out of scope
 
@@ -63,10 +99,10 @@ velocidade mínima (`UNIT_WPM_TARGETS`).
 ## Files owned
 
 - `src/typing/learn/curriculum.ts` e `src/typing/learn/curriculum.test.ts`
-- `src/typing/learn/lesson-text.ts`, `lesson-text.test.ts` e `lesson-text.prop.test.ts`
-- `src/typing/learn/lesson-engine.ts` e testes (se houver trava de tempo)
-- `src/storage/typing-learn.ts` e testes
-- `src/ui/TypingLearnScreen.tsx` e testes
+- `src/typing/learn/lesson-text.ts`, `src/typing/learn/lesson-text.test.ts` e `src/typing/learn/lesson-text.prop.test.ts`
+- `src/typing/learn/lesson-engine.ts` e `src/typing/learn/lesson-engine.test.ts`
+- `src/storage/typing-learn.ts` e `src/storage/typing-learn.test.ts`
+- `src/ui/TypingLearnScreen.tsx`, `src/ui/TypingLearnScreen.test.tsx` e `src/ui/TypingLearnScreen.flow.test.tsx`
 
 ## Subtasks (one commit each)
 
@@ -80,3 +116,4 @@ velocidade mínima (`UNIT_WPM_TARGETS`).
 ## Log
 
 - 2026-12-14 — task criada.
+- 2026-12-14 — spec fechado com base nas decisões do plano (`.batch/plan.md`) e [[ADR-T131-1 Lições de digitação em três estágios e migração v2]]; `AC-1`..`AC-5` mapeados aos respectivos testes.
