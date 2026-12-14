@@ -1,7 +1,7 @@
 ---
 id: T128
 title: GDB - cartão de Saída não é gravado no Revisar
-status: in-progress
+status: review
 branch: task/T128-gdb-out-card-persist
 depends_on: [T28]
 adrs: []
@@ -53,9 +53,9 @@ Achado durante a T127; já está na `main`.
 
 - [x] Spec
 - [x] Testes
-- [ ] Comportamento (AC-1)
-- [ ] Qualidade
-- [ ] Docs
+- [x] Comportamento (AC-1)
+- [x] Qualidade
+- [x] Docs
 
 ## Log
 
@@ -68,3 +68,18 @@ Achado durante a T127; já está na `main`.
 - 2026-12-14 — passo 4 (modelos) sem código: não há tipos nem assinaturas
   novos; a correção usa replacer/reviver interno em `loadReviewCards` e
   `saveReviewCards`.
+- 2026-12-14 — TEST REPAIR: `src/storage/review-gdb.test.ts`, id
+  `"gdb.out#bad-tag"` casava com `COLOR_LITERAL` em `tests/colors.test.ts`,
+  trocado para `"gdb.out#invalid-tag"` (mantém o mesmo teste de AC-1) e
+  adicionado round-trip de `Map`/`Array` compartilhados.
+- 2026-12-14 — passo 5–6 (comportamento e qualidade): além de `bigint`, `Map`
+  e `Uint8Array`, o tipo `StructType` em `ponteiro` níveis 2–3 é cíclico
+  (`Node.fields[1].type.to === Node`); implementado `encodeTaggedValue` /
+  `decodeTaggedValue` em `src/storage/review.ts` (tags `bigint`, `u8`, `map`,
+  `arr`, `obj`, `ref`) reusando `readJson`/`tryWriteJson` de `src/storage/kv.ts`.
+  Cobertura em `src/storage/review.ts`: 100% linhas/statements/funções nos
+  testes do módulo; `npm run check` verde (404 arquivos de teste).
+- 2026-12-14 — Manual checks: errar um item do treino GDB Saída no navegador,
+  recarregar a página e verificar que o cartão aparece e corrige em *Revisar*
+  (Playwright E2E local pulado por ausência do binário do navegador na
+  sandbox).
