@@ -328,7 +328,7 @@ describe("gdb-out persistence and tagged JSON (T128 AC-1)", () => {
           card: newCard(NOW),
         },
         {
-          id: "gdb.out#bad-tag",
+          id: "gdb.out#invalid-tag",
           kind: "gdb-out",
           kc: outItem.kc,
           item: { command: outItem.command, extra: { __t: "bigint", v: "not-a-bigint" } },
@@ -342,7 +342,7 @@ describe("gdb-out persistence and tagged JSON (T128 AC-1)", () => {
     expect(cards).toHaveLength(2);
     expect(cards[0]).toMatchObject({ id: "gdb.cmd#7#0", kind: "gdb-cmd" });
     expect(cards[1]).toMatchObject({
-      id: "gdb.out#bad-tag",
+      id: "gdb.out#invalid-tag",
       kind: "gdb-out",
       item: { command: outItem.command, extra: { __t: "bigint", v: "not-a-bigint" } },
     });
@@ -351,5 +351,43 @@ describe("gdb-out persistence and tagged JSON (T128 AC-1)", () => {
   it("loadReviewCards returns empty array when stored JSON is corrupt", () => {
     const store = memoryStore({ [REVIEW_CARDS_KEY]: "{not valid json" });
     expect(loadReviewCards(store)).toEqual([]);
+  });
+
+  it("saveReviewCards and loadReviewCards preserve shared Map, Array and cyclic StructType references", () => {
+    const sharedArray = [{ field: "x" }];
+    const sharedMap = new Map<string, unknown>([["n", 42n]]);
+    const store = memoryStore({
+      [REVIEW_CARDS_KEY]: "[]",
+    });
+    const cyclicItem = generateOutputItem(17, 0, 3, ["ponteiro"]);
+    const deck = recordGdbOutputReview(
+      store,
+      [{ result: outResult({ ok: false }), item: cyclicItem }],
+      NOW,
+    );
+    const card = deck[0]!;
+    if (card.kind !== "gdb-out") throw new Error("kind");
+
+    const customItem = {
+      ...card.item,
+      extraA: sharedArray,
+      extraB: sharedArray,
+      mapA: sharedMap,
+      mapB: sharedMap,
+    };
+    const store2 = memoryStore();
+    recordGdbOutputReview(store2, [{ result: outResult({ ok: false }), item: customItem }], NOW);
+    const [reloaded] = loadReviewCards(store2);
+    expect(reloaded).toBeDefined();
+    if (reloaded === undefined || reloaded.kind !== "gdb-out") throw new Error("kind");
+    const loadedExtra = reloaded.item as unknown as {
+      extraA: unknown[];
+      extraB: unknown[];
+      mapA: Map<string, unknown>;
+      mapB: Map<string, unknown>;
+    };
+    expect(loadedExtra.extraA).toBe(loadedExtra.extraB);
+    expect(loadedExtra.mapA).toBe(loadedExtra.mapB);
+    expect(loadedExtra.mapA.get("n")).toBe(42n);
   });
 });
