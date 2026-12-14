@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   LESSON_ACCURACY_TARGET,
-  LESSON_LENGTH,
+  LESSON_STAGES,
+  STAGE_LABELS,
+  STAGE_LENGTHS,
   UNIT_TEST_ACCURACY_TARGET,
   UNIT_WPM_TARGETS,
   curriculum,
+  evaluateStage,
   isLessonUnlocked,
+  isStageUnlocked,
   lessonPassed,
   nextLesson,
+  nextStage,
+  stagePassed,
 } from "./curriculum";
 import { ACCENTED_CHARS, composition } from "./accents";
 import { KEYBOARD_LAYOUTS, keyStroke } from "./layouts";
@@ -30,8 +36,23 @@ describe("curriculum", () => {
   it("targets live in one place with the owner's values", () => {
     expect(LESSON_ACCURACY_TARGET).toBe(0.95);
     expect(UNIT_TEST_ACCURACY_TARGET).toBe(0.97);
-    expect(LESSON_LENGTH).toBe(40);
-    expect(UNIT_WPM_TARGETS).toEqual({ "cp-1": 15, "cp-2": 20, final: 30 });
+    expect(LESSON_STAGES).toEqual([1, 2, 3]);
+    expect(STAGE_LABELS).toEqual({ 1: "Curta", 2: "Longa", 3: "Ritmo" });
+    expect(STAGE_LENGTHS).toEqual({ 1: 65, 2: 200, 3: 150 });
+    expect(UNIT_WPM_TARGETS).toEqual({
+      "home-row": 12,
+      index: 15,
+      "top-1": 15,
+      "top-2": 18,
+      bottom: 18,
+      shift: 20,
+      numbers: 20,
+      punctuation: 24,
+      accents: 24,
+      "cp-1": 25,
+      "cp-2": 25,
+      final: 30,
+    });
   });
 
   it("curriculum for us has 11 units with 6 4 6 5 5 6 6 5 5 6 3 lessons", () => {
@@ -74,7 +95,8 @@ describe("curriculum", () => {
       "Teste da unidade",
     ]);
     expect(accents.lessons[5]!.focusKeys).toEqual([...ACCENTED_CHARS]);
-    expect(accents.lessons[5]!.wpmTarget).toBeNull();
+    expect(accents.lessons[5]!.wpmTarget).toBe(24);
+    expect(accents.lessons[5]!.stages.map((s) => s.wpmTarget)).toEqual([null, null, 24]);
   });
 
   it("home row lessons teach f j, d k, s l, a ç on abnt2 and a ; on us", () => {
@@ -136,12 +158,38 @@ describe("curriculum", () => {
     (layout) => {
       let seen = new Set<string>();
       for (const unit of curriculum(layout)) {
-        const wpm = (UNIT_WPM_TARGETS as Record<string, number>)[unit.id] ?? null;
+        const wpm = UNIT_WPM_TARGETS[unit.id];
         for (const lesson of unit.lessons) {
           if (lesson.kind === "new-keys") seen = new Set([...seen, ...lesson.focusKeys]);
           expect(new Set(lesson.keys)).toEqual(seen);
-          expect(lesson.accuracyTarget).toBe(lesson.kind === "unit-test" ? 0.97 : 0.95);
+          const acc = lesson.kind === "unit-test" ? 0.97 : 0.95;
+          expect(lesson.accuracyTarget).toBe(acc);
           expect(lesson.wpmTarget).toBe(wpm);
+          expect(lesson.stages).toHaveLength(3);
+          expect(lesson.stages[0]).toMatchObject({
+            stage: 1,
+            label: "Curta",
+            length: STAGE_LENGTHS[1],
+            accuracyTarget: acc,
+            wpmTarget: null,
+            maxSeconds: null,
+          });
+          expect(lesson.stages[1]).toMatchObject({
+            stage: 2,
+            label: "Longa",
+            length: STAGE_LENGTHS[2],
+            accuracyTarget: acc,
+            wpmTarget: null,
+            maxSeconds: null,
+          });
+          expect(lesson.stages[2]).toMatchObject({
+            stage: 3,
+            label: "Ritmo",
+            length: STAGE_LENGTHS[3],
+            accuracyTarget: acc,
+            wpmTarget: wpm,
+            maxSeconds: Math.ceil((STAGE_LENGTHS[3] / 5 / wpm) * 60),
+          });
           for (const k of lesson.keys)
             expect(keyStroke(layout, k) ?? composition(layout, k), `${layout} ${k}`).not.toBeNull();
         }
@@ -155,11 +203,102 @@ describe("curriculum", () => {
   it("lessonPassed checks accuracy and the WPM target when there is one", () => {
     const [home] = curriculum("abnt2");
     const cp1 = curriculum("abnt2")[9]!.lessons[0]!;
-    expect(lessonPassed(home!.lessons[0]!, { accuracy: 0.95, wpm: 1 })).toBe(true);
+    expect(lessonPassed(home!.lessons[0]!, { accuracy: 0.95, wpm: 12 })).toBe(true);
     expect(lessonPassed(home!.lessons[0]!, { accuracy: 0.94, wpm: 99 })).toBe(false);
     expect(lessonPassed(home!.lessons[5]!, { accuracy: 0.96, wpm: 99 })).toBe(false);
-    expect(lessonPassed(cp1, { accuracy: 1, wpm: 14.9 })).toBe(false);
-    expect(lessonPassed(cp1, { accuracy: 1, wpm: 15 })).toBe(true);
+    expect(lessonPassed(cp1, { accuracy: 1, wpm: 24.9 })).toBe(false);
+    expect(lessonPassed(cp1, { accuracy: 1, wpm: 25 })).toBe(true);
+  });
+
+  it("each lesson defines three stages with distinct lengths and stage 3 pace targets", () => {
+    const units = curriculum("abnt2");
+    const first = units[0]!.lessons[0]!;
+    const last = units[units.length - 1]!.lessons[2]!;
+    expect(first.stages.map((s) => s.length)).toEqual([65, 200, 150]);
+    expect(first.stages[0].maxSeconds).toBeNull();
+    expect(first.stages[1].maxSeconds).toBeNull();
+    expect(first.stages[2].wpmTarget).toBe(12);
+    expect(first.stages[2].maxSeconds).toBe(150);
+    expect(last.stages[2].wpmTarget).toBe(30);
+    expect(last.stages[2].maxSeconds).toBe(60);
+    expect(first.stages[2].maxSeconds!).toBeGreaterThan(last.stages[2].maxSeconds!);
+  });
+
+  it("evaluateStage and stagePassed enforce accuracy on all stages and both WPM and maxSeconds on stage 3", () => {
+    const [home] = curriculum("abnt2");
+    const stage1 = home!.lessons[0]!.stages[0];
+    const stage2 = home!.lessons[0]!.stages[1];
+    const stage3 = home!.lessons[0]!.stages[2];
+    const unitTestStage3 = home!.lessons[5]!.stages[2];
+
+    expect(evaluateStage(stage1, { accuracy: 0.95, wpm: 1, elapsedMs: 600000 })).toEqual({
+      passed: true,
+      accuracyOk: true,
+      paceOk: true,
+    });
+    expect(stagePassed(stage2, { accuracy: 0.94, wpm: 80, elapsedMs: 30000 })).toBe(false);
+
+    expect(evaluateStage(stage3, { accuracy: 0.95, wpm: 12, elapsedMs: 150000 })).toEqual({
+      passed: true,
+      accuracyOk: true,
+      paceOk: true,
+    });
+    expect(evaluateStage(stage3, { accuracy: 0.94, wpm: 15, elapsedMs: 120000 })).toEqual({
+      passed: false,
+      accuracyOk: false,
+      paceOk: true,
+    });
+    expect(evaluateStage(stage3, { accuracy: 0.98, wpm: 11.9, elapsedMs: 151000 })).toEqual({
+      passed: false,
+      accuracyOk: true,
+      paceOk: false,
+    });
+    expect(evaluateStage(stage3, { accuracy: 0.98, wpm: 12.1, elapsedMs: 150001 })).toEqual({
+      passed: false,
+      accuracyOk: true,
+      paceOk: false,
+    });
+    expect(evaluateStage(stage3, { accuracy: 0.9, wpm: 0, elapsedMs: 0 })).toEqual({
+      passed: false,
+      accuracyOk: false,
+      paceOk: false,
+    });
+    expect(stagePassed(unitTestStage3, { accuracy: 0.96, wpm: 20, elapsedMs: 90000 })).toBe(false);
+    expect(stagePassed(unitTestStage3, { accuracy: 0.97, wpm: 12, elapsedMs: 150000 })).toBe(true);
+  });
+
+  it("isStageUnlocked and nextStage advance 1 -> 2 -> 3 before unlocking the next lesson", () => {
+    const units = curriculum("abnt2");
+    expect(isStageUnlocked(units, "home-row-1", 1, new Set(), {})).toBe(true);
+    expect(isStageUnlocked(units, "home-row-1", 2, new Set(), {})).toBe(false);
+    expect(isStageUnlocked(units, "home-row-1", 3, new Set(), { "home-row-1": [1] })).toBe(false);
+    expect(isStageUnlocked(units, "home-row-1", 2, new Set(), { "home-row-1": [1] })).toBe(true);
+    expect(isStageUnlocked(units, "home-row-1", 3, new Set(), { "home-row-1": [1, 2] })).toBe(
+      true,
+    );
+    expect(isStageUnlocked(units, "home-row-2", 1, new Set(), { "home-row-1": [1, 2] })).toBe(
+      false,
+    );
+    expect(
+      isStageUnlocked(units, "home-row-2", 1, new Set(["home-row-1"]), {
+        "home-row-1": [1, 2, 3],
+      }),
+    ).toBe(true);
+    expect(isStageUnlocked(units, "nope-1", 1, new Set(), {})).toBe(false);
+
+    expect(nextStage(units, new Set(), {})?.stage.stage).toBe(1);
+    expect(nextStage(units, new Set(), { "home-row-1": [1] })?.lesson.id).toBe("home-row-1");
+    expect(nextStage(units, new Set(), { "home-row-1": [1] })?.stage.stage).toBe(2);
+    expect(nextStage(units, new Set(), { "home-row-1": [1, 2] })?.stage.stage).toBe(3);
+    expect(
+      nextStage(units, new Set(["home-row-1"]), { "home-row-1": [1, 2, 3] })?.lesson.id,
+    ).toBe("home-row-2");
+    expect(
+      nextStage(units, new Set(["home-row-1"]), { "home-row-1": [1, 2, 3] })?.stage.stage,
+    ).toBe(1);
+
+    const all = new Set(units.flatMap((u) => u.lessons.map((l) => l.id)));
+    expect(nextStage(units, all, {})).toBeNull();
   });
 
   it("isLessonUnlocked opens only the first lesson or one whose predecessor passed", () => {
