@@ -1,7 +1,7 @@
 ---
 id: T132
 title: Digitação - alinhar estética do Aprender aos outros módulos
-status: review
+status: done
 branch: task/T132-typing-learn-ui-alignment
 depends_on: [T117, T130, T131]
 adrs: []
