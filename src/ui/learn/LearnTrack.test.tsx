@@ -42,12 +42,19 @@ describe("T132 AC-1: LearnTrack", () => {
           {
             id: "done-sec",
             title: "Fundamentos",
+            subtitle: "Iniciais",
             progress: "2/2 concluídas",
             status: "done",
             tasks: [
               { id: "a", title: "Lição A", meta: "✓", status: "done", onSelect },
               { id: "b", title: "Lição B", meta: "✓", status: "done", onSelect },
             ],
+          },
+          {
+            id: "done-min",
+            title: "Prática extra",
+            status: "done",
+            tasks: [{ id: "m", title: "Lição M", status: "done", onSelect }],
           },
           {
             id: "done-open",

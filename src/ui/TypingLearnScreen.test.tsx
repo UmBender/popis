@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
 import { loadEvents } from "../storage/events";
@@ -672,5 +672,44 @@ describe("TypingLearnScreen", () => {
 
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(shownText()).toBe(generateLesson("abnt2", FIRST, 2, 1));
+  });
+
+  it("Enter on approved stage 3 advances to next lesson and live timer ticks", () => {
+    vi.useFakeTimers();
+    try {
+      const store = memoryStore();
+      saveTypingLearn(store, {
+        layout: "abnt2",
+        passed: { abnt2: [], us: [] },
+        stages: { abnt2: { [FIRST.id]: [1, 2] }, us: {} },
+      });
+      const clock = manualClock();
+      setup(store, seeds(1, 2), clock);
+      const continueBtn = screen.getByRole("button", { name: "Continuar" });
+      continueBtn.focus();
+      expect(document.activeElement).toBe(continueBtn);
+      fireEvent.click(continueBtn);
+      expect(document.activeElement).not.toBe(continueBtn);
+
+      const text = shownText();
+      press(text[0]!);
+      clock.advance(2000);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.getByTestId("typing-learn-time").textContent).toBe("2 s");
+
+      for (const ch of text.slice(1)) {
+        clock.advance(100);
+        press(ch);
+      }
+      expect(
+        within(screen.getByRole("region", { name: "Resultado" })).getByText("Aprovada"),
+      ).toBeTruthy();
+      fireEvent.keyDown(document.body, { key: "Enter" });
+      expect(shownText()).toBe(generateLesson("abnt2", SECOND, 2, 1));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
