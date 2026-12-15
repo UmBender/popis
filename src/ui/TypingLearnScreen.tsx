@@ -104,12 +104,9 @@ function stageTargetText(stage: StageSpec): string {
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
   return (
-    target.closest(
-      "button, a, summary, input, select, textarea, [role='button'], [role='radio'], [role='tab']",
-    ) !== null
+    target instanceof HTMLElement &&
+    target.closest("button, a, summary, input, select, textarea, [contenteditable]") !== null
   );
 }
 
@@ -189,16 +186,33 @@ export function TypingLearnScreen({
     }
   };
 
-  // Compute the Enter shortcut action for the active screen state (path or result).
-  let enterAction: (() => void) | null = null;
-  if (open === null) {
-    enterAction =
-      next !== null
-        ? () => {
-            begin(next.unit, next.lesson, next.stage.stage);
-          }
-        : null;
-  } else if (isDone(open)) {
+  const nextStageAction =
+    open !== null && open.stage < 3
+      ? () => {
+          begin(open.unit, open.lesson, (open.stage + 1) as LessonStage);
+        }
+      : null;
+  const nextLessonAction =
+    open !== null && open.stage === 3 && next !== null
+      ? () => {
+          begin(next.unit, next.lesson, next.stage.stage);
+        }
+      : null;
+
+  useEffect(() => {
+    if (open === null) {
+      enterActionRef.current =
+        next !== null
+          ? () => {
+              begin(next.unit, next.lesson, next.stage.stage);
+            }
+          : null;
+      return;
+    }
+    if (!isDone(open)) {
+      enterActionRef.current = null;
+      return;
+    }
     const stageSpec = open.lesson.stages[open.stage - 1]!;
     const at = clock.now();
     const outcome = evaluateStage(stageSpec, {
@@ -207,30 +221,13 @@ export function TypingLearnScreen({
       elapsedMs: lessonElapsedMs(open.state, at),
     });
     if (outcome.passed) {
-      if (open.stage < 3) {
-        const nextStageNum = (open.stage + 1) as LessonStage;
-        const unit = open.unit;
-        const lesson = open.lesson;
-        enterAction = () => {
-          begin(unit, lesson, nextStageNum);
-        };
-      } else if (next !== null) {
-        enterAction = () => {
-          begin(next.unit, next.lesson, next.stage.stage);
-        };
-      }
+      enterActionRef.current = nextStageAction ?? nextLessonAction;
     } else {
-      const unit = open.unit;
-      const lesson = open.lesson;
-      const stage = open.stage;
-      enterAction = () => {
+      const { unit, lesson, stage } = open;
+      enterActionRef.current = () => {
         begin(unit, lesson, stage);
       };
     }
-  }
-
-  useEffect(() => {
-    enterActionRef.current = enterAction;
   });
 
   const timedActive =
@@ -309,20 +306,8 @@ export function TypingLearnScreen({
           <ResultView
             open={open}
             clock={clock}
-            onNextStage={
-              open.stage < 3
-                ? () => {
-                    begin(open.unit, open.lesson, (open.stage + 1) as LessonStage);
-                  }
-                : null
-            }
-            onNext={
-              open.stage === 3 && next !== null
-                ? () => {
-                    begin(next.unit, next.lesson, next.stage.stage);
-                  }
-                : null
-            }
+            onNextStage={nextStageAction}
+            onNext={nextLessonAction}
             onRetry={() => {
               begin(open.unit, open.lesson, open.stage);
             }}
