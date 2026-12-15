@@ -36,4 +36,19 @@ describe("VirtualKeyboard", () => {
     expect(kb.querySelector('[data-key="ç"]')).toBeNull();
     expect(marked("data-next")).toEqual([";"]);
   });
+
+  it("virtual keyboard marks anchor key as released or held", () => {
+    const { rerender } = render(
+      <VirtualKeyboard layout="abnt2" next="j" wrong={null} anchor="f" anchorHeld={false} />,
+    );
+    const kb = screen.getByTestId("virtual-keyboard");
+    const fKey = kb.querySelector('[data-key="f"]')!;
+    expect(fKey.getAttribute("data-anchor")).toBe("true");
+    expect(fKey.getAttribute("data-anchor-held")).toBe("false");
+    expect(marked("data-next")).toEqual(["j"]);
+
+    rerender(<VirtualKeyboard layout="abnt2" next="j" wrong={null} anchor="f" anchorHeld={true} />);
+    expect(fKey.getAttribute("data-anchor")).toBe("true");
+    expect(fKey.getAttribute("data-anchor-held")).toBe("true");
+  });
 });
