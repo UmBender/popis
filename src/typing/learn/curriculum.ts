@@ -50,7 +50,24 @@ export type UnitId =
   | "cp-2"
   | "final";
 
-export type LessonKind = "new-keys" | "practice" | "unit-test";
+export type DrillKind =
+  | "new-keys"
+  | "practice"
+  | "unit-test"
+  | "anchor-hold"
+  | "homing-return"
+  | "finger-isolation"
+  | "center-split"
+  | "blind-homing-reset"
+  | "same-finger-bigram"
+  | "opposite-shift";
+
+export type LessonKind = DrillKind;
+
+export type DrillConstraint = {
+  readonly anchorKey?: string;
+  readonly oppositeShift?: boolean;
+};
 
 export type StageSpec = {
   readonly stage: LessonStage;
@@ -64,8 +81,8 @@ export type StageSpec = {
 export type LessonSpec = {
   readonly id: string;
   readonly title: string;
-  readonly kind: LessonKind;
-  /** New keys of this lesson (new-keys) or of the unit (practice, unit-test). */
+  readonly kind: DrillKind;
+  /** New keys of this lesson (new-keys) or of the unit (practice, unit-test, or drill). */
   readonly focusKeys: readonly string[];
   /** Every key seen up to and including this lesson, without the space. */
   readonly keys: readonly string[];
@@ -73,6 +90,8 @@ export type LessonSpec = {
   readonly wpmTarget: number | null;
   readonly maxSeconds: number | null;
   readonly stages: readonly [StageSpec, StageSpec, StageSpec];
+  readonly anchorKey?: string;
+  readonly oppositeShift?: boolean;
 };
 
 export type UnitSpec = {

@@ -1,4 +1,19 @@
 import { composition, deadCharFor } from "./accents";
+import type { KeyboardLayout } from "./layouts";
+
+export type ShiftCode = "ShiftLeft" | "ShiftRight";
+
+export type LessonConstraintError =
+  | { readonly kind: "anchor-released"; readonly anchorKey: string }
+  | { readonly kind: "same-hand-shift"; readonly requiredShift: ShiftCode };
+
+export type PressKeyOptions = {
+  readonly layout?: KeyboardLayout;
+  readonly anchorKey?: string;
+  readonly oppositeShift?: boolean;
+  readonly heldKeys?: ReadonlySet<string>;
+  readonly activeShifts?: ReadonlySet<ShiftCode>;
+};
 
 /** Lesson engine of the typing path: the cursor stops on errors (ADR-T116-2). */
 export type LessonState = {
@@ -11,6 +26,7 @@ export type LessonState = {
   readonly finishedAt: number | null;
   /** The right dead key of the accented char at the cursor was typed (ADR-T119-1). */
   readonly deadPending: boolean;
+  readonly constraintError?: LessonConstraintError;
 };
 
 export function startLesson(target: string): LessonState {
@@ -26,8 +42,21 @@ export function startLesson(target: string): LessonState {
   };
 }
 
+/** Returns the opposite-hand Shift required to type `ch`, or null when unshifted. */
+export function requiredShiftFor(layout: KeyboardLayout, ch: string): ShiftCode | null {
+  void layout;
+  void ch;
+  throw new Error("todo");
+}
+
 /** `key` is a `KeyboardEvent.key`; keys longer than one char are ignored. */
-export function pressKey(state: LessonState, key: string, now: number): LessonState {
+export function pressKey(
+  state: LessonState,
+  key: string,
+  now: number,
+  options?: PressKeyOptions,
+): LessonState {
+  void options;
   if (key.length !== 1 || isLessonDone(state)) return state;
   const startedAt = state.startedAt ?? now;
   const accented = composition("abnt2", state.target[state.cursor]!) !== null;

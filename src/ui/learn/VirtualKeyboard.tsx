@@ -7,13 +7,25 @@ export type VirtualKeyboardProps = {
   readonly next: string | null;
   /** Last wrong char; its key gets `data-wrong="true"`. */
   readonly wrong: string | null;
+  /** Anchor key to hold during anchor-hold drills (T134). */
+  readonly anchor?: string | null;
+  /** Whether the anchor key is currently held down (T134). */
+  readonly anchorHeld?: boolean;
 };
 
 const keyOf = (layout: KeyboardLayout, ch: string | null): string | null =>
   ch === null ? null : (keyStroke(layout, ch)?.key ?? null);
 
 /** The keys of the chosen layout, with the next and the wrong key marked. */
-export function VirtualKeyboard({ layout, next, wrong }: VirtualKeyboardProps): ReactNode {
+export function VirtualKeyboard({
+  layout,
+  next,
+  wrong,
+  anchor,
+  anchorHeld,
+}: VirtualKeyboardProps): ReactNode {
+  void anchor;
+  void anchorHeld;
   const nextKey = keyOf(layout, next);
   const wrongKey = keyOf(layout, wrong);
   const mark = (key: string) => ({

@@ -1,5 +1,6 @@
 import type { UnitId } from "../../typing/learn/curriculum";
 import type { Finger } from "../../typing/learn/layouts";
+import type { LessonState, ShiftCode } from "../../typing/learn/lesson-engine";
 
 const FINGER_LABELS: Readonly<Record<Finger, string>> = {
   "left-pinky": "E mínimo",
@@ -27,4 +28,15 @@ export function showsKeyboardHelp(unit: UnitId): boolean {
 
 export function keyCaption(ch: string): string {
   return ch === " " ? "espaço" : ch;
+}
+
+export function shiftLabel(shift: ShiftCode): string {
+  void shift;
+  throw new Error("todo");
+}
+
+export function lessonHint(state: LessonState, showExpected: boolean): string | null {
+  void state;
+  void showExpected;
+  throw new Error("todo");
 }
