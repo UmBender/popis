@@ -1,7 +1,7 @@
 ---
 id: T134
 title: Digitação - treinos de posicionamento e isolamento de dedos
-status: in-progress
+status: review
 branch: task/T134-typing-finger-positioning-drills
 depends_on: [T132]
 adrs: []
@@ -119,14 +119,16 @@ futuramente em uma tela dedicada estilo *Pontos fracos*):
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T134): specify finger positioning and isolation drills`
-- [ ] tests — `test(T134): add unit, property and UI tests for finger positioning drills`
-- [ ] models — `feat(T134): define DrillKind and anchor/shift constraint types`
-- [ ] behaviour — `feat(T134): implement finger positioning drills and keyboard constraints`
-- [ ] quality — `chore(T134): clean up and run checks`
-- [ ] docs — `docs(T134): mark task ready for review`
+- [x] tests — `test(T134): add unit, property and UI tests for finger positioning drills`
+- [x] models — `feat(T134): define DrillKind and anchor/shift constraint types`
+- [x] behaviour — `feat(T134): implement finger positioning drills and keyboard constraints`
+- [x] quality — `chore(T134): clean up and run checks`
+- [x] docs — `docs(T134): mark task ready for review`
 
 ## Log
 
 - 2026-12-14 — task criada a partir do `/grill-me` da T132, com pesquisa de sete abordagens de treino de posicionamento e isolamento de dedos.
 - 2026-12-14 — `/grill-me` concluído: todas as 7 abordagens entram como `DrillKind` tipados em `src/typing/learn/` (prontos para reuso futuro numa tela própria), distribuídas nas unidades correspondentes da trilha com 3 estágios e metas completas de precisão e WPM; `anchor-hold` e `opposite-shift` bloqueiam avanço e contam erro quando a restrição é violada. Permanece `todo` até a conclusão da `T132`.
 - 2026-12-14 — spec detalhado com os 13 IDs estáveis das lições de técnica (inseridas após `practice` e antes de `unit-test` para preservar IDs numéricos existentes), tipos do motor e testes por `AC-n`; adicionado `src/ui/learn/typing-help.test.ts` em *Files owned* para cobrir `shiftLabel` e `lessonHint`. Status → `in-progress`.
+- 2026-12-15 — implementação e qualidade concluídas: 7 `DrillKind`s, 13 lições de técnica distribuídas nas unidades com 3 estágios e metas completas da unidade, validação de `anchor-hold` e `opposite-shift` em `lesson-engine.ts` e `TypingLearnScreen.tsx`, e destaque da âncora em `VirtualKeyboard.tsx`. Cobertura direcionada em `src/typing/learn/` (100% linhas/ramos/funções), `VirtualKeyboard.tsx` e `typing-help.ts` (100%), e `TypingLearnScreen.tsx` (100% linhas/funções, 97,23% ramos); `npm run check` verde (406 arquivos de teste, 6987 testes passando, build OK). Status → `review`.
+  - **Manual checks:** testar em teclado físico ABNT2/US a sensação e o rollover de `anchor-hold` (segurar `f` digitando `y/h/n/u/m` e `j` digitando `t/g/b/r/v`) e `opposite-shift` (`ShiftLeft` vs `ShiftRight`); rodar `npx playwright test tests/e2e/typing-learn.spec.ts` fora da sandbox (o executável `chrome-headless-shell` não estava disponível em `/home/bender/.cache/ms-playwright/` no ambiente da sandbox).
