@@ -46,9 +46,7 @@ export function startLesson(target: string): LessonState {
 export function requiredShiftFor(layout: KeyboardLayout, ch: string): ShiftCode | null {
   const stroke = keyStroke(layout, ch);
   if (stroke === null || !stroke.shift) return null;
-  if (stroke.finger.startsWith("left-")) return "ShiftRight";
-  if (stroke.finger.startsWith("right-")) return "ShiftLeft";
-  return null;
+  return stroke.finger.startsWith("left-") ? "ShiftRight" : "ShiftLeft";
 }
 
 /** `key` is a `KeyboardEvent.key`; keys longer than one char are ignored. */
@@ -81,9 +79,7 @@ export function pressKey(
   });
 
   if (anchorKey !== undefined) {
-    const held = options?.heldKeys;
-    const anchorHeld =
-      (held?.has(anchorKey) ?? false) || (held?.has(anchorKey.toLowerCase()) ?? false);
+    const anchorHeld = options?.heldKeys?.has(anchorKey.toLowerCase()) ?? false;
     if (!anchorHeld) {
       return fail({ kind: "anchor-released", anchorKey });
     }
@@ -95,7 +91,7 @@ export function pressKey(
       if (required !== null) {
         const active = options.activeShifts;
         const wrongShift: ShiftCode = required === "ShiftRight" ? "ShiftLeft" : "ShiftRight";
-        if (!(active?.has(required) ?? false) || (active?.has(wrongShift) ?? false)) {
+        if (active === undefined || !active.has(required) || active.has(wrongShift)) {
           return fail({ kind: "same-hand-shift", requiredShift: required });
         }
       }

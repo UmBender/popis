@@ -354,7 +354,7 @@ function buildUnit(def: UnitDef, seenBefore: readonly string[]): UnitSpec {
     );
   }
   lessons.push(
-    lesson(`${def.id}-${++coreIndex}`, "unit-test", "Teste da unidade", def.keys, unitKeys),
+    lesson(`${def.id}-${coreIndex + 1}`, "unit-test", "Teste da unidade", def.keys, unitKeys),
   );
   return { id: def.id, title: def.title, lessons };
 }

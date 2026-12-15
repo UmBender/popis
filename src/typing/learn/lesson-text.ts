@@ -161,19 +161,13 @@ function patternDrill(
 ): string {
   const seen = new Set(keys);
   const valid = patterns.filter((p) => [...p].every((ch) => seen.has(ch)));
-  if (valid.length === 0) return groups(rng, focusKeys, keys, false, targetLength);
-
   const uncovered = new Set(focusKeys);
   const cover: string[] = [];
   for (const p of shuffled(rng, valid)) {
-    const hits = [...p].some((ch) => uncovered.has(ch));
-    if (hits) {
+    if ([...p].some((ch) => uncovered.has(ch))) {
       cover.push(p);
       for (const ch of p) uncovered.delete(ch);
     }
-  }
-  if (uncovered.size > 0) {
-    return groups(rng, focusKeys, keys, false, targetLength);
   }
 
   const queue = shuffled(rng, cover);
@@ -191,14 +185,13 @@ function anchorHoldDrill(
   lesson: LessonSpec,
   targetLength: number,
 ): string {
-  const anchor = lesson.anchorKey ?? "f";
-  const anchorFinger = fingerFor(layout, anchor);
-  const expectedSide = anchorFinger?.startsWith("left-") ? "right-" : "left-";
+  const anchor = lesson.anchorKey!;
+  const expectedSide = fingerFor(layout, anchor)!.startsWith("left-") ? "right-" : "left-";
   const pool = lesson.keys.filter(
-    (ch) => ch !== anchor && fingerFor(layout, ch)?.startsWith(expectedSide),
+    (ch) => ch !== anchor && fingerFor(layout, ch)!.startsWith(expectedSide),
   );
   const focus = lesson.focusKeys.filter(
-    (ch) => ch !== anchor && fingerFor(layout, ch)?.startsWith(expectedSide),
+    (ch) => ch !== anchor && fingerFor(layout, ch)!.startsWith(expectedSide),
   );
   return groups(rng, focus, pool, true, targetLength);
 }
@@ -213,17 +206,15 @@ function blindHomingResetDrill(
   const homePool = (layout === "abnt2" ? [..."fjdkslaç"] : [..."fjdksla;"]).filter((ch) =>
     seen.has(ch),
   );
-  const focus = lesson.focusKeys.length > 0 ? lesson.focusKeys : lesson.keys;
-  let focusDeck = shuffled(rng, focus);
-  let homeDeck = shuffled(rng, homePool);
+  const focus = lesson.focusKeys;
+  const focusRef = { deck: shuffled(rng, focus) };
+  const homeRef = { deck: shuffled(rng, homePool) };
   let index = 0;
 
   const nextChar = (source: readonly string[], deckRef: { deck: string[] }): string => {
     if (deckRef.deck.length === 0) deckRef.deck = shuffled(rng, source);
     return deckRef.deck.pop()!;
   };
-  const focusRef = { deck: focusDeck };
-  const homeRef = { deck: homeDeck };
 
   return build(() => {
     const isReach = index++ % 2 === 0;
@@ -242,41 +233,22 @@ function oppositeShiftDrill(
   lesson: LessonSpec,
   targetLength: number,
 ): string {
-  const shifted = lesson.focusKeys.length > 0 ? lesson.focusKeys : lesson.keys;
-  const leftShifted = shifted.filter((ch) => fingerFor(layout, ch)?.startsWith("left-"));
-  const rightShifted = shifted.filter((ch) => fingerFor(layout, ch)?.startsWith("right-"));
-  const unshifted = lesson.keys.filter((ch) => ch === ch.toLowerCase() && ch !== ch.toUpperCase());
-  const lowerPool = unshifted.length > 0 ? unshifted : lesson.keys;
-
-  if (leftShifted.length === 0 || rightShifted.length === 0) {
-    return groups(rng, lesson.focusKeys, lesson.keys, false, targetLength);
-  }
-
+  const leftShifted = lesson.focusKeys.filter((ch) => fingerFor(layout, ch)!.startsWith("left-"));
+  const rightShifted = lesson.focusKeys.filter((ch) => fingerFor(layout, ch)!.startsWith("right-"));
+  const lowerPool = lesson.keys.filter(isLowerLetter);
   let leftDeck = shuffled(rng, leftShifted);
   let rightDeck = shuffled(rng, rightShifted);
 
-  const drawLeft = () => {
-    if (leftDeck.length === 0) leftDeck = shuffled(rng, leftShifted);
-    return leftDeck.pop()!;
-  };
-  const drawRight = () => {
+  const draw = (isLeft: boolean): string => {
+    if (isLeft) {
+      if (leftDeck.length === 0) leftDeck = shuffled(rng, leftShifted);
+      return leftDeck.pop()!;
+    }
     if (rightDeck.length === 0) rightDeck = shuffled(rng, rightShifted);
     return rightDeck.pop()!;
   };
 
-  return build(() => {
-    const mid = rng.pick(lowerPool);
-    if (leftDeck.length > 0 && rightDeck.length > 0) {
-      return `${leftDeck.pop()!}${mid}${rightDeck.pop()!}`;
-    }
-    if (leftDeck.length > 0) {
-      return `${leftDeck.pop()!}${mid}${leftDeck.pop() ?? drawRight()}`;
-    }
-    if (rightDeck.length > 0) {
-      return `${rightDeck.pop()!}${mid}${rightDeck.pop() ?? drawLeft()}`;
-    }
-    return `${drawLeft()}${mid}${drawRight()}`;
-  }, targetLength);
+  return build(() => `${draw(true)}${rng.pick(lowerPool)}${draw(false)}`, targetLength);
 }
 
 /** Deterministic lesson text from the seeded RNG (see the T116, T131 & T134 specs). */

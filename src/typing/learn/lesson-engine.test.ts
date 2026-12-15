@@ -243,6 +243,9 @@ describe("lesson engine positioning constraints", () => {
       lastError: null,
     });
     expect(accepted.constraintError).toBeUndefined();
+
+    const omittedHeld = pressKey(s0, "j", 100, { layout: "abnt2", anchorKey: "f" });
+    expect(omittedHeld.constraintError).toEqual({ kind: "anchor-released", anchorKey: "f" });
   });
 
   it("anchor-hold ignores pressing the anchor key itself", () => {
@@ -303,6 +306,22 @@ describe("lesson engine positioning constraints", () => {
       activeShifts: new Set(),
     });
     expect(lower).toMatchObject({ cursor: 3, errors: 2, finishedAt: 500 });
+
+    const noShifts = pressKey(s0, "Q", 100, { layout: "abnt2", oppositeShift: true });
+    expect(noShifts.constraintError).toEqual({
+      kind: "same-hand-shift",
+      requiredShift: "ShiftRight",
+    });
+
+    const bothShifts = pressKey(s0, "Q", 100, {
+      layout: "abnt2",
+      oppositeShift: true,
+      activeShifts: new Set(["ShiftLeft", "ShiftRight"]),
+    });
+    expect(bothShifts.constraintError).toEqual({
+      kind: "same-hand-shift",
+      requiredShift: "ShiftRight",
+    });
   });
 
   it("requiredShiftFor returns opposite shift for shifted keys and null for unshifted keys", () => {
