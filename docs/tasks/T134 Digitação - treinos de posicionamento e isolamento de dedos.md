@@ -1,7 +1,7 @@
 ---
 id: T134
 title: Digitação - treinos de posicionamento e isolamento de dedos
-status: review
+status: done
 branch: task/T134-typing-finger-positioning-drills
 depends_on: [T132]
 adrs: []
