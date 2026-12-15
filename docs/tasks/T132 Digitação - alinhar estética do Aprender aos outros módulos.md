@@ -1,7 +1,7 @@
 ---
 id: T132
 title: Digitação - alinhar estética do Aprender aos outros módulos
-status: ready
+status: in-progress
 branch: task/T132-typing-learn-ui-alignment
 depends_on: [T117, T130, T131]
 adrs: []
@@ -34,27 +34,32 @@ Kanagawa Dragon de `src/ui/theme.css`):
   compacta recolhível via `<details>` quando `collapsible !== false`, expansível
   para refazer qualquer tarefa), `available` e `locked` (faixa discreta com
   `lockedReason`, sem exigir bloqueio em módulos que não o usam). Cada tarefa
-  exibe título, metadado opcional (ex.: `1/3`, `✓ feito`), estado (`current`,
-  `done`, `available`, `locked`) e botão/CTA arredondado.
-  *Test:* `src/ui/learn/LearnTrack.test.tsx` (`renders arbitrary sections and task counts`, `collapses completed sections in details and expands on click`, `renders locked sections and disabled locked tasks`).
+  exibe título, metadado opcional (ex.: `1/3`, `✓`), estado (`current`,
+  `done`, `available`, `locked`) e botão/CTA arredondado (`Button`).
+  Contrato: `LearnTrackProps` (`ariaLabel?: string` padrão `"Trilha"`, `className?: string`,
+  `sections: readonly LearnTrackSection[]`), `LearnTrackSection` (`id`, `title`,
+  `subtitle?`, `progress?`, `status: "current" | "done" | "available" | "locked"`,
+  `collapsible?`, `defaultOpen?`, `lockedReason?`, `tasks: readonly LearnTrackTask[]`),
+  `LearnTrackTask` (`id`, `title`, `meta?`, `ctaLabel?`, `status`, `ariaLabel?`, `onSelect`).
+  *Test:* `src/ui/learn/LearnTrack.test.tsx` (`renders arbitrary sections and task counts`, `collapses completed sections in details and expands on click`, `renders locked sections and disabled locked tasks`, `highlights current section and triggers task selection`).
 
 - **AC-2 — Botões arredondados compartilhados (`src/ui/common/Button.tsx` + `Button.css`):**
   atualiza `Button` para o padrão visual arredondado recente (bordas em pílula /
-  raio suave, estados `hover`, `focus-visible`, `active` e `disabled`, variante
+  raio suave `999px`, estados `hover`, `focus-visible`, `active` e `disabled`, variante
   `primary` preenchida em `--accent` com texto `--bg` e `default` contornada em
   `--muted`/`--text`), usado no `LearnTrack` e no `TypingLearnScreen` no lugar
   dos botões quadrados antigos.
-  *Test:* `src/ui/common/common.test.tsx` (ou `src/ui/learn/LearnTrack.test.tsx`) + inspeção visual / `tests/colors.test.ts`.
+  *Test:* `src/ui/common/common.test.tsx` (`Button renders rounded pill styling tokens and disabled state`) e `tests/colors.test.ts`.
 
 - **AC-3 — Trilha de digitação em `.screen.config` com `LearnTrack` e `Enter`:**
   a tela inicial do *Aprender* de digitação usa `.screen.config`, `GroupTabs`,
   subtítulo `.lead`, barra superior com seletor de layout (`ABNT2`/`US` em
   `Segmented`) e botão `Continuar` (`Button` primário), seguida pelo
   `LearnTrack` mapeando as unidades e lições do currículo (unidade atual
-  expandida, concluídas recolhíveis em `<details>`, futuras bloqueadas com
+  expandida sem `<details>`, concluídas recolhíveis em `<details>`, futuras bloqueadas com
   `libera ao fechar a unidade N`, cada lição com `X/3` ou `✓`). Pressionar
   `Enter` fora de controles na trilha abre a próxima lição/estágio pendente.
-  *Test:* `src/ui/TypingLearnScreen.test.tsx` e `src/ui/TypingLearnScreen.flow.test.tsx` (`path lists every unit...`, `Enter opens next pending lesson from path`).
+  *Test:* `src/ui/TypingLearnScreen.test.tsx` (`path uses config layout with Segmented, LearnTrack, and lead subtitle`, `Enter opens next pending lesson from path`) e `src/ui/TypingLearnScreen.flow.test.tsx`.
 
 - **AC-4 — Lição ativa em modo focado (`RoundBar`, sem `GroupTabs`, sem `LessonSteps`):**
   ao abrir uma lição, `GroupTabs` é ocultado para foco total (como em Vim, GDB,
@@ -64,7 +69,7 @@ Kanagawa Dragon de `src/ui/theme.css`):
   `RoundBar` com métricas ao vivo (`estágio`, `precisão` e `tempo` quando o
   estágio tiver limite). Mantém foco imediato no teclado, dica de dedo e
   `VirtualKeyboard` centralizado.
-  *Test:* `src/ui/TypingLearnScreen.test.tsx` (`hides GroupTabs while lesson is active`, `shows RoundBar live metrics and back button`).
+  *Test:* `src/ui/TypingLearnScreen.test.tsx` (`hides GroupTabs while lesson is active`, `shows RoundBar live metrics and back button`, `stage 3 shows live tempo metric in RoundBar`).
 
 - **AC-5 — Tela de resultado estruturada, `Refazer` sempre visível e `Enter`:**
   ao concluir um estágio, `GroupTabs` permanece oculto e o resultado é exibido em
@@ -77,7 +82,7 @@ Kanagawa Dragon de `src/ui/theme.css`):
     `Voltar à trilha` (`Esc`).
   - **Reprovada:** `Tentar de novo` (primário, acionado por `Enter`) e
     `Voltar à trilha` (`Esc`).
-  *Test:* `src/ui/TypingLearnScreen.test.tsx` e `src/ui/TypingLearnScreen.flow.test.tsx` (`approved result offers Refazer and Enter advances`, `failed result Enter retries`).
+  *Test:* `src/ui/TypingLearnScreen.test.tsx` (`approved result hides GroupTabs, uses pairs grid, offers Refazer, and Enter advances`, `failed result Enter retries`) e `src/ui/TypingLearnScreen.flow.test.tsx` (`Refazer restarts the same stage from an approved result`).
 
 ## Out of scope
 
@@ -94,7 +99,7 @@ Kanagawa Dragon de `src/ui/theme.css`):
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T132): specify typing learn visual alignment and LearnTrack`
+- [x] spec — `docs(T132): specify typing learn visual alignment and LearnTrack`
 - [ ] tests — `test(T132): add LearnTrack and typing learn alignment tests`
 - [ ] models — `feat(T132): define LearnTrack types and Button styles`
 - [ ] behaviour — `feat(T132): implement LearnTrack and align TypingLearnScreen`
