@@ -80,7 +80,7 @@ describe("TypingLearnScreen flow", () => {
     const text = shown();
     fireEvent.keyDown(window, { key: text[0]!, ctrlKey: true });
     fireEvent.keyDown(window, { key: "Shift" });
-    expect(screen.getByText("Precisão 100%")).toBeTruthy();
+    expect(screen.getByTestId("typing-learn-accuracy").textContent).toBe("100%");
     typeAll();
     fireEvent.keyDown(window, { key: "a" });
     expect(screen.getByRole("region", { name: "Resultado" })).toBeTruthy();
@@ -101,7 +101,8 @@ describe("TypingLearnScreen flow", () => {
     typeAll();
     const result = within(screen.getByRole("region", { name: "Resultado" }));
     expect(result.getByText("Reprovada")).toBeTruthy();
-    expect(result.getByText(/até 60 s · ≥ 30 ppm/)).toBeTruthy();
+    expect(result.getByText(/até 60 s/)).toBeTruthy();
+    expect(result.getByText(/≥ 30 ppm/)).toBeTruthy();
     expect(result.queryByRole("button", { name: "Próxima lição" })).toBeNull();
     expect(result.queryByRole("button", { name: "Próximo estágio" })).toBeNull();
   });
@@ -208,5 +209,27 @@ describe("TypingLearnScreen keys and fingers", () => {
     }
     expect(seen.some((label) => label.endsWith(" + Shift"))).toBe(true);
     expect(seen.some((label) => !label.endsWith(" + Shift"))).toBe(true);
+  });
+
+  it("Refazer restarts the same stage from an approved result", () => {
+    const clock = manualClock();
+    let seed = 1;
+    render(
+      <TypingLearnScreen
+        clock={clock}
+        store={memoryStore()}
+        newSeed={() => seed++}
+        onBack={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(shown()).toBe(generateLesson("abnt2", FIRST, 1, 1));
+    typeAll();
+
+    const result = within(screen.getByRole("region", { name: "Resultado" }));
+    expect(result.getByText("Aprovada")).toBeTruthy();
+    fireEvent.click(result.getByRole("button", { name: "Refazer" }));
+    expect(shown()).toBe(generateLesson("abnt2", FIRST, 2, 1));
   });
 });

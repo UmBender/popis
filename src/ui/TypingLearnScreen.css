@@ -1,77 +1,51 @@
 .typing-learn {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-content: start;
 }
 
 .typing-learn-bar {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
 }
 
-.typing-learn-units {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.typing-learn-units .unit {
-  border: 1px solid var(--selection);
-  border-radius: var(--radius);
-  padding: var(--space-2);
-}
-
-.typing-learn-units .unit.locked {
-  color: var(--muted);
-}
-
-.unit-summary {
-  cursor: pointer;
-}
-
-.unit-summary .muted {
-  margin-left: var(--space-1);
-}
-
-.unit-lessons {
+.typing-learn-lesson-head {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
 }
 
-.unit-lessons .chip.done {
-  color: var(--correct);
-}
-
-.chip-stages {
-  color: var(--muted);
-  font-size: 0.85em;
-  margin-left: var(--space-1);
+.typing-learn-lesson-head h2 {
+  margin: 0;
 }
 
 .typing-learn-stages {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
-.typing-learn-stages .chip.done {
+.typing-learn-stage {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.typing-learn-stage.done:not(.btn-primary) {
+  border-color: var(--correct);
   color: var(--correct);
 }
 
-.typing-learn-stages .chip[aria-current="step"] {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 .typing-learn-target,
-.typing-learn-failure {
+.typing-learn-failure,
+.typing-learn-wrong,
+.typing-learn-compose,
+.typing-learn-hint,
+.typing-learn-finger {
   margin: 0;
 }
 
@@ -96,6 +70,23 @@
   background: var(--selection);
   color: var(--selection-text);
   border-radius: 2px;
+}
+
+.typing-learn-finger {
+  text-align: center;
+}
+
+.typing-learn-result-title {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.typing-learn-result-title[data-status="passed"] {
+  color: var(--correct);
+}
+
+.typing-learn-result-title[data-status="failed"] {
+  color: var(--wrong);
 }
 
 .typing-learn-actions {

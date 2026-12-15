@@ -10,6 +10,7 @@ import {
   type TypingLearnProgress,
   type TypingLearnStages,
 } from "../storage/typing-learn";
+import { compositionHint } from "../typing/learn/accents";
 import {
   curriculum,
   evaluateStage,
@@ -23,7 +24,7 @@ import {
   type StageSpec,
   type UnitSpec,
 } from "../typing/learn/curriculum";
-import { compositionHint } from "../typing/learn/accents";
+import { KEYBOARD_LAYOUTS, keyStroke, LAYOUTS, type KeyboardLayout } from "../typing/learn/layouts";
 import {
   expectedStep,
   isLessonDone,
@@ -37,20 +38,27 @@ import {
   type LessonState,
 } from "../typing/learn/lesson-engine";
 import { generateLesson } from "../typing/learn/lesson-text";
-import { keyStroke, LAYOUTS, KEYBOARD_LAYOUTS, type KeyboardLayout } from "../typing/learn/layouts";
+import { Button } from "./common/Button";
 import { Card } from "./common/Card";
+import { Segmented } from "./common/Form";
 import { GroupTabs } from "./common/GroupTabs";
+import {
+  LearnTrack,
+  type LearnSectionStatus,
+  type LearnTaskStatus,
+  type LearnTrackSection,
+} from "./learn/LearnTrack";
 import { fingerLabel, keyCaption, showsKeyboardHelp } from "./learn/typing-help";
 import { VirtualKeyboard } from "./learn/VirtualKeyboard";
 import { useRunning } from "./shell/panel";
+import { RoundBar, type RoundMetric } from "./shell/RoundBar";
 import { TYPING_TABS, type TypingTabId } from "./TypingScreen";
 import "./TypingLearnScreen.css";
 
 /**
- * The typing path screen (T117): a "Trilha" region listing the units
- * (`listitem` with `aria-label` = unit title), a "Teclado" radiogroup,
- * "Continuar", the lesson (keys read from `window` keydown) and the
- * "Resultado" region. See the task note for every AC.
+ * The typing path screen (T117, T132): `.screen.config` with `GroupTabs`,
+ * `Segmented` layout selector, `LearnTrack` units/lessons, focused lesson view
+ * with `RoundBar` (no `GroupTabs`), and structured `Result`-aligned summary.
  */
 export type TypingLearnScreenProps = {
   readonly clock: Clock;
@@ -95,6 +103,17 @@ function stageTargetText(stage: StageSpec): string {
   return `${base} · até ${stage.maxSeconds} s · ≥ ${stage.wpmTarget} ppm`;
 }
 
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.closest("button, a, summary, input, select, textarea, [contenteditable]") !== null
+  );
+}
+
+function isDone(current: Open): boolean {
+  return isLessonDone(current.state);
+}
+
 export function TypingLearnScreen({
   clock,
   store,
@@ -105,7 +124,9 @@ export function TypingLearnScreen({
 }: TypingLearnScreenProps): ReactNode {
   const [progress, setProgress] = useState<TypingLearnProgress>(() => loadTypingLearn(store));
   const [open, setOpen] = useState<Open | null>(null);
+  const [now, setNow] = useState(() => clock.now());
   const openRef = useRef<Open | null>(null);
+  const enterActionRef = useRef<(() => void) | null>(null);
   const { layout } = progress;
   const units = useMemo(() => curriculum(layout), [layout]);
   const passed = useMemo(() => new Set(progress.passed[layout]), [progress, layout]);
@@ -122,7 +143,11 @@ export function TypingLearnScreen({
   };
 
   const begin = (unit: UnitSpec, lesson: LessonSpec, stage: LessonStage) => {
+    if (document.activeElement instanceof HTMLButtonElement) {
+      document.activeElement.blur();
+    }
     const seed = newSeed();
+    setNow(clock.now());
     update({
       unit,
       lesson,
@@ -149,21 +174,92 @@ export function TypingLearnScreen({
   };
 
   const finish = (current: Open) => {
-    const now = clock.now();
+    const at = clock.now();
     const stageSpec = current.lesson.stages[current.stage - 1]!;
     const result = {
       accuracy: lessonAccuracy(current.state),
-      wpm: lessonWpm(current.state, now),
-      elapsedMs: lessonElapsedMs(current.state, now),
+      wpm: lessonWpm(current.state, at),
+      elapsedMs: lessonElapsedMs(current.state, at),
     };
     if (stagePassed(stageSpec, result)) {
       setProgress(passTypingStage(store, layout, current.lesson.id, current.stage));
     }
   };
 
+  const nextStageAction =
+    open !== null && open.stage < 3
+      ? () => {
+          begin(open.unit, open.lesson, (open.stage + 1) as LessonStage);
+        }
+      : null;
+  const nextLessonAction =
+    open !== null && open.stage === 3 && next !== null
+      ? () => {
+          begin(next.unit, next.lesson, next.stage.stage);
+        }
+      : null;
+
+  useEffect(() => {
+    if (open === null) {
+      enterActionRef.current =
+        next !== null
+          ? () => {
+              begin(next.unit, next.lesson, next.stage.stage);
+            }
+          : null;
+      return;
+    }
+    if (!isDone(open)) {
+      enterActionRef.current = null;
+      return;
+    }
+    const stageSpec = open.lesson.stages[open.stage - 1]!;
+    const at = clock.now();
+    const outcome = evaluateStage(stageSpec, {
+      accuracy: lessonAccuracy(open.state),
+      wpm: lessonWpm(open.state, at),
+      elapsedMs: lessonElapsedMs(open.state, at),
+    });
+    if (outcome.passed) {
+      enterActionRef.current = nextStageAction ?? nextLessonAction;
+    } else {
+      const { unit, lesson, stage } = open;
+      enterActionRef.current = () => {
+        begin(unit, lesson, stage);
+      };
+    }
+  });
+
+  const timedActive =
+    open !== null &&
+    !isDone(open) &&
+    open.state.startedAt !== null &&
+    open.lesson.stages[open.stage - 1]!.maxSeconds !== null;
+
+  useEffect(() => {
+    if (!timedActive) return;
+    const id = window.setInterval(() => {
+      setNow(clock.now());
+    }, 250);
+    return () => {
+      window.clearInterval(id);
+    };
+  }, [timedActive, clock]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const current = openRef.current;
+      if (event.key === "Enter" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (
+          (current === null || isDone(current)) &&
+          enterActionRef.current !== null &&
+          !isInteractiveTarget(event.target)
+        ) {
+          event.preventDefault();
+          enterActionRef.current();
+          return;
+        }
+      }
       if (current === null) return;
       if (event.key === "Escape") {
         event.preventDefault();
@@ -175,14 +271,16 @@ export function TypingLearnScreen({
       const dead = event.key === "Dead";
       if (event.key.length !== 1 && !dead) return;
       event.preventDefault();
+      const at = clock.now();
+      setNow(at);
       const state = dead
-        ? pressDeadKey(current.state, event.code, event.shiftKey, clock.now())
-        : pressKey(current.state, event.key, clock.now());
+        ? pressDeadKey(current.state, event.code, event.shiftKey, at)
+        : pressKey(current.state, event.key, at);
       const wrongKeys =
         state.lastError !== null && state.errors > current.state.errors
           ? [...current.wrongKeys, expectedStep(current.state)]
           : current.wrongKeys;
-      const trace = traceLesson(current.trace, current.state, state, clock.now());
+      const trace = traceLesson(current.trace, current.state, state, at);
       const updated = { ...current, state, wrongKeys, trace };
       update(updated);
       if (isLessonDone(state)) {
@@ -201,40 +299,15 @@ export function TypingLearnScreen({
     setProgress(setTypingLearnLayout(store, value));
   };
 
-  const tabs = (
-    <GroupTabs
-      title="Digitação"
-      tabs={TYPING_TABS}
-      active="typing-learn"
-      onSelect={(tab) => {
-        onSelectTab?.(tab);
-      }}
-      autoFocusActive={autoFocusTab}
-    />
-  );
-
   if (open !== null) {
     return (
       <div className="screen typing-learn">
-        {tabs}
         {isDone(open) ? (
           <ResultView
             open={open}
             clock={clock}
-            onNextStage={
-              open.stage < 3
-                ? () => {
-                    begin(open.unit, open.lesson, (open.stage + 1) as LessonStage);
-                  }
-                : null
-            }
-            onNext={
-              open.stage === 3 && next !== null
-                ? () => {
-                    begin(next.unit, next.lesson, next.stage.stage);
-                  }
-                : null
-            }
+            onNextStage={nextStageAction}
+            onNext={nextLessonAction}
             onRetry={() => {
               begin(open.unit, open.lesson, open.stage);
             }}
@@ -245,6 +318,7 @@ export function TypingLearnScreen({
         ) : (
           <LessonView
             open={open}
+            now={now}
             layout={layout}
             units={units}
             passed={passed}
@@ -252,148 +326,130 @@ export function TypingLearnScreen({
             onSelectStage={(stage) => {
               begin(open.unit, open.lesson, stage);
             }}
+            onBack={() => {
+              record(open);
+              update(null);
+            }}
           />
         )}
       </div>
     );
   }
 
-  return (
-    <div className="screen typing-learn">
-      {tabs}
-      <Card title="Trilha" className="typing-learn-card">
-        <div className="typing-learn-bar" data-panel="options">
-          <div className="seg" role="radiogroup" aria-label="Teclado">
-            {KEYBOARD_LAYOUTS.map((value) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name="typing-learn-layout"
-                  value={value}
-                  checked={value === layout}
-                  onChange={() => {
-                    chooseLayout(value);
-                  }}
-                />
-                {LAYOUT_LABELS[value]}
-              </label>
-            ))}
-          </div>
-          {next !== null ? (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                begin(next.unit, next.lesson, next.stage.stage);
-              }}
-            >
-              Continuar
-            </button>
-          ) : (
-            <span className="muted">Trilha completa</span>
-          )}
-        </div>
-        <ol className="typing-learn-units">
-          {units.map((unit, index) => (
-            <UnitRow
-              key={`${layout}:${unit.id}:${String(unit === nextUnit)}`}
-              unit={unit}
-              number={index + 1}
-              current={unit === nextUnit}
-              locked={nextUnit !== null && index > units.indexOf(nextUnit)}
-              units={units}
-              passed={passed}
-              stagesProgress={stagesProgress}
-              onOpen={(lesson) => {
-                begin(unit, lesson, defaultStageFor(lesson.id, passed, stagesProgress));
-              }}
-            />
-          ))}
-        </ol>
-      </Card>
-    </div>
-  );
-}
+  const sections: LearnTrackSection[] = units.map((unit, index) => {
+    const current = unit === nextUnit;
+    const locked = nextUnit !== null && index > units.indexOf(nextUnit);
+    const doneCount = unit.lessons.filter((lesson) => passed.has(lesson.id)).length;
+    const allDone = doneCount === unit.lessons.length;
+    const status: LearnSectionStatus = locked
+      ? "locked"
+      : current
+        ? "current"
+        : allDone
+          ? "done"
+          : "available";
 
-function isDone(current: Open): boolean {
-  return isLessonDone(current.state);
-}
-
-function UnitRow({
-  unit,
-  number,
-  current,
-  locked,
-  units,
-  passed,
-  stagesProgress,
-  onOpen,
-}: {
-  readonly unit: UnitSpec;
-  readonly number: number;
-  readonly current: boolean;
-  readonly locked: boolean;
-  readonly units: readonly UnitSpec[];
-  readonly passed: ReadonlySet<string>;
-  readonly stagesProgress: TypingLearnStages;
-  readonly onOpen: (lesson: LessonSpec) => void;
-}): ReactNode {
-  if (locked) {
-    return (
-      <li aria-label={unit.title} className="unit locked">
-        <strong>{unit.title}</strong>
-        <span className="muted"> libera ao fechar a unidade {number - 1}</span>
-      </li>
-    );
-  }
-  const done = unit.lessons.filter((lesson) => passed.has(lesson.id)).length;
-  return (
-    <li aria-label={unit.title} className="unit">
-      <details open={current}>
-        <summary className="unit-summary">
-          <strong>{unit.title}</strong>{" "}
-          <span className="muted">
-            {done}/{unit.lessons.length} concluídas
-          </span>
-        </summary>
-        <div className="unit-lessons">
-          {unit.lessons.map((lesson) => {
+    return {
+      id: unit.id,
+      title: unit.title,
+      progress: locked ? undefined : `${doneCount}/${unit.lessons.length} concluídas`,
+      status,
+      lockedReason: locked ? `libera ao fechar a unidade ${index}` : undefined,
+      tasks: locked
+        ? []
+        : unit.lessons.map((lesson) => {
             const lessonDone = passed.has(lesson.id);
-            const stageCount = lessonDone ? 3 : (stagesProgress[lesson.id]?.length ?? 0);
-            return (
-              <button
-                key={lesson.id}
-                type="button"
-                className={lessonDone ? "chip done" : "chip"}
-                disabled={!isLessonUnlocked(units, lesson.id, passed)}
-                onClick={() => {
-                  onOpen(lesson);
-                }}
-              >
-                {lesson.title} <span className="chip-stages">{stageCount}/3</span>
-              </button>
-            );
-          })}
-        </div>
-      </details>
-    </li>
+            const unlocked = isLessonUnlocked(units, lesson.id, passed);
+            const isNext = next !== null && next.lesson.id === lesson.id;
+            const stageCount = stagesProgress[lesson.id]?.length ?? 0;
+            const taskStatus: LearnTaskStatus = lessonDone
+              ? "done"
+              : !unlocked
+                ? "locked"
+                : isNext
+                  ? "current"
+                  : "available";
+
+            return {
+              id: lesson.id,
+              title: lesson.title,
+              meta: lessonDone ? "✓" : `${stageCount}/3`,
+              ctaLabel: lessonDone
+                ? "Refazer"
+                : isNext
+                  ? "Praticar"
+                  : unlocked
+                    ? "Abrir"
+                    : "Bloqueada",
+              status: taskStatus,
+              onSelect: () => {
+                begin(unit, lesson, defaultStageFor(lesson.id, passed, stagesProgress));
+              },
+            };
+          }),
+    };
+  });
+
+  return (
+    <div className="screen config typing-learn">
+      <GroupTabs
+        title="Digitação"
+        tabs={TYPING_TABS}
+        active="typing-learn"
+        onSelect={(tab) => {
+          onSelectTab?.(tab);
+        }}
+        autoFocusActive={autoFocusTab}
+      />
+      <p className="muted lead">
+        Currículo progressivo de digitação, da fileira base aos números, acentos e símbolos. Cada
+        lição evolui em três estágios graduais.
+      </p>
+      <div className="typing-learn-bar" data-panel="options">
+        <Segmented
+          legend="Teclado"
+          ariaLabel="Teclado"
+          name="typing-learn-layout"
+          options={KEYBOARD_LAYOUTS.map((value) => ({ value, label: LAYOUT_LABELS[value] }))}
+          value={layout}
+          onChange={chooseLayout}
+        />
+        {next !== null ? (
+          <Button
+            variant="primary"
+            onClick={() => {
+              begin(next.unit, next.lesson, next.stage.stage);
+            }}
+          >
+            Continuar
+          </Button>
+        ) : (
+          <span className="muted">Trilha completa</span>
+        )}
+      </div>
+      <LearnTrack key={layout} sections={sections} />
+    </div>
   );
 }
 
 function LessonView({
   open,
+  now,
   layout,
   units,
   passed,
   stagesProgress,
   onSelectStage,
+  onBack,
 }: {
   readonly open: Open;
+  readonly now: number;
   readonly layout: KeyboardLayout;
   readonly units: readonly UnitSpec[];
   readonly passed: ReadonlySet<string>;
   readonly stagesProgress: TypingLearnStages;
   readonly onSelectStage: (stage: LessonStage) => void;
+  readonly onBack: () => void;
 }): ReactNode {
   const { state, unit, lesson, stage } = open;
   const stageSpec = lesson.stages[stage - 1]!;
@@ -405,28 +461,58 @@ function LessonView({
   const compose = compositionHint(state.target[state.cursor]!);
   const hint =
     state.lastError === null ? null : help ? `Esperado: ${keyCaption(expected)}` : "Tecla errada";
+  const accuracy = lessonAccuracy(state);
+  const elapsedS = Math.floor(lessonElapsedMs(state, now) / 1000);
+  const timeTone: RoundMetric["tone"] =
+    stageSpec.maxSeconds !== null && elapsedS > stageSpec.maxSeconds ? "warning" : "accent";
+  const metrics: RoundMetric[] = [
+    { label: "estágio", value: `${String(stage)}/3`, testId: "typing-learn-stage" },
+    {
+      label: "precisão",
+      value: `${String(percent(accuracy))}%`,
+      testId: "typing-learn-accuracy",
+      tone: accuracy < stageSpec.accuracyTarget ? "warning" : undefined,
+    },
+    ...(stageSpec.maxSeconds === null
+      ? []
+      : [
+          {
+            label: "tempo",
+            value: `${String(elapsedS)} s`,
+            testId: "typing-learn-time",
+            tone: timeTone,
+          },
+        ]),
+  ];
+
   return (
-    <Card title={lesson.title} className="typing-learn-card">
+    <Card className="typing-learn-card">
+      <div className="typing-learn-lesson-head">
+        <h2>{lesson.title}</h2>
+        <Button onClick={onBack}>Voltar à trilha</Button>
+      </div>
       <div className="typing-learn-stages" role="group" aria-label="Estágios">
         {lesson.stages.map((spec) => {
           const unlocked = isStageUnlocked(units, lesson.id, spec.stage, passed, stagesProgress);
           const stageDone = doneStages.includes(spec.stage);
+          const active = spec.stage === stage;
           return (
-            <button
+            <Button
               key={spec.stage}
-              type="button"
-              className={stageDone ? "chip done" : "chip"}
+              variant={active ? "primary" : "default"}
+              className={stageDone ? "typing-learn-stage done" : "typing-learn-stage"}
               disabled={!unlocked}
-              aria-current={spec.stage === stage ? "step" : undefined}
+              aria-current={active ? "step" : undefined}
               onClick={() => {
                 onSelectStage(spec.stage);
               }}
             >
               {spec.stage}/3 {spec.label}
-            </button>
+            </Button>
           );
         })}
       </div>
+      <RoundBar metrics={metrics} />
       <p className="typing-learn-target muted" data-testid="typing-learn-target">
         {stageTargetText(stageSpec)}
       </p>
@@ -446,13 +532,12 @@ function LessonView({
           {compose}
         </p>
       )}
-      <p className="typing-learn-stats">Precisão {percent(lessonAccuracy(state))}%</p>
       <p className="typing-learn-hint muted" data-testid="typing-learn-hint">
         {hint}
       </p>
       {help ? (
         <>
-          <p data-testid="typing-learn-finger">
+          <p className="typing-learn-finger" data-testid="typing-learn-finger">
             {fingerLabel(stroke.finger)}
             {stroke.shift ? " + Shift" : ""}
           </p>
@@ -480,50 +565,77 @@ function ResultView({
 }): ReactNode {
   const { state, lesson, stage } = open;
   const stageSpec = lesson.stages[stage - 1]!;
-  const now = clock.now();
+  const at = clock.now();
   const accuracy = lessonAccuracy(state);
-  const wpm = lessonWpm(state, now);
-  const elapsedMs = lessonElapsedMs(state, now);
+  const wpm = lessonWpm(state, at);
+  const elapsedMs = lessonElapsedMs(state, at);
   const outcome = evaluateStage(stageSpec, { accuracy, wpm, elapsedMs });
   const ok = outcome.passed;
   const wrong = [...new Set(open.wrongKeys)];
   const missing: string[] = [];
   if (!outcome.accuracyOk) missing.push("precisão");
   if (!outcome.paceOk) missing.push("ritmo/tempo");
+
   return (
-    <section aria-label="Resultado" className="typing-learn-result">
-      <h2>{ok ? "Aprovada" : "Reprovada"}</h2>
-      <p>
-        Precisão {percent(accuracy)}% (meta {percent(stageSpec.accuracyTarget)}%)
-        {stageSpec.wpmTarget === null || stageSpec.maxSeconds === null
-          ? ""
-          : `, ${Math.round(wpm)} ppm · ${Math.ceil(elapsedMs / 1000)} s (meta: até ${stageSpec.maxSeconds} s · ≥ ${stageSpec.wpmTarget} ppm)`}
-      </p>
+    <section
+      aria-label="Resultado"
+      className="card result typing-learn-result"
+      data-testid="result"
+    >
+      <h2 className="typing-learn-result-title" data-status={ok ? "passed" : "failed"}>
+        {ok ? "Aprovada" : "Reprovada"}
+      </h2>
+      <dl className="pairs" data-testid="typing-learn-result-pairs">
+        <div>
+          <dt>Precisão</dt>
+          <dd>
+            {percent(accuracy)}% (meta {percent(stageSpec.accuracyTarget)}%)
+          </dd>
+        </div>
+        {stageSpec.wpmTarget === null || stageSpec.maxSeconds === null ? null : (
+          <>
+            <div>
+              <dt>Ritmo</dt>
+              <dd>
+                {Math.round(wpm)} ppm (≥ {stageSpec.wpmTarget} ppm)
+              </dd>
+            </div>
+            <div>
+              <dt>Tempo</dt>
+              <dd>
+                {Math.ceil(elapsedMs / 1000)} s (até {stageSpec.maxSeconds} s)
+              </dd>
+            </div>
+          </>
+        )}
+      </dl>
       {ok ? null : (
         <p className="typing-learn-failure" data-testid="typing-learn-failure-reason">
           Critério não atingido: {missing.join(" e ")}.
         </p>
       )}
-      {wrong.length > 0 ? <p>Teclas erradas: {wrong.map(keyCaption).join(" ")}</p> : null}
-      <div className="typing-learn-actions">
+      {wrong.length > 0 ? (
+        <p className="typing-learn-wrong">Teclas erradas: {wrong.map(keyCaption).join(" ")}</p>
+      ) : null}
+      <div className="actions typing-learn-actions">
         {ok && onNextStage !== null ? (
-          <button type="button" className="primary" onClick={onNextStage}>
+          <Button variant="primary" onClick={onNextStage}>
             Próximo estágio
-          </button>
+          </Button>
         ) : null}
         {ok && onNext !== null ? (
-          <button type="button" className="primary" onClick={onNext}>
+          <Button variant="primary" onClick={onNext}>
             Próxima lição
-          </button>
+          </Button>
         ) : null}
-        {ok ? null : (
-          <button type="button" className="primary" onClick={onRetry}>
+        {ok ? (
+          <Button onClick={onRetry}>Refazer</Button>
+        ) : (
+          <Button variant="primary" onClick={onRetry}>
             Tentar de novo
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onBack}>
-          Voltar à trilha
-        </button>
+        <Button onClick={onBack}>Voltar à trilha</Button>
       </div>
     </section>
   );

@@ -41,6 +41,28 @@ describe("T74 AC-2: common components", () => {
     expect(button.className.split(" ").sort()).toEqual(["btn", "btn-primary"]);
   });
 
+  it("Button renders rounded pill styling tokens and disabled state", () => {
+    const onClick = vi.fn();
+    render(
+      <Button variant="primary" disabled aria-label="Avançar">
+        Avançar
+      </Button>,
+    );
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: "Avançar" });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+
+    const css = readFileSync("src/ui/common/Button.css", "utf8");
+    expect(css).toMatch(/border-radius:\s*999px/);
+    expect(css).toContain("var(--accent)");
+    expect(css).toContain("var(--bg)");
+    expect(css).toContain(":hover");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain(":active");
+    expect(css).toContain(":disabled");
+  });
+
   it("Card renders a section with card class and optional heading", () => {
     const { container } = render(
       <>
