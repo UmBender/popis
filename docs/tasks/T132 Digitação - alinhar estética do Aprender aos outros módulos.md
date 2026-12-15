@@ -1,7 +1,7 @@
 ---
 id: T132
 title: Digitação - alinhar estética do Aprender aos outros módulos
-status: in-progress
+status: review
 branch: task/T132-typing-learn-ui-alignment
 depends_on: [T117, T130, T131]
 adrs: []
@@ -100,13 +100,15 @@ Kanagawa Dragon de `src/ui/theme.css`):
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T132): specify typing learn visual alignment and LearnTrack`
-- [ ] tests — `test(T132): add LearnTrack and typing learn alignment tests`
-- [ ] models — `feat(T132): define LearnTrack types and Button styles`
-- [ ] behaviour — `feat(T132): implement LearnTrack and align TypingLearnScreen`
-- [ ] quality — `chore(T132): clean up typing learn styles and run checks`
-- [ ] docs — `docs(T132): mark task ready for review`
+- [x] tests — `test(T132): add LearnTrack and typing learn alignment tests`
+- [x] models — `feat(T132): define LearnTrack types and Button styles`
+- [x] behaviour — `feat(T132): implement LearnTrack and align TypingLearnScreen`
+- [x] quality — `chore(T132): clean up typing learn styles and run checks`
+- [x] docs — `docs(T132): mark task ready for review`
 
 ## Log
 
 - 2026-12-14 — task criada; aguardando `/grill-me` para fechar decisões de design.
 - 2026-12-14 — `/grill-me` concluído: definido componente genérico `LearnTrack` (faixas horizontais + grade de sub-cards escuros sem limite de tarefas), atualização do `Button` arredondado, foco total na lição com `RoundBar` (sem `GroupTabs` nem `LessonSteps`), resultado com `<dl className="pairs">`, botão `Refazer` sempre visível e atalho `Enter`. Criada também [[T134 Digitação - treinos de posicionamento e isolamento de dedos]].
+- 2026-12-14 — implementado `LearnTrack` (`src/ui/learn/LearnTrack.tsx`, `LearnTrack.css`), modernizado `Button` (`src/ui/common/Button.css`) com tokens Kanagawa Dragon e alinhado `TypingLearnScreen` (`.screen.config` com `Segmented` e `Enter`, lição focada com `RoundBar` sem `GroupTabs`, resultado com `<dl className="pairs">` e `Refazer`). Cobertura direcionada em `LearnTrack.tsx`, `Button.tsx` e `TypingLearnScreen.tsx`: 100% linhas/statements/funções, 98,15% branches. `npm run check` verde (406 arquivos, 6969 testes passando).
+- 2026-12-14 — Manual checks: revisar visualmente `LearnTrack`, lição ativa com `RoundBar` e card de resultado com botões arredondados no navegador (desktop e largura estreita) e rodar `npx playwright test tests/e2e/typing-learn.spec.ts` fora do sandbox (binário do Chromium não montado no cache do sandbox).
