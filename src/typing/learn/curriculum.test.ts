@@ -55,10 +55,10 @@ describe("curriculum", () => {
     });
   });
 
-  it("curriculum for us has 11 units with 6 4 6 5 5 6 6 5 5 6 3 lessons", () => {
+  it("curriculum for us has 11 units with 6 6 9 8 7 7 7 6 5 6 3 lessons", () => {
     const units = curriculum("us");
     expect(units.map((u) => u.id)).toEqual(UNIT_IDS);
-    expect(units.map((u) => u.lessons.length)).toEqual([6, 4, 6, 5, 5, 6, 6, 5, 5, 6, 3]);
+    expect(units.map((u) => u.lessons.length)).toEqual([6, 6, 9, 8, 7, 7, 7, 6, 5, 6, 3]);
     expect(units[0]?.title).toBe("Fileira base");
     expect(units[10]?.title).toBe("Treino final");
   });
@@ -68,7 +68,7 @@ describe("curriculum", () => {
     const ids = [...UNIT_IDS];
     ids.splice(ids.indexOf("cp-1"), 0, "accents");
     expect(units.map((u) => u.id)).toEqual(ids);
-    expect(units.map((u) => u.lessons.length)).toEqual([6, 4, 6, 5, 5, 6, 6, 5, 6, 5, 6, 3]);
+    expect(units.map((u) => u.lessons.length)).toEqual([6, 6, 9, 8, 7, 7, 7, 6, 6, 5, 6, 3]);
     expect(units[0]?.title).toBe("Fileira base");
     expect(units[11]?.title).toBe("Treino final");
   });
@@ -315,7 +315,116 @@ describe("curriculum", () => {
     expect(nextLesson(units, new Set())?.id).toBe("home-row-1");
     expect(nextLesson(units, new Set(["home-row-1", "home-row-3"]))?.id).toBe("home-row-2");
     const all = new Set(units.flatMap((u) => u.lessons.map((l) => l.id)));
-    expect(all.size).toBe(57);
+    expect(all.size).toBe(70);
     expect(nextLesson(units, all)).toBeNull();
+  });
+
+  it("exposes all seven positioning drill kinds with stable ids and full unit targets", () => {
+    const expectedIds = [
+      "index-homing",
+      "index-split",
+      "top-1-homing",
+      "top-1-anchor-f",
+      "top-1-anchor-j",
+      "top-2-anchor-f",
+      "top-2-anchor-j",
+      "top-2-split",
+      "bottom-isolation",
+      "bottom-sfb",
+      "shift-opposite",
+      "numbers-homing-reset",
+      "punctuation-homing-reset",
+    ];
+    const expectedKinds = [
+      "anchor-hold",
+      "homing-return",
+      "finger-isolation",
+      "center-split",
+      "blind-homing-reset",
+      "same-finger-bigram",
+      "opposite-shift",
+    ];
+    for (const layout of KEYBOARD_LAYOUTS) {
+      const units = curriculum(layout);
+      const lessons = units.flatMap((u) => u.lessons);
+      const byId = new Map(lessons.map((l) => [l.id, l]));
+      for (const id of expectedIds) {
+        expect(byId.has(id), `${layout} missing ${id}`).toBe(true);
+      }
+      const kinds = new Set(lessons.map((l) => l.kind));
+      for (const kind of expectedKinds) {
+        expect(kinds.has(kind as never), `${layout} missing kind ${kind}`).toBe(true);
+      }
+      expect(byId.get("top-1-anchor-f")?.anchorKey).toBe("f");
+      expect(byId.get("top-1-anchor-j")?.anchorKey).toBe("j");
+      expect(byId.get("top-2-anchor-f")?.anchorKey).toBe("f");
+      expect(byId.get("top-2-anchor-j")?.anchorKey).toBe("j");
+      expect(byId.get("shift-opposite")?.oppositeShift).toBe(true);
+
+      for (const unit of units) {
+        const testIndex = unit.lessons.findIndex((l) => l.kind === "unit-test");
+        expect(testIndex).toBe(unit.lessons.length - 1);
+      }
+    }
+  });
+
+  it("preserves existing lesson ids across all units", () => {
+    const abnt2 = curriculum("abnt2");
+    const ids = new Set(abnt2.flatMap((u) => u.lessons.map((l) => l.id)));
+    const preserved = [
+      "home-row-1",
+      "home-row-6",
+      "index-1",
+      "index-2",
+      "index-3",
+      "index-4",
+      "top-1-1",
+      "top-1-5",
+      "top-1-6",
+      "top-2-1",
+      "top-2-4",
+      "top-2-5",
+      "bottom-1",
+      "bottom-4",
+      "bottom-5",
+      "shift-1",
+      "shift-5",
+      "shift-6",
+      "numbers-1",
+      "numbers-5",
+      "numbers-6",
+      "punctuation-1",
+      "punctuation-4",
+      "punctuation-5",
+      "accents-1",
+      "accents-6",
+      "cp-1-1",
+      "cp-1-5",
+      "cp-2-1",
+      "cp-2-6",
+      "final-1",
+      "final-3",
+    ];
+    for (const id of preserved) {
+      expect(ids.has(id), `missing preserved id ${id}`).toBe(true);
+    }
+  });
+
+  it("technique lessons keep 3 stages and full unit accuracy and wpm targets", () => {
+    const coreKinds = new Set(["new-keys", "practice", "unit-test"]);
+    for (const layout of KEYBOARD_LAYOUTS) {
+      for (const unit of curriculum(layout)) {
+        const wpm = UNIT_WPM_TARGETS[unit.id];
+        for (const lesson of unit.lessons) {
+          if (coreKinds.has(lesson.kind)) continue;
+          expect(lesson.accuracyTarget).toBe(LESSON_ACCURACY_TARGET);
+          expect(lesson.wpmTarget).toBe(wpm);
+          expect(lesson.stages).toHaveLength(3);
+          expect(lesson.stages[2].wpmTarget).toBe(wpm);
+          expect(lesson.stages[2].accuracyTarget).toBe(LESSON_ACCURACY_TARGET);
+          expect(lesson.stages[2].maxSeconds).not.toBeNull();
+        }
+      }
+    }
   });
 });

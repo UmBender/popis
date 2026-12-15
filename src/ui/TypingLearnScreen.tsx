@@ -33,9 +33,11 @@ import {
   lessonWpm,
   pressDeadKey,
   pressKey,
+  requiredShiftFor,
   startLesson,
   stepKey,
   type LessonState,
+  type ShiftCode,
 } from "../typing/learn/lesson-engine";
 import { generateLesson } from "../typing/learn/lesson-text";
 import { Button } from "./common/Button";
@@ -48,7 +50,13 @@ import {
   type LearnTaskStatus,
   type LearnTrackSection,
 } from "./learn/LearnTrack";
-import { fingerLabel, keyCaption, showsKeyboardHelp } from "./learn/typing-help";
+import {
+  fingerLabel,
+  keyCaption,
+  lessonHint,
+  shiftLabel,
+  showsKeyboardHelp,
+} from "./learn/typing-help";
 import { VirtualKeyboard } from "./learn/VirtualKeyboard";
 import { useRunning } from "./shell/panel";
 import { RoundBar, type RoundMetric } from "./shell/RoundBar";
@@ -125,8 +133,11 @@ export function TypingLearnScreen({
   const [progress, setProgress] = useState<TypingLearnProgress>(() => loadTypingLearn(store));
   const [open, setOpen] = useState<Open | null>(null);
   const [now, setNow] = useState(() => clock.now());
+  const [heldKeys, setHeldKeys] = useState<ReadonlySet<string>>(() => new Set());
   const openRef = useRef<Open | null>(null);
   const enterActionRef = useRef<(() => void) | null>(null);
+  const heldKeysRef = useRef<Set<string>>(new Set());
+  const activeShiftsRef = useRef<Set<ShiftCode>>(new Set());
   const { layout } = progress;
   const units = useMemo(() => curriculum(layout), [layout]);
   const passed = useMemo(() => new Set(progress.passed[layout]), [progress, layout]);
@@ -142,10 +153,19 @@ export function TypingLearnScreen({
     setOpen(value);
   };
 
+  const clearHeldState = () => {
+    if (heldKeysRef.current.size > 0) {
+      heldKeysRef.current.clear();
+      setHeldKeys(new Set());
+    }
+    activeShiftsRef.current.clear();
+  };
+
   const begin = (unit: UnitSpec, lesson: LessonSpec, stage: LessonStage) => {
     if (document.activeElement instanceof HTMLButtonElement) {
       document.activeElement.blur();
     }
+    clearHeldState();
     const seed = newSeed();
     setNow(clock.now());
     update({
@@ -263,19 +283,44 @@ export function TypingLearnScreen({
       if (current === null) return;
       if (event.key === "Escape") {
         event.preventDefault();
+        clearHeldState();
         if (!isDone(current)) record(current);
         update(null);
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || isDone(current)) return;
+      if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        activeShiftsRef.current.add(event.code);
+      }
+      const anchor = current.lesson.anchorKey?.toLowerCase();
+      if (event.key.length === 1) {
+        const lower = event.key.toLowerCase();
+        if (!heldKeysRef.current.has(lower)) {
+          heldKeysRef.current.add(lower);
+          if (anchor !== undefined && lower === anchor) {
+            setHeldKeys(new Set(heldKeysRef.current));
+          }
+        }
+        if (event.repeat && anchor !== undefined && lower === anchor) {
+          event.preventDefault();
+          return;
+        }
+      }
       const dead = event.key === "Dead";
       if (event.key.length !== 1 && !dead) return;
       event.preventDefault();
       const at = clock.now();
-      setNow(at);
       const state = dead
         ? pressDeadKey(current.state, event.code, event.shiftKey, at)
-        : pressKey(current.state, event.key, at);
+        : pressKey(current.state, event.key, at, {
+            layout,
+            anchorKey: current.lesson.anchorKey,
+            oppositeShift: current.lesson.oppositeShift,
+            heldKeys: heldKeysRef.current,
+            activeShifts: activeShiftsRef.current,
+          });
+      if (state === current.state) return;
+      setNow(at);
       const wrongKeys =
         state.lastError !== null && state.errors > current.state.errors
           ? [...current.wrongKeys, expectedStep(current.state)]
@@ -288,9 +333,30 @@ export function TypingLearnScreen({
         finish(updated);
       }
     };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        activeShiftsRef.current.delete(event.code);
+      }
+      if (event.key.length === 1) {
+        const lower = event.key.toLowerCase();
+        if (heldKeysRef.current.delete(lower)) {
+          const anchor = openRef.current?.lesson.anchorKey?.toLowerCase();
+          if (anchor !== undefined && lower === anchor) {
+            setHeldKeys(new Set(heldKeysRef.current));
+          }
+        }
+      }
+    };
+    const onBlur = () => {
+      clearHeldState();
+    };
     window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layout, store, clock]);
@@ -320,6 +386,7 @@ export function TypingLearnScreen({
             open={open}
             now={now}
             layout={layout}
+            heldKeys={heldKeys}
             units={units}
             passed={passed}
             stagesProgress={stagesProgress}
@@ -327,6 +394,7 @@ export function TypingLearnScreen({
               begin(open.unit, open.lesson, stage);
             }}
             onBack={() => {
+              clearHeldState();
               record(open);
               update(null);
             }}
@@ -436,6 +504,7 @@ function LessonView({
   open,
   now,
   layout,
+  heldKeys,
   units,
   passed,
   stagesProgress,
@@ -445,6 +514,7 @@ function LessonView({
   readonly open: Open;
   readonly now: number;
   readonly layout: KeyboardLayout;
+  readonly heldKeys: ReadonlySet<string>;
   readonly units: readonly UnitSpec[];
   readonly passed: ReadonlySet<string>;
   readonly stagesProgress: TypingLearnStages;
@@ -455,12 +525,13 @@ function LessonView({
   const stageSpec = lesson.stages[stage - 1]!;
   const doneStages = passed.has(lesson.id) ? LESSON_STAGES : (stagesProgress[lesson.id] ?? []);
   const help = showsKeyboardHelp(unit.id);
-  const expected = expectedStep(state);
   const step = stepKey(state);
   const stroke = keyStroke(layout, step)!;
   const compose = compositionHint(state.target[state.cursor]!);
-  const hint =
-    state.lastError === null ? null : help ? `Esperado: ${keyCaption(expected)}` : "Tecla errada";
+  const hint = lessonHint(state, help);
+  const anchor = lesson.anchorKey ?? null;
+  const anchorHeld = anchor !== null && heldKeys.has(anchor.toLowerCase());
+  const oppositeShift = lesson.oppositeShift ? requiredShiftFor(layout, step) : null;
   const accuracy = lessonAccuracy(state);
   const elapsedS = Math.floor(lessonElapsedMs(state, now) / 1000);
   const timeTone: RoundMetric["tone"] =
@@ -539,9 +610,19 @@ function LessonView({
         <>
           <p className="typing-learn-finger" data-testid="typing-learn-finger">
             {fingerLabel(stroke.finger)}
-            {stroke.shift ? " + Shift" : ""}
+            {oppositeShift !== null
+              ? ` + ${shiftLabel(oppositeShift)}`
+              : stroke.shift
+                ? " + Shift"
+                : ""}
           </p>
-          <VirtualKeyboard layout={layout} next={step} wrong={state.lastError} />
+          <VirtualKeyboard
+            layout={layout}
+            next={step}
+            wrong={state.lastError}
+            anchor={anchor}
+            anchorHeld={anchorHeld}
+          />
         </>
       ) : null}
     </Card>

@@ -50,7 +50,24 @@ export type UnitId =
   | "cp-2"
   | "final";
 
-export type LessonKind = "new-keys" | "practice" | "unit-test";
+export type DrillKind =
+  | "new-keys"
+  | "practice"
+  | "unit-test"
+  | "anchor-hold"
+  | "homing-return"
+  | "finger-isolation"
+  | "center-split"
+  | "blind-homing-reset"
+  | "same-finger-bigram"
+  | "opposite-shift";
+
+export type LessonKind = DrillKind;
+
+export type DrillConstraint = {
+  readonly anchorKey?: string;
+  readonly oppositeShift?: boolean;
+};
 
 export type StageSpec = {
   readonly stage: LessonStage;
@@ -64,8 +81,8 @@ export type StageSpec = {
 export type LessonSpec = {
   readonly id: string;
   readonly title: string;
-  readonly kind: LessonKind;
-  /** New keys of this lesson (new-keys) or of the unit (practice, unit-test). */
+  readonly kind: DrillKind;
+  /** New keys of this lesson (new-keys) or of the unit (practice, unit-test, or drill). */
   readonly focusKeys: readonly string[];
   /** Every key seen up to and including this lesson, without the space. */
   readonly keys: readonly string[];
@@ -73,6 +90,8 @@ export type LessonSpec = {
   readonly wpmTarget: number | null;
   readonly maxSeconds: number | null;
   readonly stages: readonly [StageSpec, StageSpec, StageSpec];
+  readonly anchorKey?: string;
+  readonly oppositeShift?: boolean;
 };
 
 export type UnitSpec = {
@@ -174,21 +193,131 @@ function buildStages(
   ];
 }
 
+type TechniqueDef = {
+  readonly id: string;
+  readonly kind: DrillKind;
+  readonly title: string;
+  readonly focusKeys: readonly string[] | ((defKeys: readonly string[]) => readonly string[]);
+  readonly anchorKey?: string;
+  readonly oppositeShift?: boolean;
+};
+
+const UNIT_TECHNIQUES: Readonly<Partial<Record<UnitId, readonly TechniqueDef[]>>> = {
+  index: [
+    {
+      id: "index-homing",
+      kind: "homing-return",
+      title: "Retorno à base",
+      focusKeys: ["g", "h", "f", "j"],
+    },
+    {
+      id: "index-split",
+      kind: "center-split",
+      title: "Divisão central",
+      focusKeys: ["g", "h", "f", "j"],
+    },
+  ],
+  "top-1": [
+    {
+      id: "top-1-homing",
+      kind: "homing-return",
+      title: "Retorno à base",
+      focusKeys: ["e", "i", "r", "u"],
+    },
+    {
+      id: "top-1-anchor-f",
+      kind: "anchor-hold",
+      title: "Âncora em F",
+      focusKeys: ["i", "u", "h"],
+      anchorKey: "f",
+    },
+    {
+      id: "top-1-anchor-j",
+      kind: "anchor-hold",
+      title: "Âncora em J",
+      focusKeys: ["e", "r", "g"],
+      anchorKey: "j",
+    },
+  ],
+  "top-2": [
+    {
+      id: "top-2-anchor-f",
+      kind: "anchor-hold",
+      title: "Âncora em F",
+      focusKeys: ["y", "p", "o"],
+      anchorKey: "f",
+    },
+    {
+      id: "top-2-anchor-j",
+      kind: "anchor-hold",
+      title: "Âncora em J",
+      focusKeys: ["t", "q", "w"],
+      anchorKey: "j",
+    },
+    {
+      id: "top-2-split",
+      kind: "center-split",
+      title: "Divisão central",
+      focusKeys: ["t", "y", "g", "h"],
+    },
+  ],
+  bottom: [
+    {
+      id: "bottom-isolation",
+      kind: "finger-isolation",
+      title: "Isolamento de dedos",
+      focusKeys: (keys) => keys,
+    },
+    {
+      id: "bottom-sfb",
+      kind: "same-finger-bigram",
+      title: "Mesmo dedo",
+      focusKeys: (keys) => keys,
+    },
+  ],
+  shift: [
+    {
+      id: "shift-opposite",
+      kind: "opposite-shift",
+      title: "Shift cruzado",
+      focusKeys: UPPER,
+      oppositeShift: true,
+    },
+  ],
+  numbers: [
+    {
+      id: "numbers-homing-reset",
+      kind: "blind-homing-reset",
+      title: "Retorno às cegas",
+      focusKeys: (keys) => keys,
+    },
+  ],
+  punctuation: [
+    {
+      id: "punctuation-homing-reset",
+      kind: "blind-homing-reset",
+      title: "Retorno às cegas",
+      focusKeys: (keys) => keys,
+    },
+  ],
+};
+
 function buildUnit(def: UnitDef, seenBefore: readonly string[]): UnitSpec {
   const wpmTarget = UNIT_WPM_TARGETS[def.id];
   const unitKeys = [...seenBefore, ...def.keys];
   const lesson = (
-    n: number,
+    id: string,
     kind: LessonKind,
     title: string,
     focusKeys: readonly string[],
     keys: readonly string[],
+    constraint?: DrillConstraint,
   ): LessonSpec => {
     const accuracyTarget =
       kind === "unit-test" ? UNIT_TEST_ACCURACY_TARGET : LESSON_ACCURACY_TARGET;
     const stages = buildStages(accuracyTarget, wpmTarget);
     return {
-      id: `${def.id}-${n}`,
+      id,
       title,
       kind,
       focusKeys,
@@ -197,20 +326,36 @@ function buildUnit(def: UnitDef, seenBefore: readonly string[]): UnitSpec {
       wpmTarget,
       maxSeconds: stages[2].maxSeconds,
       stages,
+      ...(constraint?.anchorKey !== undefined ? { anchorKey: constraint.anchorKey } : {}),
+      ...(constraint?.oppositeShift !== undefined
+        ? { oppositeShift: constraint.oppositeShift }
+        : {}),
     };
   };
   const lessons: LessonSpec[] = [];
+  let coreIndex = 0;
   const size = Math.ceil(def.keys.length / 4);
   for (let from = 0; from < def.keys.length; from += size) {
     const block = def.keys.slice(from, from + size);
     const keys = [...seenBefore, ...def.keys.slice(0, from + size)];
-    lessons.push(lesson(lessons.length + 1, "new-keys", block.join(" "), block, keys));
+    lessons.push(lesson(`${def.id}-${++coreIndex}`, "new-keys", block.join(" "), block, keys));
   }
   const practices = def.keys.length === 0 ? 2 : 1;
   for (let i = 0; i < practices; i++) {
-    lessons.push(lesson(lessons.length + 1, "practice", "Prática", def.keys, unitKeys));
+    lessons.push(lesson(`${def.id}-${++coreIndex}`, "practice", "Prática", def.keys, unitKeys));
   }
-  lessons.push(lesson(lessons.length + 1, "unit-test", "Teste da unidade", def.keys, unitKeys));
+  for (const tech of UNIT_TECHNIQUES[def.id] ?? []) {
+    const focus = typeof tech.focusKeys === "function" ? tech.focusKeys(def.keys) : tech.focusKeys;
+    lessons.push(
+      lesson(tech.id, tech.kind, tech.title, focus, unitKeys, {
+        anchorKey: tech.anchorKey,
+        oppositeShift: tech.oppositeShift,
+      }),
+    );
+  }
+  lessons.push(
+    lesson(`${def.id}-${coreIndex + 1}`, "unit-test", "Teste da unidade", def.keys, unitKeys),
+  );
   return { id: def.id, title: def.title, lessons };
 }
 

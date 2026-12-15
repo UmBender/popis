@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { LESSON_STAGES, STAGE_LENGTHS, curriculum } from "./curriculum";
-import { KEYBOARD_LAYOUTS } from "./layouts";
+import { KEYBOARD_LAYOUTS, fingerFor } from "./layouts";
 import { generateLesson } from "./lesson-text";
 
 const allLessons = () =>
@@ -61,6 +61,59 @@ describe("generateLesson properties", () => {
         expect(s3).toBe(generateLesson(layout, lesson, s, 3));
         expect(s1.length).toBeLessThan(s3.length);
         expect(s3.length).toBeLessThan(s2.length);
+      }),
+    );
+  });
+
+  it("anchor-hold lessons only emit opposite-hand keys and spaces", () => {
+    const anchored = allStages().filter(({ lesson }) => lesson.kind === "anchor-hold");
+    expect(anchored.length).toBeGreaterThan(0);
+    fc.assert(
+      fc.property(fc.constantFrom(...anchored), seed, ({ layout, lesson, stage }, s) => {
+        const anchor = lesson.anchorKey!;
+        const anchorSide = fingerFor(layout, anchor)!.startsWith("left-") ? "left-" : "right-";
+        const expectedSide = anchorSide === "left-" ? "right-" : "left-";
+        const text = generateLesson(layout, lesson, s, stage);
+        expect(text).not.toContain(anchor);
+        for (const ch of text) {
+          if (ch === " ") continue;
+          const finger = fingerFor(layout, ch);
+          expect(finger?.startsWith(expectedSide), `${layout} ${lesson.id} char=${ch}`).toBe(true);
+        }
+      }),
+    );
+  });
+
+  it("blind-homing-reset alternates reach tokens with home-row resets", () => {
+    const resetDrills = allStages().filter(({ lesson }) => lesson.kind === "blind-homing-reset");
+    expect(resetDrills.length).toBeGreaterThan(0);
+    fc.assert(
+      fc.property(fc.constantFrom(...resetDrills), seed, ({ layout, lesson, stage }, s) => {
+        const home = new Set(layout === "abnt2" ? [..."fjdkslaç"] : [..."fjdksla;"]);
+        const focus = new Set(lesson.focusKeys);
+        const tokens = generateLesson(layout, lesson, s, stage).split(" ");
+        expect(tokens.length).toBeGreaterThanOrEqual(4);
+        for (let i = 0; i < tokens.length; i++) {
+          const chars = [...tokens[i]!];
+          if (i % 2 === 0) {
+            expect(chars.every((ch) => focus.has(ch))).toBe(true);
+          } else {
+            expect(chars.every((ch) => home.has(ch))).toBe(true);
+          }
+        }
+      }),
+    );
+  });
+
+  it("opposite-shift lessons cover both left-hand and right-hand shifted keys", () => {
+    const shiftDrills = allStages().filter(({ lesson }) => lesson.kind === "opposite-shift");
+    expect(shiftDrills.length).toBeGreaterThan(0);
+    fc.assert(
+      fc.property(fc.constantFrom(...shiftDrills), seed, ({ layout, lesson, stage }, s) => {
+        const text = generateLesson(layout, lesson, s, stage);
+        const upper = [...text].filter((ch) => ch !== ch.toLowerCase());
+        expect(upper.some((ch) => fingerFor(layout, ch)?.startsWith("left-"))).toBe(true);
+        expect(upper.some((ch) => fingerFor(layout, ch)?.startsWith("right-"))).toBe(true);
       }),
     );
   });

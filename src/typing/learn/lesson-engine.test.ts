@@ -7,6 +7,7 @@ import {
   lessonWpm,
   pressDeadKey,
   pressKey,
+  requiredShiftFor,
   startLesson,
   stepKey,
 } from "./lesson-engine";
@@ -210,5 +211,123 @@ describe("lesson engine dead keys", () => {
     const letter = pressKey(dead, "â", 2);
     expect(stepKey(letter)).toBe("x");
     expect(stepKey(pressKey(letter, "x", 3))).toBe("");
+  });
+});
+
+describe("lesson engine positioning constraints", () => {
+  it("anchor-hold rejects target key when anchor is released and advances when held", () => {
+    const s0 = startLesson("jk");
+    const rejected = pressKey(s0, "j", 100, {
+      layout: "abnt2",
+      anchorKey: "f",
+      heldKeys: new Set(),
+    });
+    expect(rejected).toMatchObject({
+      cursor: 0,
+      errors: 1,
+      keystrokes: 1,
+      lastError: "j",
+      startedAt: 100,
+      constraintError: { kind: "anchor-released", anchorKey: "f" },
+    });
+
+    const accepted = pressKey(rejected, "j", 200, {
+      layout: "abnt2",
+      anchorKey: "f",
+      heldKeys: new Set(["f"]),
+    });
+    expect(accepted).toMatchObject({
+      cursor: 1,
+      errors: 1,
+      keystrokes: 2,
+      lastError: null,
+    });
+    expect(accepted.constraintError).toBeUndefined();
+
+    const omittedHeld = pressKey(s0, "j", 100, { layout: "abnt2", anchorKey: "f" });
+    expect(omittedHeld.constraintError).toEqual({ kind: "anchor-released", anchorKey: "f" });
+  });
+
+  it("anchor-hold ignores pressing the anchor key itself", () => {
+    const s0 = startLesson("jk");
+    const same = pressKey(s0, "f", 100, {
+      layout: "abnt2",
+      anchorKey: "f",
+      heldKeys: new Set(["f"]),
+    });
+    expect(same).toBe(s0);
+  });
+
+  it("opposite-shift rejects same-hand shift and accepts opposite-hand shift", () => {
+    const s0 = startLesson("QPa");
+    const wrongLeft = pressKey(s0, "Q", 100, {
+      layout: "abnt2",
+      oppositeShift: true,
+      activeShifts: new Set(["ShiftLeft"]),
+    });
+    expect(wrongLeft).toMatchObject({
+      cursor: 0,
+      errors: 1,
+      keystrokes: 1,
+      lastError: "Q",
+      constraintError: { kind: "same-hand-shift", requiredShift: "ShiftRight" },
+    });
+
+    const okRight = pressKey(wrongLeft, "Q", 200, {
+      layout: "abnt2",
+      oppositeShift: true,
+      activeShifts: new Set(["ShiftRight"]),
+    });
+    expect(okRight).toMatchObject({ cursor: 1, errors: 1, keystrokes: 2, lastError: null });
+    expect(okRight.constraintError).toBeUndefined();
+
+    const wrongRight = pressKey(okRight, "P", 300, {
+      layout: "abnt2",
+      oppositeShift: true,
+      activeShifts: new Set(["ShiftRight"]),
+    });
+    expect(wrongRight).toMatchObject({
+      cursor: 1,
+      errors: 2,
+      constraintError: { kind: "same-hand-shift", requiredShift: "ShiftLeft" },
+    });
+
+    const okLeft = pressKey(wrongRight, "P", 400, {
+      layout: "abnt2",
+      oppositeShift: true,
+      activeShifts: new Set(["ShiftLeft"]),
+    });
+    expect(okLeft).toMatchObject({ cursor: 2, errors: 2, lastError: null });
+    expect(okLeft.constraintError).toBeUndefined();
+
+    const lower = pressKey(okLeft, "a", 500, {
+      layout: "abnt2",
+      oppositeShift: true,
+      activeShifts: new Set(),
+    });
+    expect(lower).toMatchObject({ cursor: 3, errors: 2, finishedAt: 500 });
+
+    const noShifts = pressKey(s0, "Q", 100, { layout: "abnt2", oppositeShift: true });
+    expect(noShifts.constraintError).toEqual({
+      kind: "same-hand-shift",
+      requiredShift: "ShiftRight",
+    });
+
+    const bothShifts = pressKey(s0, "Q", 100, {
+      layout: "abnt2",
+      oppositeShift: true,
+      activeShifts: new Set(["ShiftLeft", "ShiftRight"]),
+    });
+    expect(bothShifts.constraintError).toEqual({
+      kind: "same-hand-shift",
+      requiredShift: "ShiftRight",
+    });
+  });
+
+  it("requiredShiftFor returns opposite shift for shifted keys and null for unshifted keys", () => {
+    expect(requiredShiftFor("abnt2", "Q")).toBe("ShiftRight");
+    expect(requiredShiftFor("abnt2", "P")).toBe("ShiftLeft");
+    expect(requiredShiftFor("abnt2", "q")).toBeNull();
+    expect(requiredShiftFor("abnt2", " ")).toBeNull();
   });
 });

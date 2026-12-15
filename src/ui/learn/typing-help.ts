@@ -1,5 +1,6 @@
 import type { UnitId } from "../../typing/learn/curriculum";
 import type { Finger } from "../../typing/learn/layouts";
+import { expectedStep, type LessonState, type ShiftCode } from "../../typing/learn/lesson-engine";
 
 const FINGER_LABELS: Readonly<Record<Finger, string>> = {
   "left-pinky": "E mínimo",
@@ -27,4 +28,19 @@ export function showsKeyboardHelp(unit: UnitId): boolean {
 
 export function keyCaption(ch: string): string {
   return ch === " " ? "espaço" : ch;
+}
+
+export function shiftLabel(shift: ShiftCode): string {
+  return shift === "ShiftRight" ? "Shift direito" : "Shift esquerdo";
+}
+
+export function lessonHint(state: LessonState, showExpected: boolean): string | null {
+  if (state.lastError === null) return null;
+  if (state.constraintError?.kind === "anchor-released") {
+    return `Segure ${state.constraintError.anchorKey.toUpperCase()} enquanto digita`;
+  }
+  if (state.constraintError?.kind === "same-hand-shift") {
+    return `Use ${shiftLabel(state.constraintError.requiredShift)}`;
+  }
+  return showExpected ? `Esperado: ${keyCaption(expectedStep(state))}` : "Tecla errada";
 }

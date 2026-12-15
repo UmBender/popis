@@ -127,6 +127,17 @@
   border-color: var(--accent);
 }
 
+.vk-key[data-anchor="true"][data-anchor-held="false"] {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.vk-key[data-anchor="true"][data-anchor-held="true"] {
+  background: var(--correct);
+  color: var(--bg);
+  border-color: var(--correct);
+}
+
 .vk-key[data-wrong="true"] {
   border-color: var(--wrong);
   color: var(--wrong);

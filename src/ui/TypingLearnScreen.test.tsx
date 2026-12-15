@@ -8,6 +8,7 @@ import { loadTypingLearn, saveTypingLearn } from "../storage/typing-learn";
 import { composition, compositionHint } from "../typing/learn/accents";
 import { curriculum } from "../typing/learn/curriculum";
 import { keyStroke } from "../typing/learn/layouts";
+import { requiredShiftFor } from "../typing/learn/lesson-engine";
 import { generateLesson } from "../typing/learn/lesson-text";
 import { TypingLearnScreen } from "./TypingLearnScreen";
 
@@ -711,5 +712,159 @@ describe("TypingLearnScreen", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("anchor-hold rejects target key when anchor is released and advances when held", () => {
+    const store = memoryStore();
+    const top1Index = ABNT2.findIndex((u) => u.id === "top-1");
+    const top1 = ABNT2[top1Index]!;
+    const anchorLessonIndex = top1.lessons.findIndex((l) => l.id === "top-1-anchor-f");
+    const beforeAnchor = [
+      ...passedUpTo(top1Index),
+      ...top1.lessons.slice(0, anchorLessonIndex).map((l) => l.id),
+    ];
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: beforeAnchor, us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const kb = screen.getByTestId("virtual-keyboard");
+    const anchorEl = kb.querySelector('[data-key="f"]')!;
+    expect(anchorEl.getAttribute("data-anchor")).toBe("true");
+    expect(anchorEl.getAttribute("data-anchor-held")).toBe("false");
+
+    const text = shownText();
+    press(text[0]!);
+    expect(cursorIndex()).toBe(0);
+    expect(screen.getByTestId("typing-learn-accuracy").textContent).toBe("0%");
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe("Segure F enquanto digita");
+
+    fireEvent.keyDown(window, { key: "f", code: "KeyF" });
+    expect(anchorEl.getAttribute("data-anchor-held")).toBe("true");
+    expect(cursorIndex()).toBe(0);
+    expect(screen.getByTestId("typing-learn-accuracy").textContent).toBe("0%");
+
+    press(text[0]!);
+    expect(cursorIndex()).toBe(1);
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe("");
+
+    fireEvent.keyUp(window, { key: "f", code: "KeyF" });
+    expect(anchorEl.getAttribute("data-anchor-held")).toBe("false");
+  });
+
+  it("anchor-hold ignores key repeat on anchor", () => {
+    const store = memoryStore();
+    const top1Index = ABNT2.findIndex((u) => u.id === "top-1");
+    const top1 = ABNT2[top1Index]!;
+    const anchorLessonIndex = top1.lessons.findIndex((l) => l.id === "top-1-anchor-f");
+    const beforeAnchor = [
+      ...passedUpTo(top1Index),
+      ...top1.lessons.slice(0, anchorLessonIndex).map((l) => l.id),
+    ];
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: beforeAnchor, us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    fireEvent.keyDown(window, { key: "f", code: "KeyF", repeat: false });
+    fireEvent.keyDown(window, { key: "f", code: "KeyF", repeat: true });
+    fireEvent.keyDown(window, { key: "f", code: "KeyF", repeat: true });
+
+    expect(cursorIndex()).toBe(0);
+    expect(screen.getByTestId("typing-learn-accuracy").textContent).toBe("100%");
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe("");
+  });
+
+  it("anchor-hold clears held state on blur", () => {
+    const store = memoryStore();
+    const top1Index = ABNT2.findIndex((u) => u.id === "top-1");
+    const top1 = ABNT2[top1Index]!;
+    const anchorLessonIndex = top1.lessons.findIndex((l) => l.id === "top-1-anchor-f");
+    const beforeAnchor = [
+      ...passedUpTo(top1Index),
+      ...top1.lessons.slice(0, anchorLessonIndex).map((l) => l.id),
+    ];
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: beforeAnchor, us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const anchorEl = screen.getByTestId("virtual-keyboard").querySelector('[data-key="f"]')!;
+    fireEvent.keyDown(window, { key: "f", code: "KeyF" });
+    expect(anchorEl.getAttribute("data-anchor-held")).toBe("true");
+
+    fireEvent.blur(window);
+    expect(anchorEl.getAttribute("data-anchor-held")).toBe("false");
+
+    const text = shownText();
+    press(text[0]!);
+    expect(cursorIndex()).toBe(0);
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe("Segure F enquanto digita");
+  });
+
+  it("opposite-shift rejects same-hand shift and accepts opposite-hand shift", () => {
+    const store = memoryStore();
+    const shiftIndex = ABNT2.findIndex((u) => u.id === "shift");
+    const shiftUnit = ABNT2[shiftIndex]!;
+    const oppIndex = shiftUnit.lessons.findIndex((l) => l.id === "shift-opposite");
+    const beforeOpp = [
+      ...passedUpTo(shiftIndex),
+      ...shiftUnit.lessons.slice(0, oppIndex).map((l) => l.id),
+    ];
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: beforeOpp, us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const text = shownText();
+    let idx = 0;
+    while (idx < text.length && requiredShiftFor("abnt2", text[idx]!) === null) {
+      press(text[idx]!);
+      idx++;
+    }
+    const ch = text[idx]!;
+    const needed = requiredShiftFor("abnt2", ch)!;
+    const wrongShift = needed === "ShiftRight" ? "ShiftLeft" : "ShiftRight";
+    const expectedHint = needed === "ShiftRight" ? "Use Shift direito" : "Use Shift esquerdo";
+
+    fireEvent.keyDown(window, { key: "Shift", code: wrongShift });
+    press(ch);
+    expect(cursorIndex()).toBe(idx);
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe(expectedHint);
+    fireEvent.keyUp(window, { key: "Shift", code: wrongShift });
+
+    fireEvent.keyDown(window, { key: "Shift", code: needed });
+    press(ch);
+    expect(cursorIndex()).toBe(idx + 1);
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe("");
+  });
+
+  it("opposite-shift shows explicit Shift hand in finger hint and clears on blur", () => {
+    const store = memoryStore();
+    const shiftIndex = ABNT2.findIndex((u) => u.id === "shift");
+    const shiftUnit = ABNT2[shiftIndex]!;
+    const oppIndex = shiftUnit.lessons.findIndex((l) => l.id === "shift-opposite");
+    const beforeOpp = [
+      ...passedUpTo(shiftIndex),
+      ...shiftUnit.lessons.slice(0, oppIndex).map((l) => l.id),
+    ];
+    saveTypingLearn(store, { layout: "abnt2", passed: { abnt2: beforeOpp, us: [] } });
+    setup(store);
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    const text = shownText();
+    let idx = 0;
+    while (idx < text.length && requiredShiftFor("abnt2", text[idx]!) === null) {
+      press(text[idx]!);
+      idx++;
+    }
+    const ch = text[idx]!;
+    const needed = requiredShiftFor("abnt2", ch)!;
+    const expectedLabel = needed === "ShiftRight" ? "Shift direito" : "Shift esquerdo";
+    expect(screen.getByTestId("typing-learn-finger").textContent).toContain(expectedLabel);
+
+    fireEvent.keyDown(window, { key: "Shift", code: needed });
+    fireEvent.blur(window);
+    press(ch);
+    expect(cursorIndex()).toBe(idx);
+    expect(screen.getByTestId("typing-learn-hint").textContent).toBe(
+      needed === "ShiftRight" ? "Use Shift direito" : "Use Shift esquerdo",
+    );
   });
 });
