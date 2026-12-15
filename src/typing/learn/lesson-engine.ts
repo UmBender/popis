@@ -1,5 +1,5 @@
 import { composition, deadCharFor } from "./accents";
-import type { KeyboardLayout } from "./layouts";
+import { keyStroke, type KeyboardLayout } from "./layouts";
 
 export type ShiftCode = "ShiftLeft" | "ShiftRight";
 
@@ -44,9 +44,11 @@ export function startLesson(target: string): LessonState {
 
 /** Returns the opposite-hand Shift required to type `ch`, or null when unshifted. */
 export function requiredShiftFor(layout: KeyboardLayout, ch: string): ShiftCode | null {
-  void layout;
-  void ch;
-  throw new Error("todo");
+  const stroke = keyStroke(layout, ch);
+  if (stroke === null || !stroke.shift) return null;
+  if (stroke.finger.startsWith("left-")) return "ShiftRight";
+  if (stroke.finger.startsWith("right-")) return "ShiftLeft";
+  return null;
 }
 
 /** `key` is a `KeyboardEvent.key`; keys longer than one char are ignored. */
@@ -56,15 +58,53 @@ export function pressKey(
   now: number,
   options?: PressKeyOptions,
 ): LessonState {
-  void options;
   if (key.length !== 1 || isLessonDone(state)) return state;
+  const anchorKey = options?.anchorKey;
+  if (anchorKey !== undefined && key.toLowerCase() === anchorKey.toLowerCase()) {
+    return state;
+  }
   const startedAt = state.startedAt ?? now;
-  const accented = composition("abnt2", state.target[state.cursor]!) !== null;
-  if (key === state.target[state.cursor] && (!accented || state.deadPending)) {
+  const layout = options?.layout ?? "abnt2";
+  const expectedChar = state.target[state.cursor]!;
+  const accented = composition("abnt2", expectedChar) !== null;
+
+  const fail = (constraintError?: LessonConstraintError): LessonState => ({
+    target: state.target,
+    cursor: state.cursor,
+    errors: state.errors + 1,
+    keystrokes: state.keystrokes + 1,
+    lastError: key,
+    startedAt,
+    finishedAt: state.finishedAt,
+    deadPending: accented ? false : state.deadPending,
+    ...(constraintError === undefined ? {} : { constraintError }),
+  });
+
+  if (anchorKey !== undefined) {
+    const held = options?.heldKeys;
+    const anchorHeld =
+      (held?.has(anchorKey) ?? false) || (held?.has(anchorKey.toLowerCase()) ?? false);
+    if (!anchorHeld) {
+      return fail({ kind: "anchor-released", anchorKey });
+    }
+  }
+
+  if (key === expectedChar && (!accented || state.deadPending)) {
+    if (options?.oppositeShift) {
+      const required = requiredShiftFor(layout, expectedChar);
+      if (required !== null) {
+        const active = options.activeShifts;
+        const wrongShift: ShiftCode = required === "ShiftRight" ? "ShiftLeft" : "ShiftRight";
+        if (!(active?.has(required) ?? false) || (active?.has(wrongShift) ?? false)) {
+          return fail({ kind: "same-hand-shift", requiredShift: required });
+        }
+      }
+    }
     const cursor = state.cursor + 1;
     return {
-      ...state,
+      target: state.target,
       cursor,
+      errors: state.errors,
       keystrokes: state.keystrokes + 1,
       lastError: null,
       startedAt,
@@ -72,14 +112,7 @@ export function pressKey(
       deadPending: false,
     };
   }
-  return {
-    ...state,
-    errors: state.errors + 1,
-    keystrokes: state.keystrokes + 1,
-    lastError: key,
-    startedAt,
-    deadPending: accented ? false : state.deadPending,
-  };
+  return fail();
 }
 
 /** A `key === "Dead"` keydown with its physical `code` and Shift (ADR-T119-1). */

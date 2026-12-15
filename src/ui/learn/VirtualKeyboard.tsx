@@ -21,18 +21,22 @@ export function VirtualKeyboard({
   layout,
   next,
   wrong,
-  anchor,
-  anchorHeld,
+  anchor = null,
+  anchorHeld = false,
 }: VirtualKeyboardProps): ReactNode {
-  void anchor;
-  void anchorHeld;
   const nextKey = keyOf(layout, next);
   const wrongKey = keyOf(layout, wrong);
-  const mark = (key: string) => ({
-    "data-key": key,
-    "data-next": key === nextKey ? "true" : undefined,
-    "data-wrong": key === wrongKey ? "true" : undefined,
-  });
+  const anchorKey = keyOf(layout, anchor);
+  const mark = (key: string) => {
+    const isAnchor = key === anchorKey;
+    return {
+      "data-key": key,
+      "data-next": key === nextKey ? "true" : undefined,
+      "data-wrong": key === wrongKey ? "true" : undefined,
+      "data-anchor": isAnchor ? "true" : undefined,
+      "data-anchor-held": isAnchor ? (anchorHeld ? "true" : "false") : undefined,
+    };
+  };
   return (
     <div className="virtual-keyboard" data-testid="virtual-keyboard" aria-hidden="true">
       {LAYOUTS[layout].rows.map((row) => (
