@@ -339,6 +339,19 @@ describe("T141 AC-2: the result card replaces the exercise", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
   });
 
+  it("characters left over in the event that ends the Vim lesson are not counted", () => {
+    openLessonAt(MODULES[0], 0);
+    practice();
+    answer(MODULES[0], 0, 0);
+    const lesson = curriculumLessonById(MODULES[0].lessons[0]!.id)!;
+    const last = lesson.exercises[2].reference;
+
+    fireEvent.change(vimBox(), { target: { value: `${last}xx` } });
+
+    const expected = parseKeys(lesson.exercises[0].reference).length + parseKeys(last).length;
+    expect(pairs()).toEqual(["2", String(expected)]);
+  });
+
   it("GDB keeps the output of the last command below the card", () => {
     const executable = GDB_LESSONS.findIndex(
       (l) =>
