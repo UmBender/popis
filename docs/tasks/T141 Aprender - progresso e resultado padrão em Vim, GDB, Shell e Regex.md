@@ -1,7 +1,7 @@
 ---
 id: T141
 title: Aprender - progresso e resultado padrão em Vim, GDB, Shell e Regex
-status: in-progress
+status: review
 branch: task/T141-learn-lesson-result
 depends_on: [T140]
 adrs: [ADR-T141-1]
@@ -106,13 +106,19 @@ currículo, exceto a atual, e abre em Entender.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T141): …`
-- [ ] tests — `test(T141): …`
-- [ ] models — `feat(T141): …`
-- [ ] behaviour — `feat(T141): …`
-- [ ] quality — `chore(T141): …`
-- [ ] docs — `docs(T141): …`
+- [x] spec — `docs(T141): …`
+- [x] tests — `test(T141): …`
+- [x] models — `feat(T141): …`
+- [x] behaviour — `feat(T141): …`
+- [x] quality — `chore(T141): …`
+- [x] docs — `docs(T141): …`
 
 ## Log
 
 - 2026-12-16 — task criada. Depende da T140, que mexe nos mesmos arquivos.
+- 2026-12-16 — spec, tests e modelos (fase 1): ADR-T141-1 emenda o ADR-T77-1; `LessonResult` e os hooks com assinaturas.
+- 2026-12-16 — comportamento. `LessonResult` (cartão `learn-done`, `Próxima lição` primário, `Refazer`, `Treinar` só se há treino, `Voltar à trilha`, `Trilha completa` sem próxima) substitui o exercício nos quatro `LearnDrill.tsx`; `RoundBar` com `exercício k/3` e `erros` (`teclas` no Vim). No GDB a saída do último comando fica abaixo do cartão. UNATTENDED CHOICE: `useLessonResultEnter` e `useLessonEscape` escutam em captura (`window`), como o `Enter` da trilha, senão o `Shell.tsx` consome `Enter`/`Esc` antes; os dois chamam `preventDefault`. A exceção do Vim é o campo do exercício, marcado com `data-lesson-editor`: o `Esc` vindo dele é ignorado. UNATTENDED CHOICE (fora de *Files owned*): `LessonFrame` ganhou o contexto `LessonFrameBack`; o cartão o usa para esconder o `Voltar à trilha` do topo, porque os testes buscam um único botão com esse nome.
+- 2026-12-16 — TEST REPAIR: `learn-screens.test.tsx` ("Esc in Entender, Ver and on the result returns to the track"), o teste abria a segunda lição sem `cleanup()` e cada rádio casava duas vezes; `cleanup()` acrescentado, nenhuma asserção removida (AC-5).
+- 2026-12-16 — TEST ADAPT: `VimScreenLearn.test.tsx` ("keys after the exercise is done change nothing") agora confere que o cartão mantém os números e o exercício sumiu (nota, *Testes existentes a adaptar*).
+- 2026-12-16 — qualidade. `npm run check` verde; Playwright `vim gdb shell-drill regex` (31) e `mobile coherence typing-learn` passam sem mudança. Nenhum estilo ficou sem uso (`.vim-better` ainda serve ao aviso `learn-was-done`).
+- Manual checks: ver o cartão de resultado e a barra nos quatro módulos, em 390 px e em desktop.
