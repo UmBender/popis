@@ -23,3 +23,9 @@
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-sm);
 }
+
+/* Stacked rows of buttons never touch each other or the content above. */
+.lesson-frame .lesson-steps,
+.lesson-frame .actions {
+  margin-top: var(--space-2);
+}
