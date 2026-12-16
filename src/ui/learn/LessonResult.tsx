@@ -32,7 +32,9 @@ function isControl(target: EventTarget | null): boolean {
 /** Enter on the page calls `onNext` (not from fields or controls, not repeated). */
 export function useLessonResultEnter(onNext: (() => void) | null): void {
   const latest = useRef(onNext);
-  latest.current = onNext;
+  useEffect(() => {
+    latest.current = onNext;
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "Enter" || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -53,7 +55,9 @@ export function useLessonResultEnter(onNext: (() => void) | null): void {
 /** Escape on the page calls `onBack`, unless the event was already handled. */
 export function useLessonEscape(onBack: () => void): void {
   const latest = useRef(onBack);
-  latest.current = onBack;
+  useEffect(() => {
+    latest.current = onBack;
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
