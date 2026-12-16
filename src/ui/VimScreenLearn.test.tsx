@@ -210,7 +210,7 @@ describe("VimScreen Learn mode", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadUnlocked(store)).toEqual(["number-lines"]);
     expect(loadVimEditSettings(store).level).toBe(1);
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     const doneBtn = screen.getByRole("button", {
       name: new RegExp(lessonFor("number-lines").title),
     });
@@ -252,7 +252,7 @@ describe("VimScreen Learn mode", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: lessonFor("number-lines").title }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
     expect(screen.getByRole("navigation", { name: "Vim" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
@@ -498,7 +498,7 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     expect(screen.getByTestId("learn-explanation").textContent).toBe(
       curriculumLessonById("motion-hjkl")?.explanation,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
 
     // Now test from Edição panel.
@@ -510,7 +510,7 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     fireEvent.click(editLinks[0]!);
     expect(screen.queryByRole("navigation", { name: "Vim" })).toBeNull();
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
     expect(loadVimEditSettings(store).drill).toBe("learn");
   });
@@ -559,8 +559,8 @@ describe("lesson steps (T77 AC-1)", () => {
     open("number-lines");
 
     expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
-    const steps = screen.getByRole("list", { name: "Etapas" });
-    expect(steps.querySelector('[aria-current="step"]')?.textContent).toBe("Entender");
+    const steps = screen.getByRole("group", { name: "Etapas" });
+    expect(steps.querySelector('[aria-current="step"]')?.textContent).toBe("1/3 Entender");
     expect(steps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Próximo passo" })).toBeNull();
