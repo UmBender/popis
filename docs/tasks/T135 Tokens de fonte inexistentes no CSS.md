@@ -1,7 +1,7 @@
 ---
 id: T135
 title: Tokens de fonte inexistentes no CSS
-status: review
+status: done
 branch: fix/undefined-font-tokens
 depends_on: []
 adrs: []
