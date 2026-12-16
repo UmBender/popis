@@ -1,7 +1,7 @@
 ---
 id: T139
 title: Aprender - trilha padrão em Vim, GDB, Shell e Regex
-status: review
+status: done
 branch: task/T139-learn-track-modules
 depends_on: [T132]
 adrs: []
