@@ -1,7 +1,7 @@
 ---
 id: T140
 title: Aprender - lição padrão em Vim, GDB, Shell e Regex
-status: review
+status: done
 branch: task/T140-learn-lesson-frame
 depends_on: [T139]
 adrs: [ADR-T140-1]
