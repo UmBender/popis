@@ -1,7 +1,7 @@
 ---
 id: T135
 title: Tokens de fonte inexistentes no CSS
-status: ready
+status: in-progress
 branch: fix/undefined-font-tokens
 depends_on: []
 adrs: []
@@ -48,9 +48,9 @@ teste impede que o erro volte.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T135): …`
-- [ ] tests — `test(T135): add regression test for undefined css tokens`
-- [ ] models — pulado: não há tipos
+- [x] spec — `docs(T135): specify undefined css token checks`
+- [x] tests — `test(T135): add regression test for undefined css tokens`
+- [x] models — pulado: não há tipos
 - [ ] behaviour — `fix(T135): …`
 - [ ] quality — `chore(T135): …`
 - [ ] docs — `docs(T135): …`
@@ -59,3 +59,7 @@ teste impede que o erro volte.
 
 - 2026-12-16 — task criada a partir do bug anotado no *Log* da T54; o segundo
   token (`--text-base`) foi achado ao conferir o primeiro.
+- 2026-12-16 — (batch) spec: `--text-xs` vira `--text-sm` e `--text-base` vira
+  `--text-md`, sem tokens novos (decisão do dono no plano). Branch
+  `fix/undefined-font-tokens`, a do frontmatter da nota. Passo de modelos
+  pulado: não há tipos nem assinaturas.
