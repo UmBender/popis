@@ -446,6 +446,7 @@ describe("T141 AC-5: Esc goes back to the track", () => {
       fireEvent.keyDown(document.body, { key: "Escape" });
       expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
 
+      cleanup();
       openLessonAt(mod, 0);
       fireEvent.click(screen.getByRole("button", { name: "2/3 Ver" }));
       fireEvent.keyDown(document.body, { key: "Escape" });
