@@ -1,7 +1,7 @@
 ---
 id: T140
 title: Aprender - lição padrão em Vim, GDB, Shell e Regex
-status: in-progress
+status: review
 branch: task/T140-learn-lesson-frame
 depends_on: [T139]
 adrs: [ADR-T140-1]
@@ -90,13 +90,17 @@ comportamento continua a mesma. Nenhum caso é apagado nem afrouxado.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T140): …`
-- [ ] tests — `test(T140): …`
-- [ ] models — `feat(T140): …`
-- [ ] behaviour — `feat(T140): …`
-- [ ] quality — `chore(T140): …`
-- [ ] docs — `docs(T140): …`
+- [x] tests — `test(T140): …`
+- [x] models — `feat(T140): …`
+- [x] behaviour — `feat(T140): …`
+- [x] quality — `chore(T140): …`
+- [x] docs — `docs(T140): …`
 
 ## Log
 
 - 2026-12-16 — task criada. Depende da T139, que mexe nos mesmos arquivos.
 - 2026-12-16 — spec. UNATTENDED CHOICE: `LessonFrame` não leva `data-panel`; a moldura é só um `Card`, como na Digitação. UNATTENDED CHOICE: `Voltar à trilha` fica só no topo; o `div.actions` do rodapé com `Lições` sai. ADR-T140-1 emenda o ADR-T77-1.
+- 2026-12-16 — tests, modelos e comportamento. `LessonFrame` (Card, `h2`, etiqueta, `Voltar à trilha`) e `LessonSteps` (grupo `Etapas` de botões, `Próxima etapa` primário, texto da etapa `.visually-hidden`) prontos; os quatro `LearnDrill.tsx` usam `LessonFrame` e `Button`, e o botão `Lições` do rodapé saiu.
+- 2026-12-16 — UNATTENDED CHOICE (revisa o spec): `LessonFrame` envolve o corpo num `div data-panel="area"`. Sem ele, o `Enter` da `App.tsx` (que busca `[data-panel=area] input`) deixava de focar o campo da lição (`App.navigation.test.tsx`). O `Card` continua sem `data-panel`.
+- 2026-12-16 — qualidade. Passo sem commit: nada a refatorar; nenhum `todo` sobrou e nenhum estilo ficou sem uso (`.regex-item-head` ainda serve ao `PracticeDrill`). `npm run check` verde; Playwright `vim gdb shell-drill regex mobile coherence typing-learn`: 47 passam.
+- Manual checks: ver a moldura da lição (título, etiqueta do dialeto no Regex, botões das etapas) nos quatro módulos, em 390 px e em desktop.
