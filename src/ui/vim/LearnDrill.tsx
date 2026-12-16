@@ -32,7 +32,9 @@ import { selectionRange } from "../../vim/visual";
 import { Button } from "../common/Button";
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonFrame } from "../learn/LessonFrame";
+import { LessonResult, useLessonEscape } from "../learn/LessonResult";
 import { LessonSteps } from "../learn/LessonSteps";
+import { RoundBar } from "../shell/RoundBar";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
 import { VIM_TABS } from "../VimScreen";
@@ -119,6 +121,8 @@ export function LearnDrill({
   const activeLesson = open !== null ? curriculumLessonById(open) : undefined;
 
   if (activeLesson !== undefined) {
+    // The next lesson is the first one not done, other than this one (ADR-T141-1).
+    const nextLesson = nextUncompletedLesson(new Set([...completedSet, activeLesson.id]));
     return (
       <div className="screen vim">
         <LessonView
@@ -132,6 +136,13 @@ export function LearnDrill({
           onPractice={() => {
             practice(activeLesson);
           }}
+          onNext={
+            nextLesson === null
+              ? null
+              : () => {
+                  setOpen(nextLesson.id);
+                }
+          }
           onList={() => {
             setOpen(null);
           }}
@@ -165,6 +176,7 @@ function LessonView({
   readOnly,
   onFinish,
   onPractice,
+  onNext,
   onList,
 }: {
   readonly lesson: CurriculumLesson;
@@ -172,8 +184,10 @@ function LessonView({
   readonly readOnly: boolean;
   readonly onFinish: () => void;
   readonly onPractice: () => void;
+  readonly onNext: (() => void) | null;
   readonly onList: () => void;
 }): ReactNode {
+  useLessonEscape(onList);
   return (
     <LessonFrame title={lesson.title} onBack={onList}>
       <LessonSteps
@@ -210,6 +224,7 @@ function LessonView({
               done={done}
               onFinish={onFinish}
               onPractice={onPractice}
+              onNext={onNext}
               onExit={onList}
             />
           )
@@ -280,12 +295,14 @@ function Exercise({
   done,
   onFinish,
   onPractice,
+  onNext,
   onExit,
 }: {
   readonly lesson: CurriculumLesson;
   readonly done: boolean;
   readonly onFinish: () => void;
   readonly onPractice: () => void;
+  readonly onNext: (() => void) | null;
   readonly onExit: () => void;
 }): ReactNode {
   const [step, setStep] = useState<ExerciseStep>(0);
@@ -295,6 +312,8 @@ function Exercise({
   const [cmdline, setCmdline] = useState<string | null>(null);
   const [typed, setTyped] = useState<readonly Key[]>([]);
   const [finished, setFinished] = useState(false);
+  // Exercises done and keys typed in them, for the result card (T141 AC-2).
+  const [tally, setTally] = useState({ exercises: 0, keys: 0 });
   const latest = useRef({ step, vim, cmdline, typed, finished });
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -302,7 +321,8 @@ function Exercise({
     box.current?.focus();
   }, [step]);
 
-  const loadStep = (nextStep: ExerciseStep) => {
+  const loadStep = (nextStep: ExerciseStep, resetTally = false) => {
+    if (resetTally) setTally({ exercises: 0, keys: 0 });
     const state = initialVimState(lesson.exercises[nextStep]);
     latest.current = { step: nextStep, vim: state, cmdline: null, typed: [], finished: false };
     setStep(nextStep);
@@ -363,6 +383,7 @@ function Exercise({
 
     if (reached) {
       const outcome = nextExerciseStep(cur.step, keys.length, refKeys.length);
+      setTally((t) => ({ exercises: t.exercises + 1, keys: t.keys + keys.length }));
       if (outcome === "done") {
         latest.current = { step: cur.step, vim: next, cmdline: null, typed: keys, finished: true };
         setVim(next);
@@ -394,13 +415,36 @@ function Exercise({
     [vim.lines, exercise],
   );
 
+  if (finished) {
+    return (
+      <LessonResult
+        exercises={tally.exercises}
+        errors={tally.keys}
+        errorLabel="Teclas"
+        onNext={onNext}
+        onRetry={() => {
+          loadStep(0, true);
+        }}
+        onPractice={onPractice}
+        onBack={onExit}
+      />
+    );
+  }
+
   return (
     <div className="vim-exercise typing-area">
+      <RoundBar
+        metrics={[
+          { label: "exercício", value: `${String(step + 1)}/3` },
+          { label: "teclas", value: typed.length },
+        ]}
+      />
       <h3 data-testid="learn-step">{`Exercício ${String(step + 1)} de 3`}</h3>
       <textarea
         ref={box}
         className="typing-input"
         aria-label="Teclas do Vim"
+        data-lesson-editor=""
         autoComplete="off"
         autoCapitalize="off"
         autoCorrect="off"
@@ -493,16 +537,14 @@ function Exercise({
           ))}
         </p>
       )}
-      {(finished || done) && (
-        <p className="vim-better" data-testid={finished ? "learn-done" : "learn-was-done"}>
-          {finished
-            ? "Lição concluída! Pronto para o treino livre."
-            : "Esta lição já foi concluída."}
+      {done && (
+        <p className="vim-better" data-testid="learn-was-done">
+          Esta lição já foi concluída.
         </p>
       )}
       <div className="actions">
         <Button onClick={restart}>Recomeçar exercício</Button>
-        {(finished || done) && <Button onClick={onPractice}>Treinar</Button>}
+        {done && <Button onClick={onPractice}>Treinar</Button>}
       </div>
     </div>
   );

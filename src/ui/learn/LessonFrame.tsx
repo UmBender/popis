@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useState, type ReactNode } from "react";
 import { Button } from "../common/Button";
 import { Card } from "../common/Card";
 import "./LessonFrame.css";
@@ -15,17 +15,28 @@ export type LessonFrameProps = {
   readonly children: ReactNode;
 };
 
+/**
+ * The result card has its own Voltar à trilha (T141): it asks the frame to hide the
+ * one in the head, so the page keeps a single button with that name.
+ */
+export const LessonFrameBack = createContext<((hidden: boolean) => void) | null>(null);
+
 export function LessonFrame({ title, tag, onBack, children }: LessonFrameProps): ReactNode {
+  const [backHidden, setBackHidden] = useState(false);
   return (
     <Card className="lesson-frame">
       <div className="lesson-frame-head">
         <h2>{title}</h2>
         {tag}
-        <Button className="lesson-frame-back" onClick={onBack}>
-          Voltar à trilha
-        </Button>
+        {backHidden ? null : (
+          <Button className="lesson-frame-back" onClick={onBack}>
+            Voltar à trilha
+          </Button>
+        )}
       </div>
-      <div data-panel="area">{children}</div>
+      <div data-panel="area">
+        <LessonFrameBack.Provider value={setBackHidden}>{children}</LessonFrameBack.Provider>
+      </div>
     </Card>
   );
 }

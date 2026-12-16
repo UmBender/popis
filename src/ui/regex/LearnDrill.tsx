@@ -20,7 +20,9 @@ import { completeRegexLesson, loadRegexCompleted } from "../../storage/regex-lea
 import { Button } from "../common/Button";
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonFrame } from "../learn/LessonFrame";
+import { LessonResult, useLessonEscape } from "../learn/LessonResult";
 import { LessonSteps } from "../learn/LessonSteps";
+import { RoundBar } from "../shell/RoundBar";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
 import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
@@ -77,6 +79,8 @@ export function LearnDrill({
   const activeLesson = open !== null ? regexLessonById(open) : undefined;
 
   if (activeLesson !== undefined) {
+    // The next lesson is the first one not done, other than this one (ADR-T141-1).
+    const nextLesson = nextUncompleted(REGEX_LESSONS, new Set([...completedSet, activeLesson.id]));
     return (
       <div className="screen regex">
         <LessonView
@@ -89,6 +93,13 @@ export function LearnDrill({
           onPractice={() => {
             practice(activeLesson);
           }}
+          onNext={
+            nextLesson === null
+              ? null
+              : () => {
+                  setOpen(nextLesson.id);
+                }
+          }
           onList={() => {
             setOpen(null);
           }}
@@ -121,14 +132,17 @@ function LessonView({
   done,
   onFinish,
   onPractice,
+  onNext,
   onList,
 }: {
   readonly lesson: RegexLesson;
   readonly done: boolean;
   readonly onFinish: () => void;
   readonly onPractice: () => void;
+  readonly onNext: (() => void) | null;
   readonly onList: () => void;
 }): ReactNode {
+  useLessonEscape(onList);
   return (
     <LessonFrame
       title={lesson.title}
@@ -157,6 +171,8 @@ function LessonView({
             done={done}
             onFinish={onFinish}
             onPractice={onPractice}
+            onNext={onNext}
+            onBack={onList}
           />
         }
       />
@@ -238,14 +254,20 @@ function RegexExerciseView({
   done,
   onFinish,
   onPractice,
+  onNext,
+  onBack,
 }: {
   readonly lesson: RegexLesson;
   readonly done: boolean;
   readonly onFinish: () => void;
   readonly onPractice: () => void;
+  readonly onNext: (() => void) | null;
+  readonly onBack: () => void;
 }): ReactNode {
   const [step, setStep] = useState<ExerciseStep>(0);
   const [wrongCount, setWrongCount] = useState(0);
+  // Wrong attempts and exercises done in the whole lesson, for the bar and the card (T141).
+  const [tally, setTally] = useState({ errors: 0, exercises: 0 });
   const [pattern, setPattern] = useState("");
   const [replacement, setReplacement] = useState("");
   const [selected, setSelected] = useState<boolean[]>([]);
@@ -288,10 +310,12 @@ function RegexExerciseView({
     const verdict = judgeRegexSubmission(exercise, { pattern, replacement, selected });
     if (!verdict.passed) {
       setWrongCount((c) => c + 1);
+      setTally((t) => ({ ...t, errors: t.errors + 1 }));
       setFeedback(verdict.feedback);
       return;
     }
     const next = nextFadingStep(step, wrongCount === 0);
+    setTally((t) => ({ ...t, exercises: t.exercises + 1 }));
     if (next === "done") {
       setPattern("");
       setReplacement("");
@@ -310,8 +334,30 @@ function RegexExerciseView({
     }
   };
 
+  if (finished) {
+    return (
+      <LessonResult
+        exercises={tally.exercises}
+        errors={tally.errors}
+        onNext={onNext}
+        onRetry={() => {
+          setTally({ errors: 0, exercises: 0 });
+          resetStep(0);
+        }}
+        onPractice={onPractice}
+        onBack={onBack}
+      />
+    );
+  }
+
   return (
     <div className="vim-exercise">
+      <RoundBar
+        metrics={[
+          { label: "exercício", value: `${String(step + 1)}/3` },
+          { label: "erros", value: tally.errors },
+        ]}
+      />
       <h3 data-testid="learn-step">{`Exercício ${String(step + 1)} de 3`}</h3>
       <p className="gdb-prompt" data-testid="learn-exercise-prompt">
         {exercise.prompt}
@@ -437,11 +483,9 @@ function RegexExerciseView({
         </p>
       )}
 
-      {(finished || done) && (
-        <p className="vim-better" data-testid={finished ? "learn-done" : "learn-was-done"}>
-          {finished
-            ? "Lição concluída! Pronto para praticar regex livremente."
-            : "Esta lição já foi concluída."}
+      {done && (
+        <p className="vim-better" data-testid="learn-was-done">
+          Esta lição já foi concluída.
         </p>
       )}
 
@@ -454,7 +498,7 @@ function RegexExerciseView({
         >
           Recomeçar exercício
         </Button>
-        {(finished || done) && <Button onClick={onPractice}>Treinar</Button>}
+        {done && <Button onClick={onPractice}>Treinar</Button>}
       </div>
     </div>
   );

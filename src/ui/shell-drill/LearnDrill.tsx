@@ -14,7 +14,9 @@ import { completeShellLesson, loadShellCompleted } from "../../storage/shell-lea
 import { Button } from "../common/Button";
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonFrame } from "../learn/LessonFrame";
+import { LessonResult, useLessonEscape } from "../learn/LessonResult";
 import { LessonSteps } from "../learn/LessonSteps";
+import { RoundBar } from "../shell/RoundBar";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
 import { SHELL_TABS, type ShellDrill } from "../ShellScreen";
@@ -66,6 +68,8 @@ export function LearnDrill({
   const activeLesson = open !== null ? shellLessonById(open) : undefined;
 
   if (activeLesson !== undefined) {
+    // The next lesson is the first one not done, other than this one (ADR-T141-1).
+    const nextLesson = nextUncompleted(SHELL_LESSONS, new Set([...completedSet, activeLesson.id]));
     return (
       <div className="screen shell-drill">
         <LessonView
@@ -78,6 +82,13 @@ export function LearnDrill({
           onPractice={() => {
             practice(activeLesson);
           }}
+          onNext={
+            nextLesson === null
+              ? null
+              : () => {
+                  setOpen(nextLesson.id);
+                }
+          }
           onList={() => {
             setOpen(null);
           }}
@@ -110,14 +121,17 @@ function LessonView({
   done,
   onFinish,
   onPractice,
+  onNext,
   onList,
 }: {
   readonly lesson: ShellLesson;
   readonly done: boolean;
   readonly onFinish: () => void;
   readonly onPractice: () => void;
+  readonly onNext: (() => void) | null;
   readonly onList: () => void;
 }): ReactNode {
+  useLessonEscape(onList);
   return (
     <LessonFrame title={lesson.title} onBack={onList}>
       <LessonSteps
@@ -142,7 +156,14 @@ function LessonView({
         }
         ver={<ShellExample lesson={lesson} />}
         praticar={
-          <ShellExercise lesson={lesson} done={done} onFinish={onFinish} onPractice={onPractice} />
+          <ShellExercise
+            lesson={lesson}
+            done={done}
+            onFinish={onFinish}
+            onPractice={onPractice}
+            onNext={onNext}
+            onBack={onList}
+          />
         }
       />
     </LessonFrame>
@@ -224,14 +245,20 @@ function ShellExercise({
   done,
   onFinish,
   onPractice,
+  onNext,
+  onBack,
 }: {
   readonly lesson: ShellLesson;
   readonly done: boolean;
   readonly onFinish: () => void;
   readonly onPractice: () => void;
+  readonly onNext: (() => void) | null;
+  readonly onBack: () => void;
 }): ReactNode {
   const [step, setStep] = useState<ExerciseStep>(0);
   const [wrongCount, setWrongCount] = useState(0);
+  // Wrong attempts and exercises done in the whole lesson, for the bar and the card (T141).
+  const [tally, setTally] = useState({ errors: 0, exercises: 0 });
   const [text, setText] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
@@ -257,10 +284,12 @@ function ShellExercise({
     const res = checkShellCommand(trimmed, exercise.expected);
     if (!res.ok) {
       setWrongCount((c) => c + 1);
+      setTally((t) => ({ ...t, errors: t.errors + 1 }));
       setFeedback(res.reason);
       return;
     }
     const next = nextFadingStep(step, wrongCount === 0);
+    setTally((t) => ({ ...t, exercises: t.exercises + 1 }));
     if (next === "done") {
       setText("");
       setFeedback(null);
@@ -271,8 +300,32 @@ function ShellExercise({
     }
   };
 
+  if (finished) {
+    return (
+      <>
+        <LessonResult
+          exercises={tally.exercises}
+          errors={tally.errors}
+          onNext={onNext}
+          onRetry={() => {
+            setTally({ errors: 0, exercises: 0 });
+            resetStep(0);
+          }}
+          onPractice={lesson.practiceKinds.length > 0 ? onPractice : undefined}
+          onBack={onBack}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="vim-exercise">
+      <RoundBar
+        metrics={[
+          { label: "exercício", value: `${String(step + 1)}/3` },
+          { label: "erros", value: tally.errors },
+        ]}
+      />
       <h3 data-testid="learn-step">{`Exercício ${String(step + 1)} de 3`}</h3>
       <p className="gdb-prompt" data-testid="learn-exercise-prompt">
         {exercise.prompt}
@@ -344,11 +397,9 @@ function ShellExercise({
         </p>
       )}
 
-      {(finished || done) && (
-        <p className="vim-better" data-testid={finished ? "learn-done" : "learn-was-done"}>
-          {finished
-            ? "Lição concluída! Pronto para o treino livre."
-            : "Esta lição já foi concluída."}
+      {done && (
+        <p className="vim-better" data-testid="learn-was-done">
+          Esta lição já foi concluída.
         </p>
       )}
 
@@ -361,9 +412,7 @@ function ShellExercise({
         >
           Recomeçar exercício
         </Button>
-        {(finished || done) && lesson.practiceKinds.length > 0 && (
-          <Button onClick={onPractice}>Treinar</Button>
-        )}
+        {done && lesson.practiceKinds.length > 0 && <Button onClick={onPractice}>Treinar</Button>}
       </div>
     </div>
   );

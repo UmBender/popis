@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
+import { Button } from "../common/Button";
+import { LessonFrameBack } from "./LessonFrame";
 import "./LessonResult.css";
 
 // T141 (ADR-T141-1): the result card and the shortcuts shared by the Vim, GDB,
@@ -19,19 +21,99 @@ export type LessonResultProps = {
   readonly children?: ReactNode;
 };
 
+/** Fields and controls keep their own Enter: it is not the shortcut. */
+function isControl(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.closest("input, textarea, select, button, a[href], [contenteditable]") !== null
+  );
+}
+
 /** Enter on the page calls `onNext` (not from fields or controls, not repeated). */
 export function useLessonResultEnter(onNext: (() => void) | null): void {
-  void onNext;
-  throw new Error("todo");
+  const latest = useRef(onNext);
+  latest.current = onNext;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== "Enter" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || event.repeat || isControl(event.target)) return;
+      const next = latest.current;
+      if (next === null) return;
+      event.preventDefault();
+      next();
+    };
+    // Capture, like the Enter of the track: the shell's own key listener must not take it.
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, []);
 }
 
 /** Escape on the page calls `onBack`, unless the event was already handled. */
 export function useLessonEscape(onBack: () => void): void {
-  void onBack;
-  throw new Error("todo");
+  const latest = useRef(onBack);
+  latest.current = onBack;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // The Vim exercise field takes Esc as an editor key (ADR-T141-1).
+      if (event.target instanceof HTMLElement && event.target.closest("[data-lesson-editor]")) {
+        return;
+      }
+      event.preventDefault();
+      latest.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, []);
 }
 
-export function LessonResult(props: LessonResultProps): ReactNode {
-  void props;
-  throw new Error("todo");
+export function LessonResult({
+  exercises,
+  errors,
+  errorLabel = "Erros",
+  onNext,
+  onRetry,
+  onPractice,
+  onBack,
+  children,
+}: LessonResultProps): ReactNode {
+  useLessonResultEnter(onNext);
+  const hideFrameBack = useContext(LessonFrameBack);
+  useEffect(() => {
+    hideFrameBack?.(true);
+    return () => {
+      hideFrameBack?.(false);
+    };
+  }, [hideFrameBack]);
+  return (
+    <section className="card result lesson-result" aria-label="Resultado" data-testid="learn-done">
+      <h2 className="lesson-result-title">Lição concluída</h2>
+      <dl className="pairs">
+        <div>
+          <dt>Exercícios</dt>
+          <dd>{exercises}</dd>
+        </div>
+        <div>
+          <dt>{errorLabel}</dt>
+          <dd>{errors}</dd>
+        </div>
+      </dl>
+      {onNext === null ? <p className="muted">Trilha completa</p> : null}
+      {children}
+      <div className="actions">
+        {onNext === null ? null : (
+          <Button variant="primary" onClick={onNext}>
+            Próxima lição
+          </Button>
+        )}
+        <Button onClick={onRetry}>Refazer</Button>
+        {onPractice === undefined ? null : <Button onClick={onPractice}>Treinar</Button>}
+        <Button onClick={onBack}>Voltar à trilha</Button>
+      </div>
+    </section>
+  );
 }
