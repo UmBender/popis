@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { manualClock } from "../core/clock";
 import { REGEX_LESSONS } from "../regex/curriculum";
@@ -44,7 +44,9 @@ describe("App navigation", () => {
   it("Enter on a lesson, which has no start button, focuses its input again", () => {
     renderApp();
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Shell)" }));
-    fireEvent.click(document.querySelector("button.lesson-card")!);
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("button")[0]!,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Pular para Praticar" }));
     const input = document.querySelector<HTMLElement>(
       "[data-panel=area] input, [data-panel=area] textarea",

@@ -44,8 +44,14 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (GDB)" }));
     expect(screen.getByRole("heading", { level: 1, name: "GDB" })).toBeTruthy();
     expect(document.querySelector(".screen.config.gdb")).not.toBeNull();
-    expect(document.querySelectorAll(".unit-card").length).toBe(GDB_UNITS.length);
-    expect(document.querySelectorAll("button.lesson-card").length).toBe(GDB_LESSONS.length);
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("listitem", {
+        name: /^\d+\. /,
+      }),
+    ).toHaveLength(GDB_UNITS.length);
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("button"),
+    ).toHaveLength(GDB_LESSONS.length);
     expect(
       within(screen.getByRole("navigation", { name: "GDB" }))
         .getByRole("button", { name: "Aprender" })
@@ -54,12 +60,16 @@ describe("GdbScreen Learn mode (AC-6)", () => {
 
     const unit1 = GDB_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
-    expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("nova");
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
+        name: `${unit1.number}. ${unit1.title}`,
+      }).textContent,
+    ).toContain(`0/${String(unit1.lessons.length)} concluídas`);
 
     // Enter on the list opens the first uncompleted lesson and hides GroupTabs and units list.
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(screen.queryByRole("navigation", { name: "GDB" })).toBeNull();
-    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Trilha" })).toBeNull();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
 
     // Animated example advances frames over time once Tocar is pressed (T77: Ver step).
@@ -91,7 +101,11 @@ describe("GdbScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadGdbCompleted(store)).toContain(lesson.id);
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
-    expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("em andamento");
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
+        name: `${unit1.number}. ${unit1.title}`,
+      }).textContent,
+    ).toContain(`1/${String(unit1.lessons.length)} concluídas`);
   });
 
   it("a wrong attempt on exercise 1 moves to exercise 2 with commands help", () => {

@@ -178,7 +178,7 @@ describe("T19 AC-1: uniform training keys", () => {
 
     // Vim Learn
     fireEvent.click(radio("Aprender"));
-    const firstLesson = within(screen.getByRole("list", { name: "Unidades" })).getAllByRole(
+    const firstLesson = within(screen.getByRole("region", { name: "Trilha" })).getAllByRole(
       "button",
     )[0] as HTMLElement;
     fireEvent.click(firstLesson);
@@ -725,7 +725,7 @@ describe("T120 AC-5: learn screens do not take the word-delete shortcut", () => 
   it("learn screens ignore Ctrl+Backspace", () => {
     const { view } = setup();
     fireEvent.click(radio("Aprender"));
-    const firstLesson = within(screen.getByRole("list", { name: "Unidades" })).getAllByRole(
+    const firstLesson = within(screen.getByRole("region", { name: "Trilha" })).getAllByRole(
       "button",
     )[0] as HTMLElement;
     fireEvent.click(firstLesson);

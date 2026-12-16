@@ -102,13 +102,17 @@ describe("VimScreen Learn mode", () => {
     expect(loadVimEditSettings(store).drill).toBe("learn");
   });
 
-  it("lists units in centered .screen.config with .unit-card and .lesson-card buttons", () => {
+  it("lists units in centered .screen.config as track bands with lesson buttons", () => {
     setup();
     expect(document.querySelector(".screen.config.vim")).not.toBeNull();
-    expect(document.querySelectorAll(".unit-card").length).toBe(UNITS.length);
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("listitem", {
+        name: /^\d+\. /,
+      }),
+    ).toHaveLength(UNITS.length);
     for (const kind of REGISTER_KINDS) {
       const button = screen.getByRole("button", { name: new RegExp(lessonFor(kind).title) });
-      expect(button.className).toContain("lesson-card");
+      expect(button.className).toContain("btn");
       expect(button.textContent).not.toContain("feito");
     }
   });
@@ -210,7 +214,8 @@ describe("VimScreen Learn mode", () => {
     const doneBtn = screen.getByRole("button", {
       name: new RegExp(lessonFor("number-lines").title),
     });
-    expect(doneBtn.textContent).toContain("✓ feito");
+    expect(doneBtn.textContent).toBe("Refazer");
+    expect(doneBtn.closest(".learn-task")?.textContent).toContain("✓");
     expect(doneBtn.getAttribute("aria-label")).toBe(`${lessonFor("number-lines").title} — feito`);
   });
 
@@ -240,17 +245,17 @@ describe("VimScreen Learn mode", () => {
   it("Lições goes back from a lesson to the list and hides tabs and units while inside a lesson", () => {
     setup();
     expect(screen.getByRole("navigation", { name: "Vim" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
     open("number-lines");
     expect(screen.queryByRole("navigation", { name: "Vim" })).toBeNull();
-    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Trilha" })).toBeNull();
     expect(
       screen.getByRole("heading", { level: 2, name: lessonFor("number-lines").title }),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
     expect(screen.getByRole("navigation", { name: "Vim" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
   });
 });
 
@@ -364,10 +369,16 @@ describe("VimScreen Learn curriculum (T20 AC-3..AC-6)", () => {
     completeLesson(store, u2.lessons[0]!.id);
     setup(store);
 
-    const unitsList = screen.getByRole("list", { name: "Unidades" });
-    expect(within(unitsList).getByTestId(`unit-status-${u1.id}`).textContent).toBe("concluída");
-    expect(within(unitsList).getByTestId(`unit-status-${u2.id}`).textContent).toBe("em andamento");
-    expect(within(unitsList).getByTestId(`unit-status-${UNITS[2]!.id}`).textContent).toBe("nova");
+    const track = screen.getByRole("region", { name: "Trilha" });
+    const band = (unit: (typeof UNITS)[number]) =>
+      within(track).getByRole("listitem", { name: `${String(unit.number)}. ${unit.title}` });
+    expect(band(u1).getAttribute("data-status")).toBe("done");
+    expect(band(u2).getAttribute("data-status")).toBe("current");
+    expect(band(UNITS[2]!).getAttribute("data-status")).toBe("available");
+    expect(band(u2).textContent).toContain(`1/${String(u2.lessons.length)} concluídas`);
+    expect(band(UNITS[2]!).textContent).toContain(
+      `0/${String(UNITS[2]!.lessons.length)} concluídas`,
+    );
 
     // Any lesson is unlocked and can be opened directly.
     const lastLesson = UNITS[14]!.lessons[3]!;

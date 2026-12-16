@@ -14,7 +14,7 @@ import { completeShellLesson, loadShellCompleted } from "../../storage/shell-lea
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
+import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
 import { SHELL_TABS, type ShellDrill } from "../ShellScreen";
 import type { ShellPracticeFocus } from "./CommandDrill";
 import { TerminalView } from "./TerminalView";
@@ -98,12 +98,7 @@ export function LearnDrill({
         bash real e exercícios com retirada gradual da ajuda.
       </p>
 
-      <UnitList
-        units={SHELL_UNITS}
-        completedSet={completedSet}
-        openLessonId={open}
-        onSelectLesson={setOpen}
-      />
+      <CurriculumTrack units={SHELL_UNITS} completedSet={completedSet} onSelectLesson={setOpen} />
     </div>
   );
 }

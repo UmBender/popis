@@ -49,8 +49,14 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Shell)" }));
     expect(screen.getByRole("heading", { level: 1, name: "Shell" })).toBeTruthy();
     expect(document.querySelector(".screen.config.shell-drill")).not.toBeNull();
-    expect(document.querySelectorAll(".unit-card").length).toBe(SHELL_UNITS.length);
-    expect(document.querySelectorAll("button.lesson-card").length).toBe(SHELL_LESSONS.length);
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("listitem", {
+        name: /^\d+\. /,
+      }),
+    ).toHaveLength(SHELL_UNITS.length);
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("button"),
+    ).toHaveLength(SHELL_LESSONS.length);
     expect(
       within(screen.getByRole("navigation", { name: "Shell" }))
         .getByRole("button", { name: "Aprender" })
@@ -59,12 +65,16 @@ describe("ShellScreen Learn mode (AC-6)", () => {
 
     const unit1 = SHELL_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
-    expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("nova");
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
+        name: `${unit1.number}. ${unit1.title}`,
+      }).textContent,
+    ).toContain(`0/${String(unit1.lessons.length)} concluídas`);
 
     // Enter on list opens next uncompleted lesson and hides GroupTabs and units list.
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(screen.queryByRole("navigation", { name: "Shell" })).toBeNull();
-    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Trilha" })).toBeNull();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
 
     // Animated terminal example advances over time once Tocar is pressed (T77: Ver step).
@@ -96,7 +106,11 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadShellCompleted(store)).toContain(lesson.id);
     fireEvent.click(screen.getByRole("button", { name: "Lições" }));
-    expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("em andamento");
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
+        name: `${unit1.number}. ${unit1.title}`,
+      }).textContent,
+    ).toContain(`1/${String(unit1.lessons.length)} concluídas`);
   });
 
   it("a wrong attempt on exercise 1 moves to exercise 2 with commands help", () => {
