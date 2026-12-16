@@ -1,10 +1,10 @@
 ---
 id: T141
 title: Aprender - progresso e resultado padrão em Vim, GDB, Shell e Regex
-status: todo
+status: in-progress
 branch: task/T141-learn-lesson-result
 depends_on: [T140]
-adrs: []
+adrs: [ADR-T141-1]
 tags: [task]
 ---
 
@@ -23,7 +23,7 @@ O modelo é o `ResultView` e os atalhos de `src/ui/TypingLearnScreen.tsx`.
 - **AC-1** — **Barra:** em Praticar, `RoundBar` mostra `exercício` (`k/3`) e `erros`
   (tentativas erradas na lição, somando os exercícios). No Vim, que não tem
   tentativa errada, o segundo valor é `teclas` (digitadas no exercício atual).
-  *Teste:* `src/ui/learn/learn-screens.test.tsx`.
+  *Teste:* `src/ui/learn/learn-screens.test.tsx` (`T141 AC-1 …`).
 - **AC-2** — **Resultado:** ao concluir, `LessonResult`
   (`src/ui/learn/LessonResult.tsx` e `.css`) substitui o exercício: título
   `Lição concluída` em `--correct` e `<dl className="pairs">` com `Exercícios`
@@ -41,7 +41,7 @@ O modelo é o `ResultView` e os atalhos de `src/ui/TypingLearnScreen.tsx`.
 - **AC-4** — **`Enter`:** no resultado, fora de controles, faz **Próxima lição**. O
   `Enter` que enviou a última resposta não pode avançar sozinho: o atalho ignora
   o mesmo evento (`defaultPrevented`) e teclas repetidas (`event.repeat`).
-  *Teste:* `src/ui/learn/learn-screens.test.tsx` ("the Enter that ends the lesson
+  *Testes:* `src/ui/learn/LessonResult.test.tsx` (`useLessonResultEnter`), `src/ui/learn/learn-screens.test.tsx` ("the Enter that ends the lesson
   does not open the next one").
 - **AC-5** — **`Esc`:** volta à trilha em Entender, Ver, Praticar e no resultado.
   **Exceção:** no Praticar do Vim, `Esc` é tecla do editor e continua indo para o
@@ -84,6 +84,25 @@ comportamento continua a mesma. Nenhum caso é apagado nem afrouxado.
   `src/ui/Adaptive.test.tsx`, `src/ui/coherence.test.tsx`, os specs de
   `tests/e2e/` citados no último AC
 - `src/ui/app.css`, `src/ui/common/Card.css` (remover estilos que ficarem sem uso)
+
+### Contrato (modelos)
+
+`src/ui/learn/LessonResult.tsx` exporta:
+
+- `LessonResult({ exercises, errors, errorLabel?, onNext, onRetry, onPractice?, onBack, children? })`.
+  `errorLabel` é `"Erros"` (padrão) ou `"Teclas"` (Vim). `onNext === null` mostra
+  `Trilha completa`. `onPractice` ausente esconde **Treinar**. Habilita o
+  `Enter` (hook interno `useLessonResultEnter(onNext)`).
+- `useLessonResultEnter(onNext: (() => void) | null): void`: `keydown` em `window`;
+  chama `onNext` com `Enter` sem `ctrl/meta/alt`, sem `defaultPrevented`, sem
+  `repeat` e fora de campos e controles.
+- `useLessonEscape(onBack: () => void): void`: `keydown` `Escape` em `window`
+  chama `onBack` se o evento não tem `defaultPrevented`. Os quatro `LessonView`
+  o usam.
+
+Cada `LearnDrill.tsx` passa `onNext` (a próxima lição não concluída, ou `null`)
+ao exercício. UNATTENDED CHOICE: a próxima lição é a primeira não concluída do
+currículo, exceto a atual, e abre em Entender.
 
 ## Subtasks (one commit each)
 
