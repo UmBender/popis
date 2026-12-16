@@ -32,7 +32,7 @@ import { selectionRange } from "../../vim/visual";
 import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
+import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
 import { VIM_TABS } from "../VimScreen";
 import { Buffer, modeLabel, type EditPracticeFocus } from "./EditDrill";
 import { describeFrameChange } from "./exampleChange";
@@ -152,12 +152,7 @@ export function LearnDrill({
         exercícios com retirada gradual da ajuda.
       </p>
 
-      <UnitList
-        units={UNITS}
-        completedSet={completedSet}
-        openLessonId={open}
-        onSelectLesson={setOpen}
-      />
+      <CurriculumTrack units={UNITS} completedSet={completedSet} onSelectLesson={setOpen} />
     </div>
   );
 }

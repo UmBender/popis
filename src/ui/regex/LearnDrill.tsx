@@ -21,7 +21,7 @@ import { GroupTabs } from "../common/GroupTabs";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
-import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
+import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
 import { CasarLines, ExtrairLines, HighlightedText, LerLines, TrocarLines } from "./MatchLines";
 import { canonicalDisplay, type RegexPracticeFocus } from "./PracticeDrill";
 import { useFrameValue } from "./useFrameValue";
@@ -109,12 +109,7 @@ export function LearnDrill({
         exercícios com retirada gradual da ajuda.
       </p>
 
-      <UnitList
-        units={REGEX_UNITS}
-        completedSet={completedSet}
-        openLessonId={open}
-        onSelectLesson={setOpen}
-      />
+      <CurriculumTrack units={REGEX_UNITS} completedSet={completedSet} onSelectLesson={setOpen} />
     </div>
   );
 }

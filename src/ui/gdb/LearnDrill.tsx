@@ -19,7 +19,7 @@ import { GroupTabs } from "../common/GroupTabs";
 import { GDB_TABS, type GdbDrill } from "../GdbScreen";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
-import { UnitList, useOpenNextLessonOnEnter } from "../shell/UnitList";
+import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
 import { CodeView } from "./CodeView";
 import type { GdbCmdPracticeFocus } from "./CommandDrill";
 import type { GdbOutPracticeFocus } from "./OutputDrill";
@@ -110,12 +110,7 @@ export function LearnDrill({
         exercícios com retirada gradual da ajuda.
       </p>
 
-      <UnitList
-        units={GDB_UNITS}
-        completedSet={completedSet}
-        openLessonId={open}
-        onSelectLesson={setOpen}
-      />
+      <CurriculumTrack units={GDB_UNITS} completedSet={completedSet} onSelectLesson={setOpen} />
     </div>
   );
 }
