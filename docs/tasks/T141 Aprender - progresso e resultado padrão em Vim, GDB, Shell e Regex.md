@@ -122,3 +122,7 @@ currículo, exceto a atual, e abre em Entender.
 - 2026-12-16 — TEST ADAPT: `VimScreenLearn.test.tsx` ("keys after the exercise is done change nothing") agora confere que o cartão mantém os números e o exercício sumiu (nota, *Testes existentes a adaptar*).
 - 2026-12-16 — qualidade. `npm run check` verde; Playwright `vim gdb shell-drill regex` (31) e `mobile coherence typing-learn` passam sem mudança. Nenhum estilo ficou sem uso (`.vim-better` ainda serve ao aviso `learn-was-done`).
 - Manual checks: ver o cartão de resultado e a barra nos quatro módulos, em 390 px e em desktop.
+- 2026-12-16 — revisão antes da integração. Três bugs da própria feature, corrigidos nesta branch com teste de regressão vermelho antes:
+  - `Esc` com o menu do celular aberto saía da lição e deixava o menu aberto. Causa: `useLessonEscape` escuta em captura, antes do `Shell.tsx`. Agora, com o menu aberto, o `Esc` é dele. Teste: `tests/regressions/T141-lesson-esc-open-menu.test.tsx`.
+  - No Praticar do Vim, `Esc` com o foco fora do campo saía da lição. Causa: só o `Esc` vindo do campo era ignorado. Agora ele devolve o foco ao campo. Teste: `tests/regressions/T141-vim-esc-outside-field.test.tsx`.
+  - Linhas de botões e etapas coladas, sem espaço. Causa: `.actions` e `.lesson-steps` sem margem na lição. Teste: `tests/e2e/regression-T141-lesson-buttons-touching.spec.ts`.
