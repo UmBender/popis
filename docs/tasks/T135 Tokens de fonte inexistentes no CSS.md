@@ -1,7 +1,7 @@
 ---
 id: T135
 title: Tokens de fonte inexistentes no CSS
-status: in-progress
+status: review
 branch: fix/undefined-font-tokens
 depends_on: []
 adrs: []
@@ -51,9 +51,9 @@ teste impede que o erro volte.
 - [x] spec — `docs(T135): specify undefined css token checks`
 - [x] tests — `test(T135): add regression test for undefined css tokens`
 - [x] models — pulado: não há tipos
-- [ ] behaviour — `fix(T135): …`
-- [ ] quality — `chore(T135): …`
-- [ ] docs — `docs(T135): …`
+- [x] behaviour — `fix(T135): use declared font size tokens in app.css`
+- [x] quality — pulado: `npm run check` verde, sem refatoração
+- [x] docs — `docs(T135): record review`
 
 ## Log
 
@@ -63,3 +63,9 @@ teste impede que o erro volte.
   `--text-md`, sem tokens novos (decisão do dono no plano). Branch
   `fix/undefined-font-tokens`, a do frontmatter da nota. Passo de modelos
   pulado: não há tipos nem assinaturas.
+- 2026-12-16 — (batch) bug: `.shell-drill-file code` usava `--text-xs` e
+  `.vim-lesson-modal h3` usava `--text-base`, ambos sem declaração. Causa:
+  tokens fora da escala de `src/ui/scale.css`. Correção em `src/ui/app.css`
+  (`--text-sm` e `--text-md`). Teste: `tests/regressions/T135-undefined-css-tokens.test.ts`
+  (as duas ACs). Qualidade: passo pulado, pois não havia nada a refatorar;
+  `npm run check` verde (407 arquivos, 6989 testes). Sem verificação manual.
