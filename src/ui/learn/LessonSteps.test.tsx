@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LESSON_STEPS, LessonSteps, STEP_LABELS, initialLessonStep } from "./LessonSteps";
 
@@ -61,13 +61,48 @@ describe("LessonSteps component (T77 AC-1)", () => {
     expect(stage()).toBe("Etapa 2 de 3 · Ver");
   });
 
-  it("LessonSteps marks only the current step in the Etapas list", () => {
+  it("LessonSteps marks only the current step in the Etapas group", () => {
     view(false);
     click("Próxima etapa");
 
-    const items = screen.getByRole("list", { name: "Etapas" }).querySelectorAll("li");
-    expect([...items].map((li) => li.textContent)).toEqual(["Entender", "Ver", "Praticar"]);
-    expect([...items].map((li) => li.getAttribute("aria-current"))).toEqual([null, "step", null]);
+    const buttons = within(screen.getByRole("group", { name: "Etapas" })).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["1/3 Entender", "2/3 Ver", "3/3 Praticar"]);
+    expect(buttons.map((b) => b.getAttribute("aria-current"))).toEqual([null, "step", null]);
+    expect(buttons.map((b) => b.className.includes("btn-primary"))).toEqual([false, true, false]);
+    expect(buttons.every((b) => b.classList.contains("btn"))).toBe(true);
+  });
+
+  it("LessonSteps jumps straight to a step when its button is clicked", () => {
+    view(false);
+
+    click("3/3 Praticar");
+    expect(stage()).toBe("Etapa 3 de 3 · Praticar");
+    expect(screen.getByTestId("p")).toBeTruthy();
+
+    click("1/3 Entender");
+    expect(stage()).toBe("Etapa 1 de 3 · Entender");
+    expect(screen.getByTestId("e")).toBeTruthy();
+
+    click("2/3 Ver");
+    expect(stage()).toBe("Etapa 2 de 3 · Ver");
+    expect(screen.getByTestId("v")).toBeTruthy();
+  });
+
+  it("LessonSteps keeps the stage text for screen readers only", () => {
+    view(false);
+
+    expect(screen.getByTestId("lesson-stage").classList.contains("visually-hidden")).toBe(true);
+  });
+
+  it("LessonSteps navigation buttons are the common Button", () => {
+    view(false);
+
+    const nav = ["Próxima etapa", "Pular para Praticar"].map((name) =>
+      screen.getByRole("button", { name }),
+    );
+    expect(nav[0]!.className).toContain("btn-primary");
+    expect(nav[1]!.classList.contains("btn")).toBe(true);
+    expect(nav[1]!.className).not.toContain("btn-primary");
   });
 
   it("LessonSteps Pular para Praticar jumps from Entender to the exercise", () => {

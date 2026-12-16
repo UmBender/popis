@@ -29,7 +29,9 @@ import { formatKeys, keyFromEvent, parseKeys, type Key } from "../../vim/keys";
 import type { Frame } from "../../vim/lessons";
 import { createState, type Pos, type VimState } from "../../vim/state";
 import { selectionRange } from "../../vim/visual";
+import { Button } from "../common/Button";
 import { GroupTabs } from "../common/GroupTabs";
+import { LessonFrame } from "../learn/LessonFrame";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
@@ -173,8 +175,7 @@ function LessonView({
   readonly onList: () => void;
 }): ReactNode {
   return (
-    <section className="vim-lesson" data-panel="area">
-      <h2>{lesson.title}</h2>
+    <LessonFrame title={lesson.title} onBack={onList}>
       <LessonSteps
         done={done}
         entender={
@@ -214,12 +215,7 @@ function LessonView({
           )
         }
       />
-      <div className="actions">
-        <button type="button" onClick={onList}>
-          Lições
-        </button>
-      </div>
-    </section>
+    </LessonFrame>
   );
 }
 
@@ -265,18 +261,10 @@ function Example({ lesson }: { readonly lesson: CurriculumLesson }): ReactNode {
         </>
       )}
       <div className="actions">
-        <button type="button" onClick={prev}>
-          Passo anterior
-        </button>
-        <button type="button" onClick={next}>
-          Próximo passo
-        </button>
-        <button type="button" onClick={toggle}>
-          {running ? "Pausar" : "Tocar"}
-        </button>
-        <button type="button" onClick={restart}>
-          Recomeçar
-        </button>
+        <Button onClick={prev}>Passo anterior</Button>
+        <Button onClick={next}>Próximo passo</Button>
+        <Button onClick={toggle}>{running ? "Pausar" : "Tocar"}</Button>
+        <Button onClick={restart}>Recomeçar</Button>
       </div>
     </div>
   );
@@ -513,14 +501,8 @@ function Exercise({
         </p>
       )}
       <div className="actions">
-        <button type="button" onClick={restart}>
-          Recomeçar exercício
-        </button>
-        {(finished || done) && (
-          <button type="button" onClick={onPractice}>
-            Treinar
-          </button>
-        )}
+        <Button onClick={restart}>Recomeçar exercício</Button>
+        {(finished || done) && <Button onClick={onPractice}>Treinar</Button>}
       </div>
     </div>
   );

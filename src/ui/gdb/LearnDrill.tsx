@@ -15,8 +15,10 @@ import { executeLessonCommand, isExecutableExercise } from "../../gdb/session";
 import { nextFadingStep, nextUncompleted, type ExerciseStep } from "../../learn/curriculum";
 import { completeGdbLesson, loadGdbCompleted } from "../../storage/gdb-learn";
 import type { KeyValueStore } from "../../storage/history";
+import { Button } from "../common/Button";
 import { GroupTabs } from "../common/GroupTabs";
 import { GDB_TABS, type GdbDrill } from "../GdbScreen";
+import { LessonFrame } from "../learn/LessonFrame";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
@@ -129,8 +131,7 @@ function LessonView({
   readonly onList: () => void;
 }): ReactNode {
   return (
-    <section className="vim-lesson" data-panel="area">
-      <h2>{lesson.title}</h2>
+    <LessonFrame title={lesson.title} onBack={onList}>
       <LessonSteps
         done={done}
         entender={
@@ -154,12 +155,7 @@ function LessonView({
           <GdbExercise lesson={lesson} done={done} onFinish={onFinish} onPractice={onPractice} />
         }
       />
-      <div className="actions">
-        <button type="button" onClick={onList}>
-          Lições
-        </button>
-      </div>
-    </section>
+    </LessonFrame>
   );
 }
 
@@ -210,18 +206,10 @@ function GdbExample({ lesson }: { readonly lesson: GdbLesson }): ReactNode {
       )}
       <p data-testid="learn-example-step">{`Passo ${String(index)} de ${String(last)}`}</p>
       <div className="actions">
-        <button type="button" onClick={prev}>
-          Passo anterior
-        </button>
-        <button type="button" onClick={next}>
-          Próximo passo
-        </button>
-        <button type="button" onClick={toggle}>
-          {running ? "Pausar" : "Tocar"}
-        </button>
-        <button type="button" onClick={restart}>
-          Recomeçar
-        </button>
+        <Button onClick={prev}>Passo anterior</Button>
+        <Button onClick={next}>Próximo passo</Button>
+        <Button onClick={toggle}>{running ? "Pausar" : "Tocar"}</Button>
+        <Button onClick={restart}>Recomeçar</Button>
       </div>
     </div>
   );
@@ -372,9 +360,9 @@ function GdbExercise({
               }
             }}
           />
-          <button type="submit" className="primary gdb-send">
+          <Button type="submit" variant="primary" className="gdb-send">
             Enviar
-          </button>
+          </Button>
         </form>
       )}
 
@@ -399,8 +387,7 @@ function GdbExercise({
       )}
 
       <div className="actions">
-        <button
-          type="button"
+        <Button
           onClick={() => {
             setRunOutput(null);
             resetStep(step);
@@ -408,12 +395,8 @@ function GdbExercise({
           }}
         >
           Recomeçar exercício
-        </button>
-        {(finished || done) && (
-          <button type="button" onClick={onPractice}>
-            Treinar
-          </button>
-        )}
+        </Button>
+        {(finished || done) && <Button onClick={onPractice}>Treinar</Button>}
       </div>
     </div>
   );

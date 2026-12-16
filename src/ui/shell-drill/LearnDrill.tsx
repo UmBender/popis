@@ -11,7 +11,9 @@ import {
 } from "../../shell/curriculum";
 import type { KeyValueStore } from "../../storage/history";
 import { completeShellLesson, loadShellCompleted } from "../../storage/shell-learn";
+import { Button } from "../common/Button";
 import { GroupTabs } from "../common/GroupTabs";
+import { LessonFrame } from "../learn/LessonFrame";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { CurriculumTrack, useOpenNextLessonOnEnter } from "../learn/CurriculumTrack";
@@ -117,8 +119,7 @@ function LessonView({
   readonly onList: () => void;
 }): ReactNode {
   return (
-    <section className="vim-lesson" data-panel="area">
-      <h2>{lesson.title}</h2>
+    <LessonFrame title={lesson.title} onBack={onList}>
       <LessonSteps
         done={done}
         entender={
@@ -144,12 +145,7 @@ function LessonView({
           <ShellExercise lesson={lesson} done={done} onFinish={onFinish} onPractice={onPractice} />
         }
       />
-      <div className="actions">
-        <button type="button" onClick={onList}>
-          Lições
-        </button>
-      </div>
-    </section>
+    </LessonFrame>
   );
 }
 
@@ -213,18 +209,10 @@ function ShellExample({ lesson }: { readonly lesson: ShellLesson }): ReactNode {
       )}
       <p data-testid="learn-example-step">{`Passo ${String(index)} de ${String(last)}`}</p>
       <div className="actions">
-        <button type="button" onClick={prev}>
-          Passo anterior
-        </button>
-        <button type="button" onClick={next}>
-          Próximo passo
-        </button>
-        <button type="button" onClick={toggle}>
-          {running ? "Pausar" : "Tocar"}
-        </button>
-        <button type="button" onClick={restart}>
-          Recomeçar
-        </button>
+        <Button onClick={prev}>Passo anterior</Button>
+        <Button onClick={next}>Próximo passo</Button>
+        <Button onClick={toggle}>{running ? "Pausar" : "Tocar"}</Button>
+        <Button onClick={restart}>Recomeçar</Button>
       </div>
     </div>
   );
@@ -344,9 +332,9 @@ function ShellExercise({
               }
             }}
           />
-          <button type="submit" className="primary gdb-send">
+          <Button type="submit" variant="primary" className="gdb-send">
             Enviar
-          </button>
+          </Button>
         </form>
       )}
 
@@ -365,19 +353,16 @@ function ShellExercise({
       )}
 
       <div className="actions">
-        <button
-          type="button"
+        <Button
           onClick={() => {
             resetStep(step);
             inputRef.current?.focus();
           }}
         >
           Recomeçar exercício
-        </button>
+        </Button>
         {(finished || done) && lesson.practiceKinds.length > 0 && (
-          <button type="button" onClick={onPractice}>
-            Treinar
-          </button>
+          <Button onClick={onPractice}>Treinar</Button>
         )}
       </div>
     </div>

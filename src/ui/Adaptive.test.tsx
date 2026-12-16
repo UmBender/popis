@@ -323,7 +323,7 @@ describe("adaptive training UI (T24 AC-2, AC-3, AC-4, AC-5, AC-6)", () => {
     const learnBtn = screen.getByRole("button", { name: "Ver lição no Aprender" });
     fireEvent.click(learnBtn);
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     expect(screen.getByRole("heading", { level: 1, name: "Vim" })).toBeTruthy();
     expect(
       within(screen.getByRole("navigation", { name: "Vim" }))

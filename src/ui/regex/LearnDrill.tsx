@@ -17,7 +17,9 @@ import {
 } from "../../regex/curriculum";
 import type { KeyValueStore } from "../../storage/history";
 import { completeRegexLesson, loadRegexCompleted } from "../../storage/regex-learn";
+import { Button } from "../common/Button";
 import { GroupTabs } from "../common/GroupTabs";
+import { LessonFrame } from "../learn/LessonFrame";
 import { LessonSteps } from "../learn/LessonSteps";
 import { useExampleStepper } from "../learn/useExampleStepper";
 import { REGEX_TABS, type RegexDrill } from "../RegexScreen";
@@ -128,11 +130,11 @@ function LessonView({
   readonly onList: () => void;
 }): ReactNode {
   return (
-    <section className="vim-lesson" data-panel="area">
-      <div className="regex-item-head">
-        <h2>{lesson.title}</h2>
-        <span className="regex-mode-badge muted">{REGEX_DIALECT_LABELS[lesson.dialect]}</span>
-      </div>
+    <LessonFrame
+      title={lesson.title}
+      tag={<span className="regex-mode-badge muted">{REGEX_DIALECT_LABELS[lesson.dialect]}</span>}
+      onBack={onList}
+    >
       <LessonSteps
         done={done}
         entender={
@@ -158,12 +160,7 @@ function LessonView({
           />
         }
       />
-      <div className="actions">
-        <button type="button" onClick={onList}>
-          Lições
-        </button>
-      </div>
-    </section>
+    </LessonFrame>
   );
 }
 
@@ -226,18 +223,10 @@ function RegexExampleView({ lesson }: { readonly lesson: RegexLesson }): ReactNo
       </p>
       <p data-testid="learn-example-step">{`Passo ${String(index)} de ${String(last)}`}</p>
       <div className="actions">
-        <button type="button" onClick={prev}>
-          Passo anterior
-        </button>
-        <button type="button" onClick={next}>
-          Próximo passo
-        </button>
-        <button type="button" onClick={toggle}>
-          {running ? "Pausar" : "Tocar"}
-        </button>
-        <button type="button" onClick={restart}>
-          Recomeçar
-        </button>
+        <Button onClick={prev}>Passo anterior</Button>
+        <Button onClick={next}>Próximo passo</Button>
+        <Button onClick={toggle}>{running ? "Pausar" : "Tocar"}</Button>
+        <Button onClick={restart}>Recomeçar</Button>
       </div>
     </div>
   );
@@ -435,9 +424,9 @@ function RegexExerciseView({
           )}
 
           <div className="actions">
-            <button type="submit" className="primary gdb-send">
+            <Button type="submit" variant="primary" className="gdb-send">
               {exercise.kind === "ler" ? "Conferir" : "Enviar"}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -457,20 +446,15 @@ function RegexExerciseView({
       )}
 
       <div className="actions">
-        <button
-          type="button"
+        <Button
           onClick={() => {
             resetStep(step);
             inputRef.current?.focus();
           }}
         >
           Recomeçar exercício
-        </button>
-        {(finished || done) && (
-          <button type="button" onClick={onPractice}>
-            Treinar
-          </button>
-        )}
+        </Button>
+        {(finished || done) && <Button onClick={onPractice}>Treinar</Button>}
       </div>
     </div>
   );

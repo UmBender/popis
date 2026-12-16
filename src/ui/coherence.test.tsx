@@ -438,7 +438,7 @@ describe("T19 AC-7: compact Vim Edit", () => {
     expect(cmdBtn).not.toBeNull();
     fireEvent.click(cmdBtn);
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Vim");
     expect(
       within(screen.getByRole("navigation", { name: "Vim" }))

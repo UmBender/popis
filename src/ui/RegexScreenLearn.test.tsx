@@ -195,7 +195,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
       solveExercise(lesson.exercises[0]);
       solveExercise(lesson.exercises[2]);
       expect(screen.getByTestId("learn-done")).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+      fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     }
     const doneBand = within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
       name: `${String(unit1.number)}. ${unit1.title}`,
@@ -209,7 +209,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     // Reopening a completed lesson shows "learn-was-done".
     fireEvent.click(screen.getByRole("button", { name: `${unit1.lessons[0]!.title} — feito` }));
     expect(screen.getByTestId("learn-was-done")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
 
     // Exercise an extrair lesson (Unit 5 Capture), a trocar lesson (Unit 6 re.sub), and a ler exercise (Unit 4 Word boundary).
     const capLesson = REGEX_LESSONS.find((l) => l.id === "u5-capture")!;
@@ -218,7 +218,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     solveExercise(capLesson.exercises[0]);
     solveExercise(capLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
 
     const subLesson = REGEX_LESSONS.find((l) => l.id === "u6-re-sub")!;
     fireEvent.click(screen.getByRole("button", { name: subLesson.title }));
@@ -241,7 +241,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
     solveExercise(subLesson.exercises[2]);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
 
     const wbLesson = REGEX_LESSONS.find((l) => l.id === "u4-word-boundary")!;
     fireEvent.click(screen.getByRole("button", { name: wbLesson.title }));
@@ -254,7 +254,7 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-done")).toBeTruthy();
 
     // Press Enter on a button control (ignored by global shortcut) after returning to list.
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     const firstBtn = screen.getByRole("button", {
       name: `${unit1.lessons[0]!.title} — feito`,
     });
@@ -275,9 +275,9 @@ describe("lesson steps (T77 AC-1)", () => {
     openFirstLesson();
 
     expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
-    const steps = screen.getByRole("list", { name: "Etapas" });
+    const steps = screen.getByRole("group", { name: "Etapas" });
     const current = steps.querySelector('[aria-current="step"]');
-    expect(current?.textContent).toBe("Entender");
+    expect(current?.textContent).toBe("1/3 Entender");
     expect(steps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Próximo passo" })).toBeNull();

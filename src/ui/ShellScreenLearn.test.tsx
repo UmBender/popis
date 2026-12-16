@@ -105,7 +105,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     submitCmd(lesson.exercises[2].canonical);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
     expect(loadShellCompleted(store)).toContain(lesson.id);
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     expect(
       within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
         name: `${unit1.number}. ${unit1.title}`,
@@ -205,7 +205,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     submitCmd(targetLesson.exercises[2].canonical);
     expect(screen.getByTestId("learn-done")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     expect(screen.queryByTestId("learn-explanation")).toBeNull();
     expect(screen.getByRole("navigation", { name: "Shell" })).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("button", { name: SHELL_LESSONS[0]!.title }), {
@@ -217,7 +217,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("learn-was-done")).toBeTruthy();
 
     // Unit 9 lesson (lesson-only) completes cleanly without a Treinar button.
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     const u9Lesson = SHELL_UNITS[8]!.lessons[0]!;
     fireEvent.click(screen.getByRole("button", { name: u9Lesson.title }));
     skipToPractice();
@@ -247,7 +247,7 @@ describe("ShellScreen Learn mode (AC-6)", () => {
     expect(screen.getByTestId("shell-example-terminal")).toBeTruthy();
 
     // Lesson 11.6 shows run.sh and stress.sh.
-    fireEvent.click(screen.getByRole("button", { name: "Lições" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à trilha" }));
     const prova = shellLessonById("u11-prova")!;
     fireEvent.click(screen.getByRole("button", { name: prova.title }));
     nextStage();
@@ -268,9 +268,9 @@ describe("lesson steps (T77 AC-1)", () => {
     openFirstLesson();
 
     expect(screen.getByTestId("lesson-stage").textContent).toBe("Etapa 1 de 3 · Entender");
-    const steps = screen.getByRole("list", { name: "Etapas" });
+    const steps = screen.getByRole("group", { name: "Etapas" });
     const current = steps.querySelector('[aria-current="step"]');
-    expect(current?.textContent).toBe("Entender");
+    expect(current?.textContent).toBe("1/3 Entender");
     expect(steps.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
     expect(screen.getByTestId("learn-explanation")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Próximo passo" })).toBeNull();

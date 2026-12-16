@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { Button } from "../common/Button";
+import "./LessonFrame.css";
 
 // T77 (ADR-T77-1): every lesson runs in three steps, Entender → Ver → Praticar.
 
@@ -33,44 +35,52 @@ export function LessonSteps({ done, entender, ver, praticar }: LessonStepsProps)
 
   return (
     <>
-      <p data-testid="lesson-stage">{`Etapa ${String(at + 1)} de ${String(LESSON_STEPS.length)} · ${STEP_LABELS[step]}`}</p>
-      <ol aria-label="Etapas" className="lesson-steps">
-        {LESSON_STEPS.map((s) => (
-          <li key={s} aria-current={s === step ? "step" : undefined}>
-            {STEP_LABELS[s]}
-          </li>
+      <p data-testid="lesson-stage" className="visually-hidden">
+        {`Etapa ${String(at + 1)} de ${String(LESSON_STEPS.length)} · ${STEP_LABELS[step]}`}
+      </p>
+      <div className="lesson-steps" role="group" aria-label="Etapas">
+        {LESSON_STEPS.map((s, i) => (
+          <Button
+            key={s}
+            variant={s === step ? "primary" : "default"}
+            className="lesson-step"
+            aria-current={s === step ? "step" : undefined}
+            onClick={() => {
+              go(i);
+            }}
+          >
+            {`${String(i + 1)}/${String(LESSON_STEPS.length)} ${STEP_LABELS[s]}`}
+          </Button>
         ))}
-      </ol>
+      </div>
       {body}
       <div className="actions">
         {step !== "entender" && (
-          <button
-            type="button"
+          <Button
             onClick={() => {
               go(at - 1);
             }}
           >
             Etapa anterior
-          </button>
+          </Button>
         )}
         {step !== "praticar" && (
           <>
-            <button
-              type="button"
+            <Button
+              variant="primary"
               onClick={() => {
                 go(at + 1);
               }}
             >
               Próxima etapa
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={() => {
                 go(LESSON_STEPS.length - 1);
               }}
             >
               Pular para Praticar
-            </button>
+            </Button>
           </>
         )}
       </div>
