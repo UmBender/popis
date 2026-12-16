@@ -1,7 +1,7 @@
 ---
 id: T137
 title: Cálculo - aritmética modular e divisores
-status: todo
+status: dropped
 branch: task/T137-modular-drills
 depends_on: [T136]
 adrs: []
@@ -86,3 +86,5 @@ Divisão e Somatórios. Sem ADR novo.
 ## Log
 
 - 2026-12-16 — task criada. Depende da T136 só porque as duas mexem nos mesmos arquivos de registro.
+- 2026-12-16 — `dropped` pelo dono antes de começar: não pretende usar muito este
+  treino. A prioridade passou a ser padronizar as telas de Aprender (T139–T141).

@@ -1,7 +1,7 @@
 ---
 id: T136
 title: Cálculo - bits e potências de 2
-status: ready
+status: dropped
 branch: task/T136-bits-drills
 depends_on: []
 adrs: []
@@ -83,3 +83,5 @@ Divisão e Somatórios. Sem ADR novo.
 ## Log
 
 - 2026-12-16 — task criada. Só números decimais: a conversão para binário é parte do treino.
+- 2026-12-16 — `dropped` pelo dono antes de começar: não pretende usar muito este
+  treino. A prioridade passou a ser padronizar as telas de Aprender (T139–T141).

@@ -1,0 +1,90 @@
+---
+id: T139
+title: Aprender - trilha padrão em Vim, GDB, Shell e Regex
+status: ready
+branch: task/T139-learn-track-modules
+depends_on: [T132]
+adrs: []
+tags: [task]
+---
+
+# T139 Aprender - trilha padrão em Vim, GDB, Shell e Regex
+
+## Goal
+
+A lista de unidades do Aprender de Vim, GDB, Shell e Regex passa a ter o mesmo
+visual do Aprender da Digitação ([[T132 Digitação - alinhar estética do Aprender aos outros módulos]]):
+faixas por unidade com cartões de lição (`LearnTrack`) e o botão **Continuar**.
+
+## Spec
+
+O modelo é a trilha de `src/ui/TypingLearnScreen.tsx`. Os quatro módulos já
+compartilham `UnitList` (`src/ui/shell/UnitList.tsx`), então a troca é feita uma
+vez só, sem copiar código. Sem ADR novo: `LearnTrack` foi criado para isto.
+
+- **AC-1** — **Componente comum:** `CurriculumTrack`
+  (`src/ui/learn/CurriculumTrack.tsx`) recebe as unidades, as lições concluídas e
+  `onSelectLesson`, e monta um `LearnTrack`. Título da faixa: `{número}. {título}`;
+  progresso: `{feitas}/{total} concluídas`. Estado da unidade: `done` com tudo
+  feito (recolhida, abre para refazer); `current` a que contém a próxima lição não
+  concluída; `available` as demais, abertas. Nenhuma é `locked`.
+  *Teste:* `src/ui/learn/CurriculumTrack.test.tsx`.
+- **AC-2** — **Cartões:** lição feita mostra `✓` e **Refazer**; a próxima, **Praticar**
+  (botão primário); as outras, **Abrir**. O nome acessível continua
+  `{título}`, com ` — feito` quando concluída.
+  *Teste:* `src/ui/learn/CurriculumTrack.test.tsx`.
+- **AC-3** — **Continuar:** uma barra acima da trilha tem o botão primário
+  **Continuar**, que abre a próxima lição não concluída, e o total de lições
+  feitas. Com tudo feito, o texto é `Trilha completa`. `Enter` fora de controles
+  faz o mesmo que **Continuar**, como hoje.
+  *Testes:* `src/ui/learn/CurriculumTrack.test.tsx` e `src/ui/*ScreenLearn.test.tsx`.
+- **AC-4** — **Quatro módulos iguais:** Vim, GDB, Shell e Regex usam
+  `CurriculumTrack`; `UnitList` é removido e `useOpenNextLessonOnEnter` é mantido.
+  Um teste único percorre os quatro e confere região `Trilha`, **Continuar** e o
+  número de faixas.
+  *Teste:* `src/ui/learn/learn-screens.test.tsx`.
+- **AC-5** — **Navegador:** os specs `vim`, `gdb`, `shell-drill`, `regex`,
+  `mobile`, `coherence` e `typing-learn` de `tests/e2e/` passam, adaptados só onde
+  esta nota muda a tela. Sem rolagem horizontal em 390 px.
+
+### Testes existentes a adaptar
+
+A lista `Unidades`, os `unit-status-*`, `.unit-card` e `.lesson-card` deixam de
+existir. `nova`, `em andamento` e `concluída` viram o estado da faixa e o
+progresso `n/m concluídas`. Uma unidade concluída começa recolhida: o teste abre
+a faixa antes de clicar na lição.
+
+Adaptar é trocar o seletor ou o texto que mudou aqui; a verificação de
+comportamento continua a mesma. Nenhum caso é apagado nem afrouxado.
+
+## Out of scope
+
+- A tela da lição (T140) e o resultado (T141).
+- Conteúdo dos currículos e regras dos exercícios. O dono quer estender as
+  lições no futuro, em tasks próprias.
+- Trancar unidades: nos quatro módulos toda lição continua aberta.
+- Tela de Aprender da Digitação, que é o modelo.
+
+## Files owned
+
+- `src/ui/learn/CurriculumTrack*`, `src/ui/learn/learn-screens.test.tsx`
+- `src/ui/shell/UnitList.tsx` (sai)
+- `src/ui/vim/LearnDrill.tsx`, `src/ui/gdb/LearnDrill.tsx`,
+  `src/ui/shell-drill/LearnDrill.tsx`, `src/ui/regex/LearnDrill.tsx`
+- `src/ui/*ScreenLearn*.test.tsx` (menos `TypingLearnScreen*`), `src/ui/App*.test.tsx`,
+  `src/ui/Adaptive.test.tsx`, `src/ui/coherence.test.tsx`, os specs de
+  `tests/e2e/` citados no último AC
+- `src/ui/app.css`, `src/ui/common/Card.css` (remover estilos que ficarem sem uso)
+
+## Subtasks (one commit each)
+
+- [ ] spec — `docs(T139): …`
+- [ ] tests — `test(T139): …`
+- [ ] models — `feat(T139): …`
+- [ ] behaviour — `feat(T139): …`
+- [ ] quality — `chore(T139): …`
+- [ ] docs — `docs(T139): …`
+
+## Log
+
+- 2026-12-16 — task criada a pedido do dono: mesmo padrão estético da T132 nos outros módulos.

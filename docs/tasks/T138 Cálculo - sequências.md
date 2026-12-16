@@ -1,7 +1,7 @@
 ---
 id: T138
 title: Cálculo - sequências
-status: todo
+status: dropped
 branch: task/T138-sequence-drills
 depends_on: [T137]
 adrs: []
@@ -89,3 +89,5 @@ Divisão e Somatórios. Sem ADR novo.
 ## Log
 
 - 2026-12-16 — task criada. Depende da T137 só porque as duas mexem nos mesmos arquivos de registro.
+- 2026-12-16 — `dropped` pelo dono antes de começar: não pretende usar muito este
+  treino. A prioridade passou a ser padronizar as telas de Aprender (T139–T141).
