@@ -215,8 +215,9 @@ test("T20: curriculum lesson with adaptive fading opens Motion at its level via 
 }) => {
   await page.goto("/");
   await pickItem(page, "Aprender");
-  await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
-  await expect(page.getByTestId("unit-status-u1-modes-hjkl")).toHaveText("nova");
+  await expect(page.getByRole("region", { name: "Trilha" })).toBeVisible();
+  const firstBand = page.getByRole("listitem", { name: /^1\. / });
+  await expect(firstBand).toContainText(/0\/\d+ concluídas/);
 
   await page.getByRole("button", { name: /Mover com h j k l/ }).click();
   await page.getByRole("button", { name: "Pular para Praticar" }).click();
@@ -228,7 +229,7 @@ test("T20: curriculum lesson with adaptive fading opens Motion at its level via 
   await typeSolution(page, "jhh");
   await expect(page.getByTestId("learn-done")).toBeVisible();
   await page.getByRole("button", { name: "Lições" }).click();
-  await expect(page.getByTestId("unit-status-u1-modes-hjkl")).toHaveText("em andamento");
+  await expect(firstBand).toContainText(/1\/\d+ concluídas/);
   await page.getByRole("button", { name: /Mover com h j k l/ }).click();
 
   await page.getByRole("button", { name: "Treinar" }).click();

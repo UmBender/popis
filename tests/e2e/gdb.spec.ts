@@ -25,7 +25,7 @@ test("T25: open a lesson, complete all 3 exercises and play a Comandos round", a
 
   await chooseItem(page, "Aprender (GDB)");
   await expect(page.getByRole("heading", { level: 1, name: "GDB" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Unidades" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Trilha" })).toBeVisible();
   await expectNoHorizontalScroll(page, "gdb learn list");
 
   // Open the first lesson of Unit 2 (break) so exercises are short gdb commands.

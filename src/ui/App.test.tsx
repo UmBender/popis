@@ -1203,7 +1203,7 @@ describe("T90 AC-1 & AC-5: Vim, GDB, Shell and Regex group tabs and two-page flo
         name: "Aprender",
       }),
     );
-    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "GDB" })).getByRole("button", {
         name: "Comandos",
@@ -1217,7 +1217,7 @@ describe("T90 AC-1 & AC-5: Vim, GDB, Shell and Regex group tabs and two-page flo
         name: "Aprender",
       }),
     );
-    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Shell" })).getByRole("button", {
         name: "Comandos",
@@ -1233,7 +1233,7 @@ describe("T90 AC-1 & AC-5: Vim, GDB, Shell and Regex group tabs and two-page flo
         name: "Aprender",
       }),
     );
-    expect(screen.getByRole("list", { name: "Unidades" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Trilha" })).toBeTruthy();
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Regex" })).getByRole("button", {
         name: "Prática",

@@ -60,8 +60,14 @@ describe("RegexScreen Learn mode (AC-6)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Aprender (Regex)" }));
     expect(screen.getByRole("heading", { level: 1, name: "Regex" })).toBeTruthy();
     expect(document.querySelector(".screen.config.regex")).not.toBeNull();
-    expect(document.querySelectorAll(".unit-card").length).toBe(REGEX_UNITS.length);
-    expect(document.querySelectorAll("button.lesson-card").length).toBe(REGEX_LESSONS.length);
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("listitem", {
+        name: /^\d+\. /,
+      }),
+    ).toHaveLength(REGEX_UNITS.length);
+    expect(
+      within(screen.getByRole("region", { name: "Trilha" })).getAllByRole("button"),
+    ).toHaveLength(REGEX_LESSONS.length);
     expect(
       within(screen.getByRole("navigation", { name: "Regex" }))
         .getByRole("button", { name: "Aprender" })
@@ -70,15 +76,19 @@ describe("RegexScreen Learn mode (AC-6)", () => {
 
     const unit1 = REGEX_UNITS[0]!;
     const lesson = unit1.lessons[0]!;
-    expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("nova");
+    const band = (unit: (typeof REGEX_UNITS)[number]) =>
+      within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
+        name: `${String(unit.number)}. ${unit.title}`,
+      });
+    expect(band(unit1).textContent).toContain(`0/${String(unit1.lessons.length)} concluídas`);
     for (const unit of REGEX_UNITS) {
-      expect(screen.getByTestId(`unit-status-${unit.id}`)).toBeTruthy();
+      expect(band(unit)).toBeTruthy();
     }
 
     // Enter opens first uncompleted lesson and hides GroupTabs and units list.
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(screen.queryByRole("navigation", { name: "Regex" })).toBeNull();
-    expect(screen.queryByRole("list", { name: "Unidades" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Trilha" })).toBeNull();
     expect(screen.getByTestId("learn-explanation").textContent).toBe(lesson.explanation);
 
     // Animated example steps forward over time once Tocar is pressed (T77: Ver step).
@@ -187,7 +197,14 @@ describe("RegexScreen Learn mode (AC-6)", () => {
       expect(screen.getByTestId("learn-done")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Lições" }));
     }
-    expect(screen.getByTestId(`unit-status-${unit1.id}`).textContent).toBe("concluída");
+    const doneBand = within(screen.getByRole("region", { name: "Trilha" })).getByRole("listitem", {
+      name: `${String(unit1.number)}. ${unit1.title}`,
+    });
+    expect(doneBand.getAttribute("data-status")).toBe("done");
+    expect(doneBand.textContent).toContain(
+      `${String(unit1.lessons.length)}/${String(unit1.lessons.length)} concluídas`,
+    );
+    doneBand.querySelector("details")!.open = true;
 
     // Reopening a completed lesson shows "learn-was-done".
     fireEvent.click(screen.getByRole("button", { name: `${unit1.lessons[0]!.title} — feito` }));
