@@ -52,7 +52,7 @@ export function useLessonResultEnter(onNext: (() => void) | null): void {
   }, []);
 }
 
-/** Escape on the page calls `onBack`, unless the event was already handled. */
+/** Escape on the page calls `onBack`, unless the menu or the Vim exercise owns the key. */
 export function useLessonEscape(onBack: () => void): void {
   const latest = useRef(onBack);
   useEffect(() => {
@@ -61,12 +61,15 @@ export function useLessonEscape(onBack: () => void): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      // The Vim exercise field takes Esc as an editor key (ADR-T141-1).
-      if (event.target instanceof HTMLElement && event.target.closest("[data-lesson-editor]")) {
-        return;
-      }
+      // With the narrow menu open, Esc belongs to it: the shell closes it.
+      if (document.querySelector('[role="dialog"]') !== null) return;
+      // In the Vim exercise Esc is an editor key (ADR-T141-1): it never leaves the
+      // lesson, and from outside the field it gives the field its focus back.
+      const editor = document.querySelector<HTMLElement>("[data-lesson-editor]");
+      if (editor !== null && event.target === editor) return;
       event.preventDefault();
-      latest.current();
+      if (editor !== null) editor.focus();
+      else latest.current();
     };
     window.addEventListener("keydown", onKey, true);
     return () => {
