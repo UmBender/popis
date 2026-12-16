@@ -330,11 +330,12 @@ describe("VimScreen Learn mode controls", () => {
     const lesson = curriculumLessonById("number-lines") as CurriculumLesson;
     press(lesson.exercises[0].reference);
     press(lesson.exercises[2].reference);
-    press("dd");
-    const ex3 = lesson.exercises[2];
-    expect(screen.getByTestId("vim-code").textContent).toBe(
-      (ex3.kind === "edit" ? ex3.after : ex3.lines).join("\n"),
-    );
+    const before = screen.getByTestId("learn-done").textContent;
+    fireEvent.keyDown(document.body, { key: "d" });
+    fireEvent.keyDown(document.body, { key: "d" });
+    // T141: the exercise gave way to the result card, which keeps its numbers.
+    expect(screen.queryByTestId("vim-code")).toBeNull();
+    expect(screen.getByTestId("learn-done").textContent).toBe(before);
   });
 
   it("a lesson already done says so", () => {
