@@ -1,7 +1,7 @@
 ---
 id: T141
 title: Aprender - progresso e resultado padrão em Vim, GDB, Shell e Regex
-status: review
+status: done
 branch: task/T141-learn-lesson-result
 depends_on: [T140]
 adrs: [ADR-T141-1]
