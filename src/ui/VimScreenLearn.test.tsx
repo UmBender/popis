@@ -214,7 +214,8 @@ describe("VimScreen Learn mode", () => {
     const doneBtn = screen.getByRole("button", {
       name: new RegExp(lessonFor("number-lines").title),
     });
-    expect(doneBtn.textContent).toContain("✓ feito");
+    expect(doneBtn.textContent).toBe("Refazer");
+    expect(doneBtn.closest(".learn-task")?.textContent).toContain("✓");
     expect(doneBtn.getAttribute("aria-label")).toBe(`${lessonFor("number-lines").title} — feito`);
   });
 

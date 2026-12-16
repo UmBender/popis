@@ -108,3 +108,4 @@ comportamento continua a mesma. Nenhum caso é apagado nem afrouxado.
 
 - 2026-12-16 — task criada a pedido do dono: mesmo padrão estético da T132 nos outros módulos.
 - 2026-12-16 — (batch) spec: API do `CurriculumTrack` e decisões de detalhe acima; nenhum ADR novo.
+- 2026-12-16 — TEST REPAIR: VimScreenLearn "typing the reference finishes the exercise…" esperava o texto antigo `✓ feito` no botão; o AC-2 diz que a lição feita mostra `✓` (meta) e **Refazer** (botão). A asserção agora confere `Refazer` no botão e `✓` no cartão; o nome acessível `— feito` continua conferido.
