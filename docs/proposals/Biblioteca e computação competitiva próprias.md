@@ -196,6 +196,13 @@ Em 2026-12-17:
   *Description*, *Usage*, *Complexity*, *Verify*) e testes por arquivo. Dos
   cerca de 30 verbetes abaixo, faltam lá só o hash do arquivo, a ordenação
   topológica, o hashing de string, a trie e a mochila.
+- **Operações no tipo** — As estruturas genéricas recebem as operações como
+  ponteiros de função nos argumentos do template, como no notebook do time:
+  `Segtree<T, op, e>`, `LazySegtree<T, op, e, U, mapping, compose, id>`,
+  `SparseTable<T, op>`. Com as mesmas funções, duas estruturas têm o mesmo
+  tipo e podem ser comparadas, guardadas num `vector` e passadas à mesma
+  função. A biblioteca do Neovim já foi convertida a pedido do dono (T-032 e
+  D-026 daquele repositório), então o popis importa o código nesse formato.
 - **Em uso** — Cada verbete é um `.cpp` com cabeçalho (B1), descrição em
   português, complexidade e um teste de estresse contra uma solução ingênua.
   O oráculo `npm run lib:oracle` compila com g++ (`-O2`, sanitizers no modo
