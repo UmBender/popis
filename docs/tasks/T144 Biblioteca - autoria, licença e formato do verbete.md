@@ -98,7 +98,7 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T144): specify library entry format`
-- [ ] tests — `test(T144): add failing tests for library entry format`
+- [x] tests — `test(T144): add failing tests for library entry format`
 - [ ] models — `feat(T144): add library entry format types`
 - [ ] behaviour — `feat(T144): implement library entry format`
 - [ ] quality — `chore(T144): …`
