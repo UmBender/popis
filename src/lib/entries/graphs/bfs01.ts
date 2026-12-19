@@ -25,8 +25,8 @@ export const bfs01: LibraryDraft = {
         type: "graph",
         nodes: [
           { id: "0", label: "0", x: 0, y: 1, note: "d = 0" },
-          { id: "1", label: "1", x: 2, y: 0, note: "d = 0" },
-          { id: "2", label: "2", x: 2, y: 2, note: "d = 0" },
+          { id: "1", label: "1", x: 2.25, y: 0, note: "d = 0" },
+          { id: "2", label: "2", x: 1, y: 2, note: "d = 0" },
           { id: "3", label: "3", x: 4, y: 1, note: "d = 1" },
         ],
         edges: [
