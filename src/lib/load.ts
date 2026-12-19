@@ -3,6 +3,6 @@
 import type { LibraryEntry } from "./model";
 
 /** Every entry of the library, fetched on the first call. */
-export function loadLibrary(): Promise<readonly LibraryEntry[]> {
-  throw new Error("todo");
+export async function loadLibrary(): Promise<readonly LibraryEntry[]> {
+  return (await import("./entries")).libraryEntries;
 }
