@@ -189,7 +189,7 @@ describe("T151 AC-2 entry page", () => {
   it("keeps the example collapsed, with its input and recorded output", async () => {
     await open("#lib/structures/dsu");
 
-    const example = screen.getByTestId("lib-example") as HTMLDetailsElement;
+    const example = screen.getByTestId<HTMLDetailsElement>("lib-example");
     expect(example.tagName).toBe("DETAILS");
     expect(example.open).toBe(false);
     expect(screen.getByTestId("lib-example-code").textContent).toBe("int main() {}");
