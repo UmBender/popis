@@ -1,7 +1,7 @@
 ---
 id: T148
 title: Biblioteca - matemática
-status: in-progress
+status: review
 branch: task/T148-library-math
 depends_on: [T146]
 adrs: []
@@ -74,11 +74,11 @@ para escapar da guarda e não põe exceção por conta própria.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T148): specify library math`
-- [ ] tests — `test(T148): add failing tests for library math`
-- [ ] behaviour — `feat(T148): implement library math`
-- [ ] quality — `chore(T148): …`
-- [ ] docs — `docs(T148): record library math log`
+- [x] spec — `docs(T148): specify library math`
+- [x] tests — `test(T148): add failing tests for library math`
+- [x] behaviour — `feat(T148): implement library math`
+- [x] quality — sem commit: nada a mudar (ver *Log*)
+- [x] docs — `docs(T148): record library math log`
 
 ## Log
 
@@ -94,3 +94,11 @@ para escapar da guarda e não põe exceção por conta própria.
 - 2026-12-19 — Os testes do grupo ficam em `src/lib/entries/math/math.test.ts`
   (dentro de *Files owned*), para não disputar os arquivos de teste
   compartilhados com a T149 e a T150.
+- 2026-12-19 — Os 7 verbetes entraram, com saída e stress gravados por
+  `npm run lib:oracle -- math --write`. A guarda contra cópia não acusou
+  nenhum deles.
+- 2026-12-19 — **Sem passo de qualidade:** `npm run check` ficou verde no
+  commit de comportamento (7224 testes, 2 pulados), a cobertura dos arquivos
+  novos é 100% e não há `todo`. Nenhuma tela mudou, então não há E2E.
+- 2026-12-19 — *Manual checks:* o dono lê os textos em português dos 7
+  verbetes.
