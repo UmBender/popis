@@ -141,9 +141,44 @@ export type BitmaskDiagramSpec = {
   readonly showIndices?: boolean;
 };
 
+/** Node of a graph diagram, placed by hand: there is no automatic layout. */
+export type GraphNode = {
+  readonly id: string;
+  readonly label: string;
+  /** Column, in grid units. */
+  readonly x: number;
+  /** Row, in grid units. */
+  readonly y: number;
+  readonly note?: string;
+  readonly tone?: VisualTone;
+};
+
+/** Edge between two graph nodes. Self-loops are not drawn. */
+export type GraphEdge = {
+  readonly from: string;
+  readonly to: string;
+  /** Draws an arrow at `to`; false by default. */
+  readonly directed?: boolean;
+  /** Weight or capacity. */
+  readonly label?: string;
+  readonly tone?: VisualTone;
+};
+
+/** Weighted, directed or undirected graph diagram specification. */
+export type GraphDiagramSpec = {
+  readonly type: "graph";
+  readonly nodes: readonly GraphNode[];
+  readonly edges: readonly GraphEdge[];
+};
+
 /** Discriminated union of supported declarative SVG diagram specifications. */
 export type DiagramSpec =
-  MemoryDiagramSpec | RangeDiagramSpec | SequenceDiagramSpec | TreeDiagramSpec | BitmaskDiagramSpec;
+  | MemoryDiagramSpec
+  | RangeDiagramSpec
+  | SequenceDiagramSpec
+  | TreeDiagramSpec
+  | BitmaskDiagramSpec
+  | GraphDiagramSpec;
 
 /** Declarative SVG diagram explanation block. */
 export type DiagramVisualBlock = {

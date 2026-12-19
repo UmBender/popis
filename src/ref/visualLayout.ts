@@ -3,6 +3,7 @@ import type {
   DiagramMarker,
   DiagramRange,
   DiagramSpec,
+  GraphDiagramSpec,
   MemoryCell,
   MemoryDiagramSpec,
   RangeDiagramSpec,
@@ -880,6 +881,10 @@ function layoutBitmask(spec: BitmaskDiagramSpec): DiagramLayout {
   return buildLayout(width, height, ariaLabel, shapes);
 }
 
+function layoutGraph(_spec: GraphDiagramSpec): DiagramLayout {
+  throw new Error("todo");
+}
+
 /** Computes bounded, deterministic SVG primitives for any DiagramSpec. */
 export function layoutDiagram(spec: DiagramSpec): DiagramLayout {
   switch (spec.type) {
@@ -891,6 +896,8 @@ export function layoutDiagram(spec: DiagramSpec): DiagramLayout {
       return layoutSequence(spec);
     case "tree":
       return layoutTree(spec);
+    case "graph":
+      return layoutGraph(spec);
     case "bitmask":
       return layoutBitmask(spec);
   }
