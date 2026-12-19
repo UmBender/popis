@@ -136,6 +136,18 @@ describe("T151 AC-1 library navigation", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Árvore mínima");
   });
 
+  it("climbs back to the topic and the cover through the breadcrumb", async () => {
+    await open("#lib/structures/dsu");
+    const path = () => screen.getByRole("navigation", { name: "Caminho" });
+
+    click(within(path()).getByRole("link", { name: "Estruturas" }));
+    expect(window.location.hash).toBe("#lib/structures");
+    click(within(path()).getByRole("link", { name: "Biblioteca" }));
+
+    expect(window.location.hash).toBe("#lib");
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeDefined();
+  });
+
   it("opens the topic when the linked entry does not exist", async () => {
     await open("#lib/structures/nothing");
 
