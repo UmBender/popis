@@ -1,7 +1,7 @@
 ---
 id: T151
 title: Biblioteca - página na Referência
-status: in-progress
+status: review
 branch: task/T151-library-page
 depends_on: [T146]
 adrs: [ADR-T151-1]
@@ -70,12 +70,12 @@ exigências do dono que vieram da T143, descartada.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T151): specify library page`
-- [ ] tests — `test(T151): add failing tests for library page`
-- [ ] models — `feat(T151): add library page types`
-- [ ] behaviour — `feat(T151): implement library page`
-- [ ] quality — `chore(T151): …`
-- [ ] docs — `docs(T151): record library page log`
+- [x] spec — `docs(T151): specify library page`
+- [x] tests — `test(T151): add failing tests for library page`
+- [x] models — `feat(T151): add library page types`
+- [x] behaviour — `feat(T151): implement library page`
+- [x] quality — `chore(T151): map the library screen with its captures`
+- [x] docs — `docs(T151): record library page log`
 
 ## Log
 
@@ -96,3 +96,16 @@ exigências do dono que vieram da T143, descartada.
   `isolate: false`, fazia o `leaveHome.test.tsx` abrir fora do Início.
 - **2026-12-19.** — TEST REPAIR: `tests/e2e/coherence.spec.ts` não tinha o
   título do grupo da aba nova (`Biblioteca` → "Referência", AC-1).
+- **2026-12-19.** Implementado. `LibraryScreen` em `src/ui/`; `RefViewLink`,
+  `RefExternalLink` e `RefTopicList` saíram do `KactlScreen` para
+  `src/ui/ref/RefParts.tsx`, sem mudar o que ele mostra. A busca olha título,
+  id e "quando usar". `check:full` verde e `test:e2e` com 130 de 131 casos; o
+  que falhou (`coherence.spec.ts`) foi reparado e o arquivo passou sozinho.
+- **2026-12-19.** UNATTENDED CHOICE: fora de *Files owned*, a linha `ref-lib`
+  em `docs/architecture/Telas.md`, o item em `scripts/screenshots.mjs` e as
+  duas capturas em `docs/attachments/telas/2026-12-19/`. O
+  `tests/ui-proposal.test.ts` exige isso de todo item do menu.
+- **2026-12-19.** *Manual checks:* (1) olhar a aba e um verbete no computador
+  e no celular; (2) as linhas de "Entrada e saída" e "Armadilhas" mostram as
+  crases como texto (sem formatação de código); decidir se vale formatar.
+
