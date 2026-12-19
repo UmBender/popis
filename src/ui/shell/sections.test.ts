@@ -36,6 +36,7 @@ const SCREENS: readonly ItemId[] = [
   "ref-cpp",
   "ref-py",
   "ref-kactl",
+  "ref-lib",
   "contests",
 ];
 
@@ -77,6 +78,7 @@ describe("sections", () => {
       ["ref-cpp", "C++", true],
       ["ref-py", "Python", true],
       ["ref-kactl", "KACTL", true],
+      ["ref-lib", "Biblioteca", true],
     ]);
   });
 
