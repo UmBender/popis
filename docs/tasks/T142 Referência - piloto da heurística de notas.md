@@ -47,7 +47,8 @@ Os 4 verbetes do piloto:
   *Teste:* `src/ui/RefScreen.test.tsx` (`T142 AC-2 …`).
 - **AC-3** — **Tela do KACTL:** o mesmo para a nota do KACTL:
   `kactl-note-when-not` depois de `Quando usar`, e `kactl-note-io` depois de
-  `Complexidade` e antes da explicação visual. Sem os campos, nada muda.
+  `Como utilizar` e `Complexidade` (o Dinic não tem `Time` no KACTL, então não
+  tem `Complexidade`) e antes da explicação visual. Sem os campos, nada muda.
   *Teste:* `src/ui/KactlScreen.test.tsx` (`T142 AC-3 …`).
 - **AC-4** — **Rubrica do piloto:** os 4 verbetes passam no checklist, verificado
   em `src/ref/heuristic.test.ts`:
