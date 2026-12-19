@@ -11,6 +11,7 @@ export const REF_TABS: readonly GroupTab<RefTabId>[] = [
   { id: "ref-cpp", label: "C++" },
   { id: "ref-py", label: "Python" },
   { id: "ref-kactl", label: "KACTL" },
+  { id: "ref-lib", label: "Biblioteca" },
 ];
 
 export type BreadcrumbItem =
@@ -22,6 +23,77 @@ export type PagerTarget = {
   readonly href: string;
   readonly onOpen: () => void;
 };
+
+/** A link inside a reference area: `onOpen` changes the view instead of the browser. */
+export function RefViewLink({
+  href,
+  onOpen,
+  className,
+  children,
+}: {
+  readonly href: string;
+  readonly onOpen: () => void;
+  readonly className?: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <a
+      className={className}
+      href={href}
+      onClick={(e) => {
+        e.preventDefault();
+        onOpen();
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** A link that leaves the app, in a new tab. */
+export function RefExternalLink({
+  href,
+  children,
+}: {
+  readonly href: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <a className="ref-link" href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
+  );
+}
+
+export type RefTopicCard = {
+  readonly id: string;
+  readonly title: string;
+  readonly count: string;
+  readonly summary?: string;
+  readonly href: string;
+  readonly onOpen: () => void;
+};
+
+/** The cover of a reference area: one card per topic. */
+export function RefTopicList({ topics }: { readonly topics: readonly RefTopicCard[] }): ReactNode {
+  return (
+    <ul className="ref-topics" aria-label="Tópicos">
+      {topics.map((topic) => (
+        <li key={topic.id} className="ref-topic-item">
+          <RefViewLink className="ref-topic-card" href={topic.href} onOpen={topic.onOpen}>
+            <span className="ref-topic-head">
+              <strong className="ref-topic-title">{topic.title}</strong>
+              <span className="muted ref-topic-count">{topic.count}</span>
+            </span>
+            {topic.summary !== undefined && (
+              <span className="muted ref-topic-summary">{topic.summary}</span>
+            )}
+          </RefViewLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Focuses `inputRef` when `/` is pressed outside form fields. */
 export function useSlashFocus(inputRef: RefObject<HTMLInputElement | null>): void {

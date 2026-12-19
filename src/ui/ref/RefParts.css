@@ -274,7 +274,8 @@
 }
 
 .ref-block h3,
-.kactl-credits h3 {
+.kactl-credits h3,
+.lib-credits h3 {
   margin: 0;
   font-size: var(--text-sm);
   letter-spacing: 0.05em;
@@ -433,6 +434,7 @@
 }
 
 /* T63: the KACTL area of the reference (ADR-T63-1). */
+.lib-area,
 .kactl-area {
   min-width: 0;
   display: flex;
@@ -440,18 +442,21 @@
   gap: var(--space-3);
 }
 
+.lib-area h2,
 .kactl-area h2 {
   margin: 0;
   font-size: var(--text-lg);
   color: var(--accent);
 }
 
+.lib-area h3,
 .kactl-area h3 {
   margin: 0;
   font-size: var(--text-md);
   color: var(--muted);
 }
 
+.lib-area a:not(.ref-topic-card):not(.ref-row-title),
 .kactl-area a:not(.ref-topic-card):not(.ref-row-title) {
   color: var(--accent);
   overflow-wrap: anywhere;
@@ -469,6 +474,7 @@
   color: var(--selection-text);
 }
 
+.lib-entry,
 .kactl-entry {
   display: flex;
   flex-direction: column;
@@ -476,11 +482,13 @@
   min-width: 0;
 }
 
+.lib-entry p,
 .kactl-entry p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
+.lib-entry pre,
 .kactl-entry pre {
   margin: 0;
   max-width: 100%;
@@ -497,10 +505,12 @@
   white-space: pre-line;
 }
 
+.lib-copy,
 .kactl-copy {
   align-self: flex-start;
 }
 
+.lib-credits,
 .kactl-credits {
   display: flex;
   flex-direction: column;
@@ -517,6 +527,27 @@
   overflow-wrap: anywhere;
   padding: var(--space-2);
   background: var(--bg);
+}
+
+/* T151: the own library; the rest is shared with the areas above (ADR-T151-1). */
+.lib-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.lib-example summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.lib-example summary h3 {
+  display: inline;
+}
+
+.lib-example[open] summary {
+  margin-bottom: var(--space-2);
 }
 
 /* T102: declarative visual explanation blocks (ADR-T97-1). */

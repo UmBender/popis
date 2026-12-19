@@ -181,7 +181,7 @@ const GROUP_TABLE: readonly (readonly [
   [
     "referencia",
     "Referência",
-    "C++, Python e KACTL",
+    "C++, Python, KACTL e Biblioteca",
     [
       [
         "referencia",
@@ -190,6 +190,7 @@ const GROUP_TABLE: readonly (readonly [
           ["ref-cpp", "C++"],
           ["ref-py", "Python"],
           ["ref-kactl", "KACTL"],
+          ["ref-lib", "Biblioteca"],
         ],
       ],
     ],

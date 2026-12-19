@@ -116,6 +116,8 @@ import { ContestsScreen } from "./ContestsScreen";
 import { HomeScreen } from "./home/HomeScreen";
 import type { NextTraining } from "./home/next";
 import { KactlScreen } from "./KactlScreen";
+import { LibraryScreen } from "./LibraryScreen";
+import { parseLibraryHash } from "./ref/libraryLink";
 import type { RefTabId } from "./ref/RefParts";
 import { RefScreen } from "./RefScreen";
 import { checksumMatches } from "../challenge/checksum";
@@ -192,9 +194,18 @@ const REGEX_DRILLS: Partial<Readonly<Record<ItemId, RegexDrill>>> = {
 /** The tree item of each language of the reference (T46, T47, ADR-T46-1, ADR-T47-1). */
 const REF_ITEMS: Readonly<Record<Lang, ItemId>> = { cpp: "ref-cpp", py: "ref-py" };
 
-/** The reference item a `#<lang>`, `#<lang>/<topic>`, `#<lang>/<id>` or `#kactl...` hash opens. */
+/** The address each tab of the reference opens. */
+const REF_HASHES: Readonly<Record<RefTabId, string>> = {
+  "ref-cpp": "#cpp",
+  "ref-py": "#py",
+  "ref-kactl": "#kactl",
+  "ref-lib": "#lib",
+};
+
+/** The reference item a `#<lang>`, `#<lang>/<topic>`, `#<lang>/<id>`, `#kactl...` or `#lib...` hash opens. */
 function hashItem(): ItemId | null {
   if (parseKactlHash(window.location.hash) !== null) return "ref-kactl";
+  if (parseLibraryHash(window.location.hash) !== null) return "ref-lib";
   const view = parseRefView(window.location.hash);
   return view === null ? null : REF_ITEMS[view.lang];
 }
@@ -561,12 +572,12 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   };
 
   const selectRefTab = (tab: RefTabId) => {
-    const target = tab === "ref-cpp" ? "#cpp" : tab === "ref-py" ? "#py" : "#kactl";
+    const target = REF_HASHES[tab];
     if (window.location.hash !== target) window.history.pushState(null, "", target);
     selectGroupTab(tab);
   };
 
-  // A `#<lang>...` or `#kactl...` link opens the reference on that view (T46 AC-6, T101 AC-3).
+  // A `#<lang>...`, `#kactl...` or `#lib...` link opens the reference on that view (T46 AC-6, T101 AC-3).
   const latestChoose = useRef(choose);
   useEffect(() => {
     latestChoose.current = choose;
@@ -1265,6 +1276,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         );
       case "ref-kactl":
         return <KactlScreen onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />;
+      case "ref-lib":
+        return <LibraryScreen onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />;
       case "contests":
         return <ContestsScreen clock={clock} store={store} fetchData={fetchData} />;
       case "data":
