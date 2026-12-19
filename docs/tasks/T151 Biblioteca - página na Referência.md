@@ -94,3 +94,5 @@ exigências do dono que vieram da T143, descartada.
   grupo da aba nova (`ref-lib` → "Referência", AC-1); e o
   `LibraryScreen.test.tsx` deixava `#lib` no endereço, o que, com
   `isolate: false`, fazia o `leaveHome.test.tsx` abrir fora do Início.
+- **2026-12-19.** — TEST REPAIR: `tests/e2e/coherence.spec.ts` não tinha o
+  título do grupo da aba nova (`Biblioteca` → "Referência", AC-1).

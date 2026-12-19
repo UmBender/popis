@@ -38,6 +38,7 @@ const GROUP_BY_LABEL: Readonly<Record<string, string>> = {
   "C++": "Referência",
   Python: "Referência",
   KACTL: "Referência",
+  Biblioteca: "Referência",
   "Ler o erro": "Maratona",
   "Caça ao WA": "Maratona",
   STL: "Maratona",
