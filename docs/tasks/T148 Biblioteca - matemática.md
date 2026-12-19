@@ -33,7 +33,14 @@ Entram os 7 verbetes de matemática do núcleo.
 
   O código passa pela guarda contra cópia (T145).
   *Teste:* `src/lib/entries.test.ts`, `src/lib/guard/guard.test.ts` e
-  `src/lib/outputs.test.ts`, depois de `npm run lib:oracle -- --write`.
+  `src/lib/outputs.test.ts`, depois de `npm run lib:oracle -- <grupo> --write`.
+
+### Guarda contra cópia
+
+Se um verbete importado da lib do Neovim passar do limiar da guarda (T145), a
+task para em `blocked-owner`, com o trecho e a similaridade no *Log*. O dono
+libera caso a caso (decisão de 2026-12-19). A sessão não reescreve o código
+para escapar da guarda e não põe exceção por conta própria.
 
 ## Out of scope
 
@@ -41,7 +48,8 @@ Entram os 7 verbetes de matemática do núcleo.
 
 ## Files owned
 
-- `src/lib/entries/math/*`, `src/lib/entries.ts`, `src/lib/outputs.ts`
+- `src/lib/entries/math/*` (com o `index.ts` e o `outputs.ts` do grupo),
+  `src/lib/stress/math/*`
 
 ## Subtasks (one commit each)
 

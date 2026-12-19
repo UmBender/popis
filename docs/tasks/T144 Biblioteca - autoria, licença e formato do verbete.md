@@ -25,7 +25,16 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
   - a licença MIT, com o texto em `src/lib/LICENSE`;
   - que nada é copiado nem parafraseado do KACTL, do cp-algorithms, do
     AtCoder Library ou do notebook do time;
-  - onde os dados vivem.
+  - onde os dados vivem (decisão do dono, 2026-12-19):
+    - `src/lib/entries/<grupo>/<id>.cpp` é o template;
+    - `<id>.example.cpp` é o exemplo, e os dois entram com `?raw`;
+    - `<id>.ts` tem os metadados e o texto em português;
+    - os testes de estresse e o `test.h` da lib do Neovim são copiados para
+      `src/lib/stress/`, para que o oráculo não dependa de `~/.config`.
+  - o registro **por grupo**: `src/lib/entries/<grupo>/index.ts` e
+    `src/lib/entries/<grupo>/outputs.ts`, juntos por `import.meta.glob` em
+    `src/lib/entries.ts`. Assim, uma task de grupo não toca em arquivo de
+    outro grupo.
 - **AC-2** — **Tipo `LibraryEntry`** (`src/lib/model.ts`):
   - `id`, `group` (`infra`, `structures`, `graphs`, `math`, `strings`,
     `geometry`, `techniques`), `title`;

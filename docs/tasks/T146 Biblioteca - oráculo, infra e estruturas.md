@@ -23,7 +23,9 @@ núcleo (B3): infra e estruturas.
   - roda o teste de estresse contra uma solução ingênua, com seeds fixas e
     sanitizers, e grava o resultado.
 
-  O `npm run check` continua sem g++. O Vitest confere os resultados gravados.
+  As saídas ficam em `src/lib/entries/<grupo>/outputs.ts`, e
+  `npm run lib:oracle -- <grupo>` roda um grupo só. O `npm run check`
+  continua sem g++. O Vitest confere os resultados gravados.
   O oráculo cabe no teto de 1,5 GiB e roda um verbete por vez.
   *Teste:* `src/lib/outputs.test.ts`. Todo verbete tem saída e estresse
   gravados como aprovados, e não sobra resultado sem verbete.
@@ -52,6 +54,13 @@ núcleo (B3): infra e estruturas.
   inicial (`import()` dinâmico). *Teste:* um teste de build confere que o
   chunk inicial não contém o código dos verbetes.
 
+### Guarda contra cópia
+
+Se um verbete importado da lib do Neovim passar do limiar da guarda (T145), a
+task para em `blocked-owner`, com o trecho e a similaridade no *Log*. O dono
+libera caso a caso (decisão de 2026-12-19). A sessão não reescreve o código
+para escapar da guarda e não põe exceção por conta própria.
+
 ## Out of scope
 
 - Os demais grupos (T147–T150) e a tela (T151).
@@ -61,7 +70,8 @@ núcleo (B3): infra e estruturas.
 ## Files owned
 
 - `scripts/lib-oracle.mjs`, `package.json` (script `lib:oracle`)
-- `src/lib/outputs.ts`, `src/lib/outputs.test.ts`
+- `src/lib/outputs.test.ts`, `src/lib/stress/*` (o `test.h` e os estresses
+  dos verbetes deste grupo)
 - `src/lib/entries/infra/*`, `src/lib/entries/structures/*`,
   `src/lib/entries.ts`
 - `docs/decisions/ADR-T146-1 *.md`

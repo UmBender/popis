@@ -35,13 +35,20 @@ declarativos, priorizado na decisão 4 da heurística para grafos e fluxo.
 
   O código passa pela guarda contra cópia (T145).
   *Teste:* `src/lib/entries.test.ts`, `src/lib/guard/guard.test.ts` e
-  `src/lib/outputs.test.ts`, depois de `npm run lib:oracle -- --write`.
+  `src/lib/outputs.test.ts`, depois de `npm run lib:oracle -- <grupo> --write`.
 - **AC-3** — **Diagrama `graph`** (`src/ref/visual.ts`, `src/ref/visualLayout.ts`):
   nós e arestas com direção, peso ou capacidade opcionais e destaque por tom,
   dentro do viewBox, sem rolagem em 390 px. Os verbetes de Dijkstra, ordenação
   topológica, SCC e Dinic usam o `graph`.
   *Teste:* `src/ref/visualLayout.test.ts` e `src/ui/ref/VisualBlocks.test.tsx`
   (`T147 AC-3 …`).
+
+### Guarda contra cópia
+
+Se um verbete importado da lib do Neovim passar do limiar da guarda (T145), a
+task para em `blocked-owner`, com o trecho e a similaridade no *Log*. O dono
+libera caso a caso (decisão de 2026-12-19). A sessão não reescreve o código
+para escapar da guarda e não põe exceção por conta própria.
 
 ## Out of scope
 
@@ -50,7 +57,8 @@ declarativos, priorizado na decisão 4 da heurística para grafos e fluxo.
 
 ## Files owned
 
-- `src/lib/entries/graphs/*`, `src/lib/entries.ts`, `src/lib/outputs.ts`
+- `src/lib/entries/graphs/*` (com o `index.ts` e o `outputs.ts` do grupo),
+  `src/lib/stress/graphs/*`
 - `src/ref/visual.ts`, `src/ref/visualLayout.ts`, `src/ref/visualLayout.test.ts`,
   `src/ui/ref/VisualBlocks.tsx`, `src/ui/ref/VisualBlocks.test.tsx`
 

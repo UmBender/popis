@@ -20,8 +20,11 @@ exigências do dono que vieram da T143, descartada.
 
 - **AC-1** — **Navegação:** Referência → **Biblioteca**, com tópicos (os 7
   grupos), lista compacta, página por verbete, busca com `/` e link direto
-  `#lib/<grupo>/<id>`. A tela é a do KACTL generalizada para receber os dados
-  da biblioteca, sem duplicar componentes.
+  `#lib/<grupo>/<id>`. Decisão do dono (2026-12-19): **aba nova** `Biblioteca`
+  nas abas da Referência (C++, Python, KACTL, Biblioteca) e uma
+  `LibraryScreen` própria. As peças comuns com o `KactlScreen` são extraídas
+  para `src/ui/ref/`, sem mudar o comportamento dele. O `KactlScreen` fica
+  como está até sair na T153.
   *Teste:* `src/ui/LibraryScreen.test.tsx`.
 - **AC-2** — **Página do verbete, nesta ordem:**
   1. título e selo do arquétipo;
@@ -53,9 +56,10 @@ exigências do dono que vieram da T143, descartada.
 
 ## Files owned
 
-- `src/ui/LibraryScreen.tsx`, `src/ui/LibraryScreen.test.tsx`,
-  `src/ui/KactlScreen.tsx` (generalização), `src/ui/ref/*`
-- `src/ui/shell/sections.ts` (entrada na árvore)
+- `src/ui/LibraryScreen.tsx`, `src/ui/LibraryScreen.test.tsx`, `src/ui/ref/*`
+- `src/ui/KactlScreen.tsx` e `src/ui/RefScreen.tsx` (só a aba nova e a
+  extração das peças comuns), `src/ui/App.tsx` e `src/ui/shell/*` (rota
+  `#lib/…` e entrada na árvore), com os testes deles
 - `tests/e2e/library.spec.ts`
 - `docs/decisions/ADR-T151-1 *.md`
 
