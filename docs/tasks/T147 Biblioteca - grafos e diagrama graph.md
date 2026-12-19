@@ -69,6 +69,7 @@ para escapar da guarda e não põe exceção por conta própria.
   `src/lib/stress/graphs/*`
 - `src/ref/visual.ts`, `src/ref/visualLayout.ts`, `src/ref/visualLayout.test.ts`,
   `src/ui/ref/VisualBlocks.tsx`, `src/ui/ref/VisualBlocks.test.tsx`
+- `src/ref/cpp/extraVisuals.test.ts` (só o ramo do tipo novo; ver *Log*)
 
 ## Subtasks (one commit each)
 
@@ -95,3 +96,7 @@ para escapar da guarda e não põe exceção por conta própria.
   são ignorados.
 - 2026-12-19 — UNATTENDED CHOICE: a linha do comentário de `bfs01.cpp` que cita
   o menu do Neovim não vem para o popis (a variante BFS não entra).
+- 2026-12-19 — UNATTENDED CHOICE: `src/ref/cpp/extraVisuals.test.ts` entra em
+  *Files owned*. O último `else` da checagem de diagramas presumia `sequence`, e
+  o tipo novo quebrava o typecheck. O ramo passa a nomear `sequence` e ganha um
+  ramo `graph`; nenhuma asserção foi retirada.

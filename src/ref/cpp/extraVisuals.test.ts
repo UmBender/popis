@@ -182,8 +182,14 @@ function validateVisualBlock(block: VisualBlock, label: string): void {
       expect(m.index, `${label} range marker.index`).toBeGreaterThanOrEqual(0);
       expect(m.index, `${label} range marker.index <= n`).toBeLessThanOrEqual(n);
     }
-  } else {
+  } else if (diagram.type === "sequence") {
     expect(diagram.items.length, `${label} sequence items`).toBeGreaterThan(0);
+  } else if (diagram.type === "graph") {
+    expect(diagram.nodes.length, `${label} graph nodes`).toBeGreaterThan(0);
+    const ids = new Set(diagram.nodes.map((n) => n.id));
+    for (const edge of diagram.edges) {
+      expect(ids.has(edge.from) && ids.has(edge.to), `${label} graph edge ends`).toBe(true);
+    }
   }
 
   const first = layoutDiagram(diagram);
