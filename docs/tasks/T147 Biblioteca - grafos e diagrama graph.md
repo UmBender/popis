@@ -1,7 +1,7 @@
 ---
 id: T147
 title: Biblioteca - grafos e diagrama graph
-status: in-progress
+status: review
 branch: task/T147-library-graphs
 depends_on: [T146]
 adrs: []
@@ -73,12 +73,12 @@ para escapar da guarda e não põe exceção por conta própria.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T147): specify library graphs`
-- [ ] tests — `test(T147): add failing tests for library graphs`
-- [ ] models — `feat(T147): add graph diagram types`
-- [ ] behaviour — `feat(T147): implement library graphs`
-- [ ] quality — `chore(T147): …`
-- [ ] docs — `docs(T147): record library graphs log`
+- [x] spec — `docs(T147): specify library graphs`
+- [x] tests — `test(T147): add failing tests for library graphs`
+- [x] models — `feat(T147): add graph diagram types`
+- [x] behaviour — `feat(T147): implement library graphs`
+- [x] quality — `chore(T147): keep graph edges clear of node notes`
+- [x] docs — `docs(T147): record library graphs log`
 
 ## Log
 
@@ -100,3 +100,15 @@ para escapar da guarda e não põe exceção por conta própria.
   *Files owned*. O último `else` da checagem de diagramas presumia `sequence`, e
   o tipo novo quebrava o typecheck. O ramo passa a nomear `sequence` e ganha um
   ramo `graph`; nenhuma asserção foi retirada.
+- **2026-12-19.** Implementação concluída: `layoutGraph`, os 6 verbetes com as
+  saídas e o estresse gravados pelo `lib:oracle`. A guarda contra cópia passou
+  sem bloqueio nem exceção. O ramo novo de `extraVisuals.test.ts` foi em commit
+  próprio (`test(T147): check graph diagrams apart from sequence ones`).
+- **2026-12-19.** Qualidade: `npm run check` verde (7242 testes passam, 2
+  pulados); cobertura de `visualLayout.ts` com 100% das linhas e 99,6% dos
+  ramos, e os `.ts` do grupo com 100%. Nenhuma tela do app mostra a biblioteca
+  ainda, então não há spec E2E a rodar. Depois do `check`, um ajuste só de
+  coordenadas nos diagramas de Dijkstra e BFS 0-1 (a aresta cruzava a nota do
+  nó 1), conferido com os testes do grupo e do registro.
+- **2026-12-19.** Conferência manual pendente: o desenho dos diagramas `graph`
+  (rótulos, notas e setas) quando a biblioteca tiver tela.
