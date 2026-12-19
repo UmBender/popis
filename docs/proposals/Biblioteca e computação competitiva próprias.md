@@ -2,7 +2,7 @@
 title: Biblioteca e computação competitiva próprias
 task: ""
 date: 2026-12-17
-status: awaiting-verdicts   # falta a decisão 6 e os vereditos de B6 e C5
+status: awaiting-verdicts   # faltam os vereditos de B6 e C5
 tags: [proposal]
 ---
 
@@ -119,7 +119,7 @@ Em 2026-12-17:
    computação competitiva do dono, Codeforces e AtCoder. Por isso C3, C4 e
    C6 ficam `rejected`.
 5. **Agenda de contests:** continua como está.
-6. **Escopo do núcleo (B3):** em aberto.
+6. **Escopo do núcleo (B3):** em aberto. Fechado em 2026-12-19 (item 8).
 
 Em 2026-12-19:
 
@@ -129,6 +129,11 @@ Em 2026-12-19:
    melhorar o KACTL que vai sair (a
    [[T143 KACTL - template, complexidade e exemplo na página do algoritmo]] foi
    `dropped`). Ver *Padrão dos verbetes*.
+8. **Escopo do núcleo (B3):** a lista sugerida em B3, sem mudanças: 31
+   verbetes em 7 grupos (infra, estruturas, grafos, matemática, strings,
+   geometria e técnicas). Pela proposta, 26 vêm da biblioteca do Neovim, e 5
+   são escritos no popis: hash do arquivo, ordenação topológica, hashing de
+   string, trie e mochila. Ampliações vêm depois, em tasks por tópico.
 
 ## Decisões para o dono
 
