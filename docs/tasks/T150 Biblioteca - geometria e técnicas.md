@@ -87,8 +87,8 @@ para escapar da guarda e não põe exceção por conta própria.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T150): specify library geometry and techniques`
-- [ ] tests — `test(T150): add failing tests for library geometry and techniques`
-- [ ] behaviour — `feat(T150): implement library geometry and techniques`
+- [x] tests — `test(T150): add failing tests for library geometry and techniques`
+- [x] behaviour — `feat(T150): implement library geometry and techniques`
 - [ ] quality — `chore(T150): …`
 - [ ] docs — `docs(T150): record library geometry and techniques log`
 
@@ -111,3 +111,16 @@ para escapar da guarda e não põe exceção por conta própria.
   ampliação.
 - **2026-12-19.** Os testes dos grupos ficam dentro das pastas dos grupos, para
   não editar os testes compartilhados com T148 e T149.
+- 2026-12-19 — BLOCKED (batch, owner): a guarda contra cópia (T145, limite de
+  100 n-gramas em comum) reprova os três verbetes de geometria:
+  `point` 117 (24%), `convex-hull` 151 (18%) e `polygon-area` 117 (21%). O
+  trecho em comum é o `struct Point` de `point.cpp` (88 tokens de `T dot(Point o)
+  const …` até `dist2()`, e 43 nos operadores `+` e `-`), a forma usual desse
+  tipo. O casco e a área só reprovam porque o `code` deles carrega o `Point`
+  (AC-3): sozinhos teriam 34 (o `stable_sort` dos índices) e 0. O código é o do
+  dono em `~/.config/nvim/lib/geometry/`; nada foi reescrito e nenhuma exceção
+  foi criada. **Recomendado:** o dono liberar `point`, `convex-hull` e
+  `polygon-area` em `src/lib/guard/allowed.ts`, como o `lazy-segtree` na T146.
+  Estado: AC-1, AC-3, AC-4 e AC-5 implementados; em `src/lib`, 81 testes passam
+  e só o da guarda falha; `tsc --noEmit` passa. **Falta:** a liberação (commit
+  `chore(T150)`), o passo de qualidade (`npm run check`) e o de docs.
