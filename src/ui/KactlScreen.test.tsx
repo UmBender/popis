@@ -702,3 +702,36 @@ describe("KactlScreen in the app", () => {
     expect(screen.getByRole("button", { name: "C++" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
+
+// T142 AC-3: the KACTL note shows "Quando não usar" after "Quando usar", and
+// "Entrada e saída" after "Complexidade" and before the visuals.
+describe("KactlScreen heuristic pilot blocks", () => {
+  const before = (a: Element, b: Element) =>
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it("T142 AC-3 note with whenNot and io shows both blocks in heuristic order", () => {
+    const note = kactlNotes.kactlEntryNote("graph", "dinic");
+    openAt("#kactl/graph/dinic");
+
+    const card = article(entryAt("graph", "dinic").name);
+    const whenNot = within(card).getByTestId("kactl-note-when-not");
+    const io = within(card).getByTestId("kactl-note-io");
+    expect(whenNot.textContent).toContain("Quando não usar");
+    expect(whenNot.textContent).toContain(note?.whenNot ?? "missing whenNot");
+    expect(io.textContent).toContain("Entrada e saída");
+    expect(within(io).getByTestId("kactl-io-text").textContent).toBe(note?.io);
+
+    expect(before(within(card).getByTestId("kactl-note-when"), whenNot)).toBe(true);
+    expect(before(within(card).getByTestId("kactl-code"), io)).toBe(true);
+    expect(before(io, within(card).getByTestId("kactl-visuals"))).toBe(true);
+  });
+
+  it("T142 AC-3 note without whenNot and io shows neither block", () => {
+    openAt("#kactl/graph/floydwarshall");
+
+    const card = article(FLOYD.name);
+    expect(within(card).getByTestId("kactl-note-when")).toBeTruthy();
+    expect(within(card).queryByTestId("kactl-note-when-not")).toBeNull();
+    expect(within(card).queryByTestId("kactl-note-io")).toBeNull();
+  });
+});
