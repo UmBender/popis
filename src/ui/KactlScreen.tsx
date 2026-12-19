@@ -420,6 +420,12 @@ function EntryPage({ entry }: { readonly entry: KactlEntry }): ReactNode {
           <p>{note.when}</p>
         </section>
       )}
+      {note?.whenNot !== undefined && (
+        <section className="ref-block" data-testid="kactl-note-when-not">
+          <h3>Quando não usar</h3>
+          <p>{note.whenNot}</p>
+        </section>
+      )}
       {entry.kind === "full" ? (
         <Published entry={entry} note={note} />
       ) : (
@@ -433,6 +439,14 @@ function NoteDetails({ note }: { readonly note: KactlEntryNote | undefined }): R
   if (note === undefined) return null;
   return (
     <>
+      {note.io !== undefined && (
+        <section className="ref-block" data-testid="kactl-note-io">
+          <h3>Entrada e saída</h3>
+          <p className="ref-io-contract" data-testid="kactl-io-text">
+            {note.io}
+          </p>
+        </section>
+      )}
       <VisualBlocksSection visuals={note.visuals} defaultLang="cpp" testId="kactl-visuals" />
       {note.explain !== undefined && (
         <section className="ref-block" data-testid="kactl-note-explain">

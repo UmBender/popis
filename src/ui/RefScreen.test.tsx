@@ -509,3 +509,44 @@ describe("RefScreen T101 coverage and edge navigation", () => {
     expect(within(lbCard).queryByTestId("ref-visuals")).toBeNull();
   });
 });
+
+// T142 AC-2: "Quando não usar" after "Quando usar", and "Entrada e saída" after
+// "Complexidade" and before the visuals; entries without the fields show neither.
+describe("RefScreen heuristic pilot blocks", () => {
+  const before = (a: Element, b: Element) =>
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it("T142 AC-2 entry with whenNot and io shows both blocks in heuristic order", () => {
+    const clz = CPP.find((e) => e.id === "clz")!;
+    history.replaceState(null, "", "/#cpp/clz");
+    render(<RefScreen lang="cpp" />);
+
+    const card = entryArticle(clz.title);
+    const whenNot = within(card).getByTestId("ref-when-not");
+    const io = within(card).getByTestId("ref-io-contract");
+    expect(whenNot.textContent).toBe(clz.whenNot);
+    expect(io.textContent).toBe(clz.io);
+    expect(within(card).getByRole("heading", { name: "Quando não usar" })).toBeTruthy();
+    expect(within(card).getByRole("heading", { name: "Entrada e saída" })).toBeTruthy();
+
+    const when = within(card).getByTestId("ref-when");
+    const complexity = within(card).getByTestId("ref-complexity");
+    const visuals = within(card).getByTestId("ref-visuals");
+    expect(before(when, whenNot)).toBe(true);
+    expect(before(whenNot, within(card).getByTestId("ref-signature"))).toBe(true);
+    expect(before(complexity, io)).toBe(true);
+    expect(before(io, visuals)).toBe(true);
+    expect(io.className).toContain("ref-io-contract");
+  });
+
+  it("T142 AC-2 entry without whenNot and io shows neither block", () => {
+    history.replaceState(null, "", "/#cpp/lower_bound");
+    render(<RefScreen lang="cpp" />);
+
+    const card = entryArticle(titleOf("lower_bound"));
+    expect(within(card).queryByTestId("ref-when-not")).toBeNull();
+    expect(within(card).queryByTestId("ref-io-contract")).toBeNull();
+    expect(within(card).queryByRole("heading", { name: "Quando não usar" })).toBeNull();
+    expect(within(card).queryByRole("heading", { name: "Entrada e saída" })).toBeNull();
+  });
+});

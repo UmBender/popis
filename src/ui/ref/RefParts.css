@@ -318,6 +318,14 @@
   overflow-wrap: anywhere;
 }
 
+/* T142: the io contract keeps one line per checklist item (ADR-T142-1). */
+.ref-io-contract {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .ref-examples {
   display: flex;
   flex-direction: column;

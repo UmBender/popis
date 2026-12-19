@@ -63,6 +63,10 @@ export type Entry = {
   readonly link?: string;
   /** When to reach for it (ADR-T62-1). */
   readonly when: string;
+  /** When not to reach for it, and what to use instead (ADR-T142-1). */
+  readonly whenNot?: string;
+  /** Input and output contract: lines `Entrada:`, `Saída:`, `Bordas:`, `Efeitos:` (ADR-T142-1). */
+  readonly io?: string;
   /** Complete examples with the output recorded by the oracle (ADR-T62-1). */
   readonly examples: readonly Example[];
   /** How it works and why the output is what it is (ADR-T62-1). */

@@ -338,12 +338,20 @@ print(dict(zip(nomes, [7])))`,
 good = [lambda i=i: i for i in range(3)]
 print([f() for f in bad], [f() for f in good])`,
     pitfalls: [
-      "Closures capturam a variável i por referência, então todas as lambdas veem o último valor do laço.",
-      "Fixe o valor atual num argumento padrão como lambda i=i: ...",
+      "Todas as lambdas do laço devolvem o mesmo valor → a closure guarda a variável i, não o valor, e só lê i quando é chamada → fixe o valor na criação com lambda i=i: i ou com uma função fábrica.",
+      "Uma chamada com um argumento a mais muda o resultado sem erro → com lambda i=i, o i virou parâmetro e o argumento posicional o sobrescreve → use functools.partial ou uma fábrica def vezes(k) quando a função recebe argumentos.",
     ],
     tags: ["lambda", "closure", "escopo", "laço", "armadilha"],
     link: `${REF}faq/programming.html#why-do-lambdas-defined-in-a-loop-with-different-values-all-return-the-same-result`,
     when: "Consulte ao criar funções ou lambdas dentro de um laço.",
+    whenNot:
+      "Não precisa de nada disso quando a lambda é chamada na mesma volta do laço, como em sorted(a, key=lambda x: x[k]) dentro do corpo. Prefira functools.partial ou uma função fábrica ao i=i quando a função recebe argumentos posicionais.",
+    io: [
+      "Entrada: uma lambda ou def criada num laço ou numa compreensão, que usa a variável do laço ou outra variável de fora.",
+      "Saída: a função lê a variável na hora da chamada, não na hora em que foi criada; com i=i, o valor da criação fica guardado no padrão.",
+      "Bordas: depois do laço, todas veem o último valor (2 em range(3)); se o laço não roda nenhuma vez, não há funções; numa compreensão, a variável não existe fora dela, mas as closures a enxergam do mesmo jeito.",
+      "Efeitos: nenhum na criação; num for comum, reatribuir a variável depois do laço (i = 99) muda o que as funções sem i=i devolvem.",
+    ].join("\n"),
     examples: [
       {
         title: "Tabela de operações",
@@ -361,6 +369,32 @@ print([f(1) for f in ops.values()])`,
     ],
     explain:
       "A lambda busca k quando é chamada, e no fim do laço ele vale 10 para todas. Criando cada função dentro de outra, cada uma guarda o seu próprio k.",
+    visuals: [
+      {
+        kind: "annotated",
+        title: "Captura da variável contra captura do valor",
+        lang: "python",
+        rows: [
+          {
+            code: "bad = [lambda: i for i in range(3)]",
+            note: "Cada lambda guarda a variável i da compreensão, não o valor daquela volta.",
+          },
+          {
+            code: "good = [lambda i=i: i for i in range(3)]",
+            note: "O padrão i=i é avaliado na criação, então cada lambda leva o seu valor.",
+          },
+          {
+            code: "print([f() for f in bad], [f() for f in good])",
+            note: "Na chamada, a compreensão já terminou com i = 2.",
+          },
+          {
+            code: "[2, 2, 2] [0, 1, 2]",
+            note: "bad vê o último valor; good, o valor de cada volta.",
+            kind: "output",
+          },
+        ],
+      },
+    ],
   },
   {
     id: "modify_while_iterating",

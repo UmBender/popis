@@ -634,7 +634,9 @@ int main() {
     signature: "unordered_map<K, V, Hash> m;  m.reserve(n);",
     complexity: [
       ["m[k] / find / erase", "O(1) médio, O(n) no pior caso"],
+      ["insert com rehash", "O(n), O(1) amortizado"],
       ["reserve(n)", "O(n)"],
+      ["memória", "um nó alocado por elemento mais o vetor de buckets"],
     ],
     example: c`struct H { size_t operator()(uint64_t x) const {
   x += 0x9e3779b97f4a7c15; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
@@ -643,14 +645,23 @@ unordered_map<long long, int, H> m;
 m[5] = 1;
 cout << m.count(5) << ' ' << m.count(6) << '\n';`,
     pitfalls: [
-      "Testes anti-hash do Codeforces derrubam o hash padrão para O(n) por operação, então use um hash como o splitmix64.",
-      "Some um valor do relógio ao x dentro do hash para que o teste não preveja as colisões.",
-      "Com chaves pequenas e densas, um vector é mais rápido.",
+      "TLE nos testes anti-hash do Codeforces → o hash padrão de inteiros é a identidade e o teste põe todas as chaves no mesmo bucket, O(n) por operação → use um hash como o splitmix64 somado a um valor do relógio.",
+      "Iterador inválido depois de inserir num laço → a inserção pode disparar um rehash, que invalida todos os iteradores → chame reserve(n) antes ou guarde chaves em vez de iteradores.",
+      "O mapa cresce só de consultar → m[k] insere k com V() quando a chave falta → teste a presença com count ou find.",
+      "Mais lento que o esperado com chaves pequenas e densas → hash, nós alocados e cache ruim custam mais que indexar → use um vector indexado pela chave.",
     ],
     tags: ["hash", "anti-hash", "tabela hash", "splitmix64", "dicionário"],
     pair: "py/dict_antihash",
     link: `${REF}container/unordered_map`,
     when: "Use quando só precisa buscar por chave, sem ordem, e o O(log n) do map está caro.",
+    whenNot:
+      "Não use se precisa percorrer as chaves em ordem ou achar a vizinha mais próxima (use map com lower_bound), se as chaves são inteiros pequenos e densos (use vector) ou se não há hash resistente para a chave num juiz com testes anti-hash (use map).",
+    io: [
+      "Entrada: chave K com hash (std::hash ou um functor como o splitmix64) e operator==; aceita qualquer valor de K, inclusive negativos.",
+      "Saída: m[k] devolve V&; find devolve um iterador, ou end() se a chave não existe; count devolve 0 ou 1.",
+      "Bordas: m[k] com chave ausente cria o par com V() em silêncio; no mapa vazio, begin() == end(); a ordem do percurso não é definida e muda entre compiladores e depois de um rehash.",
+      "Efeitos: um rehash (quando size() passa de bucket_count() · max_load_factor()) invalida todos os iteradores, mas não ponteiros nem referências aos elementos; erase invalida só o elemento apagado.",
+    ].join("\n"),
     examples: [
       {
         title: "Pares com soma alvo em O(n)",
@@ -682,6 +693,28 @@ int main() {
     ],
     explain:
       "Para cada x, o mapa diz quantos complementos já apareceram, o que conta cada par uma vez: 4 pares somam 8. O hash soma um valor do relógio, mas a resposta não depende da ordem interna do mapa.",
+    visuals: [
+      {
+        kind: "diagram",
+        title: "Buckets de um unordered_map",
+        caption:
+          "O hash da chave escolhe o bucket. Chaves no mesmo bucket formam uma lista, e a busca nele é linear: é isso que o teste anti-hash explora.",
+        diagram: {
+          type: "memory",
+          cells: [
+            { value: "vazio", label: "b0", state: "free" },
+            { value: "5", label: "b1", state: "used" },
+            { value: "12, 7", label: "b2", state: "warning" },
+            { value: "vazio", label: "b3", state: "free" },
+            { value: "9", label: "b4", state: "used" },
+          ],
+          ranges: [
+            { from: 0, to: 5, label: "bucket_count() = 5", tone: "muted", position: "bottom" },
+          ],
+          markers: [{ index: 2, label: "colisão", tone: "warning", position: "top" }],
+        },
+      },
+    ],
   },
   {
     id: "bitset",
