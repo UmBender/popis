@@ -121,6 +121,15 @@ Em 2026-12-17:
 5. **Agenda de contests:** continua como está.
 6. **Escopo do núcleo (B3):** em aberto.
 
+Em 2026-12-19:
+
+7. **Padrão editorial dos verbetes:** a biblioteca é construída já seguindo a
+   [[Heurística para notas da Referência]], com o que o piloto
+   ([[T142 Referência - piloto da heurística de notas]]) aprendeu, em vez de
+   melhorar o KACTL que vai sair (a
+   [[T143 KACTL - template, complexidade e exemplo na página do algoritmo]] foi
+   `dropped`). Ver *Padrão dos verbetes*.
+
 ## Decisões para o dono
 
 1. **Origem do código.** Escrever a biblioteca do zero no popis, curar o
@@ -141,6 +150,38 @@ Em 2026-12-17:
    também sai?
 6. **Escopo do núcleo (B3).** A lista sugerida está na ideia B3. Algum tópico
    entra ou sai?
+
+## Padrão dos verbetes
+
+Decidido pelo dono em 2026-12-19 (*Respostas do dono*, item 7). Vale para B1
+(o que o tipo `LibraryEntry` guarda), B3 (o que cada verbete traz) e B4 (como
+a página mostra).
+
+- **Arquétipo.** Cada verbete declara um dos 5 arquétipos da heurística:
+  Estrutura, Algoritmo, Linguagem, Matemática/Bits ou Infra/Template. O
+  template do contest e o hash do arquivo são Infra/Template e ficam fora da
+  rubrica. A rubrica de cada arquétipo vira teste em todo verbete, não só num
+  piloto.
+- **Cartão de decisão.** `when` e `whenNot`: quando usar, e quando não usar
+  com a alternativa direta, de preferência outro verbete da biblioteca.
+- **Contrato de entrada e saída.** Campo `io` em texto livre, com as linhas
+  `Entrada:`, `Saída:`, `Bordas:` e `Efeitos:` (ADR-T142-1). No piloto, foi o
+  bloco que mais achou o que faltava: `s == t` no fluxo, `m[k]` que cria a
+  chave, rehash que invalida iteradores.
+- **Complexidade** obrigatória, de tempo e de memória, sempre num bloco
+  próprio da página.
+- **Template.** O código aparece no bloco **Template**, com **copiar**.
+- **Exemplo de uso** logo depois do template, **colapsável** (fechado por
+  padrão, porque pode ser grande). É um `int main()` que usa o verbete, com a
+  saída gravada pelo `lib:oracle`, nunca escrita à mão.
+- **Visual** que explique o mecanismo, escolhido pela árvore de decisão da
+  heurística. Fica o diagrama `graph`, priorizado na decisão 4 da heurística,
+  para os verbetes de grafo e fluxo.
+- **Armadilhas** no formato `sintoma → causa → como evitar`.
+- **Origem.** O cabeçalho da biblioteca do Neovim (*Title*, *Description*,
+  *Usage*, *Complexity*, *Verify*) já cobre parte disso. Ao importar, o
+  *Usage* vira `io` e exemplo, e `whenNot`, armadilhas e visual são escritos
+  em português no popis.
 
 ## Ideias
 

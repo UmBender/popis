@@ -141,3 +141,12 @@ checklist por arquétipo:
 | 6 | Armadilhas no formato **Sintoma → Causa → Como evitar** (Bloco 5)? | mudar o tipo de `pitfalls` / texto no formato | **texto no formato** no piloto (2026-12-19): `pitfalls` continua `string[]`; mudar o tipo só se o piloto provar a necessidade |
 
 O piloto é a [[T142 Referência - piloto da heurística de notas]].
+
+## Desdobramento (2026-12-19)
+
+Depois do piloto, o dono decidiu que a heurística **não** é aplicada ao
+KACTL, que sai do app (B7 de [[Biblioteca e computação competitiva próprias]]).
+Ela passa a ser o padrão editorial dos verbetes da **biblioteca própria**,
+desde a construção. A auditoria por lotes do passo 4 do plano vale só para
+C++ e Python. O achado 5 do piloto (falta custo na nota do KACTL) deixa de
+importar: na biblioteca, a complexidade é obrigatória no cabeçalho.

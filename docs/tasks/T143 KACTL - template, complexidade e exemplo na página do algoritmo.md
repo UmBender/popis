@@ -1,7 +1,7 @@
 ---
 id: T143
 title: KACTL - template, complexidade e exemplo na página do algoritmo
-status: todo
+status: dropped
 branch: task/T143-kactl-template-example
 depends_on: [T142]
 adrs: [ADR-T143-1]
@@ -117,3 +117,11 @@ Decisões do dono (2026-12-19):
 ## Log
 
 - **2026-12-19.** Nota criada a partir da revisão do dono no piloto da T142.
+- **2026-12-19, `dropped`.** O dono decidiu não melhorar a página do KACTL: o
+  KACTL sai do app (B7, aceita em [[Biblioteca e computação competitiva próprias]]),
+  então o trabalho seria feito duas vezes. As exigências desta nota (bloco
+  **Template**, **Complexidade** sempre num bloco próprio, **exemplo
+  colapsável** logo depois do template, com saída gravada pelo oráculo) passam
+  a valer para a página da Biblioteca (B4) e para o formato dos verbetes (B1,
+  B3), junto com a [[Heurística para notas da Referência]]. Nenhuma task
+  depende desta.
