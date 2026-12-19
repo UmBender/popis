@@ -127,3 +127,9 @@ para escapar da guarda e não põe exceção por conta própria.
   `{ id: "z-function", reason: "..." }` em `src/lib/guard/allowed.ts` (fora de
   *Files owned*), como no `lazy-segtree` da T146. Alternativa: escrever o
   verbete no popis com `origin: "popis"`, o que muda o AC-1.
+- 2026-12-19 — BLOCKED (batch, owner): sessão nova, sem liberação em
+  `src/lib/guard/allowed.ts` nem resposta no plano; o bloqueio acima continua.
+  Conferido no commit de comportamento: `tsc --noEmit`, `vite build`, ESLint e
+  Prettier dos arquivos da task passam, sem `todo`; no `vitest run` inteiro,
+  7222 testes passam, 2 são pulados e só o da guarda falha. Depois da
+  liberação restam o `npm run check` final e o passo de docs.
