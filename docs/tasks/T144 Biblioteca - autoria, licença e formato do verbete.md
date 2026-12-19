@@ -1,7 +1,7 @@
 ---
 id: T144
 title: Biblioteca - autoria, licença e formato do verbete
-status: in-progress
+status: review
 branch: task/T144-library-entry-format
 depends_on: []
 adrs: [ADR-T144-1]
@@ -100,9 +100,9 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
 - [x] spec — `docs(T144): specify library entry format`
 - [x] tests — `test(T144): add failing tests for library entry format`
 - [x] models — `feat(T144): add library entry format types`
-- [ ] behaviour — `feat(T144): implement library entry format`
-- [ ] quality — `chore(T144): …`
-- [ ] docs — `docs(T144): record library entry format log`
+- [x] behaviour — `feat(T144): implement library entry format`
+- [x] quality — `chore(T144): cover a missing io contract in the rubric`
+- [x] docs — `docs(T144): record library entry format log`
 
 ## Log
 
@@ -115,3 +115,14 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
 - **2026-12-19.** UNATTENDED CHOICE: a linha
   `// SPDX-License-Identifier: MIT` é conferida em `src/lib/entries.test.ts`,
   não pela `rubric`.
+- **2026-12-19.** Implementados `rubric` e `joinEntries`, sem desvio do spec.
+  `npm run check` verde (417 arquivos, 7190 testes, 2 pulados que já existiam).
+  Cobertura de `src/lib/`: 100% de linhas, instruções e funções. Nenhuma tela
+  mudou, então não houve E2E.
+- **2026-12-19.** O passo de qualidade não precisou de refatoração: só ganhou
+  o teste `rubric reports each of the four io lines when io is missing`, que
+  cobre o ramo de `io` ausente.
+- **2026-12-19.** Pendência: `src/lib/**` ainda não tem limiar de cobertura no
+  `vite.config.ts`, que fica fora de *Files owned*. Recomendado adicionar na
+  integração.
+- **2026-12-19.** Verificação manual para o dono: ler o ADR-T144-1.
