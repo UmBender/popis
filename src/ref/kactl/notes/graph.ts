@@ -6,9 +6,18 @@ export const GRAPH_NOTES: Readonly<Record<string, KactlEntryNote>> = {
     when: "Fluxo máximo em redes gerais, corte mínimo ou emparelhamento máximo em grafo bipartido.",
     explain:
       "Alterna BFS para montar o grafo de níveis e DFS com ponteiro atual (ptr) para enviar fluxos bloqueantes. Usa scaling de potência de 2 (lim = 1 << 30) para melhorar o pior caso.",
+    whenNot:
+      "Não use quando as arestas têm custo e você quer o fluxo mais barato (use MinCostMaxFlow), para emparelhamento bipartido sem capacidades (HopcroftKarp já devolve o par de cada vértice) ou para o corte mínimo global, sem fonte e sorvedouro fixos (use GlobalMinCut).",
+    io: [
+      "Entrada: Dinic(n) com vértices de 0 a n-1; addEdge(a, b, c, rcap = 0) com capacidades c ≥ 0 em ll; arestas paralelas são aceitas; calc(s, t) com s != t.",
+      "Saída: calc devolve o fluxo máximo em ll; depois dele, e.flow() dá o fluxo de cada aresta e leftOfMinCut(v) diz se v fica do lado de s no corte mínimo.",
+      "Bordas: t inalcançável dá 0; com s == t, calc entra em laço infinito; aresta de capacidade 0 nunca recebe fluxo.",
+      "Efeitos: calc consome as capacidades residuais (e.c); uma segunda chamada com o mesmo s e t parte do fluxo já enviado e devolve 0.",
+    ].join("\n"),
     pitfalls: [
-      "Em grafos não direcionados, passe rcap = cap em addEdge(a, b, cap, cap).",
-      "Se as capacidades cabem em 32 bits mas a soma passa de 2^31 - 1, use long long no retorno de calc().",
+      "Fluxo menor que o esperado em grafo não direcionado → addEdge(a, b, c) cria só a aresta de a para b, com a volta de capacidade 0 → passe rcap = c em addEdge(a, b, c, c).",
+      "Resposta estourada ou negativa → calc devolve ll, mas guardar o retorno em int corta somas acima de 2^31 - 1 → guarde o resultado de calc() em long long.",
+      "leftOfMinCut devolve false para todos os vértices → ele lê os níveis da última BFS de calc → chame leftOfMinCut só depois de calc(s, t).",
     ],
     visuals: [
       {

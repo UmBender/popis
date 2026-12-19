@@ -432,6 +432,15 @@ function EntryPage({ entry }: { readonly entry: Entry }): ReactNode {
         </p>
       </section>
 
+      {entry.whenNot !== undefined && (
+        <section className="ref-block">
+          <h3>Quando não usar</h3>
+          <p className="ref-when" data-testid="ref-when-not">
+            {entry.whenNot}
+          </p>
+        </section>
+      )}
+
       <section className="ref-block">
         <h3>Como utilizar</h3>
         <pre className="ref-signature" data-testid="ref-signature">
@@ -491,6 +500,15 @@ function EntryPage({ entry }: { readonly entry: Entry }): ReactNode {
               </table>
             </div>
           )}
+        </section>
+      )}
+
+      {entry.io !== undefined && (
+        <section className="ref-block">
+          <h3>Entrada e saída</h3>
+          <p className="ref-io-contract" data-testid="ref-io-contract">
+            {entry.io}
+          </p>
         </section>
       )}
 

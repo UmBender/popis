@@ -85,12 +85,21 @@ int main() {
     example: c`cout << __builtin_clz(1) << ' ' << __builtin_clz(8) << ' ';
 cout << 63 - __builtin_clzll(1LL << 40) << '\n';`,
     pitfalls: [
-      "Com x = 0 o resultado é indefinido.",
-      "31 - __builtin_clz(x) é o índice do bit mais alto, igual ao __lg(x).",
+      "Resultado errado ou diferente entre máquinas com x = 0 → __builtin_clz(0) é indefinido → teste x == 0 antes ou use std::countl_zero, que devolve 32.",
+      "Bit mais alto errado para valores acima de 2^32 → __builtin_clz recebe unsigned int e corta os bits altos de um long long → use 63 - __builtin_clzll(x) em 64 bits.",
+      "Contagem de bits com um a menos → 31 - __builtin_clz(x) é o índice do bit mais alto, não quantos bits x ocupa → use 32 - __builtin_clz(x) ou std::bit_width(x).",
     ],
     tags: ["zeros à esquerda", "bit mais alto", "log2", "leading zeros"],
     link: `${REF}numeric/countl_zero`,
     when: "Use para achar o bit mais alto de um número.",
+    whenNot:
+      "Não use com um x que pode ser 0 sem tratar esse caso antes. Prefira std::countl_zero ou std::bit_width (C++20, <bit>) fora do GCC e do Clang ou quando quer o 0 definido. Para long long, use __builtin_clzll.",
+    io: [
+      "Entrada: x unsigned int (32 bits); __builtin_clzll recebe unsigned long long (64 bits); um int negativo é convertido para unsigned.",
+      "Saída: int de 0 a 31 (0 a 63 no ll), a quantidade de zeros antes do bit ligado mais alto; 31 - __builtin_clz(x) é o índice desse bit, igual a __lg(x).",
+      "Bordas: x = 0 é indefinido (varia com a CPU e o otimizador); x negativo dá 0, porque o bit de sinal está ligado; x = 1 dá 31.",
+      "Efeitos: nenhum; é uma função pura, O(1), em geral uma instrução.",
+    ].join("\n"),
     examples: [
       {
         title: "Maior potência de 2 que não passa de x",
