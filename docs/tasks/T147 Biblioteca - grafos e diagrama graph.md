@@ -1,7 +1,7 @@
 ---
 id: T147
 title: Biblioteca - grafos e diagrama graph
-status: todo
+status: in-progress
 branch: task/T147-library-graphs
 depends_on: [T146]
 adrs: []
@@ -20,9 +20,12 @@ declarativos, priorizado na decisão 4 da heurística para grafos e fluxo.
 - **AC-1** — **Verbetes:**
   - Dijkstra, BFS 0-1, ordenação topológica, SCC e Dinic, de
     `~/.config/nvim/lib/graph/`;
-  - LCA por binary lifting, de `~/.config/nvim/lib/tree/lca.cpp`.
+  - LCA em O(1) (ordem de DFS e sparse table), de `~/.config/nvim/lib/tree/lca.cpp`.
 
-  O estresse vem de `~/.config/nvim/tests/`.
+  O estresse vem de `~/.config/nvim/tests/`. Ids: `dijkstra`, `bfs01`,
+  `topo-sort`, `scc`, `dinic`, `lca`; cada um tem o estresse em
+  `src/lib/stress/graphs/<id>.cpp`.
+  *Teste:* `src/lib/entries/graphs/graphs.test.ts` (`T147 AC-1 …`).
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* da proposta e
   passa na rubrica da T144:
   - arquétipo;
@@ -34,14 +37,19 @@ declarativos, priorizado na decisão 4 da heurística para grafos e fluxo.
   - armadilhas no formato `sintoma → causa → como evitar`.
 
   O código passa pela guarda contra cópia (T145).
-  *Teste:* `src/lib/entries.test.ts`, `src/lib/guard/guard.test.ts` e
-  `src/lib/outputs.test.ts`, depois de `npm run lib:oracle -- <grupo> --write`.
+  *Teste:* `src/lib/entries/graphs/graphs.test.ts` (`T147 AC-2 …`),
+  `src/lib/entries.test.ts`, `src/lib/guard/guard.test.ts` e
+  `src/lib/outputs.test.ts`, depois de `npm run lib:oracle -- graphs --write`.
 - **AC-3** — **Diagrama `graph`** (`src/ref/visual.ts`, `src/ref/visualLayout.ts`):
   nós e arestas com direção, peso ou capacidade opcionais e destaque por tom,
   dentro do viewBox, sem rolagem em 390 px. Os verbetes de Dijkstra, ordenação
   topológica, SCC e Dinic usam o `graph`.
-  *Teste:* `src/ref/visualLayout.test.ts` e `src/ui/ref/VisualBlocks.test.tsx`
-  (`T147 AC-3 …`).
+  Tipos: `GraphNode { id, label, x, y, note?, tone? }`,
+  `GraphEdge { from, to, directed?, label?, tone? }` e
+  `GraphDiagramSpec { type: "graph", nodes, edges }`. `x` e `y` são unidades de
+  grade (sem layout automático); `label` é o peso ou a capacidade.
+  *Teste:* `src/ref/visualLayout.test.ts`, `src/ui/ref/VisualBlocks.test.tsx`
+  e `src/lib/entries/graphs/graphs.test.ts` (`T147 AC-3 …`).
 
 ### Guarda contra cópia
 
@@ -66,6 +74,7 @@ para escapar da guarda e não põe exceção por conta própria.
 
 - [ ] spec — `docs(T147): specify library graphs`
 - [ ] tests — `test(T147): add failing tests for library graphs`
+- [ ] models — `feat(T147): add graph diagram types`
 - [ ] behaviour — `feat(T147): implement library graphs`
 - [ ] quality — `chore(T147): …`
 - [ ] docs — `docs(T147): record library graphs log`
@@ -74,4 +83,15 @@ para escapar da guarda e não põe exceção por conta própria.
 
 - **2026-12-19.** Nota criada a partir de [[Biblioteca e computação competitiva próprias]], com o *Padrão dos verbetes*
   e o escopo do núcleo decididos pelo dono.
-- **Sem passo de modelos:** os tipos vêm da T144.
+- **2026-12-19.** Há passo de modelos: os tipos dos verbetes vêm da T144, mas o
+  diagrama `graph` precisa de tipos novos em `src/ref/visual.ts`.
+- 2026-12-19 — UNATTENDED CHOICE: a nota pedia "LCA por binary lifting", mas
+  `tree/lca.cpp` é ordem de DFS com sparse table (consulta O(1)). O verbete
+  importa o arquivo do dono como está e o descreve pelo que ele é; escrever
+  binary lifting seria um quinto verbete novo, fora do plano.
+- 2026-12-19 — UNATTENDED CHOICE: `directed` é por aresta (padrão `false`);
+  peso e capacidade usam o mesmo `label` em texto; arestas opostas entre o
+  mesmo par são desenhadas afastadas; laços e arestas para nós inexistentes
+  são ignorados.
+- 2026-12-19 — UNATTENDED CHOICE: a linha do comentário de `bfs01.cpp` que cita
+  o menu do Neovim não vem para o popis (a variante BFS não entra).
