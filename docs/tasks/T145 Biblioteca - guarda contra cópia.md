@@ -1,0 +1,69 @@
+---
+id: T145
+title: Biblioteca - guarda contra cópia
+status: todo
+branch: task/T145-library-copy-guard
+depends_on: [T144]
+adrs: [ADR-T145-1]
+tags: [task]
+---
+
+# T145 Biblioteca - guarda contra cópia
+
+## Goal
+
+Um teste do `check` impede que o código da biblioteca seja o KACTL ou o
+notebook do time com outros nomes, inclusive quando um agente o escreve de
+memória. Ideia B2.
+
+## Spec
+
+- **AC-1** — **Tokenizador de C++** (`src/lib/guard/tokens.ts`): separa os
+  tokens e descarta comentários e espaços. Identificadores e literais são
+  normalizados como no agrupamento do ADR-T34-1.
+  *Teste:* `src/lib/guard/tokens.test.ts` e uma propriedade em
+  `tokens.prop.test.ts`: renomear identificadores não muda os tokens
+  normalizados.
+- **AC-2** — **Impressão digital:** um script (`npm run lib:fingerprint`) gera
+  `src/lib/guard/fingerprint.json` com os hashes dos n-gramas de tokens do
+  KACTL (`src/ref/kactl/data.json`) e do notebook (`src/typing/notebook/`).
+  O teste só lê a impressão digital, então a T153 pode apagar os dados de
+  origem sem perder a guarda.
+  *Teste:* `src/lib/guard/fingerprint.test.ts`. A impressão digital commitada
+  bate com a que o script gera a partir dos dados atuais.
+- **AC-3** — **Guarda:** `src/lib/guard/guard.test.ts` falha quando um verbete
+  divide com as fontes mais que um limiar de n-gramas. Trechos abaixo de um
+  tamanho mínimo, como o `for` de uma BFS, não contam. O limiar e o tamanho do
+  n-grama ficam no `ADR-T145-1`.
+  *Teste:* uma tabela com o Dinic do KACTL renomeado (falha), o mesmo
+  algoritmo escrito de outro jeito (passa) e um trecho curto e comum (passa).
+- **AC-4** — **Exceções:** `src/lib/guard/allowed.ts` lista os casos de fronteira
+  liberados pelo dono, um a um, com o motivo. Uma exceção sem verbete
+  correspondente faz o teste falhar.
+- **AC-5** — **Orçamento:** a guarda cabe no orçamento de trabalho do
+  ADR-T66-1. *Teste:* `src/lib/guard/guard.timing.test.ts`.
+
+## Out of scope
+
+- Comparar com o cp-algorithms e o AtCoder Library, que não estão no
+  repositório. Cabe à revisão do dono.
+
+## Files owned
+
+- `src/lib/guard/*`, `scripts/lib-fingerprint.mjs`, `package.json` (script
+  `lib:fingerprint`)
+- `docs/decisions/ADR-T145-1 *.md`
+
+## Subtasks (one commit each)
+
+- [ ] spec — `docs(T145): specify library copy guard`
+- [ ] tests — `test(T145): add failing tests for library copy guard`
+- [ ] models — `feat(T145): add library copy guard types`
+- [ ] behaviour — `feat(T145): implement library copy guard`
+- [ ] quality — `chore(T145): …`
+- [ ] docs — `docs(T145): record library copy guard log`
+
+## Log
+
+- **2026-12-19.** Nota criada a partir de [[Biblioteca e computação competitiva próprias]], com o *Padrão dos verbetes*
+  e o escopo do núcleo decididos pelo dono.

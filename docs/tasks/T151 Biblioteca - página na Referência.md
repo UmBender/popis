@@ -1,0 +1,74 @@
+---
+id: T151
+title: Biblioteca - página na Referência
+status: todo
+branch: task/T151-library-page
+depends_on: [T146]
+adrs: [ADR-T151-1]
+tags: [task]
+---
+
+# T151 Biblioteca - página na Referência
+
+## Goal
+
+A pasta Referência ganha **Biblioteca**, com a navegação do KACTL (T63, T107)
+e a página de verbete do *Padrão dos verbetes*. Ideia B4. Também recebe as
+exigências do dono que vieram da T143, descartada.
+
+## Spec
+
+- **AC-1** — **Navegação:** Referência → **Biblioteca**, com tópicos (os 7
+  grupos), lista compacta, página por verbete, busca com `/` e link direto
+  `#lib/<grupo>/<id>`. A tela é a do KACTL generalizada para receber os dados
+  da biblioteca, sem duplicar componentes.
+  *Teste:* `src/ui/LibraryScreen.test.tsx`.
+- **AC-2** — **Página do verbete, nesta ordem:**
+  1. título e selo do arquétipo;
+  2. **Quando usar** e **Quando não usar**;
+  3. **Template**, com o código e **copiar**;
+  4. **Exemplo**, colapsável e fechado por padrão, logo depois do template,
+     com código, **copiar**, entrada e saída gravada;
+  5. **Complexidade**, sempre num bloco próprio, com tempo e memória;
+  6. **Entrada e saída**, com as linhas preservadas (ADR-T142-1);
+  7. **Explicação visual**;
+  8. **Armadilhas**;
+  9. **Testes** (o estresse e o link `verify`, se houver);
+  10. **Créditos e licença** (MIT).
+
+  *Teste:* `src/ui/LibraryScreen.test.tsx` (`T151 AC-2 …`), conferindo a
+  ordem pela posição no documento.
+- **AC-3** — **Carga sob demanda:** os dados entram com `import()` ao abrir a
+  Biblioteca, com um estado de carregamento. *Teste:* componente com o import
+  simulado.
+- **AC-4** — **Navegador:** `tests/e2e/library.spec.ts` abre um verbete pelo
+  link direto, abre o exemplo e copia o template. Sem rolagem horizontal em
+  390 px.
+
+## Out of scope
+
+- Treinar digitação a partir do verbete (T152).
+- Remover o KACTL (T153).
+- Caderno imprimível (B6, sem veredito).
+
+## Files owned
+
+- `src/ui/LibraryScreen.tsx`, `src/ui/LibraryScreen.test.tsx`,
+  `src/ui/KactlScreen.tsx` (generalização), `src/ui/ref/*`
+- `src/ui/shell/sections.ts` (entrada na árvore)
+- `tests/e2e/library.spec.ts`
+- `docs/decisions/ADR-T151-1 *.md`
+
+## Subtasks (one commit each)
+
+- [ ] spec — `docs(T151): specify library page`
+- [ ] tests — `test(T151): add failing tests for library page`
+- [ ] models — `feat(T151): add library page types`
+- [ ] behaviour — `feat(T151): implement library page`
+- [ ] quality — `chore(T151): …`
+- [ ] docs — `docs(T151): record library page log`
+
+## Log
+
+- **2026-12-19.** Nota criada a partir de [[Biblioteca e computação competitiva próprias]], com o *Padrão dos verbetes*
+  e o escopo do núcleo decididos pelo dono.

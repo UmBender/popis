@@ -1,0 +1,89 @@
+---
+id: T144
+title: Biblioteca - autoria, licença e formato do verbete
+status: ready
+branch: task/T144-library-entry-format
+depends_on: []
+adrs: [ADR-T144-1]
+tags: [task]
+---
+
+# T144 Biblioteca - autoria, licença e formato do verbete
+
+## Goal
+
+Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
+`LibraryEntry` que carrega o *Padrão dos verbetes* de [[Biblioteca e computação competitiva próprias]]. A rubrica da
+[[Heurística para notas da Referência]] vira uma função pura, testada em todo verbete. Ideia B1 da proposta.
+
+## Spec
+
+- **AC-1** — **ADR de autoria e licença:** `ADR-T144-1` define:
+  - o que conta como próprio: escrito no popis, ou do dono em
+    `~/.config/nvim/lib` ou no `comp` fora da lista de terceiros do
+    ADR-T34-1;
+  - a licença MIT, com o texto em `src/lib/LICENSE`;
+  - que nada é copiado nem parafraseado do KACTL, do cp-algorithms, do
+    AtCoder Library ou do notebook do time;
+  - onde os dados vivem.
+- **AC-2** — **Tipo `LibraryEntry`** (`src/lib/model.ts`):
+  - `id`, `group` (`infra`, `structures`, `graphs`, `math`, `strings`,
+    `geometry`, `techniques`), `title`;
+  - `archetype` (`structure` | `algorithm` | `language` | `math` | `infra`);
+  - origem (`popis` ou o caminho na lib do Neovim), autor, data;
+  - `code` (o template), `when`, `whenNot`, `io`;
+  - `complexity` com tempo e memória;
+  - `example` (`title`, `code`, `input?`) e a saída gravada;
+  - `visuals` (os blocos da T102), `pitfalls`, `verify` (link opcional de juiz)
+    e `stress` (o teste de estresse que o cobre).
+
+  *Teste:* `npx tsc --noEmit` e `src/lib/model.test.ts`.
+- **AC-3** — **Rubrica como função pura:** `rubric(entry)` em `src/lib/rubric.ts`
+  devolve a lista do que falta para o arquétipo, com as regras do piloto
+  (ADR-T142-1):
+  - `whenNot` e `io` com as 4 linhas;
+  - armadilhas com três partes separadas por ` → `;
+  - visual do arquétipo: **A** `memory` ou `tree`, **B** `steps` ou `graph`,
+    **C** `annotated`, **D** `bitmask`, `steps` ou tabela de casos;
+  - complexidade com tempo e memória.
+
+  `infra` só exige `when`, `code` e complexidade.
+  *Teste:* `src/lib/rubric.test.ts`, com uma tabela de verbetes válidos e
+  quase válidos por arquétipo (cada um falhando num item só).
+- **AC-4** — **Rubrica em todo verbete:** `src/lib/entries.test.ts` roda a
+  `rubric` em todos os verbetes de `src/lib/` e exige lista vazia. Com zero
+  verbetes, o teste passa e confere só o registro.
+- **AC-5** — **Pureza e cores:** os testes de pureza e de cores continuam valendo
+  para `src/lib/`. Os arquivos `.cpp` dos verbetes ficam fora dessas varreduras,
+  porque contêm C++ (por exemplo, `chrono` e constantes hexadecimais). A
+  exclusão é explícita e testada.
+  *Teste:* `tests/purity.test.ts` e `tests/colors.test.ts`.
+
+## Out of scope
+
+- Verbetes de verdade (T146–T150).
+- A guarda contra cópia (T145) e o oráculo (T146).
+- Tela (T151).
+
+## Files owned
+
+- `src/lib/model.ts`, `src/lib/model.test.ts`, `src/lib/rubric.ts`,
+  `src/lib/rubric.test.ts`, `src/lib/entries.ts`, `src/lib/entries.test.ts`,
+  `src/lib/LICENSE`
+- `tests/purity.test.ts`, `tests/colors.test.ts` (só a exclusão dos `.cpp`)
+- `AGENTS.md` (pasta `src/lib/` em *Onde as coisas ficam*)
+- `docs/decisions/ADR-T144-1 *.md`
+
+## Subtasks (one commit each)
+
+- [ ] spec — `docs(T144): specify library entry format`
+- [ ] tests — `test(T144): add failing tests for library entry format`
+- [ ] models — `feat(T144): add library entry format types`
+- [ ] behaviour — `feat(T144): implement library entry format`
+- [ ] quality — `chore(T144): …`
+- [ ] docs — `docs(T144): record library entry format log`
+
+## Log
+
+- **2026-12-19.** Nota criada a partir de [[Biblioteca e computação competitiva próprias]], com o *Padrão dos verbetes*
+  e o escopo do núcleo decididos pelo dono.

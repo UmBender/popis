@@ -131,9 +131,24 @@ Em 2026-12-19:
    `dropped`). Ver *Padrão dos verbetes*.
 8. **Escopo do núcleo (B3):** a lista sugerida em B3, sem mudanças: 31
    verbetes em 7 grupos (infra, estruturas, grafos, matemática, strings,
-   geometria e técnicas). Pela proposta, 26 vêm da biblioteca do Neovim, e 5
-   são escritos no popis: hash do arquivo, ordenação topológica, hashing de
-   string, trie e mochila. Ampliações vêm depois, em tasks por tópico.
+   geometria e técnicas). Conferido em 2026-12-19: 27 vêm da biblioteca do
+   Neovim (a ordenação topológica existe lá, em `graph/topo-sort.cpp`) e 4
+   são escritos no popis: hash do arquivo, hashing de string, trie e
+   mochila. Ampliações vêm depois, em tasks por tópico.
+
+**Tasks (2026-12-19):**
+
+- B1: [[T144 Biblioteca - autoria, licença e formato do verbete]];
+- B2: [[T145 Biblioteca - guarda contra cópia]];
+- B3, um grupo por task:
+  - [[T146 Biblioteca - oráculo, infra e estruturas]];
+  - [[T147 Biblioteca - grafos e diagrama graph]];
+  - [[T148 Biblioteca - matemática]];
+  - [[T149 Biblioteca - strings]];
+  - [[T150 Biblioteca - geometria e técnicas]];
+- B4: [[T151 Biblioteca - página na Referência]];
+- B5: [[T152 Biblioteca - digitação a partir da biblioteca]];
+- B7: [[T153 Biblioteca - saída do KACTL e do notebook]].
 
 ## Decisões para o dono
 
