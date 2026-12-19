@@ -13,4 +13,9 @@ export const ALLOWED: readonly AllowedCase[] = [
     reason:
       "the owner's own code (~/.config/nvim/lib/dsa/lazy-segtree.cpp); the shared n-grams are the standard lazy segment tree template, released by the owner in T146",
   },
+  {
+    id: "z-function",
+    reason:
+      "the owner's own code (~/.config/nvim/lib/strings/z-function.cpp); the shared n-grams are the ubiquitous standard form of the Z-function loop, released by the owner in T149",
+  },
 ];
