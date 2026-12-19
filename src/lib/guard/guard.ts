@@ -1,6 +1,7 @@
 // The copy guard: how much of an entry is in the fingerprint (ADR-T145-1).
 import type { AllowedCase } from "./allowed";
-import type { Fingerprint } from "./fingerprint";
+import { windowHashes, type Fingerprint } from "./fingerprint";
+import { locatedTokens } from "./tokens";
 
 /** A shared passage with fewer tokens than this does not count. */
 export const MIN_PASSAGE = 40;
@@ -28,15 +29,76 @@ export type GuardedEntry = {
   readonly example: { readonly code: string };
 };
 
-export function overlap(_code: string, _fingerprint: Fingerprint): Overlap {
-  throw new Error("todo");
+const parsed = new WeakMap<Fingerprint, ReadonlySet<string>>();
+
+function hashSet(fingerprint: Fingerprint): ReadonlySet<string> {
+  let set = parsed.get(fingerprint);
+  if (!set) {
+    set = new Set(fingerprint.hashes.match(/.{8}/g));
+    parsed.set(fingerprint, set);
+  }
+  return set;
+}
+
+export function overlap(code: string, fingerprint: Fingerprint): Overlap {
+  const { n } = fingerprint;
+  const known = hashSet(fingerprint);
+  const { source, tokens } = locatedTokens(code);
+  const texts = tokens.map((token) => token.text);
+  const hits = windowHashes(texts, n).map((hash) => known.has(hash));
+
+  const passages: Passage[] = [];
+  let shared = 0;
+  let covered = 0;
+  let coveredEnd = 0;
+  let first = -1;
+  // One step past the last window closes an open run.
+  for (let at = 0; at <= hits.length; at++) {
+    if (hits[at]) {
+      if (first < 0) first = at;
+      continue;
+    }
+    if (first < 0) continue;
+    const end = at - 1 + n;
+    const length = end - first;
+    if (length >= MIN_PASSAGE) {
+      shared += at - first;
+      covered += end - Math.max(first, coveredEnd);
+      coveredEnd = end;
+      const text = source.slice(tokens[first]?.start, tokens[end - 1]?.end);
+      passages.push({ text, tokens: length });
+    }
+    first = -1;
+  }
+  return { shared, similarity: tokens.length ? covered / tokens.length : 0, passages };
+}
+
+/** The start of the longest passage, on one line. */
+function excerpt(passages: readonly Passage[]): string {
+  const longest = passages.reduce((a, b) => (b.tokens > a.tokens ? b : a));
+  const line = longest.text.replace(/\s+/g, " ");
+  return line.length > 80 ? `${line.slice(0, 80)}…` : line;
 }
 
 /** One message per copied entry and per exception with no entry. */
 export function checkCopies(
-  _entries: readonly GuardedEntry[],
-  _fingerprint: Fingerprint,
-  _allowed: readonly AllowedCase[],
+  entries: readonly GuardedEntry[],
+  fingerprint: Fingerprint,
+  allowed: readonly AllowedCase[],
 ): readonly string[] {
-  throw new Error("todo");
+  const released = new Set(allowed.map((exception) => exception.id));
+  const copies = entries.flatMap((entry) => {
+    if (released.has(entry.id)) return [];
+    const [worst] = [entry.code, entry.example.code]
+      .map((code) => overlap(code, fingerprint))
+      .sort((a, b) => b.shared - a.shared);
+    if (!worst || worst.shared <= MAX_SHARED) return [];
+    const percent = Math.round(worst.similarity * 100);
+    return [
+      `${entry.id}: ${worst.shared} n-gramas em comum (${percent}%): ${excerpt(worst.passages)}`,
+    ];
+  });
+  const ids = new Set(entries.map((entry) => entry.id));
+  const orphans = [...released].filter((id) => !ids.has(id));
+  return [...copies, ...orphans.map((id) => `${id}: exceção sem verbete`)];
 }
