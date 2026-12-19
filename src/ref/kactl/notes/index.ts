@@ -12,6 +12,10 @@ export type KactlTopicNote = SectionMeta;
 /** Optional Portuguese editorial note for a KACTL algorithm (T101 AC-2, populated in T106). */
 export type KactlEntryNote = {
   readonly when?: string;
+  /** When not to reach for it, and what to use instead (ADR-T142-1). */
+  readonly whenNot?: string;
+  /** Input and output contract: lines `Entrada:`, `Saída:`, `Bordas:`, `Efeitos:` (ADR-T142-1). */
+  readonly io?: string;
   readonly explain?: string;
   readonly pitfalls?: readonly string[];
   readonly visuals?: readonly VisualBlock[];
