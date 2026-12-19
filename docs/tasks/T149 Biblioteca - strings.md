@@ -1,7 +1,7 @@
 ---
 id: T149
 title: Biblioteca - strings
-status: in-progress
+status: review
 branch: task/T149-library-strings
 depends_on: [T146]
 adrs: []
@@ -94,11 +94,11 @@ para escapar da guarda e não põe exceção por conta própria.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T149): specify library strings`
-- [ ] tests — `test(T149): add failing tests for library strings`
-- [ ] behaviour — `feat(T149): implement library strings`
-- [ ] quality — `chore(T149): …`
-- [ ] docs — `docs(T149): record library strings log`
+- [x] spec — `docs(T149): specify library strings`
+- [x] tests — `test(T149): add failing tests for library strings`
+- [x] behaviour — `feat(T149): implement library strings`
+- [x] quality — sem commit: nada a mudar (ver *Log*)
+- [x] docs — `docs(T149): record library strings log`
 
 ## Log
 
@@ -137,3 +137,13 @@ para escapar da guarda e não põe exceção por conta própria.
   ubíqua da função Z, e o código é dele; o `z-function` foi liberado em
   `src/lib/guard/allowed.ts` (`9fb275d`). A guarda passa, e os testes de
   `src/lib` estão verdes. Seguem os passos 6 e 7.
+- 2026-12-19 — Os 4 verbetes entraram (KMP e função Z importados da lib do
+  dono; hashing de string e trie escritos no popis), com saída e stress
+  gravados pelo oráculo. Os testes do grupo ficam em
+  `src/lib/entries/strings/strings.test.ts`.
+- 2026-12-19 — **Sem passo de qualidade:** depois da liberação,
+  `npm run check` ficou verde (425 arquivos, 7225 testes, build ok), não há
+  `todo` e o código novo não pede refatoração. Nenhuma tela mudou, então não
+  há E2E.
+- 2026-12-19 — *Manual checks:* o dono lê os textos em português dos 4
+  verbetes.
