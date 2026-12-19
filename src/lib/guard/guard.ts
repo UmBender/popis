@@ -40,6 +40,18 @@ function hashSet(fingerprint: Fingerprint): ReadonlySet<string> {
   return set;
 }
 
+/** The maximal runs of consecutive hits. */
+function runs(hits: readonly boolean[]): readonly { first: number; windows: number }[] {
+  const found: { first: number; windows: number }[] = [];
+  hits.forEach((hit, at) => {
+    if (!hit) return;
+    const last = found.at(-1);
+    if (last && last.first + last.windows === at) last.windows++;
+    else found.push({ first: at, windows: 1 });
+  });
+  return found;
+}
+
 export function overlap(code: string, fingerprint: Fingerprint): Overlap {
   const { n } = fingerprint;
   const known = hashSet(fingerprint);
@@ -51,24 +63,16 @@ export function overlap(code: string, fingerprint: Fingerprint): Overlap {
   let shared = 0;
   let covered = 0;
   let coveredEnd = 0;
-  let first = -1;
-  // One step past the last window closes an open run.
-  for (let at = 0; at <= hits.length; at++) {
-    if (hits[at]) {
-      if (first < 0) first = at;
-      continue;
-    }
-    if (first < 0) continue;
-    const end = at - 1 + n;
+  for (const { first, windows } of runs(hits)) {
+    const end = first + windows - 1 + n;
     const length = end - first;
-    if (length >= MIN_PASSAGE) {
-      shared += at - first;
-      covered += end - Math.max(first, coveredEnd);
-      coveredEnd = end;
-      const text = source.slice(tokens[first]?.start, tokens[end - 1]?.end);
-      passages.push({ text, tokens: length });
-    }
-    first = -1;
+    if (length < MIN_PASSAGE) continue;
+    shared += windows;
+    // Two runs closer than `n` tokens share some of them.
+    covered += end - Math.max(first, coveredEnd);
+    coveredEnd = end;
+    const text = source.slice(tokens[first]?.start, tokens[end - 1]?.end);
+    passages.push({ text, tokens: length });
   }
   return { shared, similarity: tokens.length ? covered / tokens.length : 0, passages };
 }
