@@ -190,3 +190,36 @@ describe("VisualBlocksSection", () => {
     expect(treeSvg.querySelectorAll("text").length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("T147 AC-3 graph diagram", () => {
+  it("T147 AC-3 graph diagram renders nodes, edge labels and arrows only on directed edges", () => {
+    const visuals: readonly VisualBlock[] = [
+      {
+        kind: "diagram",
+        title: "Grafo com pesos",
+        diagram: {
+          type: "graph",
+          nodes: [
+            { id: "a", label: "a", x: 0, y: 0 },
+            { id: "b", label: "b", x: 2, y: 0 },
+            { id: "c", label: "c", x: 1, y: 1 },
+          ],
+          edges: [
+            { from: "a", to: "b", directed: true, label: "4" },
+            { from: "b", to: "c", label: "9" },
+          ],
+        },
+      },
+    ];
+
+    render(<VisualBlocksSection visuals={visuals} defaultLang="cpp" testId="ref-graph" />);
+
+    const svg = within(screen.getByTestId("ref-graph")).getByRole("img");
+    expect(svg.querySelector("title")?.textContent).toBe("Grafo com pesos");
+    expect(svg.querySelectorAll("circle")).toHaveLength(3);
+    expect(svg.querySelectorAll("line")).toHaveLength(2);
+    expect(svg.querySelectorAll("line[marker-end]")).toHaveLength(1);
+    expect(svg.textContent).toContain("4");
+    expect(svg.textContent).toContain("9");
+  });
+});

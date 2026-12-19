@@ -427,3 +427,106 @@ describe("visual types and layoutDiagram", () => {
     expect(layout.shapes.filter((s) => s.kind === "rect")).toHaveLength(4);
   });
 });
+
+describe("T147 AC-3 graph diagram layout", () => {
+  const circles = (layout: DiagramLayout) => layout.shapes.filter((s) => s.kind === "circle");
+  const lines = (layout: DiagramLayout) => layout.shapes.filter((s) => s.kind === "line");
+  const texts = (layout: DiagramLayout) => layout.shapes.filter((s) => s.kind === "text");
+
+  const node = (id: string, x: number, y: number) => ({ id, label: id, x, y });
+
+  it("T147 AC-3 graph nodes sit at their explicit grid coordinates", () => {
+    const layout = layoutDiagram({
+      type: "graph",
+      nodes: [node("a", 0, 0), node("b", 1, 0), node("c", 2, 0), node("d", 0, 1)],
+      edges: [],
+    });
+
+    const [a, b, c, d] = circles(layout);
+    expect(b!.cx).toBeGreaterThan(a!.cx);
+    expect(c!.cx - b!.cx).toBe(b!.cx - a!.cx);
+    expect([b!.cy, c!.cy]).toEqual([a!.cy, a!.cy]);
+    expect(d!.cx).toBe(a!.cx);
+    expect(d!.cy).toBeGreaterThan(a!.cy);
+    expect(layout.ariaLabel).toBe("Grafo com 4 nós e 0 arestas");
+  });
+
+  it("T147 AC-3 graph edges have an arrow only when directed and stop at the nodes", () => {
+    const layout = layoutDiagram({
+      type: "graph",
+      nodes: [node("a", 0, 0), node("b", 2, 0), node("c", 1, 1)],
+      edges: [
+        { from: "a", to: "b", directed: true },
+        { from: "b", to: "c" },
+      ],
+    });
+
+    const [directed, undirected] = lines(layout);
+    const [a, b] = circles(layout);
+    expect(lines(layout)).toHaveLength(2);
+    expect(directed!.arrowEnd).toBe(true);
+    expect(undirected!.arrowEnd).not.toBe(true);
+    expect(directed!.x1).toBeGreaterThanOrEqual(a!.cx + a!.r);
+    expect(directed!.x2).toBeLessThanOrEqual(b!.cx - b!.r);
+  });
+
+  it("T147 AC-3 graph weights, capacities and tones show with theme tokens", () => {
+    const layout = layoutDiagram({
+      type: "graph",
+      nodes: [{ ...node("s", 0, 0), tone: "correct", note: "d = 0" }, node("t", 2, 0)],
+      edges: [{ from: "s", to: "t", directed: true, label: "3/10", tone: "warning" }],
+    });
+
+    const [edge] = lines(layout);
+    const [s, t] = circles(layout);
+    expect(edge!.stroke).toBe("var(--warning)");
+    expect(s!.stroke).toBe("var(--correct)");
+    expect(t!.stroke).toBe("var(--accent)");
+    expect(texts(layout).map((x) => x.text)).toEqual(
+      expect.arrayContaining(["s", "t", "3/10", "d = 0"]),
+    );
+    expectOnlyThemeTokens(layout.shapes);
+    expectWithinBounds(layout);
+  });
+
+  it("T147 AC-3 graph opposite edges are drawn apart", () => {
+    const layout = layoutDiagram({
+      type: "graph",
+      nodes: [node("a", 0, 0), node("b", 2, 0)],
+      edges: [
+        { from: "a", to: "b", directed: true, label: "1" },
+        { from: "b", to: "a", directed: true, label: "2" },
+      ],
+    });
+
+    const [there, back] = lines(layout);
+    expect(there!.y1).not.toBe(back!.y1);
+    const [one, two] = ["1", "2"].map((label) => texts(layout).find((x) => x.text === label));
+    expect(Math.abs(one!.y - two!.y)).toBeGreaterThanOrEqual(12);
+    expectWithinBounds(layout);
+  });
+
+  it("T147 AC-3 graph stays inside the viewBox and ignores loops and unknown endpoints", () => {
+    const layout = layoutDiagram({
+      type: "graph",
+      nodes: [node("a", -1, -1), { ...node("b", 3, 2), note: "nota" }],
+      edges: [
+        { from: "a", to: "a" },
+        { from: "a", to: "missing" },
+        { from: "missing", to: "b" },
+        { from: "a", to: "b", label: "7" },
+      ],
+    });
+
+    expect(lines(layout)).toHaveLength(1);
+    expectWithinBounds(layout);
+  });
+
+  it("T147 AC-3 graph with no nodes shows a placeholder", () => {
+    const layout = layoutDiagram({ type: "graph", nodes: [], edges: [] });
+
+    expect(layout.ariaLabel).toBe("Grafo vazio");
+    expect(texts(layout).map((x) => x.text)).toEqual(["(grafo vazio)"]);
+    expectWithinBounds(layout);
+  });
+});
