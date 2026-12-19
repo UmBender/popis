@@ -1,7 +1,7 @@
 ---
 title: Heurística para notas da Referência
 date: 2026-12-14
-status: awaiting-verdicts
+status: decided
 tags: [proposal]
 ---
 
@@ -133,8 +133,11 @@ checklist por arquétipo:
 
 | # | Decisão | Opções | Veredito |
 |---|---|---|---|
-| 1 | Adotar os 4 arquétipos (Estrutura, Algoritmo, Linguagem, Matemática/Bits)? | sim / ajustar | pending |
-| 2 | Criar bloco estruturado de **Contrato de I/O** (`entrada`, `pré-condições`, `saída`, `bordas`, `efeitos`) no modelo? | sim / texto livre com checklist | pending |
-| 3 | Incluir **"Quando não usar"** como campo próprio no topo do verbete? | sim / manter dentro de `when` | pending |
-| 4 | Priorizar novos diagramas `graph` e `grid` em `src/ref/visual.ts` após o piloto? | sim / depois | pending |
-| 5 | Escolher os 3–4 verbetes do piloto para validar a heurística antes de evoluir o modelo? | indicar verbetes | pending |
+| 1 | Adotar os 4 arquétipos (Estrutura, Algoritmo, Linguagem, Matemática/Bits)? | sim / ajustar | **ajustar** (2026-12-19): os 4 arquétipos valem, mais um quinto, **E. Infra/Template** (`contest`, `template-cpp`, `tex`, `badlicense`, `preprocessor-py`), que fica fora da rubrica |
+| 2 | Criar bloco estruturado de **Contrato de I/O** (`entrada`, `pré-condições`, `saída`, `bordas`, `efeitos`) no modelo? | sim / texto livre com checklist | **texto livre com checklist** no piloto (2026-12-19): um campo de texto, sem subcampos; estruturar só se o piloto provar a necessidade |
+| 3 | Incluir **"Quando não usar"** como campo próprio no topo do verbete? | sim / manter dentro de `when` | **sim** (2026-12-19): campo `whenNot`, ao lado do `when` |
+| 4 | Priorizar novos diagramas `graph` e `grid` em `src/ref/visual.ts` após o piloto? | sim / depois | **`graph` sim, `grid` depois** (2026-12-19): `dinic`, `floydwarshall`, `mincut` e `2sat` precisam do `graph`; nenhum verbete atual depende do `grid` |
+| 5 | Escolher os 3–4 verbetes do piloto para validar a heurística antes de evoluir o modelo? | indicar verbetes | **4 verbetes** (2026-12-19): `cpp/unordered_map` (A), KACTL `graph/dinic` (B), `py/late_binding_closure` (C), `cpp/clz` (D) |
+| 6 | Armadilhas no formato **Sintoma → Causa → Como evitar** (Bloco 5)? | mudar o tipo de `pitfalls` / texto no formato | **texto no formato** no piloto (2026-12-19): `pitfalls` continua `string[]`; mudar o tipo só se o piloto provar a necessidade |
+
+O piloto é a [[T142 Referência - piloto da heurística de notas]].
