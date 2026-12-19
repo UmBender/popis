@@ -51,6 +51,7 @@ const ITEMS = [
   ["ref-cpp", "C++", []],
   ["ref-py", "Python", []],
   ["ref-kactl", "KACTL", []],
+  ["ref-lib", "Biblioteca", []],
   ["contests", "Contests", []],
 ];
 
