@@ -119,3 +119,27 @@ para escapar da guarda e não põe exceção por conta própria.
   sobre o fonte sem comentários e sem espaços (contrato no AC-2).
 - **2026-12-19.** UNATTENDED CHOICE: os verbetes de `infra` também têm
   estresse, para o AC-1 valer para todos.
+- **2026-12-19.** Passo de comportamento commitado: oráculo, `loadLibrary` e os
+  7 verbetes; o oráculo passou (saída e estresse). Em `src/lib` e
+  `tests/library-chunk.test.ts`, 74 testes passam e 1 falha (a guarda). Faltam:
+  decisão do dono, depois os passos 6 (`check:full`, `test:e2e`) e 7.
+- 2026-12-19 — BLOCKED (batch, owner): a guarda contra cópia (T145) reprova
+  `lazy-segtree`: 201 n-gramas em comum (similaridade 19%, limite 100). O código
+  é `~/.config/nvim/lib/dsa/lazy-segtree.cpp` com a linha SPDX (último commit lá:
+  `0b26a64`, do dono). O fingerprint não diz de qual fonte veio cada trecho.
+  Trechos:
+  1. (60 tokens) `template <class T, T (*op)(T, T), T (*e)(), class U, T (*mapping)(U, T),
+     U (*compose)(U, U), U (*id)()> struct LazySegtree {`
+  2. (75 tokens) `for (; l < r; l >>= 1, r >>= 1) { if (l & 1) sl = op(sl, t[l++]);
+     if (r & 1) sr = op(t[--r], sr); } return op(sl, sr); } void apply(int p, U f) {`
+  3. (49 tokens) `pushPath(p); t[p] = mapping(f, t[p]); pullPath(p); } void apply(int l,
+     int r, U f) { if (l == r) return;`
+  4. (45 tokens) `a < b; a >>= 1, b >>= 1) { if (a & 1) applyNode(a++, f);
+     if (b & 1) applyNode(--b, f); }`
+
+  Os outros passam, mas `dsu` fica perto do limite (98 n-gramas, 33%);
+  `segtree` 78 (13%), `sparse-table` 58 (31%), `fenwick-tree` 40 (13%).
+  Correção recomendada: se o dono confirma que o código é dele, autorizar
+  `{ id: "lazy-segtree", reason: "..." }` em `src/lib/guard/allowed.ts` (fora de
+  *Files owned*). Senão, o dono reescreve o template na lib dele (e roda
+  `npm run lib:oracle -- structures` aqui) ou tira o verbete do escopo.
