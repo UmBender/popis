@@ -1,7 +1,7 @@
 ---
 id: T142
 title: Referência - piloto da heurística de notas
-status: review
+status: done
 branch: task/T142-reference-heuristic-pilot
 depends_on: []
 adrs: [ADR-T142-1]
