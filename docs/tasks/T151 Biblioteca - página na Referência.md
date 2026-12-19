@@ -86,3 +86,7 @@ exigências do dono que vieram da T143, descartada.
   separadas (T147–T150). UNATTENDED CHOICE: a descrição da pasta na árvore
   passa a "C++, Python, KACTL e Biblioteca". Os testes que listam as abas da
   Referência mudam o valor esperado só para incluir a aba nova (AC-1).
+- **2026-12-19.** — TEST REPAIR: `sections.test.ts` (lista de pastas e descrição
+  do grupo Referência) e `KactlScreen.test.tsx` (lista de abas) ainda
+  esperavam as três abas; o AC-1 e a escolha registrada acima pedem a aba
+  `Biblioteca` e a descrição "C++, Python, KACTL e Biblioteca".

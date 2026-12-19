@@ -66,7 +66,7 @@ describe("KactlScreen home", () => {
       within(nav)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["C++", "Python", "KACTL"]);
+    ).toEqual(["C++", "Python", "KACTL", "Biblioteca"]);
     expect(within(nav).getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
