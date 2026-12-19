@@ -111,3 +111,19 @@ para escapar da guarda e não põe exceção por conta própria.
 - **UNATTENDED CHOICE:** interfaces de hashing e trie (AC-1). Hashing com um
   só módulo (`2^61 - 1`) e base aleatória, só para `string`; trie com alfabeto
   fixo e contagens, sem busca de XOR (fica para uma ampliação).
+- 2026-12-19 — BLOCKED (batch, owner): a guarda contra cópia (T145) reprova
+  `z-function`: 134 n-gramas em comum (limite 100), similaridade 40%. O código
+  é a cópia de `~/.config/nvim/lib/strings/z-function.cpp` (mais a linha SPDX),
+  sem reescrita. Trechos que contam:
+  - 91 tokens, o fim de `zFunction`:
+    `if (i < r) z[i] = min(r - i, z[i - l]); while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++; if (i + z[i] > r) l = i, r = i + z[i]; } return z; }`
+  - 57 tokens, o mesmo laço em `zMatches`:
+    `i + z[i] < n && pat[z[i]] == text[i + z[i]]) z[i]++; if (i + z[i] > r) l = i, r = i + z[i];`
+
+  É a forma padrão da função Z. O commit de comportamento traz os 4 verbetes,
+  as saídas gravadas pelo oráculo e os stress tests passando; em `src/lib`, 77
+  testes passam e 1 falha (a guarda). Faltam os passos de qualidade e docs.
+  **Recomendado:** liberar o caso, acrescentando
+  `{ id: "z-function", reason: "..." }` em `src/lib/guard/allowed.ts` (fora de
+  *Files owned*), como no `lazy-segtree` da T146. Alternativa: escrever o
+  verbete no popis com `origin: "popis"`, o que muda o AC-1.
