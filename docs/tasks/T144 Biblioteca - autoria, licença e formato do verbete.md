@@ -99,7 +99,7 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
 
 - [x] spec — `docs(T144): specify library entry format`
 - [x] tests — `test(T144): add failing tests for library entry format`
-- [ ] models — `feat(T144): add library entry format types`
+- [x] models — `feat(T144): add library entry format types`
 - [ ] behaviour — `feat(T144): implement library entry format`
 - [ ] quality — `chore(T144): …`
 - [ ] docs — `docs(T144): record library entry format log`
