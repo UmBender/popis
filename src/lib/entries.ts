@@ -5,8 +5,22 @@ import { GROUPS, type LibraryDraft, type LibraryEntry, type LibraryGroup } from 
 /** What `entries/<group>/index.ts` exports. */
 export type GroupIndex = { readonly entries: readonly LibraryDraft[] };
 
-/** What `entries/<group>/outputs.ts` exports: the output of each example, by entry id. */
-export type GroupOutputs = { readonly outputs: Readonly<Record<string, string>> };
+/** What the oracle recorded about an entry besides its output (ADR-T146-1). */
+export type OracleCheck = {
+  /** SHA-256, hex, of the template, example, input, stress test and `test.h`. */
+  readonly source: string;
+  /** A failed stress test is never recorded. */
+  readonly stress: "passed";
+};
+
+/**
+ * What `entries/<group>/outputs.ts` exports, by entry id: the output of each
+ * example and, when written by the oracle, its checks.
+ */
+export type GroupOutputs = {
+  readonly outputs: Readonly<Record<string, string>>;
+  readonly checks?: Readonly<Record<string, OracleCheck>>;
+};
 
 /** The group folder of a registry path, "./entries/<group>/<file>.ts". */
 function groupOf(path: string): LibraryGroup {
