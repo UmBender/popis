@@ -124,3 +124,8 @@ para escapar da guarda e não põe exceção por conta própria.
   Estado: AC-1, AC-3, AC-4 e AC-5 implementados; em `src/lib`, 81 testes passam
   e só o da guarda falha; `tsc --noEmit` passa. **Falta:** a liberação (commit
   `chore(T150)`), o passo de qualidade (`npm run check`) e o de docs.
+- **2026-12-19.** Decisão do dono (triagem): o `struct Point` é a forma
+  ubíqua desse tipo, e o código é dele; `point`, `convex-hull` e
+  `polygon-area` foram liberados em `src/lib/guard/allowed.ts` (`793a6be`). A
+  guarda passa, e os testes de `src/lib` estão verdes. Seguem os passos 6 e
+  7.
