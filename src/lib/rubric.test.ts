@@ -150,6 +150,15 @@ describe("rubric", () => {
     expect(rubric(sample)).toEqual([message]);
   });
 
+  it("rubric reports each of the four io lines when io is missing", () => {
+    expect(rubric(entry("structure", { io: undefined }))).toEqual([
+      "io sem a linha Entrada:",
+      "io sem a linha Saída:",
+      "io sem a linha Bordas:",
+      "io sem a linha Efeitos:",
+    ]);
+  });
+
   it("rubric reports every missing item of an entry at once", () => {
     const sample = entry("algorithm", { when: "", whenNot: "", visuals: [] });
     expect(rubric(sample)).toEqual(["falta when", "falta whenNot", VISUAL_B]);
