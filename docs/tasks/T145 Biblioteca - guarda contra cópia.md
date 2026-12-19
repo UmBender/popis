@@ -1,7 +1,7 @@
 ---
 id: T145
 title: Biblioteca - guarda contra cópia
-status: todo
+status: in-progress
 branch: task/T145-library-copy-guard
 depends_on: [T144]
 adrs: [ADR-T145-1]
@@ -35,11 +35,12 @@ memória. Ideia B2.
   divide com as fontes mais que um limiar de n-gramas. Trechos abaixo de um
   tamanho mínimo, como o `for` de uma BFS, não contam. O limiar e o tamanho do
   n-grama ficam no `ADR-T145-1`.
-  *Teste:* uma tabela com o Dinic do KACTL renomeado (falha), o mesmo
+  *Teste:* `src/lib/guard/guard.test.ts`: uma tabela com o Dinic do KACTL renomeado (falha), o mesmo
   algoritmo escrito de outro jeito (passa) e um trecho curto e comum (passa).
 - **AC-4** — **Exceções:** `src/lib/guard/allowed.ts` lista os casos de fronteira
   liberados pelo dono, um a um, com o motivo. Uma exceção sem verbete
   correspondente faz o teste falhar.
+  *Teste:* `src/lib/guard/guard.test.ts` (exceção libera o verbete; exceção órfã é apontada).
 - **AC-5** — **Orçamento:** a guarda cabe no orçamento de trabalho do
   ADR-T66-1. *Teste:* `src/lib/guard/guard.timing.test.ts`.
 
@@ -67,3 +68,10 @@ memória. Ideia B2.
 
 - **2026-12-19.** Nota criada a partir de [[Biblioteca e computação competitiva próprias]], com o *Padrão dos verbetes*
   e o escopo do núcleo decididos pelo dono.
+- **2026-12-19.** Spec fechada no ADR-T145-1 (n = 8, trecho mínimo de 40
+  tokens, limiar de 100 n-gramas), medido antes dos testes.
+- 2026-12-19 — UNATTENDED CHOICE: limiar 100 em vez de 60. Os dois pegam o
+  Dinic renomeado; com 100 ficam 13 arquivos do dono acima, com 60 são 28.
+  O dono confere no ADR-T145-1.
+- 2026-12-19 — UNATTENDED CHOICE: o teste da impressão digital compara com as
+  fontes só enquanto elas existirem, para a T153 poder apagá-las.
