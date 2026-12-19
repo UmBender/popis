@@ -67,6 +67,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // The suite shares one window (`isolate: false`): the next file must open on the home.
+  history.replaceState(null, "", "/");
 });
 
 describe("T151 AC-1 library navigation", () => {

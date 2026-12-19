@@ -90,3 +90,7 @@ exigências do dono que vieram da T143, descartada.
   do grupo Referência) e `KactlScreen.test.tsx` (lista de abas) ainda
   esperavam as três abas; o AC-1 e a escolha registrada acima pedem a aba
   `Biblioteca` e a descrição "C++, Python, KACTL e Biblioteca".
+- **2026-12-19.** — TEST REPAIR: `coherence.test.tsx` não tinha o título do
+  grupo da aba nova (`ref-lib` → "Referência", AC-1); e o
+  `LibraryScreen.test.tsx` deixava `#lib` no endereço, o que, com
+  `isolate: false`, fazia o `leaveHome.test.tsx` abrir fora do Início.
