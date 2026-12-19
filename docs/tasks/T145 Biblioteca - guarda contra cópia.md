@@ -1,7 +1,7 @@
 ---
 id: T145
 title: Biblioteca - guarda contra cópia
-status: in-progress
+status: review
 branch: task/T145-library-copy-guard
 depends_on: [T144]
 adrs: [ADR-T145-1]
@@ -57,12 +57,12 @@ memória. Ideia B2.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T145): specify library copy guard`
-- [ ] tests — `test(T145): add failing tests for library copy guard`
-- [ ] models — `feat(T145): add library copy guard types`
-- [ ] behaviour — `feat(T145): implement library copy guard`
-- [ ] quality — `chore(T145): …`
-- [ ] docs — `docs(T145): record library copy guard log`
+- [x] spec — `docs(T145): specify library copy guard`
+- [x] tests — `test(T145): add failing tests for library copy guard`
+- [x] models — `feat(T145): add library copy guard types`
+- [x] behaviour — `feat(T145): implement library copy guard`
+- [x] quality — `chore(T145): extract run detection from the copy guard overlap`
+- [x] docs — `docs(T145): record library copy guard log`
 
 ## Log
 
@@ -75,3 +75,18 @@ memória. Ideia B2.
   O dono confere no ADR-T145-1.
 - 2026-12-19 — UNATTENDED CHOICE: o teste da impressão digital compara com as
   fontes só enquanto elas existirem, para a T153 poder apagá-las.
+- **2026-12-19.** Guarda implementada: os AC-1 a AC-5 têm teste verde. A
+  impressão digital tem 46 611 hashes (373 kB) e nenhum verbete atual passa do
+  limiar. `npm run check` verde (7209 testes, 2 pulados); o `test:timing` da
+  guarda também. Sem E2E: nenhuma tela mudou. Cobertura de `src/lib/guard`:
+  100% das linhas (o `vite.config.ts` não tem limiar para `src/lib/`, e não
+  está em *Files owned*).
+- **2026-12-19.** A guarda pronta, rodada sobre os 120 arquivos `<nome>.cpp`
+  do Neovim mais o template, repete os valores por arquivo do ADR-T145-1
+  (`simplex` 344, `manacher` 233, `lazy-segtree` 201, `suffix-automaton` 167,
+  `dinic` 81) e os 50 com algum trecho. As contagens acima do limiar diferem da
+  tabela do ADR: **11 acima de 100** (não 13) e **26 acima de 60** (não 28). A
+  causa provável é o conjunto de arquivos medido; a decisão não muda. O ADR
+  aceito não foi reescrito.
+- **Verificação manual (dono):** conferir o limiar de 100 n-gramas no
+  ADR-T145-1.
