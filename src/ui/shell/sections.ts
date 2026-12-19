@@ -30,6 +30,7 @@ export type ItemId =
   | "ref-cpp"
   | "ref-py"
   | "ref-kactl"
+  | "ref-lib"
   | "contests";
 
 export type TreeItem = {

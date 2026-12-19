@@ -5,7 +5,7 @@ import { Table } from "../common/Table";
 import { isField } from "../shell/Shell";
 import "./RefParts.css";
 
-export type RefTabId = "ref-cpp" | "ref-py" | "ref-kactl";
+export type RefTabId = "ref-cpp" | "ref-py" | "ref-kactl" | "ref-lib";
 
 export const REF_TABS: readonly GroupTab<RefTabId>[] = [
   { id: "ref-cpp", label: "C++" },
