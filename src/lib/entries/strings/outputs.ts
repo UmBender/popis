@@ -1,0 +1,25 @@
+// Recorded by `npm run lib:oracle` (ADR-T146-1). Do not edit by hand.
+export const outputs = {
+  kmp: "ocorre em 0\nocorre em 4\nmenor período: 4\n",
+  "z-function": "z: 7 1 0 0 3 1 0\nocorre em 0\nocorre em 4\n",
+  "string-hashing": "iguais\nmaior prefixo comum em 0 e 7: 4\nsufixo encontrado\n",
+  trie: "cópias de casa: 2\ncom prefixo cas: 3\ndepois de apagar: 1 3\n",
+};
+export const checks = {
+  kmp: {
+    source: "63f4f81104e3f551c3f8ae648c1f9c4f42102b7046175791c5b60e6a482bad79",
+    stress: "passed",
+  },
+  "z-function": {
+    source: "e720d560cdb4deeae7830d26d2a4ffb6491fb5826f6edcb5479c8d59bc0089ff",
+    stress: "passed",
+  },
+  "string-hashing": {
+    source: "86d5d3a35d5f38516f1ae59933027cb146c2526f2b3c45c6c6db19ea3d17fa43",
+    stress: "passed",
+  },
+  trie: {
+    source: "9cd5026e761bd9935065cfe4774aed3d19bac5c500e6016eaaf95f1d470fcc88",
+    stress: "passed",
+  },
+} as const;

@@ -1,0 +1,7 @@
+import type { LibraryDraft } from "../../model";
+import { kmp } from "./kmp";
+import { stringHashing } from "./string-hashing";
+import { trie } from "./trie";
+import { zFunction } from "./z-function";
+
+export const entries: readonly LibraryDraft[] = [kmp, zFunction, stringHashing, trie];
