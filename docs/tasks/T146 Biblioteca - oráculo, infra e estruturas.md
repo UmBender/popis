@@ -143,3 +143,6 @@ para escapar da guarda e não põe exceção por conta própria.
   `{ id: "lazy-segtree", reason: "..." }` em `src/lib/guard/allowed.ts` (fora de
   *Files owned*). Senão, o dono reescreve o template na lib dele (e roda
   `npm run lib:oracle -- structures` aqui) ou tira o verbete do escopo.
+- **2026-12-19.** Decisão do dono (triagem): o `lazy-segtree` é código dele e
+  foi liberado em `src/lib/guard/allowed.ts` (`dcb71ed`). A guarda passa, e
+  os testes de `src/lib` estão verdes. Seguem os passos 6 e 7.
