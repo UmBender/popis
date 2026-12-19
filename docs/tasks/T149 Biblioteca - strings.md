@@ -133,3 +133,7 @@ para escapar da guarda e não põe exceção por conta própria.
   Prettier dos arquivos da task passam, sem `todo`; no `vitest run` inteiro,
   7222 testes passam, 2 são pulados e só o da guarda falha. Depois da
   liberação restam o `npm run check` final e o passo de docs.
+- **2026-12-19.** Decisão do dono (triagem): o trecho em comum é a forma
+  ubíqua da função Z, e o código é dele; o `z-function` foi liberado em
+  `src/lib/guard/allowed.ts` (`9fb275d`). A guarda passa, e os testes de
+  `src/lib` estão verdes. Seguem os passos 6 e 7.
