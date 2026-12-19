@@ -1,7 +1,7 @@
 ---
 id: T146
 title: Biblioteca - oráculo, infra e estruturas
-status: in-progress
+status: review
 branch: task/T146-library-oracle-structures
 depends_on: [T144, T145]
 adrs: [ADR-T146-1]
@@ -97,16 +97,16 @@ para escapar da guarda e não põe exceção por conta própria.
 - `src/lib/outputs.test.ts`, `src/lib/stress/*` (o `test.h` e os estresses
   dos verbetes deste grupo)
 - `src/lib/entries/infra/*`, `src/lib/entries/structures/*`,
-  `src/lib/entries.ts`, `src/lib/load.ts`, `tests/library-chunk.test.ts`
+  `src/lib/entries.ts`, `src/lib/load.ts`, `src/lib/load.test.ts`, `tests/library-chunk.test.ts`
 - `docs/decisions/ADR-T146-1 *.md`
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T146): specify library oracle and structures`
-- [ ] tests — `test(T146): add failing tests for library oracle and structures`
-- [ ] behaviour — `feat(T146): implement library oracle and structures`
-- [ ] quality — `chore(T146): …`
-- [ ] docs — `docs(T146): record library oracle and structures log`
+- [x] spec — `docs(T146): specify library oracle and structures`
+- [x] tests — `test(T146): add failing tests for library oracle and structures`
+- [x] behaviour — `feat(T146): implement library oracle and structures`
+- [x] quality — `chore(T146): cover the library loader with a unit test`
+- [x] docs — `docs(T146): record library oracle and structures log`
 
 ## Log
 
@@ -146,3 +146,21 @@ para escapar da guarda e não põe exceção por conta própria.
 - **2026-12-19.** Decisão do dono (triagem): o `lazy-segtree` é código dele e
   foi liberado em `src/lib/guard/allowed.ts` (`dcb71ed`). A guarda passa, e
   os testes de `src/lib` estão verdes. Seguem os passos 6 e 7.
+- **2026-12-19.** Passo de qualidade. `npm run check:full` verde: 423 arquivos,
+  7218 testes passam e 2 são pulados; build ok; cobertura global 99,86% das
+  linhas, `src/lib/guard` 100%. `src/lib/load.ts` aparecia com 0% (só o teste de
+  build o exercitava), então entrou `src/lib/load.test.ts`, também em
+  *Files owned*. O passo 6 não exigiu mais mudanças de código, e não sobrou
+  `todo`.
+- **2026-12-19.** `npm run test:e2e`: 129 passam e 1 falha por timeout de 120 s,
+  `tests/e2e/centered-screens.spec.ts:219`, com carga da máquina perto de 25 em
+  8 núcleos. Rodado sozinho, passa em 28,5 s. A task não muda nenhuma tela, e o
+  teste não foi alterado.
+- **2026-12-19.** `src/lib/**` ainda não tem limiar de cobertura no
+  `vite.config.ts` (fora de *Files owned*); fica para o dono decidir na
+  integração.
+
+### Manual checks
+
+- Conferir o verbete do hash do arquivo com o jeito como o dono confere um
+  arquivo digitado na prova.
