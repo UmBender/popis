@@ -529,4 +529,15 @@ describe("T147 AC-3 graph diagram layout", () => {
     expect(texts(layout).map((x) => x.text)).toEqual(["(grafo vazio)"]);
     expectWithinBounds(layout);
   });
+
+  it("T147 AC-3 graph handles coincident distinct nodes without dividing by zero", () => {
+    const layout = layoutDiagram({
+      type: "graph",
+      nodes: [node("a", 1, 1), node("b", 1, 1)],
+      edges: [{ from: "a", to: "b" }],
+    });
+
+    expect(lines(layout)).toHaveLength(1);
+    expectWithinBounds(layout);
+  });
 });
