@@ -1,7 +1,7 @@
 ---
 id: T150
 title: Biblioteca - geometria e técnicas
-status: review
+status: done
 branch: task/T150-library-geometry-techniques
 depends_on: [T146]
 adrs: []
