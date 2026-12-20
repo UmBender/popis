@@ -1,7 +1,7 @@
 ---
 id: T149
 title: Biblioteca - strings
-status: review
+status: done
 branch: task/T149-library-strings
 depends_on: [T146]
 adrs: []
