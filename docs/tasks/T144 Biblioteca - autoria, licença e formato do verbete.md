@@ -1,7 +1,7 @@
 ---
 id: T144
 title: Biblioteca - autoria, licença e formato do verbete
-status: review
+status: done
 branch: task/T144-library-entry-format
 depends_on: []
 adrs: [ADR-T144-1]
