@@ -1,7 +1,7 @@
 ---
 id: T147
 title: Biblioteca - grafos e diagrama graph
-status: review
+status: done
 branch: task/T147-library-graphs
 depends_on: [T146]
 adrs: []
