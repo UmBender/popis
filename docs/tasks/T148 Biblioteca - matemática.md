@@ -1,7 +1,7 @@
 ---
 id: T148
 title: Biblioteca - matemática
-status: review
+status: done
 branch: task/T148-library-math
 depends_on: [T146]
 adrs: []
