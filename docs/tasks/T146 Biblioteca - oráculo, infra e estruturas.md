@@ -1,7 +1,7 @@
 ---
 id: T146
 title: Biblioteca - oráculo, infra e estruturas
-status: review
+status: done
 branch: task/T146-library-oracle-structures
 depends_on: [T144, T145]
 adrs: [ADR-T146-1]
