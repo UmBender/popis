@@ -1,7 +1,7 @@
 ---
 id: T150
 title: Biblioteca - geometria e técnicas
-status: in-progress
+status: review
 branch: task/T150-library-geometry-techniques
 depends_on: [T146]
 adrs: []
@@ -89,8 +89,8 @@ para escapar da guarda e não põe exceção por conta própria.
 - [x] spec — `docs(T150): specify library geometry and techniques`
 - [x] tests — `test(T150): add failing tests for library geometry and techniques`
 - [x] behaviour — `feat(T150): implement library geometry and techniques`
-- [ ] quality — `chore(T150): …`
-- [ ] docs — `docs(T150): record library geometry and techniques log`
+- [x] quality — `chore(T150): extract withPoint helper for geometry entries`
+- [x] docs — `docs(T150): record library geometry and techniques log`
 
 ## Log
 
@@ -129,3 +129,9 @@ para escapar da guarda e não põe exceção por conta própria.
   `polygon-area` foram liberados em `src/lib/guard/allowed.ts` (`793a6be`). A
   guarda passa, e os testes de `src/lib` estão verdes. Seguem os passos 6 e
   7.
+- **2026-12-20.** Passo de qualidade: extraído `withPoint` em
+  `src/lib/entries/with-point.ts` para `convex-hull` e `polygon-area`
+  (fora das pastas de grupo para não entrar na varredura de verbetes).
+  `npm run check` verde (426 arquivos, 7227 testes passando, 2 pulados,
+  build ok).
+- **2026-12-20.** *Manual checks:* ler os textos em português dos 6 verbetes.
