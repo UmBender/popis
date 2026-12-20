@@ -1,7 +1,7 @@
 ---
 id: T151
 title: Biblioteca - página na Referência
-status: review
+status: done
 branch: task/T151-library-page
 depends_on: [T146]
 adrs: [ADR-T151-1]
