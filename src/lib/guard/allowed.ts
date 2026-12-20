@@ -18,4 +18,19 @@ export const ALLOWED: readonly AllowedCase[] = [
     reason:
       "the owner's own code (~/.config/nvim/lib/strings/z-function.cpp); the shared n-grams are the ubiquitous standard form of the Z-function loop, released by the owner in T149",
   },
+  {
+    id: "point",
+    reason:
+      "the owner's own code (~/.config/nvim/lib/geometry/point.cpp); the shared n-grams are the ubiquitous standard form of the Point struct, released by the owner in T150",
+  },
+  {
+    id: "convex-hull",
+    reason:
+      "the owner's own code (~/.config/nvim/lib/geometry/); it fails only because its code embeds the Point struct, the ubiquitous standard form released with point by the owner in T150",
+  },
+  {
+    id: "polygon-area",
+    reason:
+      "the owner's own code (~/.config/nvim/lib/geometry/); it fails only because its code embeds the Point struct, the ubiquitous standard form released with point by the owner in T150",
+  },
 ];
