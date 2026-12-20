@@ -1,10 +1,9 @@
 import type { LibraryDraft } from "../../model";
 import own from "./polygon-area.cpp?raw";
-import point from "./point.cpp?raw";
 import example from "./polygon-area.example.cpp?raw";
+import { withPoint } from "../with-point";
 
-// the template shown must compile alone, so Point goes first
-const code = `${point}\n${own.replace(/^\/\/ SPDX.*\n/, "")}`;
+const code = withPoint(own);
 
 export const polygonArea: LibraryDraft = {
   id: "polygon-area",

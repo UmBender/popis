@@ -1,10 +1,9 @@
 import type { LibraryDraft } from "../../model";
 import own from "./convex-hull.cpp?raw";
-import point from "./point.cpp?raw";
 import example from "./convex-hull.example.cpp?raw";
+import { withPoint } from "../with-point";
 
-// the template shown must compile alone, so Point goes first
-const code = `${point}\n${own.replace(/^\/\/ SPDX.*\n/, "")}`;
+const code = withPoint(own);
 
 export const convexHull: LibraryDraft = {
   id: "convex-hull",
