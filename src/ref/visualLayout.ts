@@ -3,6 +3,7 @@ import type {
   DiagramMarker,
   DiagramRange,
   DiagramSpec,
+  GraphDiagramSpec,
   MemoryCell,
   MemoryDiagramSpec,
   RangeDiagramSpec,
@@ -880,6 +881,116 @@ function layoutBitmask(spec: BitmaskDiagramSpec): DiagramLayout {
   return buildLayout(width, height, ariaLabel, shapes);
 }
 
+function layoutGraph(spec: GraphDiagramSpec): DiagramLayout {
+  if (spec.nodes.length === 0) return emptyLayout("Grafo vazio", "(grafo vazio)");
+
+  const r = 18;
+  const step = 72;
+  const padX = 40;
+  const padTop = 32;
+  const padBottom = spec.nodes.some((n) => n.note !== undefined) ? 46 : 32;
+
+  const xs = spec.nodes.map((n) => n.x);
+  const ys = spec.nodes.map((n) => n.y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const spanX = (Math.max(...xs) - minX) * step;
+  const width = Math.max(200, padX * 2 + spanX);
+  const height = padTop + (Math.max(...ys) - minY) * step + padBottom;
+  const left = (width - spanX) / 2;
+  const positions = new Map(
+    spec.nodes.map((n) => [
+      n.id,
+      { cx: left + (n.x - minX) * step, cy: padTop + (n.y - minY) * step },
+    ]),
+  );
+
+  const drawn = spec.edges.filter(
+    (e) => e.from !== e.to && positions.has(e.from) && positions.has(e.to),
+  );
+  const shapes: SvgPrimitive[] = [];
+  const labels: SvgText[] = [];
+
+  for (const edge of drawn) {
+    const from = positions.get(edge.from)!;
+    const to = positions.get(edge.to)!;
+    const length = Math.hypot(to.cx - from.cx, to.cy - from.cy) || 1;
+    // Unit normal on the left of the edge, so opposite edges shift to opposite sides.
+    const nx = (to.cy - from.cy) / length;
+    const ny = (from.cx - to.cx) / length;
+    const shift = drawn.some((o) => o.from === edge.to && o.to === edge.from) ? 7 : 0;
+    const directed = edge.directed === true;
+    const seg = shortenSegment(
+      from.cx + nx * shift,
+      from.cy + ny * shift,
+      to.cx + nx * shift,
+      to.cy + ny * shift,
+      r,
+      directed ? r + 2 : r,
+    );
+    const color = toneToken(edge.tone, "var(--muted)");
+    shapes.push({
+      kind: "line",
+      ...seg,
+      stroke: color,
+      strokeWidth: 1.5,
+      ...(directed ? { arrowEnd: true } : {}),
+    });
+    if (edge.label !== undefined) {
+      labels.push({
+        kind: "text",
+        x: clamp((seg.x1 + seg.x2) / 2 + nx * 11, 14, width - 14),
+        y: clamp((seg.y1 + seg.y2) / 2 + ny * 11, 10, height - 10),
+        text: edge.label,
+        fill: toneToken(edge.tone, "var(--text)"),
+        fontSize: 11,
+        textAnchor: "middle",
+        dominantBaseline: "central",
+      });
+    }
+  }
+
+  for (const node of spec.nodes) {
+    const { cx, cy } = positions.get(node.id)!;
+    const color = toneToken(node.tone);
+    shapes.push({
+      kind: "circle",
+      cx,
+      cy,
+      r,
+      fill: "var(--surface)",
+      stroke: color,
+      strokeWidth: 1.5,
+    });
+    pushText(shapes, {
+      kind: "text",
+      x: cx,
+      y: cy,
+      text: node.label,
+      fill: "var(--text)",
+      fontSize: 13,
+      textAnchor: "middle",
+      dominantBaseline: "central",
+    });
+    if (node.note !== undefined) {
+      pushText(shapes, {
+        kind: "text",
+        x: cx,
+        y: cy + r + 13,
+        text: node.note,
+        fill: "var(--muted)",
+        fontSize: 11,
+        textAnchor: "middle",
+      });
+    }
+  }
+  // Labels go last so that no line or node covers a weight.
+  for (const label of labels) pushText(shapes, label);
+
+  const ariaLabel = `Grafo com ${String(spec.nodes.length)} nós e ${String(drawn.length)} arestas`;
+  return buildLayout(width, height, ariaLabel, shapes);
+}
+
 /** Computes bounded, deterministic SVG primitives for any DiagramSpec. */
 export function layoutDiagram(spec: DiagramSpec): DiagramLayout {
   switch (spec.type) {
@@ -891,6 +1002,8 @@ export function layoutDiagram(spec: DiagramSpec): DiagramLayout {
       return layoutSequence(spec);
     case "tree":
       return layoutTree(spec);
+    case "graph":
+      return layoutGraph(spec);
     case "bitmask":
       return layoutBitmask(spec);
   }
