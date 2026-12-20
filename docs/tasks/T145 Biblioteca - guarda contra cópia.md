@@ -1,7 +1,7 @@
 ---
 id: T145
 title: Biblioteca - guarda contra cópia
-status: review
+status: done
 branch: task/T145-library-copy-guard
 depends_on: [T144]
 adrs: [ADR-T145-1]
