@@ -46,7 +46,7 @@ describe("RefScreen header and navigation", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Referência");
     const nav = screen.getByRole("navigation", { name: "Referência" });
     const tabs = within(nav).getAllByRole("button");
-    expect(tabs.map((b) => b.textContent)).toEqual(["C++", "Python", "KACTL"]);
+    expect(tabs.map((b) => b.textContent)).toEqual(["C++", "Python", "KACTL", "Biblioteca"]);
     expect(within(nav).getByRole("button", { name: "C++" }).getAttribute("aria-pressed")).toBe(
       "true",
     );

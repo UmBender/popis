@@ -36,6 +36,7 @@ const SCREENS: readonly ItemId[] = [
   "ref-cpp",
   "ref-py",
   "ref-kactl",
+  "ref-lib",
   "contests",
 ];
 
@@ -61,7 +62,7 @@ describe("sections", () => {
       ["Shell", ["Aprender", "Comandos"]],
       ["Regex", ["Aprender", "Prática"]],
       ["Maratona", ["Ler o erro", "Caça ao WA", "STL", "Placar", "Guia"]],
-      ["Referência", ["C++", "Python", "KACTL"]],
+      ["Referência", ["C++", "Python", "KACTL", "Biblioteca"]],
       ["Agenda", ["Contests"]],
     ]);
   });
@@ -77,6 +78,7 @@ describe("sections", () => {
       ["ref-cpp", "C++", true],
       ["ref-py", "Python", true],
       ["ref-kactl", "KACTL", true],
+      ["ref-lib", "Biblioteca", true],
     ]);
   });
 
@@ -192,7 +194,7 @@ describe("groups", () => {
       ["calculo", "Cálculo", "Contas, álgebra e números"],
       ["codigo", "Código", "Digitação, Vim, GDB, Shell e Regex"],
       ["maratona", "Maratona", "Erros, WA, STL e placar"],
-      ["referencia", "Referência", "C++, Python e KACTL"],
+      ["referencia", "Referência", "C++, Python, KACTL e Biblioteca"],
       ["agenda", "Agenda", "Próximos contests"],
     ]);
   });

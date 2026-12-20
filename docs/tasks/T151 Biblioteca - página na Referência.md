@@ -1,7 +1,7 @@
 ---
 id: T151
 title: Biblioteca - página na Referência
-status: todo
+status: review
 branch: task/T151-library-page
 depends_on: [T146]
 adrs: [ADR-T151-1]
@@ -25,7 +25,10 @@ exigências do dono que vieram da T143, descartada.
   `LibraryScreen` própria. As peças comuns com o `KactlScreen` são extraídas
   para `src/ui/ref/`, sem mudar o comportamento dele. O `KactlScreen` fica
   como está até sair na T153.
-  *Teste:* `src/ui/LibraryScreen.test.tsx`.
+  *Testes:* `src/ui/LibraryScreen.test.tsx` (`T151 AC-1 …`),
+  `src/ui/ref/libraryLink.test.ts`, `src/ui/App.library.test.tsx`, e as listas
+  de abas em `src/ui/shell/sections.test.ts`, `src/ui/shell/Shell.test.tsx` e
+  `src/ui/RefScreen.test.tsx` (ganham a aba `Biblioteca`).
 - **AC-2** — **Página do verbete, nesta ordem:**
   1. título e selo do arquétipo;
   2. **Quando usar** e **Quando não usar**;
@@ -42,8 +45,9 @@ exigências do dono que vieram da T143, descartada.
   *Teste:* `src/ui/LibraryScreen.test.tsx` (`T151 AC-2 …`), conferindo a
   ordem pela posição no documento.
 - **AC-3** — **Carga sob demanda:** os dados entram com `import()` ao abrir a
-  Biblioteca, com um estado de carregamento. *Teste:* componente com o import
-  simulado.
+  Biblioteca, com um estado de carregamento. *Teste:*
+  `src/ui/LibraryScreen.test.tsx` (`T151 AC-3 …`), com o import simulado pela
+  prop `load` (ADR-T110-1). Uma falha do import mostra um aviso.
 - **AC-4** — **Navegador:** `tests/e2e/library.spec.ts` abre um verbete pelo
   link direto, abre o exemplo e copia o template. Sem rolagem horizontal em
   390 px.
@@ -61,18 +65,47 @@ exigências do dono que vieram da T143, descartada.
   extração das peças comuns), `src/ui/App.tsx` e `src/ui/shell/*` (rota
   `#lib/…` e entrada na árvore), com os testes deles
 - `tests/e2e/library.spec.ts`
+- `src/ui/App.library.test.tsx` (teste novo da rota no `App`)
 - `docs/decisions/ADR-T151-1 *.md`
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T151): specify library page`
-- [ ] tests — `test(T151): add failing tests for library page`
-- [ ] models — `feat(T151): add library page types`
-- [ ] behaviour — `feat(T151): implement library page`
-- [ ] quality — `chore(T151): …`
-- [ ] docs — `docs(T151): record library page log`
+- [x] spec — `docs(T151): specify library page`
+- [x] tests — `test(T151): add failing tests for library page`
+- [x] models — `feat(T151): add library page types`
+- [x] behaviour — `feat(T151): implement library page`
+- [x] quality — `chore(T151): map the library screen with its captures`
+- [x] docs — `docs(T151): record library page log`
 
 ## Log
 
 - **2026-12-19.** Nota criada a partir de [[Biblioteca e computação competitiva próprias]], com o *Padrão dos verbetes*
   e o escopo do núcleo decididos pelo dono.
+- **2026-12-19.** Spec detalhado. UNATTENDED CHOICE: os 7 tópicos aparecem
+  mesmo vazios ("Ainda sem verbetes"), porque os grupos chegam em tasks
+  separadas (T147–T150). UNATTENDED CHOICE: a descrição da pasta na árvore
+  passa a "C++, Python, KACTL e Biblioteca". Os testes que listam as abas da
+  Referência mudam o valor esperado só para incluir a aba nova (AC-1).
+- **2026-12-19.** — TEST REPAIR: `sections.test.ts` (lista de pastas e descrição
+  do grupo Referência) e `KactlScreen.test.tsx` (lista de abas) ainda
+  esperavam as três abas; o AC-1 e a escolha registrada acima pedem a aba
+  `Biblioteca` e a descrição "C++, Python, KACTL e Biblioteca".
+- **2026-12-19.** — TEST REPAIR: `coherence.test.tsx` não tinha o título do
+  grupo da aba nova (`ref-lib` → "Referência", AC-1); e o
+  `LibraryScreen.test.tsx` deixava `#lib` no endereço, o que, com
+  `isolate: false`, fazia o `leaveHome.test.tsx` abrir fora do Início.
+- **2026-12-19.** — TEST REPAIR: `tests/e2e/coherence.spec.ts` não tinha o
+  título do grupo da aba nova (`Biblioteca` → "Referência", AC-1).
+- **2026-12-19.** Implementado. `LibraryScreen` em `src/ui/`; `RefViewLink`,
+  `RefExternalLink` e `RefTopicList` saíram do `KactlScreen` para
+  `src/ui/ref/RefParts.tsx`, sem mudar o que ele mostra. A busca olha título,
+  id e "quando usar". `check:full` verde e `test:e2e` com 130 de 131 casos; o
+  que falhou (`coherence.spec.ts`) foi reparado e o arquivo passou sozinho.
+- **2026-12-19.** UNATTENDED CHOICE: fora de *Files owned*, a linha `ref-lib`
+  em `docs/architecture/Telas.md`, o item em `scripts/screenshots.mjs` e as
+  duas capturas em `docs/attachments/telas/2026-12-19/`. O
+  `tests/ui-proposal.test.ts` exige isso de todo item do menu.
+- **2026-12-19.** *Manual checks:* (1) olhar a aba e um verbete no computador
+  e no celular; (2) as linhas de "Entrada e saída" e "Armadilhas" mostram as
+  crases como texto (sem formatação de código); decidir se vale formatar.
+

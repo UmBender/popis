@@ -242,6 +242,7 @@ describe("T19 AC-2: unique h1 titles", () => {
     "ref-cpp": "Referência",
     "ref-py": "Referência",
     "ref-kactl": "Referência",
+    "ref-lib": "Referência",
     "compile-read": "Maratona",
     "wa-hunt": "Maratona",
     stl: "Maratona",

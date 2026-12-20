@@ -353,7 +353,7 @@ describe("grouped menu", () => {
       "Contas, álgebra e números",
       "Digitação, Vim, GDB, Shell e Regex",
       "Erros, WA, STL e placar",
-      "C++, Python e KACTL",
+      "C++, Python, KACTL e Biblioteca",
       "Próximos contests",
     ]);
   });
@@ -369,7 +369,7 @@ describe("grouped menu", () => {
       "Treino do dia, revisão e evolução",
       "Digitação, Vim, GDB, Shell e Regex",
       "Erros, WA, STL e placar",
-      "C++, Python e KACTL",
+      "C++, Python, KACTL e Biblioteca",
       "Próximos contests",
     ]);
     const folder = groupButton("Cálculo", true).closest(".tree-folder");
@@ -383,7 +383,7 @@ describe("grouped menu", () => {
       "Contas, álgebra e números",
       "Digitação, Vim, GDB, Shell e Regex",
       "12 rodadas",
-      "C++, Python e KACTL",
+      "C++, Python, KACTL e Biblioteca",
       "Próximos contests",
     ]);
   });

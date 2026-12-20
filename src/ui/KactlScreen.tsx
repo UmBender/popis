@@ -33,9 +33,12 @@ import { Highlighted } from "./Highlight";
 import {
   CopyCodeButton,
   RefBreadcrumb,
+  RefExternalLink,
   RefHeader,
   RefTopicEditorial,
+  RefTopicList,
   RefTopicPager,
+  RefViewLink,
   scrollTopIfAbove,
   topicPagerProps,
   useSlashFocus,
@@ -65,46 +68,6 @@ type Props = {
   readonly onSelectTab?: (tab: RefTabId) => void;
   readonly autoFocusTab?: boolean;
 };
-
-/** A link inside the area: it changes the view and keeps a history entry. */
-function ViewLink({
-  view,
-  onNavigate,
-  className,
-  children,
-}: {
-  readonly view: KactlView;
-  readonly onNavigate: Navigate;
-  readonly className?: string;
-  readonly children: ReactNode;
-}): ReactNode {
-  return (
-    <a
-      className={className}
-      href={kactlHref(view)}
-      onClick={(e) => {
-        e.preventDefault();
-        onNavigate(view);
-      }}
-    >
-      {children}
-    </a>
-  );
-}
-
-function External({
-  href,
-  children,
-}: {
-  readonly href: string;
-  readonly children: ReactNode;
-}): ReactNode {
-  return (
-    <a className="ref-link" href={href} target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  );
-}
 
 /** The KACTL area of the reference (T63 AC-9, T101, ADR-T63-1, ADR-T97-1). */
 export function KactlScreen({ data = KACTL_DATA, onSelectTab, autoFocusTab }: Props): ReactNode {
@@ -206,7 +169,7 @@ export function KactlScreen({ data = KACTL_DATA, onSelectTab, autoFocusTab }: Pr
           <span className="muted" data-testid="kactl-count">
             {algorithms(results.length)}
           </span>
-          <External href={treeUrl(data.commit)}>repositório</External>
+          <RefExternalLink href={treeUrl(data.commit)}>repositório</RefExternalLink>
         </div>
         <div className="ref-filters">
           <select
@@ -314,28 +277,18 @@ function Topics({
   readonly onNavigate: Navigate;
 }): ReactNode {
   return (
-    <ul className="ref-topics" aria-label="Tópicos">
-      {data.topics.map((topic) => {
-        const note = kactlTopicNote(topic.id);
-        return (
-          <li key={topic.id} className="ref-topic-item">
-            <ViewLink
-              className="ref-topic-card"
-              view={{ kind: "topic", topic: topic.id }}
-              onNavigate={onNavigate}
-            >
-              <span className="ref-topic-head">
-                <strong className="ref-topic-title">{topic.title}</strong>
-                <span className="muted ref-topic-count">{algorithms(countOf(topic))}</span>
-              </span>
-              {note?.summary !== undefined && (
-                <span className="muted ref-topic-summary">{note.summary}</span>
-              )}
-            </ViewLink>
-          </li>
-        );
-      })}
-    </ul>
+    <RefTopicList
+      topics={data.topics.map((topic) => ({
+        id: topic.id,
+        title: topic.title,
+        count: algorithms(countOf(topic)),
+        summary: kactlTopicNote(topic.id)?.summary,
+        href: kactlHref({ kind: "topic", topic: topic.id }),
+        onOpen: () => {
+          onNavigate({ kind: "topic", topic: topic.id });
+        },
+      }))}
+    />
   );
 }
 
@@ -389,13 +342,15 @@ function Row({
   const time = entry.kind === "full" ? entry.time : undefined;
   return (
     <li className="ref-entry-row">
-      <ViewLink
+      <RefViewLink
         className="ref-row-title"
-        view={{ kind: "entry", topic: entry.topic, id: entry.id }}
-        onNavigate={onNavigate}
+        href={kactlHref({ kind: "entry", topic: entry.topic, id: entry.id })}
+        onOpen={() => {
+          onNavigate({ kind: "entry", topic: entry.topic, id: entry.id });
+        }}
       >
         {entry.name}
-      </ViewLink>
+      </RefViewLink>
       {showTopic && <span className="muted ref-row-topic">{topicTitle}</span>}
       <span className="ref-row-when">{rowSummary(entry)}</span>
       {(time !== undefined || entry.kind === "link") && (
@@ -526,7 +481,7 @@ function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
         <p>
           {"Fonte: "}
           {entry.source.startsWith("http") ? (
-            <External href={entry.source}>{entry.source}</External>
+            <RefExternalLink href={entry.source}>{entry.source}</RefExternalLink>
           ) : (
             entry.source
           )}
@@ -536,7 +491,7 @@ function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
       {info !== undefined ? (
         <p>
           {"Licença: "}
-          <External href={info.url}>{info.label}</External>
+          <RefExternalLink href={info.url}>{info.label}</RefExternalLink>
         </p>
       ) : (
         <>
@@ -547,7 +502,7 @@ function Credits({ entry }: { readonly entry: KactlFull }): ReactNode {
         </>
       )}
       <p>
-        <External href={entry.url}>ver no GitHub</External>
+        <RefExternalLink href={entry.url}>ver no GitHub</RefExternalLink>
       </p>
       {entry.notice !== null && (
         <details>
@@ -576,7 +531,7 @@ function LinkOnly({
       </p>
       <NoteDetails note={note} />
       <p>
-        <External href={entry.url}>ver no GitHub</External>
+        <RefExternalLink href={entry.url}>ver no GitHub</RefExternalLink>
       </p>
     </>
   );
