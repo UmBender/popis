@@ -24,6 +24,7 @@
     "vim:oracle": "node scripts/vim-oracle.mjs",
     "library:mine": "node scripts/library-mine.mjs",
     "lib:fingerprint": "node scripts/lib-fingerprint.mjs",
+    "lib:oracle": "node scripts/lib-oracle.mjs",
     "notebook:import": "node scripts/notebook-import.mjs",
     "typing:oracle": "node scripts/typing-oracle.mjs",
     "gdb:oracle": "node scripts/gdb-oracle.mjs",

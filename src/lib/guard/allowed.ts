@@ -7,4 +7,10 @@ export type AllowedCase = {
   readonly reason: string;
 };
 
-export const ALLOWED: readonly AllowedCase[] = [];
+export const ALLOWED: readonly AllowedCase[] = [
+  {
+    id: "lazy-segtree",
+    reason:
+      "the owner's own code (~/.config/nvim/lib/dsa/lazy-segtree.cpp); the shared n-grams are the standard lazy segment tree template, released by the owner in T146",
+  },
+];
