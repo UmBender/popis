@@ -6,6 +6,11 @@ import { offending, read, sourceFiles } from "./source-files";
 const THEME = "src/ui/theme.css";
 const COLOR_LITERAL = /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?(?:[0-9a-fA-F]{2})?\b|\b(?:rgba?|hsla?)\(/;
 
+// Library entries ship C++ (hexadecimal constants, `#` directives), which this scan
+// does not govern; the TypeScript around it stays under it (ADR-T144-1).
+const isLibraryCpp = (p: string) => p.startsWith("src/lib/") && p.endsWith(".cpp");
+const scanned = (p: string) => !isLibraryCpp(p) && /\.(tsx?|css)$/.test(p);
+
 /** `--token: #value;` pairs declared in a CSS file. */
 function cssTokens(css: string): Map<string, string> {
   const tokens = new Map<string, string>();
@@ -26,8 +31,15 @@ function documentedTokens(md: string): Map<string, string> {
 }
 
 describe("colors", () => {
+  it("colour scan leaves library .cpp files out and keeps library TypeScript", () => {
+    expect(scanned("src/lib/entries/math/modpow.cpp")).toBe(false);
+    expect(scanned("src/lib/entries/math/modpow.example.cpp")).toBe(false);
+    expect(scanned("src/lib/entries/math/modpow.ts")).toBe(true);
+    expect(sourceFiles("src", scanned)).toContain("src/lib/rubric.ts");
+  });
+
   it("no colour literal outside theme.css", () => {
-    const files = sourceFiles("src", (p) => /\.(tsx?|css)$/.test(p)).filter((p) => p !== THEME);
+    const files = sourceFiles("src", scanned).filter((p) => p !== THEME);
     expect(files.flatMap((p) => offending(p, COLOR_LITERAL))).toEqual([]);
   });
 

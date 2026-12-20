@@ -17,6 +17,9 @@ TypeScript + React, com Vitest, fast-check, Testing Library e Playwright.
 - `src/gen/`: geradores de questões, um módulo por família de habilidade.
 - `src/session/`: motor da partida (timer, placar, log de tentativas).
 - `src/storage/`: persistência (`localStorage`).
+- `src/lib/`: biblioteca própria, MIT (ADR-T144-1). Um verbete por arquivo em
+  `entries/<grupo>/`, com o `.cpp`, o exemplo e o `.ts`; a `rubric` confere
+  todos.
 - `src/ui/`: componentes React. **Só aqui** entram DOM e React.
 - `tests/regressions/`: um arquivo por bug corrigido (ver *Testes de regressão*).
 - `tests/e2e/`: testes Playwright do app rodando.

@@ -1,7 +1,7 @@
 ---
 id: T144
 title: Biblioteca - autoria, licença e formato do verbete
-status: ready
+status: review
 branch: task/T144-library-entry-format
 depends_on: []
 adrs: [ADR-T144-1]
@@ -35,6 +35,8 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
     `src/lib/entries/<grupo>/outputs.ts`, juntos por `import.meta.glob` em
     `src/lib/entries.ts`. Assim, uma task de grupo não toca em arquivo de
     outro grupo.
+  *Teste:* `library licence is MIT` em `src/lib/model.test.ts` (o texto em
+  `src/lib/LICENSE`); o resto é o próprio ADR.
 - **AC-2** — **Tipo `LibraryEntry`** (`src/lib/model.ts`):
   - `id`, `group` (`infra`, `structures`, `graphs`, `math`, `strings`,
     `geometry`, `techniques`), `title`;
@@ -46,7 +48,12 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
   - `visuals` (os blocos da T102), `pitfalls`, `verify` (link opcional de juiz)
     e `stress` (o teste de estresse que o cobre).
 
-  *Teste:* `npx tsc --noEmit` e `src/lib/model.test.ts`.
+  *Teste:* `npx tsc --noEmit`; `src/lib/model.test.ts`
+  (`library model lists the seven groups in page order`,
+  `library model lists the five archetypes`,
+  `LibraryEntry carries every field of the entry standard`). O registro por
+  grupo (`joinEntries`) é provado por `library registry …` em
+  `src/lib/entries.test.ts`.
 - **AC-3** — **Rubrica como função pura:** `rubric(entry)` em `src/lib/rubric.ts`
   devolve a lista do que falta para o arquétipo, com as regras do piloto
   (ADR-T142-1):
@@ -58,15 +65,20 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
 
   `infra` só exige `when`, `code` e complexidade.
   *Teste:* `src/lib/rubric.test.ts`, com uma tabela de verbetes válidos e
-  quase válidos por arquétipo (cada um falhando num item só).
+  quase válidos por arquétipo (cada um falhando num item só):
+  `rubric accepts a complete …`, `rubric reports only … when …`.
 - **AC-4** — **Rubrica em todo verbete:** `src/lib/entries.test.ts` roda a
   `rubric` em todos os verbetes de `src/lib/` e exige lista vazia. Com zero
-  verbetes, o teste passa e confere só o registro.
+  verbetes, o teste passa e confere só o registro
+  (`every library entry passes the rubric`,
+  `every library .cpp starts with the MIT SPDX line`,
+  `every group folder of the library is a known group`).
 - **AC-5** — **Pureza e cores:** os testes de pureza e de cores continuam valendo
   para `src/lib/`. Os arquivos `.cpp` dos verbetes ficam fora dessas varreduras,
   porque contêm C++ (por exemplo, `chrono` e constantes hexadecimais). A
   exclusão é explícita e testada.
-  *Teste:* `tests/purity.test.ts` e `tests/colors.test.ts`.
+  *Teste:* `tests/purity.test.ts` e `tests/colors.test.ts`
+  (`… scan leaves library .cpp files out and keeps library TypeScript`).
 
 ## Out of scope
 
@@ -85,14 +97,32 @@ Existe uma regra única para o que pode entrar na biblioteca própria e um tipo
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T144): specify library entry format`
-- [ ] tests — `test(T144): add failing tests for library entry format`
-- [ ] models — `feat(T144): add library entry format types`
-- [ ] behaviour — `feat(T144): implement library entry format`
-- [ ] quality — `chore(T144): …`
-- [ ] docs — `docs(T144): record library entry format log`
+- [x] spec — `docs(T144): specify library entry format`
+- [x] tests — `test(T144): add failing tests for library entry format`
+- [x] models — `feat(T144): add library entry format types`
+- [x] behaviour — `feat(T144): implement library entry format`
+- [x] quality — `chore(T144): cover a missing io contract in the rubric`
+- [x] docs — `docs(T144): record library entry format log`
 
 ## Log
 
 - **2026-12-19.** Nota criada a partir de [[Biblioteca e computação competitiva próprias]], com o *Padrão dos verbetes*
   e o escopo do núcleo decididos pelo dono.
+- **2026-12-19.** UNATTENDED CHOICE: a "tabela de casos" do arquétipo `math`
+  é um bloco `steps`, sem tipo de bloco novo (ADR-T144-1).
+- **2026-12-19.** UNATTENDED CHOICE: fora `infra`, a rubrica exige ao menos
+  uma armadilha, como no piloto da T142.
+- **2026-12-19.** UNATTENDED CHOICE: a linha
+  `// SPDX-License-Identifier: MIT` é conferida em `src/lib/entries.test.ts`,
+  não pela `rubric`.
+- **2026-12-19.** Implementados `rubric` e `joinEntries`, sem desvio do spec.
+  `npm run check` verde (417 arquivos, 7190 testes, 2 pulados que já existiam).
+  Cobertura de `src/lib/`: 100% de linhas, instruções e funções. Nenhuma tela
+  mudou, então não houve E2E.
+- **2026-12-19.** O passo de qualidade não precisou de refatoração: só ganhou
+  o teste `rubric reports each of the four io lines when io is missing`, que
+  cobre o ramo de `io` ausente.
+- **2026-12-19.** Pendência: `src/lib/**` ainda não tem limiar de cobertura no
+  `vite.config.ts`, que fica fora de *Files owned*. Recomendado adicionar na
+  integração.
+- **2026-12-19.** Verificação manual para o dono: ler o ADR-T144-1.
