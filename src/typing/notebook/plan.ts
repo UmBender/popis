@@ -1,5 +1,6 @@
 import { createRng } from "../../core/rng";
 import type { LibraryEntry } from "../../lib/model";
+import { normalize } from "../../ref/search";
 import { CONTEST_START_RESULT_ID, type NotebookResult } from "../../storage/notebook";
 import type { LibraryTemplate, NotebookEdition, NotebookTemplate } from "./types";
 
@@ -8,14 +9,18 @@ export const CONTEST_START_IDS = ["contest-template", "file-hash"] as const;
 
 /** Maps own-library entries into typing templates (T152 AC-1). */
 export function libraryTemplates(entries: readonly LibraryEntry[]): LibraryTemplate[] {
-  void entries;
-  throw new Error("todo");
+  return entries.map((e) => ({
+    id: e.id,
+    category: e.group,
+    title: e.title,
+    summary: e.when,
+    code: e.code,
+  }));
 }
 
 /** Whether every contest-start entry is present in `templates`. */
 export function hasContestStart(templates: readonly Pick<LibraryTemplate, "id">[]): boolean {
-  void templates;
-  throw new Error("todo");
+  return CONTEST_START_IDS.every((id) => templates.some((t) => t.id === id));
 }
 
 /** Templates of an edition: `core` lists the core ones, `extended` lists all. */
@@ -31,15 +36,15 @@ export function categoriesOf(templates: readonly Pick<LibraryTemplate, "category
   return [...new Set(templates.map((t) => t.category))];
 }
 
-/** Templates whose title, id or summary hold every word of `query`, ignoring case. */
+/** Templates whose title, id or summary hold every word of `query`, ignoring case and accents. */
 export function searchTemplates<T extends Pick<LibraryTemplate, "id" | "title" | "summary">>(
   templates: readonly T[],
   query: string,
 ): T[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = normalize(query).split(" ").filter(Boolean);
   if (words.length === 0) return [...templates];
   return templates.filter((t) => {
-    const hay = `${plainLatex(t.title)} ${t.id} ${plainLatex(t.summary)}`.toLowerCase();
+    const hay = normalize(`${plainLatex(t.title)} ${t.id} ${plainLatex(t.summary)}`);
     return words.every((w) => hay.includes(w));
   });
 }

@@ -1,5 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Clock } from "../core/clock";
+import { loadLibrary } from "../lib/load";
+import type { LibraryEntry } from "../lib/model";
 import { codeEvents, traceCode, type KeyTrace } from "../stats/keytrace";
 import { recordEvents } from "../storage/events";
 import type { KeyValueStore } from "../storage/history";
@@ -22,23 +24,22 @@ import {
   typingStats,
   type TypingState,
 } from "../typing/engine";
-import type { LibraryEntry } from "../lib/model";
-import { NOTEBOOK_DATA, type NotebookTemplate } from "../typing/notebook";
 import { notebookParts } from "../typing/notebook/normalize";
 import {
   categoriesOf,
   contestStart,
+  hasContestStart,
+  libraryTemplates,
   pickSlowest,
   plainLatex,
   searchTemplates,
-  templatesOf,
 } from "../typing/notebook/plan";
-import type { NotebookEdition } from "../typing/notebook/types";
+import type { LibraryTemplate } from "../typing/notebook/types";
 import { Card } from "./common/Card";
-import { Segmented } from "./common/Form";
 import { GroupTabs } from "./common/GroupTabs";
 import { seconds } from "./format";
 import { matchTrainingKey } from "./keys";
+import { LIBRARY_TOPICS } from "./ref/libraryLink";
 import { useRunning } from "./shell/panel";
 import { Result } from "./shell/Result";
 import { RoundBar } from "./shell/RoundBar";
@@ -69,7 +70,7 @@ export type NotebookTypingScreenProps = {
 
 /** One part of one template, typed on its own. */
 type Step = {
-  readonly template: NotebookTemplate;
+  readonly template: LibraryTemplate;
   readonly partIndex: number;
   readonly partCount: number;
   readonly text: string;
@@ -101,7 +102,16 @@ type Session = {
 
 const MAX_WORST_LINES = 5;
 
-function stepsOf(templates: readonly NotebookTemplate[]): Step[] {
+type Loaded =
+  | { readonly state: "loading" }
+  | { readonly state: "failed" }
+  | { readonly state: "ready"; readonly templates: readonly LibraryTemplate[] };
+
+function categoryLabel(category: string): string {
+  return (LIBRARY_TOPICS as Readonly<Record<string, string>>)[category] ?? category;
+}
+
+function stepsOf(templates: readonly LibraryTemplate[]): Step[] {
   return templates.flatMap((template) => {
     const parts = notebookParts(template.code);
     let lineOffset = 0;
@@ -113,7 +123,7 @@ function stepsOf(templates: readonly NotebookTemplate[]): Step[] {
   });
 }
 
-function newSession(templates: readonly NotebookTemplate[], contest: boolean, seed: number) {
+function newSession(templates: readonly LibraryTemplate[], contest: boolean, seed: number) {
   const steps = stepsOf(templates);
   return {
     contest,
@@ -159,17 +169,19 @@ function wrongLines(step: Step, trace: KeyTrace): WorstLine[] {
   }));
 }
 
-/** Typing of the team's notebook templates (ADR-T48-1). */
+/** Typing of the own library's C++ templates (ADR-T48-1, ADR-T152-1). */
 export function NotebookTypingScreen({
   clock,
   store,
   newSeed,
+  load = loadLibrary,
+  initialTemplateId,
+  onConsumeInitial,
   onRunning,
   onSelectTab,
   autoFocusTab,
 }: NotebookTypingScreenProps): ReactNode {
-  const data = NOTEBOOK_DATA;
-  const [edition, setEdition] = useState<NotebookEdition>("core");
+  const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<readonly NotebookResult[]>(() =>
@@ -177,9 +189,52 @@ export function NotebookTypingScreen({
   );
   const [session, setSession] = useState<Session | null>(null);
   const latest = useRef<Session | null>(null);
+  const consumedInitial = useRef<string | null>(null);
+  const initialRef = useRef(initialTemplateId);
+  const seedRef = useRef(newSeed);
+  const consumeRef = useRef(onConsumeInitial);
   const box = useRef<HTMLTextAreaElement>(null);
 
-  const listed = useMemo(() => templatesOf(data.templates, edition), [data, edition]);
+  useEffect(() => {
+    initialRef.current = initialTemplateId;
+    seedRef.current = newSeed;
+    consumeRef.current = onConsumeInitial;
+  });
+
+  useEffect(() => {
+    let live = true;
+    load().then(
+      (entries) => {
+        if (!live) return;
+        const templates = libraryTemplates(entries);
+        setLoaded({ state: "ready", templates });
+        const initial = initialRef.current;
+        if (
+          initial !== null &&
+          initial !== undefined &&
+          initial !== "" &&
+          consumedInitial.current !== initial
+        ) {
+          consumedInitial.current = initial;
+          const target = templates.find((t) => t.id === initial);
+          if (target !== undefined) {
+            const next = newSession([target], false, seedRef.current());
+            latest.current = next;
+            setSession(next);
+          }
+          consumeRef.current?.();
+        }
+      },
+      () => {
+        if (live) setLoaded({ state: "failed" });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [load]);
+
+  const listed = useMemo(() => (loaded.state === "ready" ? loaded.templates : []), [loaded]);
   const categories = useMemo(() => categoriesOf(listed), [listed]);
   const activeCategory = categories.includes(category) ? category : "";
   const autoExpanded = activeCategory !== "" || query.trim() !== "";
@@ -192,7 +247,7 @@ export function NotebookTypingScreen({
     [listed, activeCategory, query],
   );
   const groups = useMemo(() => {
-    const byCategory = new Map<string, NotebookTemplate[]>();
+    const byCategory = new Map<string, LibraryTemplate[]>();
     for (const t of visible) {
       const bucket = byCategory.get(t.category);
       if (bucket !== undefined) bucket.push(t);
@@ -209,12 +264,13 @@ export function NotebookTypingScreen({
     setSession(next);
   };
 
-  const start = (templates: readonly NotebookTemplate[], contest = false) => {
+  const start = (templates: readonly LibraryTemplate[], contest = false) => {
     show(newSession(templates, contest, newSeed()));
   };
 
   const startContest = () => {
-    start(contestStart(data.templates), true);
+    if (!hasContestStart(listed)) return;
+    start(contestStart(listed), true);
   };
 
   const startSlowest = () => {
@@ -316,38 +372,50 @@ export function NotebookTypingScreen({
   }, [inRound, session?.index]);
 
   if (session === null || step === undefined) {
+    const tabs = (
+      <GroupTabs
+        title="Digitação"
+        tabs={TYPING_TABS}
+        active="notebook"
+        onSelect={(tab) => {
+          onSelectTab?.(tab);
+        }}
+        autoFocusActive={autoFocusTab}
+      />
+    );
+    const lead = (
+      <p className="muted typing-lead">Templates da biblioteca própria em C++, licença MIT.</p>
+    );
+    if (loaded.state === "loading") {
+      return (
+        <div className="screen config typing">
+          {tabs}
+          {lead}
+          <p className="muted" role="status">
+            Carregando a Biblioteca…
+          </p>
+        </div>
+      );
+    }
+    if (loaded.state === "failed") {
+      return (
+        <div className="screen config typing">
+          {tabs}
+          {lead}
+          <p role="alert">Não foi possível carregar a Biblioteca. Recarregue a página.</p>
+        </div>
+      );
+    }
+
+    const contestDisabled = !hasContestStart(listed);
     const slowestDisabled = pickSlowest(results, listed, 0) === null;
     return (
       <div className="screen config typing">
-        <GroupTabs
-          title="Digitação"
-          tabs={TYPING_TABS}
-          active="notebook"
-          onSelect={(tab) => {
-            onSelectTab?.(tab);
-          }}
-          autoFocusActive={autoFocusTab}
-        />
-        <p className="muted typing-lead" data-testid="notebook-credit">
-          Templates do GEMPRO Notebook ·{" "}
-          <a href={data.source.repository} target="_blank" rel="noreferrer">
-            {data.source.repository.replace("https://github.com/", "")}
-          </a>{" "}
-          · commit {data.source.commit.slice(0, 7)}
-        </p>
+        {tabs}
+        {lead}
 
         <Card title="Notebook" className="config-card">
           <div className="fields" data-panel="options">
-            <Segmented
-              legend="Edição"
-              name="notebook-edition"
-              options={[
-                { value: "core", label: "Core" },
-                { value: "extended", label: "Extended" },
-              ]}
-              value={edition}
-              onChange={setEdition}
-            />
             <label>
               Categoria{" "}
               <select
@@ -359,7 +427,7 @@ export function NotebookTypingScreen({
                 <option value="">Todas</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {categoryLabel(c)}
                   </option>
                 ))}
               </select>
@@ -375,7 +443,12 @@ export function NotebookTypingScreen({
             />
           </div>
           <div className="actions">
-            <button type="button" className="primary" onClick={startContest}>
+            <button
+              type="button"
+              className="primary"
+              disabled={contestDisabled}
+              onClick={startContest}
+            >
               Início de prova
             </button>
             <button type="button" disabled={slowestDisabled} onClick={startSlowest}>
@@ -387,13 +460,13 @@ export function NotebookTypingScreen({
         <div className="notebook-groups" data-testid="notebook-list">
           {groups.map(({ category: groupCategory, items }) => (
             <details
-              key={`${groupCategory}:${edition}:${autoExpanded ? "open" : "closed"}`}
+              key={`${groupCategory}:${autoExpanded ? "open" : "closed"}`}
               className="notebook-group"
               data-category={groupCategory}
               open={autoExpanded}
             >
               <summary className="notebook-group-summary">
-                {`${groupCategory} (${String(items.length)})`}
+                {`${categoryLabel(groupCategory)} (${String(items.length)})`}
               </summary>
               <ul className="notebook-list">
                 {items.map((t) => {
