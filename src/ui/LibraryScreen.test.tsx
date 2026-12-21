@@ -77,11 +77,25 @@ describe("T151 AC-1 library navigation", () => {
     await open("#lib", { onSelectTab });
 
     const nav = screen.getByRole("navigation", { name: "Referência" });
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "C++",
+      "Python",
+      "Biblioteca",
+    ]);
     expect(
       within(nav).getByRole("button", { name: "Biblioteca" }).getAttribute("aria-pressed"),
     ).toBe("true");
-    click(within(nav).getByRole("button", { name: "KACTL" }));
-    expect(onSelectTab).toHaveBeenCalledWith("ref-kactl");
+    click(within(nav).getByRole("button", { name: "C++" }));
+    expect(onSelectTab).toHaveBeenCalledWith("ref-cpp");
+  });
+
+  it("redirects #kactl hashes to the equivalent library entry or cover", async () => {
+    await open("#kactl/data-structures/unionfind");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("DSU de teste");
+
+    await open("#kactl/numerical/simplex");
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeDefined();
   });
 
   it("lists the seven topics, empty ones included", async () => {

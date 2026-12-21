@@ -34,3 +34,16 @@ test("T151: open an entry by link, open its example and copy the template", asyn
   const clipboard = await page.evaluate(() => navigator.clipboard.readText());
   expect(clipboard).toContain("struct");
 });
+
+test("T153: #kactl links redirect to Biblioteca or its equivalent entry", async ({ page }) => {
+  await page.goto("./#kactl/graph/dinic");
+  await expect(page).toHaveURL(/#lib\/graphs\/dinic$/);
+  await expect(page.getByRole("article", { name: "Dinic (fluxo máximo)" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Referência" }).getByRole("button", { name: "KACTL" }),
+  ).toHaveCount(0);
+
+  await page.goto("./#kactl/numerical/simplex");
+  await expect(page).toHaveURL(/#lib$/);
+  await expect(page.getByRole("list", { name: "Tópicos" })).toBeVisible();
+});
