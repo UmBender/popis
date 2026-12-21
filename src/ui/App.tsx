@@ -396,6 +396,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [gdbOutPractice, setGdbOutPractice] = useState<GdbOutPracticeFocus | null>(null);
   const [shellCmdPractice, setShellCmdPractice] = useState<ShellPracticeFocus | null>(null);
   const [regexPractice, setRegexPractice] = useState<RegexPracticeFocus | null>(null);
+  // Library entry id to start typing directly when opened via "Treinar digitação" (T152 AC-2).
+  const [notebookTemplateId, setNotebookTemplateId] = useState<string | null>(null);
   const isNarrow = useMedia("(max-width: 48rem)", narrow);
   const touch = useMedia("(hover: none) and (pointer: coarse)");
 
@@ -548,6 +550,7 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     if (id !== "shell-learn") setShellLesson(null);
     if (id !== "regex-learn") setRegexLesson(null);
     if (id !== "progress") setProgressFocus(null);
+    if (id !== "notebook") setNotebookTemplateId(null);
     setEditPractice(null);
     setGdbCmdPractice(null);
     setGdbOutPractice(null);
@@ -575,6 +578,11 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
     const target = REF_HASHES[tab];
     if (window.location.hash !== target) window.history.pushState(null, "", target);
     selectGroupTab(tab);
+  };
+
+  const trainLibraryTemplate = (id: string) => {
+    choose("notebook");
+    setNotebookTemplateId(id);
   };
 
   // A `#<lang>...`, `#kactl...` or `#lib...` link opens the reference on that view (T46 AC-6, T101 AC-3).
@@ -1243,6 +1251,10 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
             clock={clock}
             store={viewStore}
             newSeed={viewSeed}
+            initialTemplateId={notebookTemplateId}
+            onConsumeInitial={() => {
+              setNotebookTemplateId(null);
+            }}
             onBack={backToMode}
             onRunning={handleRunning}
             onSelectTab={selectTypingTab}
@@ -1277,7 +1289,13 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
       case "ref-kactl":
         return <KactlScreen onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />;
       case "ref-lib":
-        return <LibraryScreen onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />;
+        return (
+          <LibraryScreen
+            onSelectTab={selectRefTab}
+            autoFocusTab={focusTypingTab}
+            onTrainTyping={trainLibraryTemplate}
+          />
+        );
       case "contests":
         return <ContestsScreen clock={clock} store={store} fetchData={fetchData} />;
       case "data":

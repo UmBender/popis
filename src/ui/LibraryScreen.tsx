@@ -55,10 +55,17 @@ type Props = {
   readonly load?: () => Promise<readonly LibraryEntry[]>;
   readonly onSelectTab?: (tab: RefTabId) => void;
   readonly autoFocusTab?: boolean;
+  /** Opens Notebook typing directly on this entry's template (T152 AC-2). */
+  readonly onTrainTyping?: (id: string) => void;
 };
 
 /** The own library area of the reference (T151, ADR-T151-1). */
-export function LibraryScreen({ load = loadLibrary, onSelectTab, autoFocusTab }: Props): ReactNode {
+export function LibraryScreen({
+  load = loadLibrary,
+  onSelectTab,
+  autoFocusTab,
+  onTrainTyping,
+}: Props): ReactNode {
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [view, setView] = useState<LibraryView>(hashView);
   const [query, setQuery] = useState("");
@@ -128,7 +135,9 @@ export function LibraryScreen({ load = loadLibrary, onSelectTab, autoFocusTab }:
         <p className="muted">Nenhum verbete encontrado.</p>
       );
   } else {
-    body = <View entries={entries} view={view} onNavigate={navigate} />;
+    body = (
+      <View entries={entries} view={view} onNavigate={navigate} onTrainTyping={onTrainTyping} />
+    );
   }
 
   return (
@@ -176,10 +185,12 @@ function View({
   entries,
   view,
   onNavigate,
+  onTrainTyping,
 }: {
   readonly entries: readonly LibraryEntry[];
   readonly view: LibraryView;
   readonly onNavigate: Navigate;
+  readonly onTrainTyping?: (id: string) => void;
 }): ReactNode {
   if (view.kind === "home") {
     return (
@@ -253,7 +264,7 @@ function View({
         </section>
       ) : (
         <>
-          <EntryPage key={entry.id} entry={entry} />
+          <EntryPage key={entry.id} entry={entry} onTrainTyping={onTrainTyping} />
           <RefTopicPager prev={pager.prev} next={pager.next} />
         </>
       )}
@@ -306,7 +317,13 @@ function Code({ text, testId }: { readonly text: string; readonly testId?: strin
 }
 
 /** One entry, in the order of the entry standard (T151 AC-2). */
-function EntryPage({ entry }: { readonly entry: LibraryEntry }): ReactNode {
+function EntryPage({
+  entry,
+  onTrainTyping,
+}: {
+  readonly entry: LibraryEntry;
+  readonly onTrainTyping?: (id: string) => void;
+}): ReactNode {
   const titleId = `lib-${entry.group}-${entry.id}`;
   const { example, complexity } = entry;
   return (
@@ -314,6 +331,14 @@ function EntryPage({ entry }: { readonly entry: LibraryEntry }): ReactNode {
       <div className="lib-entry-head">
         <h2 id={titleId}>{entry.title}</h2>
         <span className="ref-badge">{ARCHETYPE_LABEL[entry.archetype]}</span>
+        <button
+          type="button"
+          onClick={() => {
+            onTrainTyping?.(entry.id);
+          }}
+        >
+          Treinar digitação
+        </button>
       </div>
       <section className="ref-block">
         <h3>Quando usar</h3>

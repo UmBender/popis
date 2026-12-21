@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock, type ManualClock } from "../core/clock";
+import { libraryEntries } from "../lib/entries";
+import type { LibraryEntry, LibraryGroup } from "../lib/model";
 import { loadEvents } from "../storage/events";
 import { memoryStore, type KeyValueStore } from "../storage/history";
 import {
@@ -10,25 +12,30 @@ import {
   type NotebookResult,
 } from "../storage/notebook";
 import { typeableLength } from "../typing/engine";
-import type { NotebookData, NotebookTemplate } from "../typing/notebook";
 import { notebookParts } from "../typing/notebook/normalize";
-import { pickSlowest, slowestIds } from "../typing/notebook/plan";
+import { libraryTemplates, pickSlowest, slowestIds } from "../typing/notebook/plan";
 import { seconds } from "./format";
 import { NotebookTypingScreen } from "./NotebookTypingScreen";
 
-// T48 AC-3 and AC-5: the Notebook typing screen, with a small injected data set.
+// T48 AC-3/AC-5 & T152 AC-1/AC-2: the Notebook typing screen, backed by library entries.
 
 const SEED = 5;
 const STEP_MS = 400;
-const REPO = "https://github.com/GEMPRO-CODE/gempro-notebook";
 
-function tpl(id: string, code: string, extra: Partial<NotebookTemplate> = {}): NotebookTemplate {
+const base = libraryEntries.find((e) => e.id === "dsu") as LibraryEntry;
+
+function entry(
+  id: string,
+  group: LibraryGroup,
+  code: string,
+  extra: Partial<LibraryEntry> = {},
+): LibraryEntry {
   return {
+    ...base,
     id,
-    category: id.split("/")[0] ?? "",
-    title: id.split("/")[1] ?? id,
-    summary: "",
-    edition: "core",
+    group,
+    title: id,
+    when: "",
     code,
     ...extra,
   };
@@ -40,35 +47,33 @@ function fn(name: string, n: number): string {
   return [`void ${name}() {`, ...body, "}"].join("\n");
 }
 
-const FENWICK = tpl(
-  "dsa/fenwick-tree.cpp",
+const CONTEST_TEMPLATE = entry(
+  "contest-template",
+  "infra",
+  "#include <bits/stdc++.h>\nint main() {\n\treturn 0;\n}",
+  { title: "Template de contest", archetype: "infra" },
+);
+const FILE_HASH = entry("file-hash", "infra", "uint32_t h = 0;\nreturn h;", {
+  title: "Hash de arquivo",
+  archetype: "infra",
+});
+const FENWICK = entry(
+  "fenwick-tree",
+  "structures",
   "struct BIT {\n\tint n;\n\n\tvoid add(int i) {\n\t\tn += i;\n\t}\n};",
   {
     title: "Árvore de Fenwick",
-    summary: "Soma em \\texttt{prefixo}.",
+    when: "Soma em prefixo.",
   },
 );
-const MODPOW = tpl("math/modpow.cpp", "ll pw(ll a) {\n\treturn a;\n}", {
-  title: "Potência módulo \\texttt{mod}",
-});
-const LONG = tpl("dsa/long-tree.cpp", `${fn("a", 40)}\n\n${fn("b", 40)}`, {
+const LONG = entry("long-tree", "structures", `${fn("a", 40)}\n\n${fn("b", 40)}`, {
   title: "Long Tree",
-  edition: "extended",
 });
-const TEMPLATE_CPP = tpl(
-  "contest/template.cpp",
-  "#include <bits/stdc++.h>\nint main() {\n\treturn 0;\n}",
-  {
-    title: "template.cpp",
-  },
-);
-const BASHRC = tpl("contest/.bashrc", "c() {\n\tg++ $1.cpp\n}", { title: ".bashrc" });
-const VIMRC = tpl("contest/.vimrc", "set cin ts=4 sw=4", { title: ".vimrc" });
+const MODPOW = entry("modpow", "math", "ll pw(ll a) {\n\treturn a;\n}", {
+  title: "Potência módulo mod",
+});
 
-const DATA: NotebookData = {
-  source: { repository: REPO, commit: "97f9028f4127176272cfd14bd679506592c73b88" },
-  templates: [TEMPLATE_CPP, BASHRC, VIMRC, FENWICK, MODPOW, LONG],
-};
+const ENTRIES: readonly LibraryEntry[] = [CONTEST_TEMPLATE, FILE_HASH, FENWICK, LONG, MODPOW];
 
 let clock: ManualClock;
 
@@ -78,10 +83,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   vi.useRealTimers();
 });
 
-function setup(store: KeyValueStore = memoryStore(), data: NotebookData = DATA) {
+async function setup(
+  store: KeyValueStore = memoryStore(),
+  entries: readonly LibraryEntry[] = ENTRIES,
+  extraProps: Partial<Parameters<typeof NotebookTypingScreen>[0]> = {},
+) {
   const onRunning = vi.fn();
   const onSelectTab = vi.fn();
   render(
@@ -89,13 +99,15 @@ function setup(store: KeyValueStore = memoryStore(), data: NotebookData = DATA) 
       clock={clock}
       store={store}
       newSeed={() => SEED}
-      data={data}
+      load={() => Promise.resolve(entries)}
       onBack={vi.fn()}
       onRunning={onRunning}
       onProgress={vi.fn()}
       onSelectTab={onSelectTab}
+      {...extraProps}
     />,
   );
+  await act(() => Promise.resolve());
   return { store, onRunning, onSelectTab };
 }
 
@@ -165,52 +177,86 @@ function saved(over: Partial<NotebookResult>): NotebookResult {
 }
 
 describe("notebook typing screen: choosing", () => {
-  it("edition defaults to core and extended lists more templates", () => {
-    setup();
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Core" }).checked).toBe(true);
+  it("lists all library entries without Core/Extended filter", async () => {
+    await setup();
+    expect(screen.queryByRole("radio", { name: "Core" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Extended" })).toBeNull();
     expect(listIds()).toEqual([
-      "contest/template.cpp",
-      "contest/.bashrc",
-      "contest/.vimrc",
-      "dsa/fenwick-tree.cpp",
-      "math/modpow.cpp",
+      "contest-template",
+      "file-hash",
+      "fenwick-tree",
+      "long-tree",
+      "modpow",
     ]);
-    fireEvent.click(screen.getByRole("radio", { name: "Extended" }));
-    expect(listIds()).toContain("dsa/long-tree.cpp");
-    expect(listIds()).toHaveLength(6);
   });
 
-  it("category and search filter the template list", () => {
-    setup();
+  it("category and search filter the template list", async () => {
+    await setup();
     fireEvent.change(screen.getByRole("combobox", { name: "Categoria" }), {
       target: { value: "math" },
     });
-    expect(listIds()).toEqual(["math/modpow.cpp"]);
+    expect(listIds()).toEqual(["modpow"]);
     fireEvent.change(screen.getByRole("combobox", { name: "Categoria" }), {
       target: { value: "" },
     });
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar template" }), {
-      target: { value: "fenwick" },
+      target: { value: "arvore fenwick" },
     });
-    expect(listIds()).toEqual(["dsa/fenwick-tree.cpp"]);
+    expect(listIds()).toEqual(["fenwick-tree"]);
   });
 
-  it("the list shows titles and summaries without LaTeX", () => {
-    setup();
+  it("the list shows titles and summaries from the library entries", async () => {
+    await setup();
     const item = screen
       .getByTestId("notebook-list")
-      .querySelector<HTMLElement>('[data-template-id="dsa/fenwick-tree.cpp"]');
+      .querySelector<HTMLElement>('[data-template-id="fenwick-tree"]');
     expect(item?.textContent).toContain("Árvore de Fenwick");
     expect(item?.textContent).toContain("Soma em prefixo.");
-    expect(item?.textContent).not.toContain("\\texttt");
   });
 
-  it("credit line links to the notebook repository", () => {
-    setup();
-    const credit = screen.getByTestId("notebook-credit");
-    expect(credit.textContent).toContain("Templates do GEMPRO Notebook");
-    expect(credit.textContent).toContain("97f9028");
-    expect(within(credit).getByRole("link").getAttribute("href")).toBe(REPO);
+  it("lead describes the own library with MIT licence and no gempro credit link", async () => {
+    await setup();
+    expect(screen.queryByTestId("notebook-credit")).toBeNull();
+    expect(document.querySelector(".typing-lead")?.textContent).toBe(
+      "Templates da biblioteca própria em C++, licença MIT.",
+    );
+  });
+
+  it("shows a loading state until the library arrives and an alert on failure", async () => {
+    let arrive: (entries: readonly LibraryEntry[]) => void = () => undefined;
+    const pending = new Promise<readonly LibraryEntry[]>((resolve) => {
+      arrive = resolve;
+    });
+    render(
+      <NotebookTypingScreen
+        clock={clock}
+        store={memoryStore()}
+        newSeed={() => SEED}
+        load={() => pending}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Carregando a Biblioteca…");
+
+    await act(async () => {
+      arrive(ENTRIES);
+      await pending;
+    });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(listIds()).toHaveLength(5);
+
+    cleanup();
+    render(
+      <NotebookTypingScreen
+        clock={clock}
+        store={memoryStore()}
+        newSeed={() => SEED}
+        load={() => Promise.reject(new Error("offline"))}
+        onBack={vi.fn()}
+      />,
+    );
+    await act(() => Promise.resolve());
+    expect(screen.getByRole("alert").textContent).toContain("Não foi possível carregar");
   });
 });
 
@@ -229,49 +275,51 @@ function groupSummary(details: HTMLDetailsElement): HTMLElement {
 }
 
 describe("notebook typing screen: category accordion (T133)", () => {
-  it("groups templates by category in collapsed details with counts when unfiltered", () => {
-    setup();
+  it("groups templates by category in collapsed details with counts when unfiltered", async () => {
+    await setup();
     const all = groups();
-    expect(all.map((g) => g.dataset["category"])).toEqual(["contest", "dsa", "math"]);
+    expect(all.map((g) => g.dataset["category"])).toEqual(["infra", "structures", "math"]);
     expect(all.map((g) => g.open)).toEqual([false, false, false]);
     expect(all.map((g) => groupSummary(g).textContent)).toEqual([
-      "contest (3)",
-      "dsa (1)",
-      "math (1)",
+      "Infra (2)",
+      "Estruturas (2)",
+      "Matemática (1)",
     ]);
     expect(
       [...(all[0] as HTMLDetailsElement).querySelectorAll<HTMLElement>("[data-template-id]")].map(
         (el) => el.dataset["templateId"],
       ),
-    ).toEqual(["contest/template.cpp", "contest/.bashrc", "contest/.vimrc"]);
+    ).toEqual(["contest-template", "file-hash"]);
     expect(
       [...(all[1] as HTMLDetailsElement).querySelectorAll<HTMLElement>("[data-template-id]")].map(
         (el) => el.dataset["templateId"],
       ),
-    ).toEqual(["dsa/fenwick-tree.cpp"]);
+    ).toEqual(["fenwick-tree", "long-tree"]);
     expect(
       [...(all[2] as HTMLDetailsElement).querySelectorAll<HTMLElement>("[data-template-id]")].map(
         (el) => el.dataset["templateId"],
       ),
-    ).toEqual(["math/modpow.cpp"]);
+    ).toEqual(["modpow"]);
   });
 
-  it("toggling a category summary expands and collapses its template list", () => {
-    setup();
-    const dsa = groups().find((g) => g.dataset["category"] === "dsa") as HTMLDetailsElement;
-    expect(dsa).toBeDefined();
-    expect(dsa.open).toBe(false);
+  it("toggling a category summary expands and collapses its template list", async () => {
+    await setup();
+    const structures = groups().find(
+      (g) => g.dataset["category"] === "structures",
+    ) as HTMLDetailsElement;
+    expect(structures).toBeDefined();
+    expect(structures.open).toBe(false);
 
-    fireEvent.click(groupSummary(dsa));
-    expect(dsa.open).toBe(true);
-    expect(groups().find((g) => g.dataset["category"] === "contest")?.open).toBe(false);
+    fireEvent.click(groupSummary(structures));
+    expect(structures.open).toBe(true);
+    expect(groups().find((g) => g.dataset["category"] === "infra")?.open).toBe(false);
 
-    fireEvent.click(groupSummary(dsa));
-    expect(dsa.open).toBe(false);
+    fireEvent.click(groupSummary(structures));
+    expect(structures.open).toBe(false);
   });
 
-  it("selecting a category in the filter expands that category automatically and returning to Todas collapses groups", () => {
-    setup();
+  it("selecting a category in the filter expands that category automatically and returning to Todas collapses groups", async () => {
+    await setup();
     const select = screen.getByRole("combobox", { name: "Categoria" });
     fireEvent.change(select, { target: { value: "math" } });
 
@@ -279,7 +327,7 @@ describe("notebook typing screen: category accordion (T133)", () => {
     expect(filtered).toHaveLength(1);
     expect(filtered[0]?.dataset["category"]).toBe("math");
     expect(filtered[0]?.open).toBe(true);
-    expect(groupSummary(filtered[0] as HTMLDetailsElement).textContent).toBe("math (1)");
+    expect(groupSummary(filtered[0] as HTMLDetailsElement).textContent).toBe("Matemática (1)");
 
     fireEvent.change(select, { target: { value: "" } });
     const reset = groups();
@@ -287,16 +335,16 @@ describe("notebook typing screen: category accordion (T133)", () => {
     expect(reset.every((g) => !g.open)).toBe(true);
   });
 
-  it("searching hides categories without matches and expands matching categories automatically", () => {
-    setup();
+  it("searching hides categories without matches and expands matching categories automatically", async () => {
+    await setup();
     const search = screen.getByRole("searchbox", { name: "Buscar template" });
 
     fireEvent.change(search, { target: { value: "fenwick" } });
     const matched = groups();
     expect(matched).toHaveLength(1);
-    expect(matched[0]?.dataset["category"]).toBe("dsa");
+    expect(matched[0]?.dataset["category"]).toBe("structures");
     expect(matched[0]?.open).toBe(true);
-    expect(groupSummary(matched[0] as HTMLDetailsElement).textContent).toBe("dsa (1)");
+    expect(groupSummary(matched[0] as HTMLDetailsElement).textContent).toBe("Estruturas (1)");
 
     fireEvent.change(search, { target: { value: "zzzz-no-match" } });
     expect(groups()).toHaveLength(0);
@@ -308,68 +356,36 @@ describe("notebook typing screen: category accordion (T133)", () => {
     expect(restored.every((g) => !g.open)).toBe(true);
   });
 
-  it("clicking a template inside a category starts the typing round and keeps title, summary, best time and trend", () => {
+  it("clicking a template inside a category starts the typing round and keeps title, summary, best time and trend", async () => {
     const store = memoryStore();
     for (const timeMs of [30_000, 30_000, 30_000, 20_000]) {
-      appendNotebookResult(store, saved({ templateId: "dsa/fenwick-tree.cpp", timeMs }));
+      appendNotebookResult(store, saved({ templateId: "fenwick-tree", timeMs }));
     }
-    setup(store);
+    await setup(store);
 
-    const dsa = groups().find((g) => g.dataset["category"] === "dsa") as HTMLDetailsElement;
-    expect(dsa).toBeDefined();
-    fireEvent.click(groupSummary(dsa));
-    expect(dsa.open).toBe(true);
+    const structures = groups().find(
+      (g) => g.dataset["category"] === "structures",
+    ) as HTMLDetailsElement;
+    expect(structures).toBeDefined();
+    fireEvent.click(groupSummary(structures));
+    expect(structures.open).toBe(true);
 
-    const button = within(dsa).getByRole("button", { name: /Árvore de Fenwick/ });
+    const button = within(structures).getByRole("button", { name: /Árvore de Fenwick/ });
     expect(button.textContent).toContain("Soma em prefixo.");
     expect(within(button).getByTestId("template-best").textContent).toBe(seconds(20_000));
     expect(within(button).getByTestId("template-best").dataset["trend"]).toBe("faster");
 
     fireEvent.click(button);
-    expect(shown().dataset["templateId"]).toBe("dsa/fenwick-tree.cpp");
-  });
-
-  it("switching edition between Core and Extended updates category groups and counts", () => {
-    const graphExt = tpl("graphs/bfs.cpp", "void bfs() {}", {
-      title: "BFS",
-      edition: "extended",
-    });
-    setup(memoryStore(), { ...DATA, templates: [...DATA.templates, graphExt] });
-
-    expect(groups().map((g) => groupSummary(g).textContent)).toEqual([
-      "contest (3)",
-      "dsa (1)",
-      "math (1)",
-    ]);
-
-    fireEvent.click(screen.getByRole("radio", { name: "Extended" }));
-    expect(groups().map((g) => groupSummary(g).textContent)).toEqual([
-      "contest (3)",
-      "dsa (2)",
-      "math (1)",
-      "graphs (1)",
-    ]);
-    expect(groups().every((g) => !g.open)).toBe(true);
-
-    const search = screen.getByRole("searchbox", { name: "Buscar template" });
-    fireEvent.click(screen.getByRole("radio", { name: "Core" }));
-    fireEvent.change(search, { target: { value: "bfs" } });
-    expect(groups()).toHaveLength(0);
-
-    fireEvent.click(screen.getByRole("radio", { name: "Extended" }));
-    const expanded = groups();
-    expect(expanded).toHaveLength(1);
-    expect(expanded[0]?.dataset["category"]).toBe("graphs");
-    expect(expanded[0]?.open).toBe(true);
+    expect(shown().dataset["templateId"]).toBe("fenwick-tree");
   });
 });
 
 describe("notebook typing screen: typing a template", () => {
-  it("a template is typed with auto-indent and shows the result", () => {
-    const { onRunning } = setup();
-    openTemplate("math/modpow.cpp");
+  it("a template is typed with auto-indent and shows the result", async () => {
+    const { onRunning } = await setup();
+    openTemplate("modpow");
     const [part] = notebookParts(MODPOW.code);
-    expect(shown().dataset["templateId"]).toBe("math/modpow.cpp");
+    expect(shown().dataset["templateId"]).toBe("modpow");
     expect(shown().textContent).toBe(part);
     expect(document.activeElement).toBe(box());
     expect(onRunning).toHaveBeenLastCalledWith(true);
@@ -385,10 +401,9 @@ describe("notebook typing screen: typing a template", () => {
     expect(onRunning).toHaveBeenLastCalledWith(false);
   });
 
-  it("a long template is typed part by part", () => {
-    setup();
-    fireEvent.click(screen.getByRole("radio", { name: "Extended" }));
-    openTemplate("dsa/long-tree.cpp");
+  it("a long template is typed part by part", async () => {
+    await setup();
+    openTemplate("long-tree");
     const parts = notebookParts(LONG.code);
     expect(parts).toHaveLength(2);
     expect(screen.getByTestId("notebook-part").textContent).toBe("Parte 1 de 2");
@@ -407,9 +422,9 @@ describe("notebook typing screen: typing a template", () => {
     expect(screen.getByTestId("errors").textContent).toBe("0");
   });
 
-  it("result lists the lines with most errors", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("result lists the lines with most errors", async () => {
+    await setup();
+    openTemplate("modpow");
     typePart(notebookParts(MODPOW.code)[0] ?? "", 1);
     expect(screen.getByTestId("errors").textContent).toBe("1");
     const worst = screen.getByTestId("worst-lines");
@@ -418,31 +433,30 @@ describe("notebook typing screen: typing a template", () => {
     expect(first?.textContent).toContain("1");
   });
 
-  it("result has no worst-lines list when the template was typed without errors", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("result has no worst-lines list when the template was typed without errors", async () => {
+    await setup();
+    openTemplate("modpow");
     typePart(notebookParts(MODPOW.code)[0] ?? "");
     expect(screen.queryByTestId("worst-lines")).toBeNull();
   });
 
-  it("typing a template records typing.notebook events with the template KC", () => {
-    const { store } = setup();
-    openTemplate("math/modpow.cpp");
+  it("typing a template records typing.notebook events with the template KC", async () => {
+    const { store } = await setup();
+    openTemplate("modpow");
     const [part] = notebookParts(MODPOW.code);
     typePart(part ?? "");
     const events = loadEvents(store);
     expect(events).toHaveLength((part ?? "").split("\n").length);
     for (const e of events) {
       expect(e.drill).toBe("typing.notebook");
-      expect(e.kc).toBe("typing.notebook.math/modpow.cpp");
+      expect(e.kc).toBe("typing.notebook.modpow");
     }
     expect(events.map((e) => e.extra["i"]).sort()).toEqual([0, 1, 2]);
   });
 
-  it("event line indexes continue across the parts of a long template", () => {
-    const { store } = setup();
-    fireEvent.click(screen.getByRole("radio", { name: "Extended" }));
-    openTemplate("dsa/long-tree.cpp");
+  it("event line indexes continue across the parts of a long template", async () => {
+    const { store } = await setup();
+    openTemplate("long-tree");
     const parts = notebookParts(LONG.code);
     typePart(parts[0] ?? "");
     typePart(parts[1] ?? "");
@@ -455,25 +469,25 @@ describe("notebook typing screen: typing a template", () => {
 });
 
 describe("notebook typing screen: history", () => {
-  it("a finished template is saved to the history and shown on the list", () => {
-    const { store } = setup();
-    openTemplate("math/modpow.cpp");
+  it("a finished template is saved to the history and shown on the list", async () => {
+    const { store } = await setup();
+    openTemplate("modpow");
     const [part] = notebookParts(MODPOW.code);
     typePart(part ?? "");
     const [only] = loadNotebookResults(store);
     expect(loadNotebookResults(store)).toHaveLength(1);
-    expect(only?.templateId).toBe("math/modpow.cpp");
+    expect(only?.templateId).toBe("modpow");
     expect(only?.timeMs).toBe(partMs(part ?? ""));
     expect(only?.errors).toBe(0);
   });
 
-  it("the list shows the best time and the trend of each template", () => {
+  it("the list shows the best time and the trend of each template", async () => {
     const store = memoryStore();
-    const id = "math/modpow.cpp";
+    const id = "modpow";
     for (const timeMs of [30_000, 30_000, 30_000, 20_000]) {
       appendNotebookResult(store, saved({ templateId: id, timeMs }));
     }
-    setup(store);
+    await setup(store);
     const item = screen
       .getByTestId("notebook-list")
       .querySelector<HTMLElement>(`[data-template-id="${id}"]`) as HTMLElement;
@@ -482,48 +496,42 @@ describe("notebook typing screen: history", () => {
     expect(best.dataset["trend"]).toBe("faster");
     const untouched = screen
       .getByTestId("notebook-list")
-      .querySelector<HTMLElement>('[data-template-id="dsa/fenwick-tree.cpp"]') as HTMLElement;
+      .querySelector<HTMLElement>('[data-template-id="fenwick-tree"]') as HTMLElement;
     expect(within(untouched).queryByTestId("template-best")).toBeNull();
   });
 
-  it("Treinar os mais lentos is disabled without history", () => {
-    setup();
+  it("Treinar os mais lentos is disabled without history", async () => {
+    await setup();
     expect(
       screen.getByRole<HTMLButtonElement>("button", { name: "Treinar os mais lentos" }).disabled,
     ).toBe(true);
   });
 
-  it("Treinar os mais lentos picks among the slowest and is deterministic for the seed", () => {
+  it("Treinar os mais lentos picks among the slowest and is deterministic for the seed", async () => {
     const store = memoryStore();
-    const ids = [
-      "contest/template.cpp",
-      "contest/.bashrc",
-      "contest/.vimrc",
-      "dsa/fenwick-tree.cpp",
-      "math/modpow.cpp",
-    ];
+    const ids = ["contest-template", "file-hash", "fenwick-tree", "long-tree", "modpow"];
     ids.forEach((templateId, i) =>
       appendNotebookResult(store, saved({ templateId, cpm: 100 + i })),
     );
     const results = loadNotebookResults(store);
-    setup(store);
+    await setup(store);
     fireEvent.click(screen.getByRole("button", { name: "Treinar os mais lentos" }));
-    const expected = pickSlowest(results, DATA.templates, SEED);
+    const expected = pickSlowest(results, libraryTemplates(ENTRIES), SEED);
     expect(slowestIds(results)).toContain(expected?.id);
     expect(shown().dataset["templateId"]).toBe(expected?.id);
   });
 });
 
 describe("notebook typing screen: Início de prova", () => {
-  it("Início de prova types the three files in sequence and saves the total time", () => {
-    const { store } = setup();
+  it("Início de prova types the infra entries in sequence and saves the total time", async () => {
+    const { store } = await setup();
     fireEvent.click(screen.getByRole("button", { name: "Início de prova" }));
-    const files = [TEMPLATE_CPP, BASHRC, VIMRC];
+    const files = [CONTEST_TEMPLATE, FILE_HASH];
     let total = 0;
     files.forEach((file, k) => {
       expect(shown().dataset["templateId"]).toBe(file.id);
       expect(screen.getByTestId("notebook-step").textContent).toBe(
-        `Passo ${String(k + 1)} de 3 · ${file.title}`,
+        `Passo ${String(k + 1)} de 2 · ${file.title}`,
       );
       const parts = notebookParts(file.code);
       expect(parts).toHaveLength(1);
@@ -555,72 +563,74 @@ function marked(mark: "correct" | "wrong"): string {
 describe("notebook typing screen: controls", () => {
   const MODPOW_PART = notebookParts(MODPOW.code)[0] ?? "";
 
-  it("Escape during a template returns to the list", () => {
-    const { onRunning } = setup();
-    openTemplate("math/modpow.cpp");
+  it("Escape during a template returns to the list", async () => {
+    const { onRunning } = await setup();
+    openTemplate("modpow");
     key("l");
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(screen.queryByTestId("notebook-code")).toBeNull();
-    expect(listIds()).toContain("math/modpow.cpp");
+    expect(listIds()).toContain("modpow");
     expect(onRunning).toHaveBeenLastCalledWith(false);
   });
 
-  it("Voltar à lista on the result returns to the list", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("Voltar à lista on the result returns to the list", async () => {
+    await setup();
+    openTemplate("modpow");
     typePart(MODPOW_PART);
     fireEvent.click(screen.getByRole("button", { name: "Voltar à lista" }));
     expect(screen.queryByTestId("notebook-code")).toBeNull();
-    expect(listIds()).toContain("math/modpow.cpp");
+    expect(listIds()).toContain("modpow");
   });
 
-  it("Ctrl+Enter restarts the template from the start", () => {
-    const { store } = setup();
-    openTemplate("math/modpow.cpp");
+  it("Ctrl+Enter restarts the template from the start", async () => {
+    const { store } = await setup();
+    openTemplate("modpow");
     key("l");
     key("l");
     expect(marked("correct")).toBe("ll");
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
-    expect(shown().dataset["templateId"]).toBe("math/modpow.cpp");
+    expect(shown().dataset["templateId"]).toBe("modpow");
     expect(marked("correct")).toBe("");
     expect(loadNotebookResults(store)).toHaveLength(0);
   });
 
-  it("Ctrl+Enter in Início de prova restarts the contest sequence", () => {
-    setup();
+  it("Ctrl+Enter in Início de prova restarts the contest sequence", async () => {
+    await setup();
     fireEvent.click(screen.getByRole("button", { name: "Início de prova" }));
-    typePart(notebookParts(TEMPLATE_CPP.code)[0] ?? "");
-    expect(screen.getByTestId("notebook-step").textContent).toBe("Passo 2 de 3 · .bashrc");
+    typePart(notebookParts(CONTEST_TEMPLATE.code)[0] ?? "");
+    expect(screen.getByTestId("notebook-step").textContent).toBe("Passo 2 de 2 · Hash de arquivo");
     fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true, shiftKey: true });
-    expect(screen.getByTestId("notebook-step").textContent).toBe("Passo 1 de 3 · template.cpp");
-    expect(shown().dataset["templateId"]).toBe("contest/template.cpp");
+    expect(screen.getByTestId("notebook-step").textContent).toBe(
+      "Passo 1 de 2 · Template de contest",
+    );
+    expect(shown().dataset["templateId"]).toBe("contest-template");
   });
 
-  it("Jogar de novo types the same template again", () => {
-    const { store } = setup();
-    openTemplate("math/modpow.cpp");
+  it("Jogar de novo types the same template again", async () => {
+    const { store } = await setup();
+    openTemplate("modpow");
     typePart(MODPOW_PART);
     fireEvent.click(screen.getByRole("button", { name: "Jogar de novo" }));
     expect(screen.queryByTestId("cpm")).toBeNull();
-    expect(shown().dataset["templateId"]).toBe("math/modpow.cpp");
+    expect(shown().dataset["templateId"]).toBe("modpow");
     expect(marked("correct")).toBe("");
     typePart(MODPOW_PART);
     expect(screen.getByTestId("errors").textContent).toBe("0");
     expect(loadNotebookResults(store)).toHaveLength(2);
   });
 
-  it("Tab is swallowed and types nothing", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("Tab is swallowed and types nothing", async () => {
+    await setup();
+    openTemplate("modpow");
     const notPrevented = fireEvent.keyDown(box(), { key: "Tab" });
     expect(notPrevented).toBe(false);
     expect(marked("correct")).toBe("");
     expect(marked("wrong")).toBe("");
   });
 
-  it("input during composition is ignored until composition ends", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("input during composition is ignored until composition ends", async () => {
+    await setup();
+    openTemplate("modpow");
     fireEvent.input(box(), { target: { value: "l" }, isComposing: true });
     expect(marked("correct")).toBe("");
     fireEvent.compositionEnd(box(), { target: { value: "l" } });
@@ -628,18 +638,18 @@ describe("notebook typing screen: controls", () => {
     expect(box().value).toBe("");
   });
 
-  it("clicking the code focuses the input", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("clicking the code focuses the input", async () => {
+    await setup();
+    openTemplate("modpow");
     box().blur();
     expect(document.activeElement).not.toBe(box());
     fireEvent.click(shown());
     expect(document.activeElement).toBe(box());
   });
 
-  it("keys after the result change nothing", () => {
-    const { store } = setup();
-    openTemplate("math/modpow.cpp");
+  it("keys after the result change nothing", async () => {
+    const { store } = await setup();
+    openTemplate("modpow");
     typePart(MODPOW_PART);
     const events = loadEvents(store).length;
     key("x");
@@ -651,52 +661,53 @@ describe("notebook typing screen: controls", () => {
     expect(loadNotebookResults(store)).toHaveLength(1);
   });
 
-  it("the list shows the slower and steady trend arrows", () => {
+  it("the list shows the slower and steady trend arrows", async () => {
     const store = memoryStore();
     for (const timeMs of [20_000, 30_000]) {
-      appendNotebookResult(store, saved({ templateId: "math/modpow.cpp", timeMs }));
+      appendNotebookResult(store, saved({ templateId: "modpow", timeMs }));
     }
     for (const timeMs of [20_000, 20_000]) {
-      appendNotebookResult(store, saved({ templateId: "dsa/fenwick-tree.cpp", timeMs }));
+      appendNotebookResult(store, saved({ templateId: "fenwick-tree", timeMs }));
     }
-    setup(store);
+    await setup(store);
     const item = (id: string) =>
       screen
         .getByTestId("notebook-list")
         .querySelector<HTMLElement>(`[data-template-id="${id}"]`) as HTMLElement;
-    const slower = item("math/modpow.cpp");
+    const slower = item("modpow");
     expect(within(slower).getByTestId("template-best").dataset["trend"]).toBe("slower");
     expect(slower.textContent).toContain("↑");
-    const steady = item("dsa/fenwick-tree.cpp");
+    const steady = item("fenwick-tree");
     expect(within(steady).getByTestId("template-best").dataset["trend"]).toBe("steady");
     expect(steady.textContent).toContain("→");
   });
 
-  it("choosing another Digitação tab calls onSelectTab", () => {
-    const { onSelectTab } = setup();
+  it("choosing another Digitação tab calls onSelectTab", async () => {
+    const { onSelectTab } = await setup();
     const tabs = screen.getByRole("navigation", { name: "Digitação" });
     fireEvent.click(within(tabs).getByRole("button", { name: "Código" }));
     expect(onSelectTab).toHaveBeenCalledWith("typing");
   });
 
-  it("choosing a tab without onSelectTab does nothing", () => {
+  it("choosing a tab without onSelectTab does nothing", async () => {
     render(
       <NotebookTypingScreen
         clock={clock}
         store={memoryStore()}
         newSeed={() => SEED}
-        data={DATA}
+        load={() => Promise.resolve(ENTRIES)}
         onBack={vi.fn()}
       />,
     );
+    await act(() => Promise.resolve());
     const tabs = screen.getByRole("navigation", { name: "Digitação" });
     fireEvent.click(within(tabs).getByRole("button", { name: "Código" }));
-    expect(listIds()).toContain("math/modpow.cpp");
+    expect(listIds()).toContain("modpow");
   });
 
-  it("worst lines are listed from most to fewest errors", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("worst lines are listed from most to fewest errors", async () => {
+    await setup();
+    openTemplate("modpow");
     const [first, second, third] = MODPOW_PART.split("\n").map((l) => l.trimStart());
     const typeLine = (line: string, mistakes: number) => {
       for (let i = 0; i < mistakes; i++) {
@@ -716,9 +727,9 @@ describe("notebook typing screen: controls", () => {
     expect(items).toEqual(["return a; · 2", "ll pw(ll a) { · 1"]);
   });
 
-  it("a wrong space and a wrong line break are marked", () => {
-    setup();
-    openTemplate("math/modpow.cpp");
+  it("a wrong space and a wrong line break are marked", async () => {
+    await setup();
+    openTemplate("modpow");
     key("l");
     key("l");
     key("x");
@@ -729,5 +740,22 @@ describe("notebook typing screen: controls", () => {
     for (const ch of " pw(ll a) {") key(ch);
     key("x");
     expect(marked("wrong")).toBe("↵\n");
+  });
+});
+
+describe("notebook typing screen: direct entry (T152 AC-2)", () => {
+  it("starts typing initialTemplateId once loaded and returns to the list on Escape", async () => {
+    const onConsumeInitial = vi.fn();
+    await setup(memoryStore(), ENTRIES, {
+      initialTemplateId: "fenwick-tree",
+      onConsumeInitial,
+    });
+
+    expect(shown().dataset["templateId"]).toBe("fenwick-tree");
+    expect(onConsumeInitial).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(box(), { key: "Escape" });
+    expect(screen.queryByTestId("notebook-code")).toBeNull();
+    expect(listIds()).toContain("fenwick-tree");
   });
 });

@@ -1,27 +1,22 @@
 import { expect, test } from "@playwright/test";
 import { pickItem } from "./tree";
 
-// T48: the Notebook item types a template of the team's notebook, with credit.
+// T152: the Notebook item types templates from the own library, and each library
+// entry has a "Treinar digitação" button that opens the round on that template.
 
-test("typing the contest template from the Notebook item shows the result and the credit", async ({
+test("typing the contest template from the Notebook item uses the own library", async ({
   page,
 }) => {
   await page.goto("/");
   await pickItem(page, "Notebook");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Digitação");
+  await expect(page.getByTestId("notebook-credit")).toHaveCount(0);
 
-  const credit = page.getByTestId("notebook-credit");
-  await expect(credit).toContainText("Templates do GEMPRO Notebook");
-  await expect(credit.getByRole("link")).toHaveAttribute(
-    "href",
-    "https://github.com/GEMPRO-CODE/gempro-notebook",
-  );
-
-  await page.getByRole("searchbox", { name: "Buscar template" }).fill("template.cpp");
-  await page.locator('[data-template-id="contest/template.cpp"]').click();
+  await page.getByRole("searchbox", { name: "Buscar template" }).fill("contest-template");
+  await page.locator('[data-template-id="contest-template"]').click();
 
   const code = page.getByTestId("notebook-code");
-  await expect(code).toHaveAttribute("data-template-id", "contest/template.cpp");
+  await expect(code).toHaveAttribute("data-template-id", "contest-template");
   await expect(page.getByRole("textbox", { name: "Código digitado" })).toBeFocused();
 
   const lines = ((await code.textContent()) ?? "").split("\n");
@@ -34,4 +29,18 @@ test("typing the contest template from the Notebook item shows the result and th
   await expect(page.getByTestId("cpm")).toBeVisible();
   await expect(page.getByTestId("accuracy")).toHaveText("100%");
   await expect(page.getByTestId("errors")).toHaveText("0");
+});
+
+test("clicking Treinar digitação on a library entry opens Notebook typing on that template", async ({
+  page,
+}) => {
+  await page.goto("./#lib/structures/dsu");
+
+  const entry = page.getByRole("article", { name: "DSU (union-find)" });
+  await entry.getByRole("button", { name: "Treinar digitação" }).click();
+
+  const code = page.getByTestId("notebook-code");
+  await expect(code).toBeVisible();
+  await expect(code).toHaveAttribute("data-template-id", "dsu");
+  await expect(page.getByRole("textbox", { name: "Código digitado" })).toBeFocused();
 });

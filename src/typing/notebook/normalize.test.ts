@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { libraryEntries } from "../../lib/entries";
 import { typeableLength } from "../engine";
 import { NOTEBOOK_DATA } from "./index";
 import { normalizeCode, notebookParts, splitParts } from "./normalize";
@@ -100,6 +101,21 @@ describe("notebookParts", () => {
         expect(typeableLength(part)).toBeGreaterThan(0);
       }
       expect(parts.join("\n")).toBe(normalizeCode(t.code));
+    }
+  });
+
+  it("notebookParts of every own library entry fits the engine rules", () => {
+    expect(libraryEntries.length).toBeGreaterThan(0);
+    for (const entry of libraryEntries) {
+      const parts = notebookParts(entry.code);
+      expect(parts.length, entry.id).toBeGreaterThan(0);
+      for (const part of parts) {
+        expect(part).not.toMatch(/\t/);
+        expect(part).not.toMatch(/\n\s*\n/);
+        expect(part).not.toMatch(/[ \t]$/m);
+        expect(typeableLength(part)).toBeGreaterThan(0);
+      }
+      expect(parts.join("\n")).toBe(normalizeCode(entry.code));
     }
   });
 });

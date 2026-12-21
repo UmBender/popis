@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { libraryEntries } from "../../lib/entries";
 import type { NotebookResult } from "../../storage/notebook";
-import { NOTEBOOK_DATA, type NotebookTemplate } from "./index";
+import { NOTEBOOK_DATA, type LibraryTemplate, type NotebookTemplate } from "./index";
 import {
   categoriesOf,
   contestStart,
+  hasContestStart,
+  libraryTemplates,
   pickSlowest,
   plainLatex,
   searchTemplates,
@@ -11,7 +14,7 @@ import {
   templatesOf,
 } from "./plan";
 
-// T48 AC-3a, AC-3c, AC-3d: choosing what to type.
+// T48 AC-3a, AC-3c, AC-3d, T152 AC-1: choosing what to type.
 
 function tpl(id: string, extra: Partial<NotebookTemplate> = {}): NotebookTemplate {
   const category = id.split("/")[0] ?? "";
@@ -31,6 +34,23 @@ const SAMPLE: readonly NotebookTemplate[] = [
 function result(templateId: string, cpm: number, finishedAt = 1): NotebookResult {
   return { version: 1, templateId, cpm, accuracy: 1, errors: 0, timeMs: 1000, finishedAt };
 }
+
+describe("libraryTemplates", () => {
+  it("libraryTemplates maps LibraryEntry fields into typing templates", () => {
+    const mapped: LibraryTemplate[] = libraryTemplates(libraryEntries);
+    expect(mapped).toHaveLength(libraryEntries.length);
+
+    const dsu = libraryEntries.find((e) => e.id === "dsu");
+    expect(dsu).toBeDefined();
+    expect(mapped.find((t) => t.id === "dsu")).toEqual({
+      id: "dsu",
+      category: "structures",
+      title: dsu?.title,
+      summary: dsu?.when,
+      code: dsu?.code,
+    });
+  });
+});
 
 describe("templatesOf", () => {
   it("templatesOf core lists only core templates", () => {
@@ -62,8 +82,11 @@ describe("searchTemplates", () => {
     expect(searchTemplates(SAMPLE, "  ")).toEqual(SAMPLE);
   });
 
-  it("searchTemplates matches title, id and summary ignoring case", () => {
+  it("searchTemplates matches title, id and summary ignoring case and accents", () => {
     expect(searchTemplates(SAMPLE, "FENWICK").map((t) => t.id)).toEqual(["dsa/fenwick-tree.cpp"]);
+    expect(searchTemplates(SAMPLE, "arvore fenwick").map((t) => t.id)).toEqual([
+      "dsa/fenwick-tree.cpp",
+    ]);
     expect(searchTemplates(SAMPLE, "segtree").map((t) => t.id)).toEqual(["dsa/segtree.cpp"]);
     expect(searchTemplates(SAMPLE, "prefixo").map((t) => t.id)).toEqual(["dsa/fenwick-tree.cpp"]);
     expect(searchTemplates(SAMPLE, "potência mod").map((t) => t.id)).toEqual(["math/modpow.cpp"]);
@@ -89,14 +112,17 @@ describe("plainLatex", () => {
 });
 
 describe("contestStart", () => {
-  it("contestStart returns template.cpp, .bashrc and .vimrc in order", () => {
-    const ids = contestStart(NOTEBOOK_DATA.templates).map((t) => t.id);
-    expect(ids).toEqual(["contest/template.cpp", "contest/.bashrc", "contest/.vimrc"]);
+  it("contestStart returns contest-template and file-hash in order", () => {
+    const templates = libraryTemplates(libraryEntries);
+    const ids = contestStart(templates).map((t) => t.id);
+    expect(ids).toEqual(["contest-template", "file-hash"]);
+    expect(hasContestStart(templates)).toBe(true);
   });
 
-  it("contestStart throws when a file is missing", () => {
-    const without = NOTEBOOK_DATA.templates.filter((t) => t.id !== "contest/.vimrc");
-    expect(() => contestStart(without)).toThrow(/\.vimrc/);
+  it("contestStart throws and hasContestStart is false when an infra file is missing", () => {
+    const templates = libraryTemplates(libraryEntries).filter((t) => t.id !== "file-hash");
+    expect(hasContestStart(templates)).toBe(false);
+    expect(() => contestStart(templates)).toThrow(/file-hash/);
   });
 });
 
