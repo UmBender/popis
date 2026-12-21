@@ -282,3 +282,24 @@ describe("T151 AC-3 loading on demand", () => {
     expect(screen.getByRole("alert").textContent).toContain("Não foi possível carregar");
   });
 });
+
+describe("T152 AC-2 train typing button", () => {
+  it("shows Treinar digitação on an entry page and calls onTrainTyping with its id", async () => {
+    const onTrainTyping = vi.fn();
+    await open("#lib/structures/dsu", { onTrainTyping });
+
+    const button = within(article()).getByRole("button", { name: "Treinar digitação" });
+    click(button);
+
+    expect(onTrainTyping).toHaveBeenCalledWith("dsu");
+  });
+
+  it("clicking Treinar digitação without onTrainTyping does nothing", async () => {
+    await open("#lib/structures/dsu");
+
+    const button = within(article()).getByRole("button", { name: "Treinar digitação" });
+    click(button);
+
+    expect(screen.getByRole("article")).toBeDefined();
+  });
+});
