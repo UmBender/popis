@@ -1,7 +1,7 @@
 ---
 id: T152
 title: Biblioteca - digitação a partir da biblioteca
-status: review
+status: done
 branch: task/T152-library-typing
 depends_on: [T147, T148, T149, T150, T151]
 adrs: [ADR-T152-1]
