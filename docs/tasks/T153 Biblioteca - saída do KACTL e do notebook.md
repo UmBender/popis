@@ -1,7 +1,7 @@
 ---
 id: T153
 title: Biblioteca - saída do KACTL e do notebook
-status: review
+status: done
 branch: task/T153-remove-kactl-notebook
 depends_on: [T147, T148, T149, T150, T151, T152]
 adrs: [ADR-T153-1]
