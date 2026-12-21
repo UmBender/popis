@@ -15,7 +15,8 @@ type Note = {
   readonly io?: string;
   readonly pitfalls?: readonly string[];
   readonly visuals?: readonly VisualBlock[];
-  readonly complexity?: string | { readonly time: string; readonly memory: string } | readonly ComplexityRow[];
+  readonly complexity?:
+    string | { readonly time: string; readonly memory: string } | readonly ComplexityRow[];
 };
 
 const entry = (lang: "cpp" | "py", id: string): Note | undefined =>
