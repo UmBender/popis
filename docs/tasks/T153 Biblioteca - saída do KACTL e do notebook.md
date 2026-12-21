@@ -1,7 +1,7 @@
 ---
 id: T153
 title: Biblioteca - saída do KACTL e do notebook
-status: in-progress
+status: review
 branch: task/T153-remove-kactl-notebook
 depends_on: [T147, T148, T149, T150, T151, T152]
 adrs: [ADR-T153-1]
@@ -75,12 +75,12 @@ Biblioteca. Ideia B7.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T153): specify KACTL and notebook removal`
-- [ ] tests — `test(T153): add failing tests for KACTL and notebook removal`
-- [ ] models — `feat(T153): add KACTL redirect types`
-- [ ] behaviour — `feat(T153): implement KACTL and notebook removal`
-- [ ] quality — `chore(T153): …`
-- [ ] docs — `docs(T153): record KACTL and notebook removal log`
+- [x] spec — `docs(T153): specify KACTL and notebook removal`
+- [x] tests — `test(T153): add failing tests for KACTL and notebook removal`
+- [x] models — `feat(T153): add KACTL redirect types`
+- [x] behaviour — `feat(T153): implement KACTL and notebook removal`
+- [x] quality — `chore(T153): pass lint, format, coverage and e2e gates`
+- [x] docs — `docs(T153): record KACTL and notebook removal log`
 
 ## Log
 
@@ -92,3 +92,11 @@ Biblioteca. Ideia B7.
   - `UNATTENDED CHOICE:` `redirectKactlHash` retorna `"#lib/<grupo>/<id>"` para equivalentes em `KACTL_REDIRECTS` e `"#lib"` para qualquer outro `#kactl...`, e `App.tsx` normaliza a URL com `history.replaceState` para `#lib...` além de `LibraryScreen.tsx` resolver o hash diretamente.
   - `UNATTENDED CHOICE:` `tests/regressions/T110-kactl-link-flake.test.ts` migra o caso de dados injetados para `LibraryScreen` (com `load` injetado, preservando a invariante contra `vi.mock`); `src/ref/heuristic.test.ts` migra o piloto do arquétipo B (`steps`) de `kactl/graph/dinic` para `lib/math/factorization`; `src/ui/Highlight.test.tsx` substitui o caso de `KactlScreen` por um caso equivalente em `LibraryScreen`.
   - `UNATTENDED CHOICE:` `src/typing/notebook/` remove também `extract*`, `import*`, `index.ts` e `data.test.ts` (que só serviam aos dados removidos do `gempro-notebook`), e `scripts/kactl-import.mjs` / `scripts/notebook-import.mjs` saem com seus scripts no `package.json`.
+- **2026-12-20 — TEST REPAIR:** `src/ui/LibraryScreen.test.tsx` (`redirects #kactl hashes to the equivalent library entry or cover`), faltava `cleanup()` entre as duas chamadas a `open(...)` no mesmo caso (`render` deixava o primeiro `<article>` montado), `AC-1` exige redirecionar tanto entrada mapeada quanto capa para não mapeada.
+- **2026-12-20.** Implementação e qualidade concluídas (`AC-1`..`AC-6`):
+  - `KACTL_REDIRECTS` mapeia 30 caminhos `#kactl/<tópico>/<id>` para equivalentes da biblioteca própria e `redirectKactlHash` cai em `#lib` para os demais; `App.tsx` normaliza a URL com `history.replaceState` e `LibraryScreen.tsx` também resolve `#kactl...` diretamente.
+  - Removidos `src/ref/kactl/`, `src/ui/KactlScreen*`, `src/typing/notebook/{data,index,extract*,import*,data.test.ts}`, `scripts/{kactl,notebook}-import.mjs` e `tests/e2e/kactl.spec.ts`; testes exclusivos desses módulos saíram junto com o código, e os compartilhados/regressão (`Highlight.test.tsx`, `T110-kactl-link-flake.test.ts`, `src/ref/heuristic.test.ts`, `plan.test.ts`, `normalize.test.ts`) foram migrados para a biblioteca própria mantendo as invariantes (`AC-4`).
+  - `src/lib/guard/guard.test.ts` e `src/lib/guard/fingerprint.test.ts` seguem verdes apenas com `fingerprint.json` (`AC-3`).
+  - Medição do bundle após remoção (`AC-5`, `npm run build`): `dist/assets/index-BTjSrdgi.js` = `1,827.40 kB` (`gzip: 556.23 kB`), redução de `258.94 kB` (`gzip: 82.90 kB`) frente à base (`2,086.34 kB` / `639.13 kB`); `entries-D6d5OlJH.js` manteve `118.50 kB` (`gzip: 36.08 kB`).
+  - Gates: `npm run check:full` verde (`tsc`, `lint`, `prettier --check .`, `coverage` com 100% em `kactlRedirect.ts`, `src/typing/notebook/` e `LibraryScreen.tsx`, `vite build`) e `npm run test:e2e` verde (128/128).
+  - *Manual checks:* conferir visualmente que a aba KACTL sumiu da Referência e que `#kactl/...` abre a Biblioteca.
