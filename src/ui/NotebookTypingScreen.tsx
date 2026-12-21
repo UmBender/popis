@@ -175,7 +175,7 @@ export function NotebookTypingScreen({
   store,
   newSeed,
   load = loadLibrary,
-  initialTemplateId,
+  initialTemplateId = null,
   onConsumeInitial,
   onRunning,
   onSelectTab,
@@ -189,7 +189,6 @@ export function NotebookTypingScreen({
   );
   const [session, setSession] = useState<Session | null>(null);
   const latest = useRef<Session | null>(null);
-  const consumedInitial = useRef<string | null>(null);
   const initialRef = useRef(initialTemplateId);
   const seedRef = useRef(newSeed);
   const consumeRef = useRef(onConsumeInitial);
@@ -205,24 +204,17 @@ export function NotebookTypingScreen({
     let live = true;
     load().then(
       (entries) => {
-        if (!live) return;
-        const templates = libraryTemplates(entries);
-        setLoaded({ state: "ready", templates });
-        const initial = initialRef.current;
-        if (
-          initial !== null &&
-          initial !== undefined &&
-          initial !== "" &&
-          consumedInitial.current !== initial
-        ) {
-          consumedInitial.current = initial;
-          const target = templates.find((t) => t.id === initial);
+        if (live) {
+          const templates = libraryTemplates(entries);
+          setLoaded({ state: "ready", templates });
+          const initial = initialRef.current;
+          const target = initial !== null ? templates.find((t) => t.id === initial) : undefined;
           if (target !== undefined) {
             const next = newSession([target], false, seedRef.current());
             latest.current = next;
             setSession(next);
+            consumeRef.current?.();
           }
-          consumeRef.current?.();
         }
       },
       () => {
@@ -269,7 +261,6 @@ export function NotebookTypingScreen({
   };
 
   const startContest = () => {
-    if (!hasContestStart(listed)) return;
     start(contestStart(listed), true);
   };
 
@@ -372,47 +363,20 @@ export function NotebookTypingScreen({
   }, [inRound, session?.index]);
 
   if (session === null || step === undefined) {
-    const tabs = (
-      <GroupTabs
-        title="Digitação"
-        tabs={TYPING_TABS}
-        active="notebook"
-        onSelect={(tab) => {
-          onSelectTab?.(tab);
-        }}
-        autoFocusActive={autoFocusTab}
-      />
-    );
-    const lead = (
-      <p className="muted typing-lead">Templates da biblioteca própria em C++, licença MIT.</p>
-    );
-    if (loaded.state === "loading") {
-      return (
-        <div className="screen config typing">
-          {tabs}
-          {lead}
-          <p className="muted" role="status">
-            Carregando a Biblioteca…
-          </p>
-        </div>
-      );
-    }
-    if (loaded.state === "failed") {
-      return (
-        <div className="screen config typing">
-          {tabs}
-          {lead}
-          <p role="alert">Não foi possível carregar a Biblioteca. Recarregue a página.</p>
-        </div>
-      );
-    }
-
-    const contestDisabled = !hasContestStart(listed);
-    const slowestDisabled = pickSlowest(results, listed, 0) === null;
+    const contestDisabled = loaded.state !== "ready" || !hasContestStart(listed);
+    const slowestDisabled = loaded.state !== "ready" || pickSlowest(results, listed, 0) === null;
     return (
       <div className="screen config typing">
-        {tabs}
-        {lead}
+        <GroupTabs
+          title="Digitação"
+          tabs={TYPING_TABS}
+          active="notebook"
+          onSelect={(tab) => {
+            onSelectTab?.(tab);
+          }}
+          autoFocusActive={autoFocusTab}
+        />
+        <p className="muted typing-lead">Templates da biblioteca própria em C++, licença MIT.</p>
 
         <Card title="Notebook" className="config-card">
           <div className="fields" data-panel="options">
@@ -457,62 +421,70 @@ export function NotebookTypingScreen({
           </div>
         </Card>
 
-        <div className="notebook-groups" data-testid="notebook-list">
-          {groups.map(({ category: groupCategory, items }) => (
-            <details
-              key={`${groupCategory}:${autoExpanded ? "open" : "closed"}`}
-              className="notebook-group"
-              data-category={groupCategory}
-              open={autoExpanded}
-            >
-              <summary className="notebook-group-summary">
-                {`${categoryLabel(groupCategory)} (${String(items.length)})`}
-              </summary>
-              <ul className="notebook-list">
-                {items.map((t) => {
-                  const history = templateHistory(results, t.id);
-                  return (
-                    <li key={t.id}>
-                      <button
-                        type="button"
-                        className="notebook-item"
-                        data-template-id={t.id}
-                        onClick={() => {
-                          start([t]);
-                        }}
-                      >
-                        <strong>{plainLatex(t.title)}</strong>
-                        {t.summary !== "" && (
-                          <span className="muted"> {plainLatex(t.summary)}</span>
-                        )}
-                        {history.bestMs !== null && (
-                          <>
-                            {" "}
-                            <span
-                              data-testid="template-best"
-                              data-trend={history.trend ?? undefined}
-                            >
-                              {seconds(history.bestMs)}
-                            </span>
-                            {history.trend !== null && (
-                              <span aria-hidden="true">
-                                {history.trend === "faster"
-                                  ? " ↓"
-                                  : history.trend === "slower"
-                                    ? " ↑"
-                                    : " →"}
+        {loaded.state === "loading" ? (
+          <p className="muted" role="status">
+            Carregando a Biblioteca…
+          </p>
+        ) : loaded.state === "failed" ? (
+          <p role="alert">Não foi possível carregar a Biblioteca. Recarregue a página.</p>
+        ) : (
+          <div className="notebook-groups" data-testid="notebook-list">
+            {groups.map(({ category: groupCategory, items }) => (
+              <details
+                key={`${groupCategory}:${autoExpanded ? "open" : "closed"}`}
+                className="notebook-group"
+                data-category={groupCategory}
+                open={autoExpanded}
+              >
+                <summary className="notebook-group-summary">
+                  {`${categoryLabel(groupCategory)} (${String(items.length)})`}
+                </summary>
+                <ul className="notebook-list">
+                  {items.map((t) => {
+                    const history = templateHistory(results, t.id);
+                    return (
+                      <li key={t.id}>
+                        <button
+                          type="button"
+                          className="notebook-item"
+                          data-template-id={t.id}
+                          onClick={() => {
+                            start([t]);
+                          }}
+                        >
+                          <strong>{plainLatex(t.title)}</strong>
+                          {t.summary !== "" && (
+                            <span className="muted"> {plainLatex(t.summary)}</span>
+                          )}
+                          {history.bestMs !== null && (
+                            <>
+                              {" "}
+                              <span
+                                data-testid="template-best"
+                                data-trend={history.trend ?? undefined}
+                              >
+                                {seconds(history.bestMs)}
                               </span>
-                            )}
-                          </>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </details>
-          ))}
-        </div>
+                              {history.trend !== null && (
+                                <span aria-hidden="true">
+                                  {history.trend === "faster"
+                                    ? " ↓"
+                                    : history.trend === "slower"
+                                      ? " ↑"
+                                      : " →"}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
