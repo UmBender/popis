@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kactlEntryNote } from "./kactl/notes";
+import { libraryEntries } from "../lib/entries";
 import { entriesOf } from "./langs";
 import type { ComplexityRow, VisualBlock } from "./model";
 
@@ -9,21 +9,25 @@ import type { ComplexityRow, VisualBlock } from "./model";
 
 type Archetype = "A" | "B" | "C" | "D";
 
-/** The fields the heuristic looks at, for a language entry or a KACTL note. */
+/** The fields the heuristic looks at, for a language or library entry. */
 type Note = {
   readonly whenNot?: string;
   readonly io?: string;
   readonly pitfalls?: readonly string[];
   readonly visuals?: readonly VisualBlock[];
-  readonly complexity?: string | readonly ComplexityRow[];
+  readonly complexity?:
+    string | { readonly time: string; readonly memory: string } | readonly ComplexityRow[];
 };
 
 const entry = (lang: "cpp" | "py", id: string): Note | undefined =>
   entriesOf(lang).find((e) => e.id === id);
 
+const libEntry = (group: string, id: string): Note | undefined =>
+  libraryEntries.find((e) => e.group === group && e.id === id);
+
 const PILOT: readonly (readonly [ref: string, archetype: Archetype, note: Note | undefined])[] = [
   ["cpp/unordered_map", "A", entry("cpp", "unordered_map")],
-  ["kactl/graph/dinic", "B", kactlEntryNote("graph", "dinic")],
+  ["lib/math/factorization", "B", libEntry("math", "factorization")],
   ["py/late_binding_closure", "C", entry("py", "late_binding_closure")],
   ["cpp/clz", "D", entry("cpp", "clz")],
 ];

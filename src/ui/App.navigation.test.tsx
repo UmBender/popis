@@ -63,7 +63,7 @@ describe("App navigation", () => {
     fireEvent.click(screen.getByRole("radio", { name: "C++" }));
 
     for (const [name, hash] of [
-      ["KACTL", "#kactl"],
+      ["Biblioteca", "#lib"],
       ["Python", "#py"],
       ["C++", "#cpp"],
     ] as const) {

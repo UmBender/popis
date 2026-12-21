@@ -43,3 +43,30 @@ describe("T152 AC-2 opens notebook typing from library entry", () => {
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Código digitado" }));
   });
 });
+
+describe("T153 AC-1 #kactl redirect", () => {
+  it("opens the equivalent library entry for a mapped #kactl hash and updates the URL", async () => {
+    history.replaceState(null, "", "/#kactl/graph/dinic");
+
+    render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 1} />);
+
+    const heading = await screen.findByRole(
+      "heading",
+      { level: 2, name: "Dinic (fluxo máximo)" },
+      { timeout: 4000 },
+    );
+    expect(heading).toBeDefined();
+    expect(window.location.hash).toBe("#lib/graphs/dinic");
+  });
+
+  it("opens the Biblioteca cover for an unmapped #kactl hash on hashchange", async () => {
+    render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 1} />);
+
+    history.replaceState(null, "", "/#kactl/numerical/simplex");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+
+    const topics = await screen.findByRole("list", { name: "Tópicos" }, { timeout: 4000 });
+    expect(topics).toBeDefined();
+    expect(window.location.hash).toBe("#lib");
+  });
+});

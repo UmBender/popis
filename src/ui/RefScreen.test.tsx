@@ -46,16 +46,17 @@ describe("RefScreen header and navigation", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Referência");
     const nav = screen.getByRole("navigation", { name: "Referência" });
     const tabs = within(nav).getAllByRole("button");
-    expect(tabs.map((b) => b.textContent)).toEqual(["C++", "Python", "KACTL", "Biblioteca"]);
+    expect(tabs.map((b) => b.textContent)).toEqual(["C++", "Python", "Biblioteca"]);
     expect(within(nav).getByRole("button", { name: "C++" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
     expect(within(nav).getByRole("button", { name: "Python" }).getAttribute("aria-pressed")).toBe(
       "false",
     );
-    expect(within(nav).getByRole("button", { name: "KACTL" }).getAttribute("aria-pressed")).toBe(
-      "false",
-    );
+    expect(
+      within(nav).getByRole("button", { name: "Biblioteca" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+    expect(within(nav).queryByRole("button", { name: "KACTL" })).toBeNull();
     expect(screen.getByTestId("ref-screen").textContent).toContain("gnu++20");
 
     // No difficulty levels or weights anywhere on the cover.

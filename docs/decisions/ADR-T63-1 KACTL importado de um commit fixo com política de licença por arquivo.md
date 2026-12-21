@@ -1,7 +1,7 @@
 ---
 id: ADR-T63-1
 title: KACTL importado de um commit fixo com política de licença por arquivo
-status: accepted
+status: superseded
 kind: decision        # decision | rollback
 date: 2026-11-30
 task: T63
@@ -9,7 +9,7 @@ builds_on: ["ADR-T46-1", "ADR-T47-1", "ADR-T34-1"]
 amends: []
 supersedes: []
 reverts: []
-superseded_by:
+superseded_by: ADR-T153-1
 reverted_by:
 tags: [adr]
 ---

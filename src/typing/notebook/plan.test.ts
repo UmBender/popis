@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { libraryEntries } from "../../lib/entries";
 import type { NotebookResult } from "../../storage/notebook";
-import { NOTEBOOK_DATA, type LibraryTemplate, type NotebookTemplate } from "./index";
+import type { LibraryTemplate } from "./types";
 import {
   categoriesOf,
   contestStart,
@@ -11,24 +11,23 @@ import {
   plainLatex,
   searchTemplates,
   slowestIds,
-  templatesOf,
 } from "./plan";
 
 // T48 AC-3a, AC-3c, AC-3d, T152 AC-1: choosing what to type.
 
-function tpl(id: string, extra: Partial<NotebookTemplate> = {}): NotebookTemplate {
+function tpl(id: string, extra: Partial<LibraryTemplate> = {}): LibraryTemplate {
   const category = id.split("/")[0] ?? "";
-  return { id, category, title: id, summary: "", edition: "core", code: "x;", ...extra };
+  return { id, category, title: id, summary: "", code: "x;", ...extra };
 }
 
-const SAMPLE: readonly NotebookTemplate[] = [
+const SAMPLE: readonly LibraryTemplate[] = [
   tpl("dsa/fenwick-tree.cpp", { title: "Árvore de Fenwick", summary: "Soma em prefixo." }),
-  tpl("dsa/segtree.cpp", { title: "Segment Tree", edition: "extended" }),
+  tpl("dsa/segtree.cpp", { title: "Segment Tree" }),
   tpl("math/modpow.cpp", {
     title: "Potência módulo \\texttt{mod}",
     summary: "$a^b \\bmod m$",
   }),
-  tpl("graph/dijkstra.cpp", { title: "Dijkstra", edition: "extended" }),
+  tpl("graph/dijkstra.cpp", { title: "Dijkstra" }),
 ];
 
 function result(templateId: string, cpm: number, finishedAt = 1): NotebookResult {
@@ -49,25 +48,6 @@ describe("libraryTemplates", () => {
       summary: dsu?.when,
       code: dsu?.code,
     });
-  });
-});
-
-describe("templatesOf", () => {
-  it("templatesOf core lists only core templates", () => {
-    expect(templatesOf(SAMPLE, "core").map((t) => t.id)).toEqual([
-      "dsa/fenwick-tree.cpp",
-      "math/modpow.cpp",
-    ]);
-  });
-
-  it("templatesOf extended lists every template", () => {
-    expect(templatesOf(SAMPLE, "extended")).toEqual(SAMPLE);
-  });
-
-  it("templatesOf extended lists more templates than core in the committed data", () => {
-    const all = NOTEBOOK_DATA.templates;
-    expect(templatesOf(all, "extended").length).toBe(all.length);
-    expect(templatesOf(all, "core").length).toBeLessThan(all.length);
   });
 });
 

@@ -55,7 +55,6 @@ fluxo de aula. Itens sem captura de celular não aparecem em tela de toque
 | `guide` | Maratona | `GuideScreen` | menu (trilha de estudo) | sim | [desktop](../attachments/telas/2026-12-02/guide-menu-desktop.png) · [celular](../attachments/telas/2026-12-02/guide-menu-mobile.png) |
 | `ref-cpp` | Referência | `RefScreen` | menu (busca e verbetes) | sim | [desktop](../attachments/telas/2026-12-02/ref-cpp-menu-desktop.png) · [celular](../attachments/telas/2026-12-02/ref-cpp-menu-mobile.png) |
 | `ref-py` | Referência | `RefScreen` | menu (busca e verbetes) | sim | [desktop](../attachments/telas/2026-12-02/ref-py-menu-desktop.png) · [celular](../attachments/telas/2026-12-02/ref-py-menu-mobile.png) |
-| `ref-kactl` | Referência | `KactlScreen` | menu (busca e trechos) | sim | [desktop](../attachments/telas/2026-12-02/ref-kactl-menu-desktop.png) · [celular](../attachments/telas/2026-12-02/ref-kactl-menu-mobile.png) |
 | `ref-lib` | Referência | `LibraryScreen` | menu (tópicos, busca e verbetes) | sim | [desktop](../attachments/telas/2026-12-19/ref-lib-menu-desktop.png) · [celular](../attachments/telas/2026-12-19/ref-lib-menu-mobile.png) |
 | `contests` | Agenda | `ContestsScreen` | menu (lista de contests) | sim | [desktop](../attachments/telas/2026-12-02/contests-menu-desktop.png) · [celular](../attachments/telas/2026-12-02/contests-menu-mobile.png) |
 

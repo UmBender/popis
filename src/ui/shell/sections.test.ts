@@ -35,7 +35,6 @@ const SCREENS: readonly ItemId[] = [
   "guide",
   "ref-cpp",
   "ref-py",
-  "ref-kactl",
   "ref-lib",
   "contests",
 ];
@@ -62,12 +61,12 @@ describe("sections", () => {
       ["Shell", ["Aprender", "Comandos"]],
       ["Regex", ["Aprender", "Prática"]],
       ["Maratona", ["Ler o erro", "Caça ao WA", "STL", "Placar", "Guia"]],
-      ["Referência", ["C++", "Python", "KACTL", "Biblioteca"]],
+      ["Referência", ["C++", "Python", "Biblioteca"]],
       ["Agenda", ["Contests"]],
     ]);
   });
 
-  it("Referência folder follows Maratona with C++, Python and KACTL on touch screens", () => {
+  it("Referência folder follows Maratona with C++, Python and Biblioteca on touch screens", () => {
     const maratonaIdx = SECTIONS.findIndex((f) => f.id === "maratona");
     const refIdx = SECTIONS.findIndex((f) => f.id === "referencia");
     expect(refIdx).toBe(maratonaIdx + 1);
@@ -77,7 +76,6 @@ describe("sections", () => {
     expect(ref?.items.map((i) => [i.id, i.label, i.touch])).toEqual([
       ["ref-cpp", "C++", true],
       ["ref-py", "Python", true],
-      ["ref-kactl", "KACTL", true],
       ["ref-lib", "Biblioteca", true],
     ]);
   });
@@ -194,7 +192,7 @@ describe("groups", () => {
       ["calculo", "Cálculo", "Contas, álgebra e números"],
       ["codigo", "Código", "Digitação, Vim, GDB, Shell e Regex"],
       ["maratona", "Maratona", "Erros, WA, STL e placar"],
-      ["referencia", "Referência", "C++, Python, KACTL e Biblioteca"],
+      ["referencia", "Referência", "C++, Python e Biblioteca"],
       ["agenda", "Agenda", "Próximos contests"],
     ]);
   });
@@ -281,7 +279,7 @@ describe("groups", () => {
     expect(groupOf("vim-edit").id).toBe("codigo");
     expect(groupOf("regex-practice").id).toBe("codigo");
     expect(groupOf("guide").id).toBe("maratona");
-    expect(groupOf("ref-kactl").id).toBe("referencia");
+    expect(groupOf("ref-lib").id).toBe("referencia");
     expect(groupOf("contests").id).toBe("agenda");
     expect(() => groupOf("missing" as ItemId)).toThrow();
   });

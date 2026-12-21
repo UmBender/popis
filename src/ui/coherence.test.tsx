@@ -241,7 +241,6 @@ describe("T19 AC-2: unique h1 titles", () => {
     "regex-practice": "Regex",
     "ref-cpp": "Referência",
     "ref-py": "Referência",
-    "ref-kactl": "Referência",
     "ref-lib": "Referência",
     "compile-read": "Maratona",
     "wa-hunt": "Maratona",

@@ -109,13 +109,12 @@ import { IcpcScreen } from "./IcpcScreen";
 import { RegexScreen, type RegexDrill } from "./RegexScreen";
 import type { RegexPracticeFocus } from "./regex/PracticeDrill";
 import type { GuideLearnItem, GuideLink } from "../guide/content";
-import { parseKactlHash } from "../ref/kactl/link";
+import { redirectKactlHash } from "../lib/kactlRedirect";
 import { parseRefView } from "../ref/link";
 import type { Lang } from "../ref/model";
 import { ContestsScreen } from "./ContestsScreen";
 import { HomeScreen } from "./home/HomeScreen";
 import type { NextTraining } from "./home/next";
-import { KactlScreen } from "./KactlScreen";
 import { LibraryScreen } from "./LibraryScreen";
 import { parseLibraryHash } from "./ref/libraryLink";
 import type { RefTabId } from "./ref/RefParts";
@@ -198,13 +197,12 @@ const REF_ITEMS: Readonly<Record<Lang, ItemId>> = { cpp: "ref-cpp", py: "ref-py"
 const REF_HASHES: Readonly<Record<RefTabId, string>> = {
   "ref-cpp": "#cpp",
   "ref-py": "#py",
-  "ref-kactl": "#kactl",
   "ref-lib": "#lib",
 };
 
 /** The reference item a `#<lang>`, `#<lang>/<topic>`, `#<lang>/<id>`, `#kactl...` or `#lib...` hash opens. */
 function hashItem(): ItemId | null {
-  if (parseKactlHash(window.location.hash) !== null) return "ref-kactl";
+  if (redirectKactlHash(window.location.hash) !== null) return "ref-lib";
   if (parseLibraryHash(window.location.hash) !== null) return "ref-lib";
   const view = parseRefView(window.location.hash);
   return view === null ? null : REF_ITEMS[view.lang];
@@ -355,10 +353,14 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   const [challenge, setChallenge] = useState<ChallengeState | null>(opened.state);
   const [invalidLink, setInvalidLink] = useState(opened.invalid);
   // The hash is read once and then cleared from the address bar, as in T58.
+  // Retired #kactl addresses are normalized to #lib... on initial load (T153 AC-1).
   useEffect(() => {
     if (window.location.hash.startsWith("#challenge=")) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      return;
     }
+    const redirected = redirectKactlHash(window.location.hash);
+    if (redirected !== null) window.history.replaceState(null, "", redirected);
   }, []);
   // Read by callbacks that must not be recreated when the challenge changes.
   const challengeRef = useRef<ChallengeState | null>(challenge);
@@ -592,6 +594,8 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
   });
   useEffect(() => {
     const onHash = () => {
+      const redirected = redirectKactlHash(window.location.hash);
+      if (redirected !== null) window.history.replaceState(null, "", redirected);
       const id = hashItem();
       if (id !== null) latestChoose.current(id);
     };
@@ -1286,8 +1290,6 @@ export function App({ clock, store, newSeed, narrow, fetchData }: AppProps): Rea
         return (
           <RefScreen key="py" lang="py" onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />
         );
-      case "ref-kactl":
-        return <KactlScreen onSelectTab={selectRefTab} autoFocusTab={focusTypingTab} />;
       case "ref-lib":
         return (
           <LibraryScreen

@@ -274,7 +274,6 @@
 }
 
 .ref-block h3,
-.kactl-credits h3,
 .lib-credits h3 {
   margin: 0;
   font-size: var(--text-sm);
@@ -433,85 +432,55 @@
   margin-left: auto;
 }
 
-/* T63: the KACTL area of the reference (ADR-T63-1). */
-.lib-area,
-.kactl-area {
+/* T151: the own library; the rest is shared with the areas above (ADR-T151-1). */
+.lib-area {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.lib-area h2,
-.kactl-area h2 {
+.lib-area h2 {
   margin: 0;
   font-size: var(--text-lg);
   color: var(--accent);
 }
 
-.lib-area h3,
-.kactl-area h3 {
+.lib-area h3 {
   margin: 0;
   font-size: var(--text-md);
   color: var(--muted);
 }
 
-.lib-area a:not(.ref-topic-card):not(.ref-row-title),
-.kactl-area a:not(.ref-topic-card):not(.ref-row-title) {
+.lib-area a:not(.ref-topic-card):not(.ref-row-title) {
   color: var(--accent);
   overflow-wrap: anywhere;
 }
 
-.kactl-subsection {
-  gap: var(--space-2);
-}
-
-.kactl-subsection h3 {
-  margin: 0;
-  padding-bottom: var(--space-1);
-  border-bottom: 1px solid var(--selection);
-  font-size: var(--text-md);
-  color: var(--selection-text);
-}
-
-.lib-entry,
-.kactl-entry {
+.lib-entry {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
 }
 
-.lib-entry p,
-.kactl-entry p {
+.lib-entry p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.lib-entry pre,
-.kactl-entry pre {
+.lib-entry pre {
   margin: 0;
   max-width: 100%;
   overflow-x: auto;
   font-size: var(--text-sm);
 }
 
-.kactl-description {
-  white-space: pre-line;
-}
-
-.kactl-note {
-  font-size: var(--text-sm);
-  white-space: pre-line;
-}
-
-.lib-copy,
-.kactl-copy {
+.lib-copy {
   align-self: flex-start;
 }
 
-.lib-credits,
-.kactl-credits {
+.lib-credits {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -521,15 +490,6 @@
   border-radius: var(--radius);
   font-size: var(--text-sm);
 }
-
-.kactl-entry .kactl-notice {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding: var(--space-2);
-  background: var(--bg);
-}
-
-/* T151: the own library; the rest is shared with the areas above (ADR-T151-1). */
 .lib-entry-head {
   display: flex;
   flex-wrap: wrap;

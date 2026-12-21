@@ -78,10 +78,34 @@ describe("T151 AC-1 library navigation", () => {
 
     const nav = screen.getByRole("navigation", { name: "Referência" });
     expect(
+      within(nav)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["C++", "Python", "Biblioteca"]);
+    expect(
       within(nav).getByRole("button", { name: "Biblioteca" }).getAttribute("aria-pressed"),
     ).toBe("true");
-    click(within(nav).getByRole("button", { name: "KACTL" }));
-    expect(onSelectTab).toHaveBeenCalledWith("ref-kactl");
+    click(within(nav).getByRole("button", { name: "Biblioteca" }));
+    expect(onSelectTab).not.toHaveBeenCalled();
+    click(within(nav).getByRole("button", { name: "C++" }));
+    expect(onSelectTab).toHaveBeenCalledWith("ref-cpp");
+  });
+
+  it("keeps the search query on non-Escape keys", async () => {
+    await open("#lib");
+    fireEvent.change(search(), { target: { value: "dsu" } });
+    fireEvent.keyDown(search(), { key: "Enter" });
+    expect((search() as HTMLInputElement).value).toBe("dsu");
+  });
+
+  it("redirects #kactl hashes to the equivalent library entry or cover", async () => {
+    await open("#kactl/data-structures/unionfind");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("DSU de teste");
+
+    cleanup();
+    await open("#kactl/numerical/simplex");
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.getByRole("list", { name: "Tópicos" })).toBeDefined();
   });
 
   it("lists the seven topics, empty ones included", async () => {
@@ -280,6 +304,32 @@ describe("T151 AC-3 loading on demand", () => {
     await act(() => Promise.resolve());
 
     expect(screen.getByRole("alert").textContent).toContain("Não foi possível carregar");
+  });
+
+  it("ignores late load resolution or failure after unmount", async () => {
+    let resolveLoad: (entries: readonly LibraryEntry[]) => void = () => undefined;
+    let rejectLoad: (err: Error) => void = () => undefined;
+    const pendingOk = new Promise<readonly LibraryEntry[]>((resolve) => {
+      resolveLoad = resolve;
+    });
+    const pendingFail = new Promise<readonly LibraryEntry[]>((_, reject) => {
+      rejectLoad = reject;
+    });
+
+    const first = render(<LibraryScreen load={() => pendingOk} />);
+    first.unmount();
+    await act(async () => {
+      resolveLoad([DSU]);
+      await pendingOk;
+    });
+
+    const second = render(<LibraryScreen load={() => pendingFail} />);
+    second.unmount();
+    await act(async () => {
+      rejectLoad(new Error("late"));
+      await pendingFail.catch(() => undefined);
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { redirectKactlHash } from "../lib/kactlRedirect";
 import { loadLibrary } from "../lib/load";
 import { GROUPS, type Archetype, type LibraryEntry, type LibraryGroup } from "../lib/model";
 import { normalize } from "../ref/search";
@@ -29,7 +30,10 @@ const ARCHETYPE_LABEL: Readonly<Record<Archetype, string>> = {
 
 const count = (n: number) => `${String(n)} ${n === 1 ? "verbete" : "verbetes"}`;
 
-const hashView = (): LibraryView => parseLibraryHash(window.location.hash) ?? { kind: "home" };
+const hashView = (): LibraryView => {
+  const hash = redirectKactlHash(window.location.hash) ?? window.location.hash;
+  return parseLibraryHash(hash) ?? { kind: "home" };
+};
 
 const entriesOf = (entries: readonly LibraryEntry[], group: LibraryGroup) =>
   entries.filter((e) => e.group === group);

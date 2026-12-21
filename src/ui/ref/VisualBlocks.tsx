@@ -200,7 +200,7 @@ function DiagramSvg({
   );
 }
 
-/** Renders declarative visual explanation blocks for a reference entry or KACTL note. */
+/** Renders declarative visual explanation blocks for a reference or library entry. */
 export function VisualBlocksSection({
   visuals,
   defaultLang,
