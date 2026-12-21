@@ -1,7 +1,7 @@
 ---
 id: ADR-T48-1
 title: Templates do notebook publicados com crédito e treino próprio
-status: accepted
+status: superseded
 kind: decision
 date: 2026-12-09
 task: T48
@@ -9,7 +9,7 @@ builds_on: [ADR-T69-1, ADR-T10-1]
 amends: []
 supersedes: []
 reverts: []
-superseded_by:
+superseded_by: ADR-T153-1
 reverted_by:
 tags: [adr]
 ---

@@ -1,7 +1,7 @@
 ---
 id: ADR-T71-1
 title: Arquivos do KACTL publicados com permissão do mantenedor
-status: accepted
+status: superseded
 kind: decision
 date: 2026-12-02
 task: T71
@@ -9,7 +9,7 @@ builds_on: ["ADR-T63-1"]
 amends: ["ADR-T63-1"]
 supersedes: []
 reverts: []
-superseded_by:
+superseded_by: ADR-T153-1
 reverted_by:
 tags: [adr]
 ---

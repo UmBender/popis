@@ -1,7 +1,7 @@
 ---
 id: ADR-T69-1
 title: Templates de digitação importados do gempro-notebook
-status: accepted
+status: superseded
 kind: decision
 date: 2026-12-01
 task: T69
@@ -11,7 +11,7 @@ amends:
   - "[[ADR-T34-1 Mineração da biblioteca de trechos e perfil de estilo]]"
 supersedes: []
 reverts: []
-superseded_by:
+superseded_by: ADR-T153-1
 reverted_by:
 tags: [adr]
 ---
