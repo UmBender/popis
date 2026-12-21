@@ -1,13 +1,22 @@
 import { createRng } from "../../core/rng";
+import type { LibraryEntry } from "../../lib/model";
 import { CONTEST_START_RESULT_ID, type NotebookResult } from "../../storage/notebook";
-import type { NotebookEdition, NotebookTemplate } from "./types";
+import type { LibraryTemplate, NotebookEdition, NotebookTemplate } from "./types";
 
-/** The files typed at the start of a contest, in order (ADR-T48-1). */
-export const CONTEST_START_IDS = [
-  "contest/template.cpp",
-  "contest/.bashrc",
-  "contest/.vimrc",
-] as const;
+/** The infra entries typed at the start of a contest, in order (ADR-T152-1). */
+export const CONTEST_START_IDS = ["contest-template", "file-hash"] as const;
+
+/** Maps own-library entries into typing templates (T152 AC-1). */
+export function libraryTemplates(entries: readonly LibraryEntry[]): LibraryTemplate[] {
+  void entries;
+  throw new Error("todo");
+}
+
+/** Whether every contest-start entry is present in `templates`. */
+export function hasContestStart(templates: readonly Pick<LibraryTemplate, "id">[]): boolean {
+  void templates;
+  throw new Error("todo");
+}
 
 /** Templates of an edition: `core` lists the core ones, `extended` lists all. */
 export function templatesOf(
@@ -18,15 +27,15 @@ export function templatesOf(
 }
 
 /** Categories in the order of their first template. */
-export function categoriesOf(templates: readonly NotebookTemplate[]): string[] {
+export function categoriesOf(templates: readonly Pick<LibraryTemplate, "category">[]): string[] {
   return [...new Set(templates.map((t) => t.category))];
 }
 
 /** Templates whose title, id or summary hold every word of `query`, ignoring case. */
-export function searchTemplates(
-  templates: readonly NotebookTemplate[],
+export function searchTemplates<T extends Pick<LibraryTemplate, "id" | "title" | "summary">>(
+  templates: readonly T[],
   query: string,
-): NotebookTemplate[] {
+): T[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [...templates];
   return templates.filter((t) => {
@@ -40,8 +49,8 @@ export function plainLatex(text: string): string {
   return text.replace(/\\texttt\{([^{}]*)\}/g, "$1").replace(/\$/g, "");
 }
 
-/** The three contest files; throws naming the one that is missing. */
-export function contestStart(templates: readonly NotebookTemplate[]): NotebookTemplate[] {
+/** The contest-start entries; throws naming the one that is missing. */
+export function contestStart<T extends Pick<LibraryTemplate, "id">>(templates: readonly T[]): T[] {
   return CONTEST_START_IDS.map((id) => {
     const found = templates.find((t) => t.id === id);
     if (found === undefined) throw new Error(`contest start file missing: ${id}`);
@@ -63,16 +72,16 @@ export function slowestIds(results: readonly NotebookResult[], n = 5): string[] 
 }
 
 /** One of the slowest templates listed in `templates`, drawn from `seed`; null with no history. */
-export function pickSlowest(
+export function pickSlowest<T extends Pick<LibraryTemplate, "id">>(
   results: readonly NotebookResult[],
-  templates: readonly NotebookTemplate[],
+  templates: readonly T[],
   seed: number,
-): NotebookTemplate | null {
+): T | null {
   const byId = new Map(templates.map((t) => [t.id, t]));
   const slowest = slowestIds(
     results.filter((r) => byId.has(r.templateId)),
     5,
-  ).map((id) => byId.get(id) as NotebookTemplate);
+  ).map((id) => byId.get(id) as T);
   if (slowest.length === 0) return null;
   return createRng(seed).pick(slowest);
 }

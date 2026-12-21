@@ -22,7 +22,8 @@ import {
   typingStats,
   type TypingState,
 } from "../typing/engine";
-import { NOTEBOOK_DATA, type NotebookData, type NotebookTemplate } from "../typing/notebook";
+import type { LibraryEntry } from "../lib/model";
+import { NOTEBOOK_DATA, type NotebookTemplate } from "../typing/notebook";
 import { notebookParts } from "../typing/notebook/normalize";
 import {
   categoriesOf,
@@ -49,8 +50,12 @@ export type NotebookTypingScreenProps = {
   readonly store: KeyValueStore;
   /** Seed of each random pick ("Treinar os mais lentos"). */
   readonly newSeed: () => number;
-  /** The templates; the committed notebook data by default. */
-  readonly data?: NotebookData;
+  /** Fetches the library entries; `loadLibrary` when absent (ADR-T146-1). */
+  readonly load?: () => Promise<readonly LibraryEntry[]>;
+  /** Entry id to start typing right away, when opened from the library (T152 AC-2). */
+  readonly initialTemplateId?: string | null;
+  /** Called once `initialTemplateId` has been consumed to start a session. */
+  readonly onConsumeInitial?: () => void;
   readonly onBack: () => void;
   /** Told when a template starts and ends, so the window hides the tree (T18). */
   readonly onRunning?: (running: boolean) => void;
@@ -159,11 +164,11 @@ export function NotebookTypingScreen({
   clock,
   store,
   newSeed,
-  data = NOTEBOOK_DATA,
   onRunning,
   onSelectTab,
   autoFocusTab,
 }: NotebookTypingScreenProps): ReactNode {
+  const data = NOTEBOOK_DATA;
   const [edition, setEdition] = useState<NotebookEdition>("core");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");

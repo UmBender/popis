@@ -55,6 +55,8 @@ type Props = {
   readonly load?: () => Promise<readonly LibraryEntry[]>;
   readonly onSelectTab?: (tab: RefTabId) => void;
   readonly autoFocusTab?: boolean;
+  /** Opens Notebook typing directly on this entry's template (T152 AC-2). */
+  readonly onTrainTyping?: (id: string) => void;
 };
 
 /** The own library area of the reference (T151, ADR-T151-1). */
