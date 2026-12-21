@@ -1,7 +1,7 @@
 ---
 id: T152
 title: Biblioteca - digitação a partir da biblioteca
-status: in-progress
+status: review
 branch: task/T152-library-typing
 depends_on: [T147, T148, T149, T150, T151]
 adrs: [ADR-T152-1]
@@ -56,11 +56,11 @@ e cada verbete da Biblioteca ganha **Treinar digitação**. Ideia B5.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T152): specify library typing source`
-- [ ] tests — `test(T152): add failing tests for library typing source`
-- [ ] models — `feat(T152): add library typing source types`
-- [ ] behaviour — `feat(T152): implement library typing source`
-- [ ] quality — `chore(T152): …`
-- [ ] docs — `docs(T152): record library typing source log`
+- [x] tests — `test(T152): add failing tests for library typing source`
+- [x] models — `feat(T152): add library typing source types`
+- [x] behaviour — `feat(T152): implement library typing source`
+- [x] quality — `refactor(T152): simplify notebook typing screen states`
+- [x] docs — `docs(T152): record library typing source log`
 
 ## Log
 
@@ -71,3 +71,9 @@ e cada verbete da Biblioteca ganha **Treinar digitação**. Ideia B5.
   - `UNATTENDED CHOICE:` **Início de prova** usa os dois verbetes de `infra` em ordem (`contest-template`, `file-hash`) para preservar a sequência de múltiplos passos.
   - `UNATTENDED CHOICE:` `NotebookTypingScreen` carrega os verbetes via prop `load` (padrão `loadLibrary` de `src/lib/load.ts`) para manter o código da biblioteca fora do chunk inicial (`ADR-T146-1`).
   - `UNATTENDED CHOICE:` O botão **Treinar digitação** fica no cabeçalho `.lib-entry-head` do verbete em `LibraryScreen.tsx`, mantendo `data-testid="lib-template"` com apenas o botão de copiar.
+- **2026-12-20.** Implementado e revisado (`ADR-T152-1` aceito):
+  - `src/typing/notebook/plan.ts` e `types.ts` passam a mapear `LibraryEntry` em `LibraryTemplate` (`libraryTemplates`) usando `id`, `title`, `group` (rótulos de `LIBRARY_TOPICS`), `when` e `code`, sem filtro `core`/`extended` e sequenciando `contest-template` e `file-hash` em **Início de prova** (`CONTEST_START_IDS`).
+  - `NotebookTypingScreen.tsx` carrega a biblioteca sob demanda via `loadLibrary()`, remove o filtro `core`/`extended` e o crédito antigo, aceita `initialTemplateId` + `onConsumeInitial` e unifica o cabeçalho/estado de carregamento e erro.
+  - `LibraryScreen.tsx` adiciona o botão **Treinar digitação** no cabeçalho de cada verbete, e `App.tsx` conecta a navegação para abrir `NotebookTypingScreen` diretamente no template escolhido.
+  - Verificação: `npm run check` verde (432 arquivos, 7294 testes passando, 2 condicionais ignorados, lint, prettier e build com `entries` em chunk separado); 12/12 casos E2E passando em `notebook-typing.spec.ts`, `library.spec.ts`, `typing.spec.ts` e `coherence.spec.ts`.
+  - *Manual checks:* abrir um verbete na Biblioteca, clicar em **Treinar digitação** e conferir visualmente que o treino abre com o código do verbete.
