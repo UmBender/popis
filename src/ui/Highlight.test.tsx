@@ -9,10 +9,8 @@ import {
   type Token,
   type TokenKind,
 } from "../highlight/tokenize";
-import { KACTL_DATA } from "../ref/kactl";
-import type { KactlFull } from "../ref/kactl/model";
-import { allRows, findEntry } from "../ref/kactl/query";
 import { entriesOf } from "../ref/langs";
+import { libraryEntries } from "../lib/entries";
 import { memoryStore } from "../storage/history";
 import { VIM_EDIT_SETTINGS_KEY } from "../storage/vim";
 import { generateCodeSnippet } from "../typing/codegen";
@@ -21,7 +19,7 @@ import { generateEditForLevel } from "../vim/drills/edit";
 import { lessonFor } from "../vim/lessons";
 import { CodeView } from "./gdb/CodeView";
 import { Highlighted, synClass, Tokens } from "./Highlight";
-import { KactlScreen } from "./KactlScreen";
+import { LibraryScreen } from "./LibraryScreen";
 import { CodeLinePicker } from "./maratona/LineChoicePicker";
 import { RefScreen } from "./RefScreen";
 import { StlScreen } from "./StlScreen";
@@ -280,29 +278,25 @@ describe("Highlight reference", () => {
     for (const el of io) expect(el.querySelector(ANY_SYN)).toBeNull();
   });
 
-  it("KactlScreen highlights the code and keeps usage and notice plain", () => {
-    const floyd = findEntry(KACTL_DATA, "graph", "floydwarshall");
-    if (floyd?.kind !== "full") throw new Error("FloydWarshall is not published");
-    history.replaceState(null, "", "/#kactl/graph/floydwarshall");
-    const first = render(<KactlScreen />);
-    const code = screen.getByTestId("kactl-code");
-    expect(code.textContent).toBe(floyd.code);
-    expect(domKinds(code)).toEqual(charKinds("cpp", floyd.code));
-    expect(hasSyntax(code)).toBe(true);
-    first.unmount();
+  it("LibraryScreen highlights template and example code and keeps io and credits plain", async () => {
+    const dinic = libraryEntries.find((e) => e.id === "dinic");
+    if (dinic === undefined) throw new Error("dinic entry missing");
+    history.replaceState(null, "", "/#lib/graphs/dinic");
+    render(<LibraryScreen load={() => Promise.resolve(libraryEntries)} />);
+    const template = await screen.findByTestId("lib-template");
+    const templateCode = template.querySelector("pre.ref-code");
+    expect(templateCode?.textContent).toBe(dinic.code);
+    expect(domKinds(templateCode!)).toEqual(charKinds("cpp", dinic.code));
+    expect(hasSyntax(templateCode!)).toBe(true);
 
-    const withUsage = allRows(KACTL_DATA)
-      .map((r) => r.entry)
-      .find((e): e is KactlFull => e.kind === "full" && e.usage !== undefined);
-    expect(withUsage).toBeDefined();
-    history.replaceState(null, "", `/#kactl/${withUsage?.topic ?? ""}/${withUsage?.id ?? ""}`);
-    const second = render(<KactlScreen />);
-    expect(screen.getByTestId("kactl-usage").querySelector(ANY_SYN)).toBeNull();
-    second.unmount();
+    const exampleCode = screen.getByTestId("lib-example-code");
+    expect(exampleCode.textContent).toBe(dinic.example.code);
+    expect(domKinds(exampleCode)).toEqual(charKinds("cpp", dinic.example.code));
+    expect(hasSyntax(exampleCode)).toBe(true);
 
-    history.replaceState(null, "", "/#kactl/numerical/fastsubsettransform");
-    render(<KactlScreen />);
-    expect(screen.getByTestId("kactl-notice").querySelector(ANY_SYN)).toBeNull();
+    expect(screen.getByTestId("lib-io-text").querySelector(ANY_SYN)).toBeNull();
+    expect(screen.getByTestId("lib-output").querySelector(ANY_SYN)).toBeNull();
+    expect(screen.getByTestId("lib-credits").querySelector(ANY_SYN)).toBeNull();
   });
 });
 

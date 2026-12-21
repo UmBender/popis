@@ -2,7 +2,7 @@ import { createRng } from "../../core/rng";
 import type { LibraryEntry } from "../../lib/model";
 import { normalize } from "../../ref/search";
 import { CONTEST_START_RESULT_ID, type NotebookResult } from "../../storage/notebook";
-import type { LibraryTemplate, NotebookEdition, NotebookTemplate } from "./types";
+import type { LibraryTemplate } from "./types";
 
 /** The infra entries typed at the start of a contest, in order (ADR-T152-1). */
 export const CONTEST_START_IDS = ["contest-template", "file-hash"] as const;
@@ -21,14 +21,6 @@ export function libraryTemplates(entries: readonly LibraryEntry[]): LibraryTempl
 /** Whether every contest-start entry is present in `templates`. */
 export function hasContestStart(templates: readonly Pick<LibraryTemplate, "id">[]): boolean {
   return CONTEST_START_IDS.every((id) => templates.some((t) => t.id === id));
-}
-
-/** Templates of an edition: `core` lists the core ones, `extended` lists all. */
-export function templatesOf(
-  templates: readonly NotebookTemplate[],
-  edition: NotebookEdition,
-): NotebookTemplate[] {
-  return edition === "extended" ? [...templates] : templates.filter((t) => t.edition === "core");
 }
 
 /** Categories in the order of their first template. */

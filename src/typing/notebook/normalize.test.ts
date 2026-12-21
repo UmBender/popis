@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { libraryEntries } from "../../lib/entries";
 import { typeableLength } from "../engine";
-import { NOTEBOOK_DATA } from "./index";
 import { normalizeCode, notebookParts, splitParts } from "./normalize";
 
 // T48 AC-2: the notebook's code becomes text the T10 engine can type.
@@ -88,20 +87,6 @@ describe("notebookParts", () => {
     const raw = `${block("a", 40)}\n\n${block("b", 40)}\n`;
     expect(notebookParts(raw).join("\n")).toBe(normalizeCode(raw));
     expect(notebookParts(raw)).toHaveLength(2);
-  });
-
-  it("notebookParts of every committed template fits the engine rules", () => {
-    for (const t of NOTEBOOK_DATA.templates) {
-      const parts = notebookParts(t.code);
-      expect(parts.length).toBeGreaterThan(0);
-      for (const part of parts) {
-        expect(part).not.toMatch(/\t/);
-        expect(part).not.toMatch(/\n\s*\n/);
-        expect(part).not.toMatch(/[ \t]$/m);
-        expect(typeableLength(part)).toBeGreaterThan(0);
-      }
-      expect(parts.join("\n")).toBe(normalizeCode(t.code));
-    }
   });
 
   it("notebookParts of every own library entry fits the engine rules", () => {
