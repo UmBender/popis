@@ -1,7 +1,7 @@
 ---
 id: T154
 title: Biblioteca - merge sort tree e contagem de inversões
-status: review
+status: done
 branch: task/T154-library-merge-sort
 depends_on: [T146, T150]
 adrs: []
