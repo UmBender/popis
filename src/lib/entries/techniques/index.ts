@@ -1,6 +1,7 @@
 import type { LibraryDraft } from "../../model";
 import { binarySearch } from "./binary-search";
+import { countInversions } from "./count-inversions";
 import { knapsack } from "./knapsack";
 import { lis } from "./lis";
 
-export const entries: readonly LibraryDraft[] = [binarySearch, lis, knapsack];
+export const entries: readonly LibraryDraft[] = [binarySearch, lis, knapsack, countInversions];
