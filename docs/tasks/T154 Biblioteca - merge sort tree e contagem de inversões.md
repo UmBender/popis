@@ -1,7 +1,7 @@
 ---
 id: T154
 title: Biblioteca - merge sort tree e contagem de inversões
-status: in-progress
+status: review
 branch: task/T154-library-merge-sort
 depends_on: [T146, T150]
 adrs: []
@@ -61,13 +61,23 @@ A biblioteca ganha dois verbetes que faltavam: a merge sort tree, em
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T154): specify merge sort tree and inversion count`
-- [ ] tests — `test(T154): add failing tests for merge sort entries`
-- [ ] behaviour — `feat(T154): implement merge sort tree and inversion count`
-- [ ] docs — `docs(T154): record merge sort entries log`
+- [x] spec — `docs(T154): specify merge sort tree and inversion count`
+- [x] tests — `test(T154): add failing tests for merge sort entries`
+- [x] behaviour — `feat(T154): implement merge sort tree and inversion count`
+- [x] docs — `docs(T154): record merge sort entries log`
 
 ## Log
 
 - **2026-12-22.** Nota criada a pedido do dono. A lib do Neovim não tem
   nenhum dos dois, então o código é escrito no popis.
 - **Sem passo de modelos:** os tipos vêm da T144.
+- **2026-12-22.** A lista fechada de verbetes de `structures` e de `techniques`
+  nos testes da T146 e da T150 ganhou uma linha cada, e os dois testes foram
+  renomeados. Nenhum caso saiu.
+- **2026-12-22.** Oráculo verde nos dois grupos. A guarda contra cópia passa sem
+  exceção nova.
+- **2026-12-22.** `npm run check:full` verde: 413 arquivos, 7057 testes, build ok,
+  cobertura global 99,86% das linhas. E2E de `library`, `notebook-typing` e
+  `coherence`: 9 passam.
+- **Sem passo de qualidade:** os gates passaram sem mudar nada. O `test:fuzz` não
+  foi rodado, porque a task não toca em gerador nem em teste de propriedade.
