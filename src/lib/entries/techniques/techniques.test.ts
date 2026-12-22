@@ -7,11 +7,12 @@ const code = (id: string) => entry(id)?.code ?? "";
 const example = (id: string) => entry(id)?.example.code ?? "";
 
 describe("library techniques", () => {
-  it("techniques hold binary search, LIS and knapsack in order", () => {
+  it("techniques hold binary search, LIS, knapsack and inversions in order", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["binary-search", "algorithm", "dsa/binary-search.cpp"],
       ["lis", "algorithm", "dsa/lis.cpp"],
       ["knapsack", "algorithm", "popis"],
+      ["count-inversions", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -34,5 +35,11 @@ describe("library techniques", () => {
       "vector<long long> knapsack(const vector<int> &w, const vector<long long> &v, int cap)",
     );
     expect(example("knapsack")).toContain("knapsack(");
+  });
+
+  it("inversion template counts with a merge sort in 64 bits", () => {
+    expect(code("count-inversions")).toContain("long long countInversions(vector<T> a)");
+    expect(code("count-inversions")).toContain("long long sortCounting(vector<T> &a");
+    expect(entry("count-inversions")?.output).toBe("3\n2\n10\n");
   });
 });

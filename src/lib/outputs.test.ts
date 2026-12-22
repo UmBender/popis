@@ -78,12 +78,13 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the five imported entries", () => {
+  it("structures hold the imported entries and the merge sort tree", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
-    expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual(
-      ids.map((id) => [id, "structure", `dsa/${id}.cpp`]),
-    );
+    expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
+      ...ids.map((id) => [id, "structure", `dsa/${id}.cpp`]),
+      ["merge-sort-tree", "structure", "popis"],
+    ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
 
@@ -95,5 +96,14 @@ describe("library infra and structures", () => {
       "template <class T, T (*op)(T, T), T (*e)(), class U, T (*mapping)(U, T), U (*compose)(U, U), U (*id)()>",
     );
     expect(code("sparse-table")).toContain("template <class T, T (*op)(T, T)> struct SparseTable");
+  });
+
+  it("merge sort tree template counts by value in a range", () => {
+    const entry = libraryEntries.find((e) => e.id === "merge-sort-tree");
+
+    expect(entry?.code).toContain("template <class T> struct MergeSortTree");
+    expect(entry?.code).toContain("int countLess(int l, int r, const T &x) const");
+    expect(entry?.code).toContain("int countRange(int l, int r, const T &lo, const T &hi) const");
+    expect(entry?.output).toBe("2\n3\n3\n");
   });
 });
