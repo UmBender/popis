@@ -40,7 +40,7 @@ export const suffixArray: LibraryDraft = {
     "LCP lido no vizinho errado → `lcp[i]` compara `sa[i - 1]` com `sa[i]`, não com `sa[i + 1]`, e `lcp[0]` é 0 → comece os laços em `i = 1`",
     "contagem de substrings distintas negativa ou errada → `n(n + 1)/2` estoura `int` → calcule `n(n + 1)/2` menos a soma do `lcp` em `long long`",
     "LCP errado entre sufixos não vizinhos → ele é o mínimo do trecho, não um valor só → com `rank`, a inversa de `sa`, e `l < r` os dois ranks, tome o mínimo de `lcp[l + 1..r]` com a sparse table",
-    "resposta `n - i` esperada para o mesmo sufixo duas vezes → o trecho `(l, r]` fica vazio quando `l == r` → trate esse caso antes da consulta",
+    "consulta errada ou fora do vetor para um sufixo com ele mesmo → o trecho `lcp[l + 1..r]` fica vazio quando `l == r` → devolva `n - sa[l]` sem consultar a sparse table",
     "LCP sem sentido → `sa` de outro texto ou texto alterado depois → passe a `lcpArray` o mesmo `s` usado em `suffixArray`",
   ],
   stress: "strings/suffix-array.cpp",
