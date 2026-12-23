@@ -1,7 +1,7 @@
 ---
 id: T162
 title: Biblioteca - suffix array e LCP
-status: todo
+status: in-progress
 branch: task/T162-library-suffix-array
 depends_on: [T161]
 adrs: []
@@ -82,7 +82,7 @@ Outra reprovação da guarda, fora a já medida, para a task em `blocked-owner`.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T162): specify library suffix array`
+- [x] spec — `docs(T162): specify library suffix array`
 - [ ] tests — `test(T162): add failing tests for library suffix array`
 - [ ] behaviour — `feat(T162): implement library suffix array`
 - [ ] quality — `chore(T162): polish library suffix array`
@@ -98,3 +98,6 @@ Sem passo de modelos: os tipos vêm da T144.
   sanitizers; o oráculo do popis os liga). Guarda, no código junto: 143; o
   limite é 100.
 - **2026-12-22.** O dono liberou o `suffix-array` na guarda (opção A).
+- **2026-12-23.** Spec: branch a partir de `task/T161-library-aho-corasick`
+  (plano do batch: `after:T161`), com a T161 em `review`. Sem passo de modelos.
+  Os critérios e os testes da nota foram mantidos.
