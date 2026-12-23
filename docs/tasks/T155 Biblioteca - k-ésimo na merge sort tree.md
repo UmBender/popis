@@ -1,7 +1,7 @@
 ---
 id: T155
 title: Biblioteca - k-ésimo na merge sort tree
-status: in-progress
+status: review
 branch: task/T155-merge-sort-tree-kth
 depends_on: [T154]
 adrs: []
@@ -50,13 +50,19 @@ elemento de um intervalo.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T155): specify kth element in merge sort tree`
-- [ ] tests — `test(T155): add failing tests for kth element`
-- [ ] behaviour — `feat(T155): implement kth element in merge sort tree`
-- [ ] docs — `docs(T155): record kth element log`
+- [x] spec — `docs(T155): specify kth element in merge sort tree`
+- [x] tests — `test(T155): add failing tests for kth element`
+- [x] behaviour — `feat(T155): implement kth element in merge sort tree`
+- [x] docs — `docs(T155): record kth element log`
 
 ## Log
 
 - **2026-12-22.** Nota criada a pedido do dono. Estava fora do escopo da T154.
 - **Sem passo de modelos:** os tipos vêm da T144.
 - **2026-12-22.** `k` começa em 0, como os índices do resto da biblioteca.
+- **2026-12-22.** O teste das contagens (T154) espera uma linha a mais na saída do
+  exemplo, porque o exemplo passou a mostrar o k-ésimo. Nenhum caso saiu.
+- **2026-12-22.** Oráculo de `structures` verde. A guarda contra cópia passa sem
+  exceção nova. `npm run check:full` verde: 7058 passed nos testes, build ok.
+- **Sem passo de qualidade:** os gates passaram sem mudar nada. E2E e `test:fuzz`
+  não foram rodados: a task não toca em tela nem em gerador.
