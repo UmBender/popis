@@ -104,6 +104,15 @@ describe("library infra and structures", () => {
     expect(entry?.code).toContain("template <class T> struct MergeSortTree");
     expect(entry?.code).toContain("int countLess(int l, int r, const T &x) const");
     expect(entry?.code).toContain("int countRange(int l, int r, const T &lo, const T &hi) const");
-    expect(entry?.output).toBe("2\n3\n3\n");
+    expect(entry?.output).toBe("2\n3\n3\n2 9\n");
+  });
+
+  it("merge sort tree template finds the kth smallest and largest of a range", () => {
+    const entry = libraryEntries.find((e) => e.id === "merge-sort-tree");
+
+    expect(entry?.code).toContain("T kthSmallest(int l, int r, int k) const");
+    expect(entry?.code).toContain("T kthLargest(int l, int r, int k) const");
+    expect(entry?.example.code).toContain("mst.kthSmallest(2, 8, 1)");
+    expect(entry?.example.code).toContain("mst.kthLargest(2, 8, 0)");
   });
 });

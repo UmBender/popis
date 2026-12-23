@@ -15,6 +15,13 @@ template <class T> void checkAll(const vector<T> &a, const vector<T> &values) {
             const T &lo = min(p, q), &hi = max(p, q);
             auto in = count_if(a.begin() + l, a.begin() + r, [&](const T &y) { return !(y < lo) && y < hi; });
             CHECK_EQ(mst.countRange(l, r, lo, hi), (int)in);
+
+            vector<T> sorted(a.begin() + l, a.begin() + r);
+            sort(sorted.begin(), sorted.end());
+            for (int k = 0; k < r - l; k++) {
+                CHECK_EQ(mst.kthSmallest(l, r, k), sorted[k]);
+                CHECK_EQ(mst.kthLargest(l, r, k), sorted[r - l - 1 - k]);
+            }
         }
 }
 
