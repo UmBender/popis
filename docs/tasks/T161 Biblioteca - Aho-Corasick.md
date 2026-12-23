@@ -1,7 +1,7 @@
 ---
 id: T161
 title: Biblioteca - Aho-Corasick
-status: in-progress
+status: review
 branch: task/T161-library-aho-corasick
 depends_on: [T149]
 adrs: []
@@ -68,10 +68,10 @@ o código para escapar da guarda e não põe exceção por conta própria.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T161): specify library Aho-Corasick`
-- [ ] tests — `test(T161): add failing tests for library Aho-Corasick`
-- [ ] behaviour — `feat(T161): implement library Aho-Corasick`
-- [ ] quality — `chore(T161): polish library Aho-Corasick`
-- [ ] docs — `docs(T161): record library Aho-Corasick log`
+- [x] tests — `test(T161): add failing tests for library Aho-Corasick`
+- [x] behaviour — `feat(T161): implement library Aho-Corasick`
+- [x] quality — `chore(T161): polish library Aho-Corasick`
+- [x] docs — `docs(T161): record library Aho-Corasick log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -83,3 +83,11 @@ Sem passo de modelos: os tipos vêm da T144.
   sanitizers; o oráculo do popis os liga). Guarda, no código: 58; o limite é 100.
 - **2026-12-23.** Spec: ACs da nota já nomeiam os testes; sem decisão nova de
   arquitetura. Passo de modelos pulado: os tipos vêm da T144.
+- **2026-12-23.** Comportamento: `.cpp` do dono com a linha SPDX, teste de
+  estresse copiado sem mudanças, `lib:oracle -- strings` verde. A guarda
+  contra cópia passou sem exceção nova.
+- **2026-12-23.** Qualidade: nada a refatorar, então não há commit `chore`.
+  `npm run check` verde (413 arquivos, 7056 testes, 2 pulados), cobertura dos
+  `.ts` de `entries/strings` em 100% e `tests/e2e/library.spec.ts` verde.
+- **Conferência manual:** ver o diagrama do autômato na página da biblioteca
+  (legibilidade das notas dos nós).
