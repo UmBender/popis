@@ -1,7 +1,7 @@
 ---
 id: T158
 title: Biblioteca - Li Chao tree
-status: ready
+status: in-progress
 branch: task/T158-library-li-chao
 depends_on: [T146]
 adrs: []
@@ -35,7 +35,9 @@ ponto, para otimizar DP.
   - `NONE` quando nenhuma reta cobre `x`;
   - `whenNot`: remover retas não é suportado.
 
-  O exemplo é uma DP pequena otimizada com retas. O visual é um diagrama `tree`.
+  O exemplo é uma DP pequena otimizada com retas: o sapo nas pedras com
+  `h = 1 2 3 4 5` e `C = 6` (custo `(h_i - h_j)² + C`), que imprime `20`.
+  O visual é um diagrama `tree`.
 
   *Teste:* `src/lib/entries.test.ts` — `every library entry passes the rubric`,
   `every library .cpp starts with the MIT SPDX line`.
@@ -81,3 +83,6 @@ Sem passo de modelos: os tipos vêm da T144.
   código vem de `~/.config/nvim/lib`.
 - **2026-12-22.** Na lib de origem, o teste passa (g++ `-O2`, sem
   sanitizers; o oráculo do popis os liga). Guarda, no código: 0; o limite é 100.
+- **2026-12-22.** `UNATTENDED CHOICE:` o exemplo de AC-2 é a DP do sapo nas pedras
+  (saída `20`), e não o exemplo de consultas da lib de origem, porque o spec
+  pede uma DP.
