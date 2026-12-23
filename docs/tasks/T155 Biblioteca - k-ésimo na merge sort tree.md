@@ -1,7 +1,7 @@
 ---
 id: T155
 title: Biblioteca - k-ésimo na merge sort tree
-status: review
+status: done
 branch: task/T155-merge-sort-tree-kth
 depends_on: [T154]
 adrs: []
