@@ -86,3 +86,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-22.** `UNATTENDED CHOICE:` o exemplo de AC-2 é a DP do sapo nas pedras
   (saída `20`), e não o exemplo de consultas da lib de origem, porque o spec
   pede uma DP.
+- **2026-12-22.** Passo 4 (modelos) pulado: não há tipos nem assinaturas novos,
+  porque os tipos vêm da T144. A fase 1 (passos 1–3) está concluída; o próximo
+  passo é o 5 (comportamento).
