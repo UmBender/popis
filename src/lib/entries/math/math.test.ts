@@ -31,7 +31,7 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   crt: ["long long egcd(", "crt(long long r1"],
   binomials: ["struct ModInt {", "struct Comb {"],
   matrix: ["struct Matrix {", "static Matrix identity(", "Matrix pow("],
-  ntt: ["void ntt(", "> nttConv(", "convMod("],
+  ntt: ["void ntt(", "> nttConv(", "> convMod("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
