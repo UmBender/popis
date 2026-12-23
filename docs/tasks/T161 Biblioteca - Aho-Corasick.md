@@ -1,7 +1,7 @@
 ---
 id: T161
 title: Biblioteca - Aho-Corasick
-status: ready
+status: in-progress
 branch: task/T161-library-aho-corasick
 depends_on: [T149]
 adrs: []
@@ -67,7 +67,7 @@ o código para escapar da guarda e não põe exceção por conta própria.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T161): specify library Aho-Corasick`
+- [x] spec — `docs(T161): specify library Aho-Corasick`
 - [ ] tests — `test(T161): add failing tests for library Aho-Corasick`
 - [ ] behaviour — `feat(T161): implement library Aho-Corasick`
 - [ ] quality — `chore(T161): polish library Aho-Corasick`
@@ -81,3 +81,5 @@ Sem passo de modelos: os tipos vêm da T144.
   código vem de `~/.config/nvim/lib`.
 - **2026-12-22.** Na lib de origem, o teste passa (g++ `-O2`, sem
   sanitizers; o oráculo do popis os liga). Guarda, no código: 58; o limite é 100.
+- **2026-12-23.** Spec: ACs da nota já nomeiam os testes; sem decisão nova de
+  arquitetura. Passo de modelos pulado: os tipos vêm da T144.
