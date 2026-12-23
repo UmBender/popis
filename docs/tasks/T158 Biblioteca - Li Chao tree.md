@@ -89,3 +89,4 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-22.** Passo 4 (modelos) pulado: não há tipos nem assinaturas novos,
   porque os tipos vêm da T144. A fase 1 (passos 1–3) está concluída; o próximo
   passo é o 5 (comportamento).
+- **2026-12-22.** Passo 6 (qualidade): sem mudança de código. `npm run check` verde (413 arquivos, 7057 testes, 2 pulados), cobertura de `entries/structures/*.ts` em 100% e `tests/e2e/library.spec.ts` verde.
