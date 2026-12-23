@@ -1,7 +1,7 @@
 ---
 id: T159
 title: Biblioteca - algoritmo de Mo
-status: in-progress
+status: review
 branch: task/T159-library-mo
 depends_on: [T150]
 adrs: []
@@ -76,7 +76,7 @@ o código para escapar da guarda e não põe exceção por conta própria.
 - [x] tests — `test(T159): add failing tests for library Mo algorithm`
 - [x] behaviour — `feat(T159): implement library Mo algorithm`
 - [x] quality — `chore(T159): polish library Mo algorithm`
-- [ ] docs — `docs(T159): record library Mo algorithm log`
+- [x] docs — `docs(T159): record library Mo algorithm log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -89,3 +89,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-22.** Qualidade: `npm run check` verde (413 arquivos, 7058 testes, 2
   já pulados), cobertura dos `.ts` de `techniques` em 100% e
   `tests/e2e/library.spec.ts` verde. Nada a refatorar.
+- **2026-12-22.** Implementação concluída: verbete `mo`, o último de
+  `techniques`, com exemplo, saídas gravadas pelo oráculo e a guarda sem exceção
+  nova. Sem ADR novo.
+  - Conferir à mão: ler o texto e o bloco `steps` em Referência → Biblioteca.
