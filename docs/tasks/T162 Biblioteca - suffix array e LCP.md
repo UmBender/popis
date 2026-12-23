@@ -83,7 +83,7 @@ Outra reprovação da guarda, fora a já medida, para a task em `blocked-owner`.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T162): specify library suffix array`
-- [ ] tests — `test(T162): add failing tests for library suffix array`
+- [x] tests — `test(T162): add failing tests for library suffix array`
 - [ ] behaviour — `feat(T162): implement library suffix array`
 - [ ] quality — `chore(T162): polish library suffix array`
 - [ ] docs — `docs(T162): record library suffix array log`
