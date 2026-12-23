@@ -33,4 +33,9 @@ export const ALLOWED: readonly AllowedCase[] = [
     reason:
       "the owner's own code (~/.config/nvim/lib/geometry/); it fails only because its code embeds the Point struct, the ubiquitous standard form released with point by the owner in T150",
   },
+  {
+    id: "suffix-array",
+    reason:
+      "the owner's own code (~/.config/nvim/lib/strings/suffix-array.cpp and lcp.cpp); the shared n-grams are the common form of prefix doubling and of Kasai's loop, released by the owner in T162",
+  },
 ];
