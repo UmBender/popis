@@ -1,7 +1,7 @@
 ---
 id: T160
 title: Biblioteca - NTT e matriz
-status: in-progress
+status: review
 branch: task/T160-library-ntt-matrix
 depends_on: [T148]
 adrs: []
@@ -78,7 +78,7 @@ o código para escapar da guarda e não põe exceção por conta própria.
 - [x] tests — `test(T160): add failing tests for library NTT and matrix`
 - [x] behaviour — `feat(T160): implement library NTT and matrix`
 - [x] quality — `chore(T160): polish library NTT and matrix`
-- [ ] docs — `docs(T160): record library NTT and matrix log`
+- [x] docs — `docs(T160): record library NTT and matrix log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -101,3 +101,5 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-23.** Qualidade: nada a refatorar. `npm run check` verde (7057
   testes, 2 pulados que já existiam, build ok), cobertura 100% em
   `src/lib/entries/math/*.ts`, `tests/e2e/library.spec.ts` verde.
+- **2026-12-23.** Pronta para revisão. Sem ADR novo. Conferência manual: ver os
+  verbetes `matrix` e `ntt` na página Biblioteca (texto e blocos `steps`).
