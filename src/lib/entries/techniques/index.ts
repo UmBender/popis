@@ -3,5 +3,6 @@ import { binarySearch } from "./binary-search";
 import { countInversions } from "./count-inversions";
 import { knapsack } from "./knapsack";
 import { lis } from "./lis";
+import { mo } from "./mo";
 
-export const entries: readonly LibraryDraft[] = [binarySearch, lis, knapsack, countInversions];
+export const entries: readonly LibraryDraft[] = [binarySearch, lis, knapsack, countInversions, mo];
