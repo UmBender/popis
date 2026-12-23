@@ -11,12 +11,15 @@ export const mergeSortTree: LibraryDraft = {
   author: "Gustavo Bender",
   date: "2026-12-22",
   code,
-  when: "Contar, num intervalo de um vetor que não muda, quantos elementos são menores que `x` ou estão em `[lo, hi)`, com respostas na hora (online).",
+  when: "Contar, num intervalo de um vetor que não muda, quantos elementos são menores que `x` ou estão em `[lo, hi)`, ou achar o k-ésimo menor ou maior, com respostas na hora (online).",
   whenNot:
-    "Se dá para ler todas as consultas antes, ordene-as por valor e use uma Fenwick, com O(log n) por consulta e memória O(n). Com atualizações, esta árvore não serve.",
-  io: "Entrada: o vetor; `T` só precisa de `operator<`.\nSaída: `countLess(l, r, x)` conta os `< x` em `[l, r)`; `countRange(l, r, lo, hi)` conta os que estão em `[lo, hi)`.\nBordas: intervalo vazio e vetor vazio dão 0; `countRange` exige `lo <= hi`.\nEfeitos: nenhum depois de construída.",
-  complexity: { time: "O(n log n) para construir, O(log² n) por consulta", memory: "O(n log n)" },
-  example: { title: "Menores, numa faixa e maiores", code: example },
+    "Se dá para ler todas as consultas antes, ordene-as por valor e use uma Fenwick, com O(log n) por consulta e memória O(n). Se quase tudo é k-ésimo e o tempo aperta, uma segment tree persistente responde em O(log n). Com atualizações, esta árvore não serve.",
+  io: "Entrada: o vetor; `T` só precisa de `operator<`.\nSaída: `countLess(l, r, x)` conta os `< x` em `[l, r)`; `countRange(l, r, lo, hi)` conta os que estão em `[lo, hi)`; `kthSmallest(l, r, k)` e `kthLargest(l, r, k)` devolvem o k-ésimo elemento, com `k` a partir de 0.\nBordas: nas contagens, intervalo vazio e vetor vazio dão 0; `countRange` exige `lo <= hi`; o k-ésimo exige `0 <= k < r - l`.\nEfeitos: nenhum depois de construída.",
+  complexity: {
+    time: "O(n log n) para construir, O(log² n) por contagem, O(log³ n) por k-ésimo",
+    memory: "O(n log n)",
+  },
+  example: { title: "Contagens por valor e k-ésimo", code: example },
   visuals: [
     {
       kind: "diagram",
@@ -40,6 +43,7 @@ export const mergeSortTree: LibraryDraft = {
   pitfalls: [
     "contagem sem os iguais a `x` → `countLess` é estrito → para `<= x` com inteiros, passe `x + 1`",
     "contagem negativa → `countRange` com `lo > hi` → garanta `lo <= hi` antes de chamar",
+    "k-ésimo deslocado em um, ou crash no último → `k` começa em 0 → se o enunciado conta a partir de 1, passe `k - 1`",
     "memória estourada → cada elemento aparece em O(log n) nós → com `n` grande, use `int` ou resolva offline com Fenwick",
   ],
   verify: "https://www.spoj.com/problems/KQUERY/",
