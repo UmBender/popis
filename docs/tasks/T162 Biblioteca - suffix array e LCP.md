@@ -1,7 +1,7 @@
 ---
 id: T162
 title: Biblioteca - suffix array e LCP
-status: in-progress
+status: review
 branch: task/T162-library-suffix-array
 depends_on: [T161]
 adrs: []
@@ -84,9 +84,9 @@ Outra reprovação da guarda, fora a já medida, para a task em `blocked-owner`.
 
 - [x] spec — `docs(T162): specify library suffix array`
 - [x] tests — `test(T162): add failing tests for library suffix array`
-- [ ] behaviour — `feat(T162): implement library suffix array`
-- [ ] quality — `chore(T162): polish library suffix array`
-- [ ] docs — `docs(T162): record library suffix array log`
+- [x] behaviour — `feat(T162): implement library suffix array`
+- [x] quality — `chore(T162): polish library suffix array`
+- [x] docs — `docs(T162): record library suffix array log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -101,3 +101,10 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-23.** Spec: branch a partir de `task/T161-library-aho-corasick`
   (plano do batch: `after:T161`), com a T161 em `review`. Sem passo de modelos.
   Os critérios e os testes da nota foram mantidos.
+- **2026-12-23.** Verbete, exemplo, estresse (os testes de `suffix-array` e de
+  `lcp` num arquivo só) e exceção na guarda. `npm run lib:oracle -- strings`
+  verde. `npm run check` verde no commit de comportamento (413 arquivos, 7057
+  testes, 2 pulados, e o build).
+- **2026-12-23.** Qualidade: só a redação de uma armadilha; `src/lib` (145
+  testes) e Prettier verdes depois dela. Sem E2E: nenhuma tela mudou, só entrou
+  um verbete. Sem código executável novo em TypeScript, a cobertura não muda.
