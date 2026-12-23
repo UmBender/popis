@@ -12,6 +12,7 @@ const ENTRIES = [
   ["z-function", "strings/z-function.cpp", "algorithm"],
   ["string-hashing", "popis", "structure"],
   ["trie", "popis", "structure"],
+  ["aho-corasick", "strings/aho-corasick.cpp", "structure"],
 ] as const;
 
 const IDS = ENTRIES.map(([id]) => id);
@@ -22,12 +23,19 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "z-function": ["zFunction(const S &", "zMatches(const S &"],
   "string-hashing": ["struct StringHash {", "int lcpLength("],
   trie: ["struct Trie {"],
+  "aho-corasick": [
+    "struct AhoCorasick {",
+    "int add(const S &",
+    "void build()",
+    "int next(int v, int ch) const",
+    "count(const S &",
+  ],
 };
 
 const strings = () => libraryEntries.filter((e) => e.group === "strings");
 
 describe("library strings", () => {
-  it("strings holds the four entries in page order", () => {
+  it("strings holds the five entries in page order", () => {
     expect(strings().map((e) => [e.id, e.origin, e.archetype])).toEqual(ENTRIES);
   });
 
