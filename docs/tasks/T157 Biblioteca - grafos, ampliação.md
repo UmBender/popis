@@ -1,7 +1,7 @@
 ---
 id: T157
 title: Biblioteca - grafos, ampliação
-status: ready
+status: in-progress
 branch: task/T157-library-graphs-2
 depends_on: [T147]
 adrs: []
@@ -102,3 +102,6 @@ Sem passo de modelos: os tipos vêm da T144.
   sanitizers; o oráculo do popis os liga). Guarda, no
   código (o 2-SAT já com o SCC): HLD 38, centroid 0, pontes 0, 2-SAT 34,
   Hopcroft-Karp 54, min-cost flow 36; o limite é 100.
+- **2026-12-23.** Execução em batch. UNATTENDED CHOICE: o SCC do `two-sat` é
+  embutido por um auxiliar próprio em `src/lib/entries/graphs/`, à maneira de
+  `with-point.ts`, reusando `scc.cpp` sem cópia.
