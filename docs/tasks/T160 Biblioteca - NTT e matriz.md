@@ -1,7 +1,7 @@
 ---
 id: T160
 title: Biblioteca - NTT e matriz
-status: ready
+status: in-progress
 branch: task/T160-library-ntt-matrix
 depends_on: [T148]
 adrs: []
@@ -92,3 +92,5 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-22.** O commit de origem da matriz cita "KACTL", mas a nota T-035 do
   repositório do Neovim registra o código como escrito do zero, com o KACTL só
   como lista de temas.
+- **2026-12-22.** Spec conferido no início do batch: ACs e testes mantidos como
+  escritos. O passo de modelos é pulado (tipos da T144).
