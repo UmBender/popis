@@ -150,6 +150,15 @@ Em 2026-12-19:
 - B5: [[T152 Biblioteca - digitação a partir da biblioteca]];
 - B7: [[T153 Biblioteca - saída do KACTL e do notebook]].
 
+**Ampliação (2026-12-22)**, com código da biblioteca do Neovim:
+
+- [[T157 Biblioteca - grafos, ampliação]];
+- [[T158 Biblioteca - Li Chao tree]];
+- [[T159 Biblioteca - algoritmo de Mo]];
+- [[T160 Biblioteca - NTT e matriz]];
+- [[T161 Biblioteca - Aho-Corasick]];
+- [[T162 Biblioteca - suffix array e LCP]].
+
 ## Decisões para o dono
 
 1. **Origem do código.** Escrever a biblioteca do zero no popis, curar o
