@@ -6,6 +6,7 @@ export const outputs = {
   "lazy-segtree": "8\n28 44\n",
   "sparse-table": "2 4 1\n",
   "merge-sort-tree": "2\n3\n3\n2 9\n",
+  "li-chao": "20\n",
 };
 export const checks = {
   dsu: {
@@ -30,6 +31,10 @@ export const checks = {
   },
   "merge-sort-tree": {
     source: "a268a5722e3b526cf97c15a52262706ddaa12a452a9e68717e757c07bbbe86af",
+    stress: "passed",
+  },
+  "li-chao": {
+    source: "2bf2a5e9e991e0636ffb8ac441c479a763d0c014aced6d019b211b822b5f7186",
     stress: "passed",
   },
 } as const;
