@@ -1,7 +1,7 @@
 ---
 id: T157
 title: Biblioteca - grafos, ampliação
-status: in-progress
+status: review
 branch: task/T157-library-graphs-2
 depends_on: [T147]
 adrs: []
@@ -86,11 +86,11 @@ o código para escapar da guarda e não põe exceção por conta própria.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T157): specify more library graphs`
-- [ ] tests — `test(T157): add failing tests for more library graphs`
-- [ ] behaviour — `feat(T157): implement more library graphs`
+- [x] spec — `docs(T157): specify more library graphs`
+- [x] tests — `test(T157): add failing tests for more library graphs`
+- [x] behaviour — `feat(T157): implement more library graphs`
 - [ ] quality — `chore(T157): polish more library graphs`
-- [ ] docs — `docs(T157): record more library graphs log`
+- [x] docs — `docs(T157): record more library graphs log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -105,3 +105,16 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-23.** Execução em batch. UNATTENDED CHOICE: o SCC do `two-sat` é
   embutido por um auxiliar próprio em `src/lib/entries/graphs/`, à maneira de
   `with-point.ts`, reusando `scc.cpp` sem cópia.
+- **2026-12-23.** Implementados os 6 verbetes. Oráculo de `graphs` verde,
+  `npm run check` verde (7070 testes, 2 pulados), `library.spec.ts` verde e
+  cobertura de `entries/graphs` em 100%. Guarda passou sem exceção nova.
+- **2026-12-23.** UNATTENDED CHOICE: o SCC do `two-sat` é concatenado no
+  próprio `two-sat.ts`, sem o auxiliar previsto acima, porque a rubrica
+  trata todo `.ts` da pasta do grupo como verbete e o auxiliar quebrava
+  `every entry file of a group folder is registered`.
+- **2026-12-23.** Os diagramas de árvore com 7 nós passavam de 390 px; os
+  exemplos e diagramas de `hld` e `centroid-decomposition` usam 5 vértices.
+- **2026-12-23.** Sem commit de qualidade: não sobrou nada a refatorar. O
+  passo de modelos não existe (tipos da T144).
+- **Verificação manual pendente:** olhar os 6 verbetes na tela da Biblioteca
+  (diagramas e textos).
