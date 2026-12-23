@@ -4,6 +4,8 @@ export const outputs = {
   "z-function": "z: 7 1 0 0 3 1 0\nocorre em 0\nocorre em 4\n",
   "string-hashing": "iguais\nmaior prefixo comum em 0 e 7: 4\nsufixo encontrado\n",
   trie: "cópias de casa: 2\ncom prefixo cas: 3\ndepois de apagar: 1 3\n",
+  "aho-corasick":
+    "he: 2\nshe: 2\nhers: 1\nhis: 0\nterminam em 3: 2\nterminam em 5: 1\nterminam em 7: 2\n",
 };
 export const checks = {
   kmp: {
@@ -20,6 +22,10 @@ export const checks = {
   },
   trie: {
     source: "9cd5026e761bd9935065cfe4774aed3d19bac5c500e6016eaaf95f1d470fcc88",
+    stress: "passed",
+  },
+  "aho-corasick": {
+    source: "09663ac8b25ba9ad355174441f847659f4cbce4e9b688657d18e47620ff6f21e",
     stress: "passed",
   },
 } as const;
