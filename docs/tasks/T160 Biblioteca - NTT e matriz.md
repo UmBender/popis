@@ -74,10 +74,10 @@ o código para escapar da guarda e não põe exceção por conta própria.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T160): specify library NTT and matrix`
-- [ ] tests — `test(T160): add failing tests for library NTT and matrix`
-- [ ] behaviour — `feat(T160): implement library NTT and matrix`
-- [ ] quality — `chore(T160): polish library NTT and matrix`
+- [x] spec — `docs(T160): specify library NTT and matrix`
+- [x] tests — `test(T160): add failing tests for library NTT and matrix`
+- [x] behaviour — `feat(T160): implement library NTT and matrix`
+- [x] quality — `chore(T160): polish library NTT and matrix`
 - [ ] docs — `docs(T160): record library NTT and matrix log`
 
 Sem passo de modelos: os tipos vêm da T144.
@@ -95,3 +95,9 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-22.** Spec conferido no início do batch: ACs e testes mantidos como
   escritos. O passo de modelos é pulado (tipos da T144).
 - **2026-12-22.** — TEST REPAIR: `math templates bring the code they require`, procurava `convMod(` e achava o comentário de uso do cabeçalho; agora procura a definição (`> convMod(`). O AC-1 manda copiar o `.cpp` do dono sem mudança.
+- **2026-12-23.** Comportamento: `matrix` e `ntt` copiados sem mudança além da
+  linha SPDX; `npm run lib:oracle -- math` passou e gravou saídas e digests.
+  Guarda verde, sem exceção nova.
+- **2026-12-23.** Qualidade: nada a refatorar. `npm run check` verde (7057
+  testes, 2 pulados que já existiam, build ok), cobertura 100% em
+  `src/lib/entries/math/*.ts`, `tests/e2e/library.spec.ts` verde.
