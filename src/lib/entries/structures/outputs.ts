@@ -5,7 +5,7 @@ export const outputs = {
   segtree: "6\n12 20\n3\n",
   "lazy-segtree": "8\n28 44\n",
   "sparse-table": "2 4 1\n",
-  "merge-sort-tree": "2\n3\n3\n",
+  "merge-sort-tree": "2\n3\n3\n2 9\n",
 };
 export const checks = {
   dsu: {
@@ -29,7 +29,7 @@ export const checks = {
     stress: "passed",
   },
   "merge-sort-tree": {
-    source: "fddaf7ee2a5a263e231535a0ef815150ab9c3ca84afa5d50fc72caff840f33ff",
+    source: "a268a5722e3b526cf97c15a52262706ddaa12a452a9e68717e757c07bbbe86af",
     stress: "passed",
   },
 } as const;
