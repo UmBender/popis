@@ -1,0 +1,131 @@
+---
+id: T178
+title: Biblioteca - fluxos e cortes
+status: todo
+branch: task/T178-library-graphs-5
+depends_on: []
+adrs: [ADR-T144-1, ADR-T163-1]
+tags: [task]
+---
+
+# T178 Biblioteca - fluxos e cortes
+
+## Goal
+
+A biblioteca ganha 5 verbetes: push-relabel, Edmonds-Karp, circulação com
+limites inferiores, corte mínimo global e árvore de Gomory-Hu.
+
+Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
+
+## Spec
+
+- **AC-1** — **Verbetes**, no fim do grupo `graphs`, nesta ordem, todos com `origin: "popis"`:
+
+  | `id` | Arquétipo | Contrato do template |
+  |------|-----------|----------------------|
+  | `push-relabel` | `algorithm` | `PushRelabel(n)`: `addEdge(u, v, cap)`, `flow(s, t)`, `flowOn(id)` e `minCut()`, com a heurística do rótulo mais alto e a do vão, em O(V² √E) |
+  | `edmonds-karp` | `algorithm` | `EdmondsKarp(n)`: o mesmo contrato de `dinic`, com BFS por caminho aumentante em O(V · E²) |
+  | `bounded-flow` | `algorithm` | `BoundedFlow(n)`: `addEdge(u, v, lo, hi)`; `feasible()` para circulação; `flow(s, t)` para o fluxo máximo com limites, `-1` se inviável; `flowOn(id)` |
+  | `global-min-cut` | `algorithm` | `globalMinCut(w)`: valor e um dos lados do menor corte de um grafo não dirigido com pesos não negativos, em O(n³) (Stoer-Wagner) |
+  | `gomory-hu` | `algorithm` | `gomoryHu(n, arestas)`: o pai e o peso de cada vértice numa árvore em que o menor peso no caminho entre `u` e `v` é o corte mínimo entre eles, com `n − 1` fluxos |
+
+  Intervalos são semiabertos e índices começam em 0, como no resto da
+  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
+  contrato.
+  *Teste:* `src/lib/entries/graphs/graphs.test.ts` — a lista do grupo, renomeada
+  e com 5 linhas a mais, e `T178 AC-1 entry %s defines its template` (assinaturas e
+  chamadas do exemplo).
+- **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
+  [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
+  Os diagramas cabem em 390 px. O texto cobre pelo menos:
+
+  - `push-relabel`: casos que derrubam o Dinic; excesso preso e volta à origem; no dia a dia, use
+    `dinic`;
+  - `edmonds-karp`: o mais simples de lembrar; por que a BFS limita os aumentos; para grafo grande,
+    use `dinic`;
+  - `bounded-flow`: a transformação com fonte e sorvedouro extras; a aresta `t → s`; sem limite
+    inferior, use `dinic`;
+  - `global-min-cut`: não há `s` nem `t` fixos; grafo desconexo dá 0; `n ≥ 2`; com `s` e `t`, use
+    `dinic`;
+  - `gomory-hu`: só grafo não dirigido; a árvore dá o valor de todos os pares, não o corte de cada
+    um nesta forma; para um par só, use `dinic`.
+
+  *Teste:* `src/lib/entries.test.ts` — `every library entry passes the rubric`,
+  `every library .cpp starts with the MIT SPDX line`; `src/lib/entries/graphs/graphs.test.ts` —
+  `T178 AC-2 entry %s has a visual that fits 390 px` (a largura só se mede
+  em diagramas) e `T178 AC-2 entry %s text covers %s`.
+- **AC-3** — **Estresse e saída:** cada verbete tem
+  `src/lib/stress/graphs/<id>.cpp`, escrito no popis com o `test.h`, contra uma
+  solução independente e com seed fixa:
+
+  - `push-relabel`: contra o verbete `dinic` e o corte mínimo por força bruta, com arestas
+    paralelas, laços e capacidade 0;
+  - `edmonds-karp`: contra o corte mínimo por força bruta em até 8 vértices;
+  - `bounded-flow`: contra a enumeração de todos os fluxos inteiros em grafos minúsculos; confere
+    limites e conservação;
+  - `global-min-cut`: contra todas as bipartições em até 9 vértices;
+  - `gomory-hu`: contra um fluxo por par em grafos pequenos, inclusive desconexos.
+
+  `npm run lib:oracle -- graphs` roda verde e grava as saídas e os digests.
+  *Teste:* `src/lib/outputs.test.ts` — `every library entry has a stress test
+  recorded as passed`, `every recorded check matches the current sources`.
+- **AC-4** — **Similaridade na integração:** os ids da tabela entram em
+  `src/lib/guard/pending/T178.ts` (ADR-T163-1), no commit de comportamento.
+  *Teste:* `src/lib/guard/guard.test.ts` — `guard finds no library entry copied
+  from the sources`.
+
+### Escrito do zero
+
+O código sai do algoritmo, no estilo dos verbetes que já existem no popis. A
+sessão não abre o KACTL, o notebook do time, o `~/.config/nvim/lib` nem código
+da web, e não mede a similaridade nem muda o código por causa dela: isso é do
+dono, na integração.
+
+### Dependências e cuidados
+
+`bounded-flow` e `gomory-hu` embutem `dinic`.
+
+Quem embute outro verbete importa o `.cpp` dele com `?raw`, como `two-sat` faz
+com `scc`, sem copiar o código para o arquivo novo, e o template mostrado
+compila sozinho, com uma só linha SPDX.
+
+### Ordem do trabalho
+
+O comportamento pode sair em até 3 commits, com a lista do que falta no *Log*.
+
+Esta task divide `src/lib/entries/graphs/index.ts`,
+`src/lib/entries/graphs/outputs.ts` e `src/lib/entries/graphs/graphs.test.ts`
+com as outras da fila `graphs` de
+[[Cobertura da biblioteca - KACTL e notebook]]. No batch, esta task parte de
+`after:T177`, a anterior da mesma fila (se ela for cortada, da que vier antes).
+Não é dependência de código: por isso `depends_on` fica vazio.
+
+## Out of scope
+
+- Alterar os verbetes que já existem no grupo.
+- Exceções em `src/lib/guard/allowed.ts`.
+- Links antigos do KACTL ([[T203 Biblioteca - links antigos do KACTL]]).
+
+## Files owned
+
+- `src/lib/entries/graphs/*`: os arquivos dos verbetes novos, `index.ts` e
+  `outputs.ts`
+- `src/lib/entries/graphs/graphs.test.ts`: os testes do grupo
+- `src/lib/stress/graphs/*`: os estresses novos
+- `src/lib/guard/pending/T178.ts`
+
+## Subtasks (one commit each)
+
+- [ ] spec — `docs(T178): specify graph algorithms 5`
+- [ ] tests — `test(T178): add failing tests for graph algorithms 5`
+- [ ] behaviour — `feat(T178): implement graph algorithms 5`
+- [ ] quality — `chore(T178): polish graph algorithms 5`
+- [ ] docs — `docs(T178): record graph algorithms 5 log`
+
+Sem passo de modelos: os tipos vêm da T144.
+
+## Log
+
+- **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
+  biblioteca com o KACTL e o notebook do time: código do zero, com a
+  similaridade conferida só na integração.

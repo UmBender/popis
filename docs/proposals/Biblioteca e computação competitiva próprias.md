@@ -181,6 +181,12 @@ arborescência mínima, corte mínimo global, link-cut tree, floor sum,
 Berlekamp-Massey, Lyndon e rotação mínima, menor círculo envolvente, interseção
 de semiplanos e soma sobre subconjuntos.
 
+**Ampliação de 2026-12-24.** O dono pediu a lista exaustiva do que existe no
+KACTL ou no notebook do time e falta na biblioteca, para cortar depois. São 130
+verbetes em 31 tasks (T172 a T202), mais a dos links antigos (T203), e incluem
+todos os que tinham ficado para depois. A lista, a ordem para o batch e a
+conferência item a item estão em [[Cobertura da biblioteca - KACTL e notebook]].
+
 ## Decisões para o dono
 
 1. **Origem do código.** Escrever a biblioteca do zero no popis, curar o
