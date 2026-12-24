@@ -177,8 +177,8 @@ código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T172): specify library structures 3`
-- [ ] tests — `test(T172): add failing tests for library structures 3`
+- [x] spec — `docs(T172): specify library structures 3`
+- [x] tests — `test(T172): add failing tests for library structures 3`
 - [ ] behaviour — `feat(T172): implement library structures 3`
 - [ ] quality — `chore(T172): polish library structures 3`
 - [ ] docs — `docs(T172): record library structures 3 log`
@@ -190,3 +190,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos (os tipos vêm da T144). Os testes de
+  `src/lib/outputs.test.ts` estão vermelhos porque os 5 verbetes não existem.
+  Falta: comportamento (verbete, exemplo, estresse, oráculo e
+  `src/lib/guard/pending/T172.ts`), qualidade e docs.
