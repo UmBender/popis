@@ -1,7 +1,7 @@
 ---
 id: T199
 title: Biblioteca - busca ternária, Knuth e divisão no tempo
-status: todo
+status: in-progress
 branch: task/T199-library-techniques-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -29,8 +29,29 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `lis-3d` | `algorithm` | `lis3d(ps, w)`: os índices de uma cadeia de peso máximo com as três coordenadas estritamente crescentes, em O(n log² n) |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas em C++:
+
+  - `template <class T, class F> T ternarySearch(T lo, T hi, F f)`: `f` cresce
+    estritamente, pode ter um platô só no máximo e depois decresce
+    estritamente; devolve o primeiro índice que atinge o máximo; `lo >= hi`
+    devolve `hi`, sem chamar `f`.
+  - `template <class F> long long knuthDp(int n, F cost)`: `dp[l][r] = 0` se o
+    intervalo tem um elemento, senão `cost(l, r)` mais o mínimo de
+    `dp[l][m] + dp[m][r]`, com `l < m < r`; `n <= 1` devolve 0. `cost` cumpre a
+    desigualdade quadrangular e não diminui quando o intervalo cresce. A árvore
+    de busca ótima de `n` chaves é o caso de `n + 1` folhas (as lacunas), com a
+    chave `m - 1` na raiz.
+  - `template <class K, class Add, class Undo, class Query> void
+    offlineDeletions(const vector<pair<char, K>> &events, Add add, Undo undo,
+    Query query)`: o evento é `'+'` (insere `x`), `'-'` (remove uma cópia de
+    `x`, sem efeito se não há cópia) ou `'?'` (consulta). `add(x)` insere,
+    `undo()` desfaz o último `add` ainda não desfeito e `query(i)` recebe o
+    índice do evento, em ordem crescente. `K` é ordenável. No fim, todo `add`
+    foi desfeito.
+  - `vector<int> lis3d(const vector<array<long long, 3>> &ps, const
+    vector<long long> &w)`: os índices na ordem da cadeia; a cadeia vazia vale
+    0, então sem pontos ou só com pesos não positivos a resposta pode ser
+    vazia.
   *Teste:* `src/lib/entries/techniques/techniques.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T199 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -116,3 +137,10 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** UNATTENDED CHOICE: em `lis-3d`, a cadeia vazia é válida
+  (peso 0), e com empate qualquer cadeia de peso máximo serve.
+- **2026-12-24.** UNATTENDED CHOICE: em `ternary-search`, o empate no platô
+  devolve o primeiro índice do máximo, e o intervalo vazio devolve `hi`, como
+  em `binary-search`.
+- **2026-12-24.** UNATTENDED CHOICE: em `offline-deletions`, os eventos são
+  pares (caractere, chave), e a consulta recebe o índice do evento.
