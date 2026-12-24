@@ -123,6 +123,87 @@ const PATHS_TEXT = [
   ["triangles", /long long/],
 ] as const;
 
+// The signatures each T178 template defines and what its example has to call.
+const FLOWS = [
+  [
+    "push-relabel",
+    [
+      /\bstruct\s+PushRelabel\b/g,
+      /\bPushRelabel\s*\(\s*int\s+n_?\s*\)/g,
+      /\bint\s+addEdge\s*\(\s*int\s+u\s*,\s*int\s+v\s*,\s*T\s+cap\s*\)/g,
+      /\bT\s+flow\s*\(\s*int\s+s\s*,\s*int\s+t\s*\)/g,
+      /\bT\s+flowOn\s*\(\s*int\s+id\s*\)\s*const\b/g,
+      /\bvector<char>\s+minCut\s*\(\s*\)/g,
+    ],
+    [/\bPushRelabel\b/, /\.addEdge\s*\(/, /\.flow\s*\(/, /\.flowOn\s*\(/, /\.minCut\s*\(/],
+  ],
+  [
+    "edmonds-karp",
+    [
+      /\bstruct\s+EdmondsKarp\b/g,
+      /\bEdmondsKarp\s*\(\s*int\s+n_?\s*\)/g,
+      /\bint\s+addEdge\s*\(\s*int\s+u\s*,\s*int\s+v\s*,\s*T\s+cap\s*\)/g,
+      /\bT\s+flow\s*\(\s*int\s+s\s*,\s*int\s+t\s*,\s*T\s+limit\s*=\s*numeric_limits<T>::max\(\)\s*\)/g,
+      /\bT\s+flowOn\s*\(\s*int\s+id\s*\)\s*const\b/g,
+      /\bvector<char>\s+minCut\s*\(\s*\)/g,
+    ],
+    [/\bEdmondsKarp\b/, /\.addEdge\s*\(/, /\.flow\s*\(/, /\.flowOn\s*\(/, /\.minCut\s*\(/],
+  ],
+  [
+    "bounded-flow",
+    [
+      /\bstruct\s+Dinic\b/g,
+      /\bstruct\s+BoundedFlow\b/g,
+      /\bBoundedFlow\s*\(\s*int\s+n_?\s*\)/g,
+      /\bint\s+addEdge\s*\(\s*int\s+u\s*,\s*int\s+v\s*,\s*T\s+lo\s*,\s*T\s+hi\s*\)/g,
+      /\bbool\s+feasible\s*\(\s*\)/g,
+      /\bT\s+flow\s*\(\s*int\s+s\s*,\s*int\s+t\s*\)/g,
+    ],
+    [/\bBoundedFlow\b/, /\.addEdge\s*\(/, /\.feasible\s*\(/, /\.flow\s*\(/, /\.flowOn\s*\(/],
+  ],
+  [
+    "global-min-cut",
+    [/\bpair<long long,\s*vector<int>>\s+globalMinCut\s*\(\s*vector<vector<long long>>\s+w\s*\)/g],
+    [/\bglobalMinCut\s*\(/],
+  ],
+  [
+    "gomory-hu",
+    [
+      /\bstruct\s+Dinic\b/g,
+      /\bvector<pair<int,\s*long long>>\s+gomoryHu\s*\(\s*int\s+n\s*,\s*const\s+vector<tuple<int,\s*int,\s*long long>>\s*&\s*edges\s*\)/g,
+    ],
+    [/\bgomoryHu\s*\(/],
+  ],
+] as const;
+
+// What the text of each T178 entry has to mention.
+const FLOWS_TEXT = [
+  ["push-relabel", /derrub/i],
+  ["push-relabel", /excesso/i],
+  ["push-relabel", /volt\S* (à|para a) (origem|fonte)/i],
+  ["push-relabel", /dinic/i],
+  ["edmonds-karp", /simples/i],
+  ["edmonds-karp", /lembrar/i],
+  ["edmonds-karp", /BFS/],
+  ["edmonds-karp", /aumento/i],
+  ["edmonds-karp", /grafos? grandes?/i],
+  ["edmonds-karp", /dinic/i],
+  ["bounded-flow", /(fonte|origem) e (um )?sorvedouro extras/i],
+  ["bounded-flow", /t → s/],
+  ["bounded-flow", /limite inferior/i],
+  ["bounded-flow", /dinic/i],
+  ["global-min-cut", /`?s`? nem `?t`?/],
+  ["global-min-cut", /desconex/i],
+  ["global-min-cut", /\b0\b/],
+  ["global-min-cut", /n (≥|>=) 2/],
+  ["global-min-cut", /dinic/i],
+  ["gomory-hu", /não dirigid/i],
+  ["gomory-hu", /todos os pares/i],
+  ["gomory-hu", /não (o|os) cortes?/i],
+  ["gomory-hu", /um par/i],
+  ["gomory-hu", /dinic/i],
+] as const;
+
 const WITH_GRAPH = ["dijkstra", "topo-sort", "scc", "dinic"] as const;
 
 const find = (id: string) => libraryEntries.find((e) => e.id === id);
@@ -165,10 +246,10 @@ describe("graph library entries", () => {
     }
   });
 
-  it("graphs hold the twenty-two entries in page order", () => {
+  it("graphs hold the twenty-seven entries in page order", () => {
     const ids = libraryEntries.filter((e) => e.group === "graphs").map((e) => e.id);
 
-    expect(ids).toEqual([...CORE, ...EXTRA, ...MORE, ...PATHS].map(([id]) => id));
+    expect(ids).toEqual([...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS].map(([id]) => id));
   });
 
   it.each(EXTRA)("T157 AC-1 entry %s defines its template", (id, origin, archetype, names) => {
@@ -276,5 +357,36 @@ describe("graph library entries", () => {
     const complexity = find(id)?.complexity;
 
     expect([textOf(id), complexity?.time, complexity?.memory].join("\n")).toMatch(topic);
+  });
+
+  it.each(FLOWS)("T178 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    expect(find(id)).toMatchObject({
+      group: "graphs",
+      origin: "popis",
+      archetype: "algorithm",
+      stress: `graphs/${id}.cpp`,
+    });
+    for (const signature of signatures) {
+      expect(codeOf(id).match(signature)).toHaveLength(1);
+    }
+    expect(find(id)!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    for (const call of calls) {
+      expect(find(id)!.example.code).toMatch(call);
+    }
+  });
+
+  it.each(FLOWS)("T178 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = find(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(FLOWS_TEXT)("T178 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
   });
 });
