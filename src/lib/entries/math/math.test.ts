@@ -44,7 +44,82 @@ const EXTRA = [
   ],
 ] as const;
 
-const ALL = [...ENTRIES, ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const)];
+/** The entries of T183, their signatures and the calls of their examples. */
+const LINEAR = [
+  [
+    "determinant",
+    "math",
+    [
+      "T determinant(vector<vector<T>> a)",
+      "long long determinantMod(vector<vector<long long>> a, long long m)",
+    ],
+    ["determinant<", "determinantMod("],
+  ],
+  [
+    "solve-linear-binary",
+    "math",
+    [
+      "int rank",
+      "bool ok",
+      "bitset<M> x",
+      "vector<bitset<M>> basis",
+      "solveLinearBinary(vector<bitset<M>> a, vector<int> b, int m)",
+    ],
+    ["solveLinearBinary"],
+  ],
+  [
+    "matrix-inverse",
+    "math",
+    ["optional<vector<vector<T>>> matrixInverse(vector<vector<T>> a)"],
+    ["matrixInverse"],
+  ],
+  [
+    "tridiagonal",
+    "math",
+    [
+      "vector<T> tridiagonal(vector<T> diag, const vector<T> &sup, const vector<T> &sub, vector<T> b)",
+    ],
+    ["tridiagonal"],
+  ],
+  [
+    "semiring-matrix",
+    "math",
+    [
+      "template <class T, T (*add)(T, T), T (*mul)(T, T), T zero, T one>",
+      "struct SemiringMatrix",
+      "identity(int k)",
+      "pow(long long e)",
+    ],
+    ["SemiringMatrix<", ".pow("],
+  ],
+] as const;
+
+const LINEAR_TEXT = [
+  ["determinant", /troca[\s\S]{0,60}sinal/i],
+  ["determinant", /composto[\s\S]{0,80}invers/i],
+  ["determinant", /0 × 0[\s\S]{0,30}1/],
+  ["determinant", /gaussian-elimination/],
+  ["solve-linear-binary", /XOR/],
+  ["solve-linear-binary", /interruptor/i],
+  ["solve-linear-binary", /2\^\(m [−-] posto\)/],
+  ["solve-linear-binary", /gaussian-elimination/],
+  ["matrix-inverse", /pivô parcial/i],
+  ["matrix-inverse", /mal condicionada/i],
+  ["matrix-inverse", /gaussian-elimination/],
+  ["tridiagonal", /n [−-] 1/],
+  ["tridiagonal", /diagonal dominante/i],
+  ["tridiagonal", /passeio aleatório/i],
+  ["semiring-matrix", /exatamente `?k`? arestas/i],
+  ["semiring-matrix", /infinito/i],
+  ["semiring-matrix", /estour/i],
+  ["semiring-matrix", /`matrix`/],
+] as const;
+
+const ALL = [
+  ...ENTRIES,
+  ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const),
+  ...LINEAR.map(([id, archetype]) => [id, "popis", archetype] as const),
+];
 
 const IDS = ALL.map(([id]) => id);
 
@@ -64,12 +139,22 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "discrete-log": ["long long discreteLog("],
   fft: ["void fft(", "> fftConv("],
   "xor-convolution": ["> xorConv("],
+  determinant: ["T determinant(", "long long determinantMod("],
+  "solve-linear-binary": ["struct BinarySolution {", "> solveLinearBinary("],
+  "matrix-inverse": ["> matrixInverse("],
+  tridiagonal: ["> tridiagonal("],
+  "semiring-matrix": ["struct SemiringMatrix {"],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
 
+const textOf = (id: string) => {
+  const entry = math().find((e) => e.id === id);
+  return [entry?.when, entry?.whenNot, entry?.io, ...(entry?.pitfalls ?? [])].join("\n");
+};
+
 describe("library math", () => {
-  it("math holds the fourteen entries in page order", () => {
+  it("math holds the nineteen entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
   });
 
@@ -91,6 +176,37 @@ describe("library math", () => {
         expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
       }
     }
+  });
+
+  it.each(LINEAR)(
+    "T183 AC-1 entry %s defines its template",
+    (id, archetype, declarations, calls) => {
+      const entry = math().find((e) => e.id === id);
+
+      expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+      for (const declaration of declarations) {
+        expect(entry!.code).toContain(declaration);
+      }
+      for (const call of calls) {
+        expect(entry!.example.code).toContain(call);
+      }
+      expect(entry!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(LINEAR)("T183 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(LINEAR_TEXT)("T183 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
   });
 
   it("math templates bring the code they require", () => {
