@@ -1,7 +1,7 @@
 ---
 id: T192
 title: Biblioteca - polígonos
-status: todo
+status: in-progress
 branch: task/T192-library-geometry-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,21 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `circle-polygon-area` | `algorithm` | `circlePolygonArea(c, r, poly)`: a área comum entre um disco e um polígono simples, em O(n) |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. As assinaturas exatas, todas com `template <class T>`:
+
+  | `id` | Assinatura em C++ |
+  |------|-------------------|
+  | `polygon-cut` | `vector<Point<double>> polygonCut(const vector<Point<T>> &poly, Point<T> a, Point<T> b)` |
+  | `polygon-center` | `Point<double> polygonCentroid(const vector<Point<T>> &poly)` |
+  | `point-in-convex` | `int pointInConvex(const vector<Point<T>> &poly, Point<T> p)` |
+  | `hull-diameter` | `tuple<T, int, int> hullDiameter(const vector<Point<T>> &hull)` |
+  | `circle-polygon-area` | `double circlePolygonArea(Point<T> c, double r, const vector<Point<T>> &poly)` |
+
+  Os predicados (lado de uma reta, orientação, distância ao quadrado) são
+  exatos com `T` inteiro; só os pontos construídos e as áreas são `double`.
+  `hullDiameter` devolve `{d², i, j}` com `i <= j`, na ordem do `closestPair`;
+  pede ao menos um ponto, e com um só devolve `{0, 0, 0}`. A área de
+  `circlePolygonArea` nunca é negativa, em qualquer sentido do polígono.
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T192 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -127,6 +140,11 @@ Sem passo de modelos: os tipos vêm da T144.
 
 ## Log
 
+- **2026-12-24.** UNATTENDED CHOICE: `polygonCut`, `polygonCentroid` e
+  `circlePolygonArea` recebem `Point<T>` e devolvem `double`, como o
+  `segmentIntersection`; `hullDiameter` devolve `tuple<T, int, int>`, como o
+  `closestPair`.
+- **2026-12-24.** Sem passo de modelos (passo 4): os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
