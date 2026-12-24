@@ -55,4 +55,11 @@ int main() {
     d.addEdge(0, 1, 2, 5);
     CHECK(!d.feasible());
     CHECK_EQ(d.flow(0, 1), 5LL);
+    // an infeasible call keeps the flows of the last feasible one
+    BoundedFlow<ll> k(3);
+    k.addEdge(0, 1, 0, 5), k.addEdge(1, 2, 2, 4);
+    CHECK_EQ(k.flow(0, 2), 4LL);
+    CHECK(!k.feasible());
+    CHECK_EQ(k.flowOn(0), 4LL);
+    CHECK_EQ(k.flowOn(1), 4LL);
 }

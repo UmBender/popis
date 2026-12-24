@@ -137,7 +137,7 @@ export const checks = {
     stress: "passed",
   },
   "bounded-flow": {
-    source: "46d146b0749ac6cb2104ce64adb35cce202b8d108607519a60a882e8e8fae383",
+    source: "c5340054da4c354650bd412e87c2c917abfab326a7d5ec2eeba5d215bd73c792",
     stress: "passed",
   },
   "global-min-cut": {
