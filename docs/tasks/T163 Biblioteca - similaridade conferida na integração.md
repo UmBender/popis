@@ -1,0 +1,67 @@
+---
+id: T163
+title: Biblioteca - similaridade conferida na integração
+status: ready
+branch: task/T163-similarity-at-integration
+depends_on: [T145]
+adrs: [ADR-T163-1]
+tags: [task]
+---
+
+# T163 Biblioteca - similaridade conferida na integração
+
+## Goal
+
+Um verbete escrito do zero não trava o batch por parecer com o KACTL ou com o
+notebook. Ele fica pendente na branch, e o dono decide na integração, com um
+relatório de similaridade.
+
+## Spec
+
+- **AC-1** — **Pendências:** cada `src/lib/guard/pending/<task>.ts` exporta
+  `pending: readonly string[]`, os ids dos verbetes da task. A guarda junta
+  todos por `import.meta.glob` e não reprova esses ids. Sem nenhum arquivo, a
+  guarda se comporta como hoje.
+  *Teste:* `src/lib/guard/guard.test.ts` — `guard skips an entry pending the
+  owner's review`, `guard still fails a copied entry that is not pending`.
+- **AC-2** — **Lista coerente:** a guarda aponta pendência sem verbete e id que
+  está ao mesmo tempo em `allowed.ts` e nas pendências.
+  *Teste:* `src/lib/guard/guard.test.ts` — `guard points out a pending id with
+  no matching entry`, `guard points out an id both pending and released`.
+- **AC-3** — **Relatório:** a função pura `similarityReport` dá, para cada pendente,
+  os n-gramas em comum, o limite, a porcentagem e os trechos que contam, do
+  `code` e do `example.code`, do mais parecido para o menos.
+  `npm run lib:similarity` imprime o relatório e sai com código 1 se algum
+  pendente passa do limite, e 0 se nenhum passa ou se não há pendentes.
+  *Teste:* `src/lib/guard/similarity.test.ts` — `similarity report lists pending
+  entries from the most to the least similar`, `similarity report marks the
+  entries over the limit`, `similarity report with nothing pending is empty`.
+- **AC-4** — **Regra escrita:** o `AGENTS.md` diz, no item de `src/lib/`, que a
+  similaridade dos pendentes é conferida na integração com `npm run
+  lib:similarity`.
+  *Verificação:* leitura.
+
+## Out of scope
+
+- Mudar o n, o limite ou a impressão digital da guarda (ADR-T145-1).
+- Verbetes novos.
+
+## Files owned
+
+- `src/lib/guard/*`, menos `allowed.ts` e `fingerprint.json`
+- `scripts/lib-similarity.mjs`, `package.json` (só o script)
+- `AGENTS.md` (uma frase)
+
+## Subtasks (one commit each)
+
+- [ ] spec — `docs(T163): …`
+- [ ] tests — `test(T163): …`
+- [ ] models — `feat(T163): …`
+- [ ] behaviour — `feat(T163): …`
+- [ ] quality — `chore(T163): …`
+- [ ] docs — `docs(T163): …`
+
+## Log
+
+- **2026-12-23.** Nota criada a pedido do dono: a similaridade é conferida na
+  integração, para o batch não parar à noite.

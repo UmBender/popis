@@ -159,6 +159,28 @@ Em 2026-12-19:
 - [[T161 Biblioteca - Aho-Corasick]];
 - [[T162 Biblioteca - suffix array e LCP]].
 
+**Ampliação de 2026-12-23**, com código escrito do zero no popis. O KACTL e o
+notebook do time servem só como lista de temas, e a similaridade é conferida na
+integração ([[ADR-T163-1 Similaridade dos verbetes novos conferida na integração]]).
+O dono escolheu a lista essencial, de 20 verbetes:
+
+- [[T163 Biblioteca - similaridade conferida na integração]], que vem antes;
+- [[T164 Biblioteca - estruturas, ampliação]]: DSU com rollback, BIT 2D, treap
+  e line container;
+- [[T165 Biblioteca - grafos, segunda ampliação]]: Bellman-Ford, caminho
+  euleriano, block-cut tree, húngaro e árvore virtual;
+- [[T166 Biblioteca - matemática, ampliação]]: base XOR, eliminação gaussiana,
+  logaritmo discreto, FFT e convolução XOR;
+- [[T167 Biblioteca - Manacher e suffix automaton]];
+- [[T168 Biblioteca - geometria, ampliação]]: interseção de segmentos, ponto em
+  polígono e par mais próximo;
+- [[T169 Biblioteca - DP divisão e conquista]].
+
+Ficaram para depois, sem task: wavelet matrix, trie XOR, matching geral,
+arborescência mínima, corte mínimo global, link-cut tree, floor sum,
+Berlekamp-Massey, Lyndon e rotação mínima, menor círculo envolvente, interseção
+de semiplanos e soma sobre subconjuntos.
+
 ## Decisões para o dono
 
 1. **Origem do código.** Escrever a biblioteca do zero no popis, curar o
