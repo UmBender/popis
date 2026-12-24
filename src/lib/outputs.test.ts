@@ -192,6 +192,87 @@ const T172_TEXT = [
   ["monoid-deque", "the static alternative", "whenNot", ["`sparse-table`"]],
 ] as const;
 
+// id, contract signatures, calls the example makes
+const T173 = [
+  [
+    "max-add-segtree",
+    [
+      "struct MaxAddSegtree",
+      "MaxAddSegtree(int ",
+      "void add(int l, int r, long long v)",
+      "long long max(int l, int r) const",
+    ],
+    [".add(", ".max("],
+  ],
+  [
+    "segtree-beats",
+    [
+      "struct SegtreeBeats",
+      "SegtreeBeats(const vector<long long> &",
+      "void chmin(int l, int r, long long x)",
+      "void chmax(int l, int r, long long x)",
+      "void add(int l, int r, long long x)",
+      "long long sum(int l, int r)",
+      "long long min(int l, int r)",
+      "long long max(int l, int r)",
+    ],
+    [".chmin(", ".chmax(", ".add(", ".sum(", ".min(", ".max("],
+  ],
+  [
+    "dynamic-segtree-beats",
+    [
+      "struct DynamicSegtreeBeats",
+      "DynamicSegtreeBeats(long long lo, long long hi)",
+      "void chmin(long long l, long long r, long long x)",
+      "void chmax(long long l, long long r, long long x)",
+      "void add(long long l, long long r, long long x)",
+      "long long sum(long long l, long long r)",
+      "long long min(long long l, long long r)",
+      "long long max(long long l, long long r)",
+    ],
+    [".chmin(", ".chmax(", ".add(", ".sum(", ".min(", ".max("],
+  ],
+  [
+    "rollback-segtree",
+    [
+      "struct RollbackSegtree",
+      "RollbackSegtree(const vector<long long> &",
+      "void chmax(int l, int r, long long x)",
+      "long long min(int l, int r) const",
+      "int snapshot() const",
+      "void rollback(int s)",
+    ],
+    [".chmax(", ".min(", ".snapshot()", ".rollback("],
+  ],
+] as const;
+
+// id, topic, where to look, literal parts
+const T173_TEXT = [
+  ["max-add-segtree", "the short version to type", "text", ["curta"]],
+  ["max-add-segtree", "the empty interval", "text", ["vazio"]],
+  ["max-add-segtree", "the other operations alternative", "whenNot", ["`lazy-segtree`"]],
+  ["segtree-beats", "the stop condition", "text", ["parada", "segundo máximo estrito"]],
+  ["segtree-beats", "amortized cost with add", "text", ["O(log² n)", "amortizad", "add"]],
+  [
+    "segtree-beats",
+    "the alternative without chmin and chmax",
+    "whenNot",
+    ["chmin", "chmax", "`lazy-segtree`"],
+  ],
+  ["dynamic-segtree-beats", "memory per operation", "text", ["O(q log C)"]],
+  ["dynamic-segtree-beats", "the sum limit", "text", ["soma", "long long"]],
+  [
+    "dynamic-segtree-beats",
+    "the known positions alternative",
+    "whenNot",
+    ["comprim", "`segtree-beats`"],
+  ],
+  ["rollback-segtree", "divide and conquer over time", "text", ["divisão e conquista no tempo"]],
+  ["rollback-segtree", "queries outside the history", "text", ["não escreve", "histórico"]],
+  ["rollback-segtree", "the memory of saved nodes", "text", ["nós salvos"]],
+  ["rollback-segtree", "the alternative without undo", "whenNot", ["`lazy-segtree`"]],
+] as const;
+
 describe("library infra and structures", () => {
   it("infra holds the contest template and the file hash", () => {
     const infra = group("infra");
@@ -212,7 +293,7 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164 and T172 structures", () => {
+  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164, T172 and T173 structures", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
     expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
@@ -225,6 +306,10 @@ describe("library infra and structures", () => {
       ["interval-set", "structure", "popis"],
       ["interval-map", "structure", "popis"],
       ["monoid-deque", "structure", "popis"],
+      ["max-add-segtree", "structure", "popis"],
+      ["segtree-beats", "structure", "popis"],
+      ["dynamic-segtree-beats", "structure", "popis"],
+      ["rollback-segtree", "structure", "popis"],
     ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -316,6 +401,42 @@ describe("library infra and structures", () => {
   });
 
   it.each(T172_TEXT)("T172 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+    const text = [
+      entry?.when,
+      entry?.whenNot,
+      entry?.io,
+      entry?.complexity.time,
+      entry?.complexity.memory,
+      ...(entry?.pitfalls ?? []),
+      ...(entry?.visuals ?? []).map((v) => ("caption" in v ? v.caption : "")),
+    ].join("\n");
+    const searched = where === "whenNot" ? (entry?.whenNot ?? "") : text;
+
+    expect(parts.filter((part) => !searched.includes(part))).toEqual([]);
+  });
+
+  it.each(T173)("T173 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry).toBeDefined();
+    expect(signatures.filter((part) => !entry!.code.includes(part))).toEqual([]);
+    expect(calls.filter((part) => !entry!.example.code.includes(part))).toEqual([]);
+    expect(entry!.output.trim()).not.toBe("");
+  });
+
+  it.each(T173)("T173 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = libraryEntries.find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T173_TEXT)("T173 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
     const entry = libraryEntries.find((e) => e.id === id);
     const text = [
       entry?.when,
