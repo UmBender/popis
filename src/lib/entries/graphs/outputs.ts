@@ -8,6 +8,13 @@ export const outputs = {
   dinic:
     "fluxo máximo: 5\n0->1: 3/3\n0->2: 2/2\n1->2: 1/5\n1->3: 2/2\n2->3: 3/3\nlado da fonte no corte mínimo: 0\n",
   lca: "lca(3, 6) = 1\nlca(3, 5) = 0\ndist(6, 5) = 5\n1 é ancestral de 6: sim\n",
+  hld: "lca(3, 2) = 0\ncaminho 4 -> 2: 4 1 0 2\narestas de 4 a 2: 3\n",
+  "centroid-decomposition":
+    "0: pai 1, nível 2\n1: pai 2, nível 1\n2: pai -1, nível 0\n3: pai 2, nível 1\n4: pai 3, nível 2\n",
+  bridges: "ponte: 2-3\nponte: 4-5\ncomponentes: 3\n",
+  "two-sat": "x0 = 0\nx1 = 1\nx2 = 0\ninsatisfazível\n",
+  "hopcroft-karp": "emparelhamento: 2\nL0 - R1\nL1 - R0\ncobertura: L0 R0\n",
+  "min-cost-flow": "fluxo 3, custo 7\nsaem da fonte: 2 e 1\n",
 };
 export const checks = {
   dijkstra: {
@@ -32,6 +39,30 @@ export const checks = {
   },
   lca: {
     source: "7c3559bdba2a4eabcc66b5f3fe51f150e4e360f6caa927cfb1ddfc7a7845fee0",
+    stress: "passed",
+  },
+  hld: {
+    source: "6cf158ae2328e41b8b8ca19be0b60fbdbd2465328b441586527f9c4303a41ed5",
+    stress: "passed",
+  },
+  "centroid-decomposition": {
+    source: "20588854e95db488281550514485c9867c339c9b70b93e3da2fefcf5600a309e",
+    stress: "passed",
+  },
+  bridges: {
+    source: "8ac3d18a64141bebae095c8448f7f2a9ec784b3caae8511a7a6a4a0e07318050",
+    stress: "passed",
+  },
+  "two-sat": {
+    source: "9ffafd49dd519027f5c1aa8dda7e80f87a18ffe0c8dd7d64c5c4e40c20369550",
+    stress: "passed",
+  },
+  "hopcroft-karp": {
+    source: "52dc3103b6ae49dfc5a2302e8faf12e3e41f3616a4206bfeb87f87c8e8130d71",
+    stress: "passed",
+  },
+  "min-cost-flow": {
+    source: "5a52da25d1a4a7e5010bc538a7e7f32c03c69f4c943751d45b6e957e9e7cd709",
     stress: "passed",
   },
 } as const;
