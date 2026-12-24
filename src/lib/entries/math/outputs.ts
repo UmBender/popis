@@ -9,6 +9,11 @@ export const outputs = {
   binomials: "10 20 0\n737009364\n",
   matrix: "55\n209783453\n",
   ntt: "4 13 22 15 \n1 1000000002 6 \n",
+  "xor-basis": "1 1 0 \n2 4\n6 7\n1 1 0\n0 3 5 6 \n",
+  "gaussian-elimination": "1 2 1 3\n1 1 2\n4 0 0 \n5 1 0 \n4 0 1 \n0\n",
+  "discrete-log": "3\n3\n-1\n0\n0\n316884446\n",
+  fft: "4 13 22 15 \n0.25 0.5 0.25 \n",
+  "xor-convolution": "70 68 62 60 \n0 0 \n",
 };
 export const checks = {
   modint: {
@@ -45,6 +50,26 @@ export const checks = {
   },
   ntt: {
     source: "6129b60ee1e3a01157f6082bd996d8a8074d3a8d390f4cc6ed99f83167b6485b",
+    stress: "passed",
+  },
+  "xor-basis": {
+    source: "ed05f068bda576f091ebbe35a5ba69f48d7e6ae6ec185ebfc0d34ec15d3a1e0e",
+    stress: "passed",
+  },
+  "gaussian-elimination": {
+    source: "8beb42b106caa5461fbe5f5ea9c57c85e333bfca0c03fdbeda87e54fbe0b68dd",
+    stress: "passed",
+  },
+  "discrete-log": {
+    source: "8b4ac305f7587910b8ffe0bde4cf514810e1d51a0e3d04ce7138e74f99de6c91",
+    stress: "passed",
+  },
+  fft: {
+    source: "e62ff4e489c3c47ad544eb14e5d570c9fd92f89bd92f7c416ba1053e85b50ec4",
+    stress: "passed",
+  },
+  "xor-convolution": {
+    source: "91482f81b128f6e2bcc774cb822892bb646238b096d914ad3f3ba79a2bda900d",
     stress: "passed",
   },
 } as const;
