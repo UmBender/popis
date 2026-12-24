@@ -90,7 +90,7 @@ export const checks = {
     stress: "passed",
   },
   tridiagonal: {
-    source: "e34c55bfa9bf772ecd08568a94e9e1ebaf9a7b6e7d61542d0a56bf1501e87cdc",
+    source: "6905de41a5dec2cae8bfb757aac730754ea2ad511c1bd83d4260f6cee1ec8d94",
     stress: "passed",
   },
   "semiring-matrix": {

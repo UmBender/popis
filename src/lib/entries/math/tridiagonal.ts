@@ -35,6 +35,5 @@ export const tridiagonal: LibraryDraft = {
     "`inf` ou `nan` → pivô zero, porque não há troca de linhas → exija diagonal dominante ou use `gaussian-elimination`",
     "sistema cíclico → `A[0][n-1]` não nulo não é tridiagonal → trate os cantos à parte",
   ],
-  verify: "https://en.wikipedia.org/wiki/Tridiagonal_matrix_algorithm",
   stress: "math/tridiagonal.cpp",
 };

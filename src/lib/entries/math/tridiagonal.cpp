@@ -6,7 +6,6 @@
 //   // sup[i] = A[i][i+1], sub[i] = A[i+1][i]: n - 1 values each
 //   // every pivot must be non zero (true if A is diagonally dominant)
 // Complexity: O(n) time, O(n) memory.
-// Verify: https://en.wikipedia.org/wiki/Tridiagonal_matrix_algorithm
 template <class T>
 vector<T> tridiagonal(vector<T> diag, const vector<T> &sup, const vector<T> &sub, vector<T> b) {
     int n = (int)diag.size();
