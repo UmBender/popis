@@ -1,7 +1,7 @@
 ---
 id: T165
 title: Biblioteca - grafos, segunda ampliação
-status: in-progress
+status: review
 branch: task/T165-library-graphs-3
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -112,11 +112,11 @@ passaram de 390 px na T157: use até 5 vértices por nível de largura.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T165): specify more graph algorithms`
-- [ ] tests — `test(T165): add failing tests for more graph algorithms`
-- [ ] behaviour — `feat(T165): implement more graph algorithms`
-- [ ] quality — `chore(T165): polish more graph algorithms`
-- [ ] docs — `docs(T165): record more graph algorithms log`
+- [x] spec — `docs(T165): specify more graph algorithms`
+- [x] tests — `test(T165): add failing tests for more graph algorithms`
+- [x] behaviour — `feat(T165): implement more graph algorithms`
+- [x] quality — `chore(T165): polish more graph algorithms`
+- [x] docs — `docs(T165): record more graph algorithms log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -130,3 +130,16 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Passo 4 (modelos) sem código: os tipos dos verbetes vêm da T144. Fase 1
   encerrada; os 28 casos novos de `graphs.test.ts` falham pela ausência dos verbetes e o
   typecheck passa. Próximo passo: comportamento (5).
+- **2026-12-24.** Passo 5 em três commits: Bellman-Ford e caminho euleriano; árvore bloco-corte e
+  árvore virtual; húngaro. Os cinco ids estão em `src/lib/guard/pending/T165.ts`.
+  `npm run lib:oracle -- graphs` verde.
+- **2026-12-24.** Passo 6: `npm run check` verde (414 arquivos, 7110 testes, 2 pulados);
+  cobertura dos arquivos `.ts` novos em 100%. O único ajuste depois do `check` foi uma frase do
+  contrato do `bellman-ford`, com formato e testes da biblioteca rodados de novo. Sem E2E: nenhuma
+  tela mudou. Nenhum ADR novo.
+- **2026-12-24.** Desvio da ordem sugerida no *Spec*: a árvore virtual saiu junto da árvore
+  bloco-corte, e o húngaro por último. O exemplo e o estresse da árvore virtual usam um LCA
+  ingênuo, sem o verbete `lca`.
+- **Manual checks** (para o dono): `npm run lib:similarity` na integração; textos e diagramas em
+  Referência → Biblioteca; os links `verify` de `eulerian-walk`, `block-cut-tree` e `hungarian`
+  foram escritos de memória e não foram abertos.
