@@ -1,7 +1,7 @@
 ---
 id: T173
 title: Biblioteca - segment trees especiais
-status: todo
+status: in-progress
 branch: task/T173-library-structures-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -29,8 +29,26 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   | `rollback-segtree` | `structure` | `RollbackSegtree(a)`: `chmax(l, r, x)` faz `a[i] = max(a[i], x)` em `[l, r)`, `min(l, r)`, `snapshot()` e `rollback(s)` |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas em C++:
+
+  - `struct MaxAddSegtree`: `MaxAddSegtree(int n)` (tudo começa em 0),
+    `void add(int l, int r, long long v)`, `long long max(int l, int r) const`;
+  - `struct SegtreeBeats`: `SegtreeBeats(const vector<long long> &a)`,
+    `void chmin(int l, int r, long long x)`, `void chmax(int l, int r, long long x)`,
+    `void add(int l, int r, long long x)`, `long long sum(int l, int r)`,
+    `long long min(int l, int r)`, `long long max(int l, int r)`;
+  - `struct DynamicSegtreeBeats`: `DynamicSegtreeBeats(long long lo, long long hi)`,
+    `void chmin(long long l, long long r, long long x)`,
+    `void chmax(long long l, long long r, long long x)`,
+    `void add(long long l, long long r, long long x)`,
+    `long long sum(long long l, long long r)`, `long long min(long long l, long long r)`,
+    `long long max(long long l, long long r)`;
+  - `struct RollbackSegtree`: `RollbackSegtree(const vector<long long> &a)`,
+    `void chmax(int l, int r, long long x)`, `long long min(int l, int r) const`,
+    `int snapshot() const`, `void rollback(int s)`.
+
+  Num intervalo vazio, `sum` devolve 0, `max` devolve `LLONG_MIN` e `min`
+  devolve `LLONG_MAX`; as atualizações não mudam nada.
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T173 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
