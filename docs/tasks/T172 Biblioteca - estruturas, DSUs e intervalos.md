@@ -1,7 +1,7 @@
 ---
 id: T172
 title: Biblioteca - estruturas, DSUs e intervalos
-status: todo
+status: in-progress
 branch: task/T172-library-structures-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,7 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `monoid-deque` | `structure` | `MonoidDeque<T, op, e>`: `pushBack`, `pushFront`, `popBack`, `popFront`, `query()` (o agregado da frente para trás, `e()` se vazia) e `size()`; tudo O(1) amortizado |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. As assinaturas exatas estão em *Assinaturas*, abaixo.
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T172 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -74,6 +73,76 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   `src/lib/guard/pending/T172.ts` (ADR-T163-1), no commit de comportamento.
   *Teste:* `src/lib/guard/guard.test.ts` — `guard finds no library entry copied
   from the sources`.
+
+### Assinaturas
+
+```cpp
+template <bool XOR = false> struct PotentialDsu {   // dsu-potential
+    PotentialDsu(int n = 0);
+    int find(int x);
+    bool unite(int u, int v, long long w);          // a[v] - a[u] = w
+    optional<long long> diff(int u, int v);         // a[v] - a[u]
+};
+
+struct RangeDsu {                                   // dsu-range
+    RangeDsu(int n = 0);
+    template <class F> void unite(int a, int b, int len, F f);  // f(x, y)
+    int find(int x);
+    bool same(int x, int y);
+};
+
+template <class T = long long> struct IntervalSet { // interval-set
+    void add(T l, T r);
+    void remove(T l, T r);
+    bool contains(T x) const;
+    T total() const;
+    vector<pair<T, T>> intervals() const;           // ordem crescente
+};
+
+template <class T = long long> struct IntervalMap { // interval-map
+    IntervalMap(int n, T x);
+    void assign(int l, int r, T x);
+    T get(int i) const;
+    template <class F> void forEach(int l, int r, F f) const;  // f(a, b, valor)
+};
+
+template <class T, T (*op)(T, T), T (*e)()> struct MonoidDeque {  // monoid-deque
+    void pushBack(const T &x);
+    void pushFront(const T &x);
+    void popBack();
+    void popFront();
+    T query() const;
+    int size() const;
+};
+```
+
+Os trechos de `forEach` ficam recortados em `[l, r)`, e `l = r` não chama `f`.
+`popBack` e `popFront` exigem o deque não vazio.
+
+### Exemplos
+
+O exemplo de cada verbete faz, no mínimo, estas chamadas:
+
+| `id` | Chamadas |
+|------|----------|
+| `dsu-potential` | `.unite(`, `.diff(`, `PotentialDsu<true>` |
+| `dsu-range` | `.unite(`, `.same(` |
+| `interval-set` | `.add(`, `.remove(`, `.contains(`, `.total()`, `.intervals()` |
+| `interval-map` | `.assign(`, `.get(`, `.forEach(` |
+| `monoid-deque` | `.pushBack(`, `.pushFront(`, `.popBack()`, `.popFront()`, `.query()` |
+
+### Trechos cobrados no texto
+
+O teste `text covers` procura estes trechos, literais, em `when`, `whenNot`,
+`io`, `complexity`, `pitfalls` e legendas (os de "`whenNot`" só nele):
+
+| `id` | Trechos |
+|------|---------|
+| `dsu-potential` | `paridade`, `bipart`, `XOR = true`, `a[v] − a[u] = w`; `whenNot`: `` `dsu` `` |
+| `dsu-range` | `potência de 2`, `O(n log n)`, `sobrep`; `whenNot`: `` `dsu` `` |
+| `interval-set` | `encostados`, `vazio`, `amortizad`; `whenNot`: `` `interval-map` `` |
+| `interval-map` | `O(log n) amortizado`, `forEach`, `O(n)`, `separados` |
+| `monoid-deque` | `associativa`, `comutativa`, `janela deslizante`, `gcd`, `composição`; `whenNot`: `` `sparse-table` `` |
 
 ### Escrito do zero
 
