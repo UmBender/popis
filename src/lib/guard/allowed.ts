@@ -38,4 +38,19 @@ export const ALLOWED: readonly AllowedCase[] = [
     reason:
       "the owner's own code (~/.config/nvim/lib/strings/suffix-array.cpp and lcp.cpp); the shared n-grams are the common form of prefix doubling and of Kasai's loop, released by the owner in T162",
   },
+  {
+    id: "segment-intersection",
+    reason:
+      "written from scratch; it passes the limit only because its code embeds the Point struct, released with point in T150; the rest is a sort/unique/erase idiom and plain calls, released by the owner at the integration of T168",
+  },
+  {
+    id: "point-in-polygon",
+    reason:
+      "written from scratch; every shared n-gram is in the embedded Point struct, released with point in T150; released by the owner at the integration of T168",
+  },
+  {
+    id: "closest-pair",
+    reason:
+      "written from scratch; it passes the limit only because its code embeds the Point struct, released with point in T150; the rest is the iota and index sort idiom, released by the owner at the integration of T168",
+  },
 ];
