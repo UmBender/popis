@@ -6,6 +6,8 @@ export const outputs = {
   trie: "cópias de casa: 2\ncom prefixo cas: 3\ndepois de apagar: 1 3\n",
   "aho-corasick":
     "he: 2\nshe: 2\nhers: 1\nhis: 0\nterminam em 3: 2\nterminam em 5: 1\nterminam em 7: 2\n",
+  "suffix-array":
+    "5 a 0\n3 ana 1\n1 anana 3\n0 banana 0\n4 na 0\n2 nana 2\nsubstrings distintas: 15\n",
 };
 export const checks = {
   kmp: {
@@ -26,6 +28,10 @@ export const checks = {
   },
   "aho-corasick": {
     source: "09663ac8b25ba9ad355174441f847659f4cbce4e9b688657d18e47620ff6f21e",
+    stress: "passed",
+  },
+  "suffix-array": {
+    source: "0c6479446561ecc5fad7c48c17a1ec661cc1474ed5d2dcd34fe802263a0a797d",
     stress: "passed",
   },
 } as const;

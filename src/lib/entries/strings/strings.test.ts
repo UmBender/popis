@@ -13,6 +13,7 @@ const ENTRIES = [
   ["string-hashing", "popis", "structure"],
   ["trie", "popis", "structure"],
   ["aho-corasick", "strings/aho-corasick.cpp", "structure"],
+  ["suffix-array", "strings/suffix-array.cpp", "algorithm"],
 ] as const;
 
 const IDS = ENTRIES.map(([id]) => id);
@@ -30,12 +31,13 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
     "int next(int v, int ch) const",
     "count(const S &",
   ],
+  "suffix-array": ["vector<int> suffixArray(const S &", "vector<int> lcpArray(const S &"],
 };
 
 const strings = () => libraryEntries.filter((e) => e.group === "strings");
 
 describe("library strings", () => {
-  it("strings holds the five entries in page order", () => {
+  it("strings holds the six entries in page order", () => {
     expect(strings().map((e) => [e.id, e.origin, e.archetype])).toEqual(ENTRIES);
   });
 
@@ -46,6 +48,17 @@ describe("library strings", () => {
     });
 
     expect(incomplete).toEqual([]);
+  });
+
+  it("suffix array template carries the LCP array after it", () => {
+    const code = strings().find((e) => e.id === "suffix-array")?.code ?? "";
+
+    const suffix = code.indexOf("suffixArray(const S &");
+    const lcp = code.indexOf("lcpArray(const S &");
+
+    expect(suffix).toBeGreaterThan(-1);
+    expect(lcp).toBeGreaterThan(suffix);
+    expect(code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
   });
 
   it("every strings entry names its own stress test", () => {
