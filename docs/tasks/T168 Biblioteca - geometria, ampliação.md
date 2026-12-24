@@ -98,3 +98,6 @@ Sem passo de modelos: os tipos vêm da T144.
   conferida só na integração.
 - **2026-12-24.** Spec revisto: os testes de cada `AC-n` já estavam nomeados.
   Branch criada a partir de `task/T163-similarity-at-integration`.
+- **2026-12-24.** Passo de modelos pulado: não há tipos nem assinaturas novas.
+  Fase 1 concluída, com 7 testes novos falhando porque os verbetes não existem e
+  o typecheck passando. Próximo passo: comportamento.
