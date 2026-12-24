@@ -1,7 +1,7 @@
 ---
 id: T158
 title: Biblioteca - Li Chao tree
-status: ready
+status: review
 branch: task/T158-library-li-chao
 depends_on: [T146]
 adrs: []
@@ -35,7 +35,9 @@ ponto, para otimizar DP.
   - `NONE` quando nenhuma reta cobre `x`;
   - `whenNot`: remover retas não é suportado.
 
-  O exemplo é uma DP pequena otimizada com retas. O visual é um diagrama `tree`.
+  O exemplo é uma DP pequena otimizada com retas: o sapo nas pedras com
+  `h = 1 2 3 4 5` e `C = 6` (custo `(h_i - h_j)² + C`), que imprime `20`.
+  O visual é um diagrama `tree`.
 
   *Teste:* `src/lib/entries.test.ts` — `every library entry passes the rubric`,
   `every library .cpp starts with the MIT SPDX line`.
@@ -67,11 +69,11 @@ o código para escapar da guarda e não põe exceção por conta própria.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T158): specify library Li Chao tree`
-- [ ] tests — `test(T158): add failing tests for library Li Chao tree`
-- [ ] behaviour — `feat(T158): implement library Li Chao tree`
-- [ ] quality — `chore(T158): polish library Li Chao tree`
-- [ ] docs — `docs(T158): record library Li Chao tree log`
+- [x] spec — `docs(T158): specify library Li Chao tree`
+- [x] tests — `test(T158): add failing tests for library Li Chao tree`
+- [x] behaviour — `feat(T158): implement library Li Chao tree`
+- [x] quality — `chore(T158): polish library Li Chao tree`
+- [x] docs — `docs(T158): record library Li Chao tree log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -81,3 +83,11 @@ Sem passo de modelos: os tipos vêm da T144.
   código vem de `~/.config/nvim/lib`.
 - **2026-12-22.** Na lib de origem, o teste passa (g++ `-O2`, sem
   sanitizers; o oráculo do popis os liga). Guarda, no código: 0; o limite é 100.
+- **2026-12-22.** `UNATTENDED CHOICE:` o exemplo de AC-2 é a DP do sapo nas pedras
+  (saída `20`), e não o exemplo de consultas da lib de origem, porque o spec
+  pede uma DP.
+- **2026-12-22.** Passo 4 (modelos) pulado: não há tipos nem assinaturas novos,
+  porque os tipos vêm da T144. A fase 1 (passos 1–3) está concluída; o próximo
+  passo é o 5 (comportamento).
+- **2026-12-22.** Passo 6 (qualidade): sem mudança de código. `npm run check` verde (413 arquivos, 7057 testes, 2 pulados), cobertura de `entries/structures/*.ts` em 100% e `tests/e2e/library.spec.ts` verde.
+- **2026-12-22.** Concluída. `npm run lib:oracle -- structures` verde, guarda contra cópia sem exceção nova, sem ADR novo. Conferência manual pendente: abrir o verbete Li Chao tree na Biblioteca e ver o diagrama `tree` (rótulos longos).

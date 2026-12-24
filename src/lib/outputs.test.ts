@@ -78,12 +78,13 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the imported entries and the merge sort tree", () => {
+  it("structures hold the imported entries, the merge sort tree and Li Chao", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
     expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ...ids.map((id) => [id, "structure", `dsa/${id}.cpp`]),
       ["merge-sort-tree", "structure", "popis"],
+      ["li-chao", "structure", "dsa/li-chao.cpp"],
     ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -114,5 +115,17 @@ describe("library infra and structures", () => {
     expect(entry?.code).toContain("T kthLargest(int l, int r, int k) const");
     expect(entry?.example.code).toContain("mst.kthSmallest(2, 8, 1)");
     expect(entry?.example.code).toContain("mst.kthLargest(2, 8, 0)");
+  });
+
+  it("li chao template adds lines and segments", () => {
+    const entry = libraryEntries.find((e) => e.id === "li-chao");
+
+    expect(entry?.code).toContain("template <class T = long long, bool MAX = false> struct LiChao");
+    expect(entry?.code).toContain("void addLine(T a, T b)");
+    expect(entry?.code).toContain("void addSegment(T a, T b, long long l, long long r)");
+    expect(entry?.code).toContain("T query(long long x) const");
+    expect(entry?.example.code).toContain(".addLine(");
+    expect(entry?.example.code).toContain(".query(");
+    expect(entry?.output).toBe("20\n");
   });
 });
