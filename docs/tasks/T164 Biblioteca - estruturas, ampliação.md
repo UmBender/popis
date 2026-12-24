@@ -1,7 +1,7 @@
 ---
 id: T164
 title: Biblioteca - estruturas, ampliação
-status: todo
+status: in-progress
 branch: task/T164-library-structures-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -31,8 +31,11 @@ Origem: *Ampliação de 2026-12-23* em
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca.
-  *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada e com 4 linhas a
-  mais, e `T164 AC-1 entry %s defines its template`.
+  *Teste:* `src/lib/outputs.test.ts` —
+  `structures hold the imported entries, the merge sort tree, Li Chao and the T164 structures`
+  (a lista do grupo, renomeada e com 4 linhas a mais) e
+  `T164 AC-1 entry %s defines its template` (assinaturas do contrato e chamadas do
+  exemplo).
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -44,7 +47,9 @@ Origem: *Ampliação de 2026-12-23* em
 
   *Teste:* `src/lib/entries.test.ts` — `every library entry passes the rubric`,
   `every library .cpp starts with the MIT SPDX line`; `src/lib/outputs.test.ts` —
-  `T164 AC-2 entry %s has a visual that fits 390 px` (só para diagramas).
+  `T164 AC-2 entry %s has a visual that fits 390 px` (a largura só se mede em
+  diagramas) e `T164 AC-2 entry %s points to its alternative` (o `whenNot` cita a
+  alternativa da lista acima).
 - **AC-3** — **Estresse e saída:** cada verbete tem
   `src/lib/stress/structures/<id>.cpp`, escrito no popis com o `test.h`, contra uma
   solução ingênua independente e com seed fixa:
@@ -77,7 +82,8 @@ dono, na integração.
 ## Files owned
 
 - `src/lib/entries/structures/*`: os arquivos dos verbetes novos, `index.ts`,
-  `outputs.ts` (os testes do grupo ficam em `src/lib/outputs.test.ts`)
+  `outputs.ts`
+- `src/lib/outputs.test.ts`: os testes do grupo
 - `src/lib/stress/structures/*`: os estresses novos
 - `src/lib/guard/pending/T164.ts`
 
@@ -95,3 +101,9 @@ Sem passo de modelos: os tipos vêm da T144.
 
 - **2026-12-23.** Nota criada a pedido do dono: código do zero, com a similaridade
   conferida só na integração.
+- **2026-12-23.** Spec: os testes do grupo ficam em `src/lib/outputs.test.ts`
+  (decisão do dono no plano do batch), que entra em *Files owned*.
+- **2026-12-23.** `UNATTENDED CHOICE:` assinaturas fixadas pelos testes:
+  `Fenwick2D` e `Treap` têm `T = long long` por padrão; `DsuRollback::snapshot()`
+  devolve um `int`; a treap é implícita e a única marca preguiçosa é a do
+  `reverse` (recomendação do plano).
