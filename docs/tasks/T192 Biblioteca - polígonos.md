@@ -1,7 +1,7 @@
 ---
 id: T192
 title: Biblioteca - polígonos
-status: in-progress
+status: review
 branch: task/T192-library-geometry-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -130,16 +130,23 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T192): specify library geometry 3`
-- [ ] tests — `test(T192): add failing tests for library geometry 3`
-- [ ] behaviour — `feat(T192): implement library geometry 3`
-- [ ] quality — `chore(T192): polish library geometry 3`
-- [ ] docs — `docs(T192): record library geometry 3 log`
+- [x] spec — `docs(T192): specify library geometry 3`
+- [x] tests — `test(T192): add failing tests for library geometry 3`
+- [x] behaviour — `feat(T192): implement library geometry 3`
+- [x] quality — `chore(T192): polish library geometry 3`
+- [x] docs — `docs(T192): record library geometry 3 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
 ## Log
 
+- **2026-12-24.** Comportamento e qualidade prontos: os 5 verbetes, os
+  estresses, as saídas do `lib:oracle -- geometry` e `pending/T192.ts`.
+  `npm run check` verde (7217 testes passam, 2 pulados). Sem tela alterada,
+  então sem E2E. Qualidade: só o texto de uma armadilha.
+- **2026-12-24.** Verificação manual pendente (dono): rodar
+  `npm run lib:similarity` na integração e olhar as tabelas dos 5 verbetes
+  na tela da biblioteca.
 - **2026-12-24.** UNATTENDED CHOICE: `polygonCut`, `polygonCentroid` e
   `circlePolygonArea` recebem `Point<T>` e devolvem `double`, como o
   `segmentIntersection`; `hullDiameter` devolve `tuple<T, int, int>`, como o
