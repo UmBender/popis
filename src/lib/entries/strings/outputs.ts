@@ -64,7 +64,7 @@ export const checks = {
     stress: "passed",
   },
   "longest-common-substring": {
-    source: "4e1479cde1d939f8b2d81d9013ce868e3bf23a169590b32d814806250cf9bb44",
+    source: "0e46d133d61ceb68ba64d64c27918d44c858df72572be26f59f8e3df9e160607",
     stress: "passed",
   },
 } as const;

@@ -13,11 +13,11 @@ struct CommonSubstring {
 CommonSubstring longestCommonSubstring(const string &a, const string &b) {
     SuffixAutomaton sam(a);
     // where the strings of each state first end in a
-    vector<int> end(sam.st.size(), -1);
+    vector<int> firstEnd(sam.st.size(), -1);
     for (int i = 0, v = 0; i < (int)a.size(); i++) {
         v = sam.st[v].next[a[i] - 'a'];
         // a state that already has an end has ancestors that have one too
-        for (int u = v; u > 0 && end[u] < 0; u = sam.st[u].link) end[u] = i;
+        for (int u = v; u > 0 && firstEnd[u] < 0; u = sam.st[u].link) firstEnd[u] = i;
     }
     CommonSubstring best{0, 0, 0};
     // v, len: the longest suffix of the letters of b read so far that occurs in a
@@ -31,7 +31,7 @@ CommonSubstring longestCommonSubstring(const string &a, const string &b) {
             v = sam.st[v].next[c];
             len++;
         }
-        if (len > best.len) best = {len, end[v] - len + 1, j - len + 1};
+        if (len > best.len) best = {len, firstEnd[v] - len + 1, j - len + 1};
     }
     return best;
 }

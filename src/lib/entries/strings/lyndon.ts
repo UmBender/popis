@@ -11,7 +11,7 @@ export const lyndon: LibraryDraft = {
   author: "Gustavo Bender",
   date: "2026-12-24",
   code,
-  when: "Quebrar uma string em palavras de Lyndon (menores que todos os seus sufixos próprios): acha o menor sufixo, que é o último fator, e ajuda com períodos de prefixos. A menor rotação de `s` começa num dos fatores de `s + s`.",
+  when: "Quebrar uma string em palavras de Lyndon (menores que todos os seus sufixos próprios): acha o menor sufixo, que é o último fator, e ajuda com períodos de prefixos. A menor rotação de `s` começa no início de um dos fatores de `s + s`.",
   whenNot:
     "Se você só quer a menor rotação, use `min-rotation`; para ordenar todos os sufixos, use `suffix-array`.",
   io: "Entrada: `s` é uma `string`, comparada caractere a caractere (use ASCII).\nSaída: os inícios dos fatores, a partir de 0, com `n` no fim: o fator `i` é o intervalo semiaberto `[f[i], f[i + 1])`. Os fatores vêm em ordem não crescente, e essa fatoração é única.\nBordas: a string vazia não tem fatores e devolve `{0}`; letras iguais viram um fator cada.\nEfeitos: nenhum; `s` não é alterado.",
