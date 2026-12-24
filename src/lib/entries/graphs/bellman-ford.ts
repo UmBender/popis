@@ -13,7 +13,7 @@ export const bellmanFord: LibraryDraft = {
   code,
   when: "Menor caminho de uma origem com peso negativo, ou para saber o que um ciclo negativo alcança.",
   whenNot: "Sem peso negativo, use `dijkstra`; em DAG, basta relaxar em ordem topológica.",
-  io: "Entrada: `n`, arestas dirigidas `{u, v, peso}` e a origem `s`.\nSaída: `dist` e `par` (vértice anterior, `-1` na origem e nos inalcançáveis).\nBordas: `LLONG_MAX` é inalcançável; `LLONG_MIN`, alcançado por ciclo negativo.\nEfeitos: não altera as arestas.",
+  io: "Entrada: `n`, arestas dirigidas `{u, v, peso}` e a origem `s`.\nSaída: `dist` e `par` (vértice anterior; `-1` na origem e nos inalcançáveis, sem garantia em ciclo negativo).\nBordas: `LLONG_MAX` é inalcançável; `LLONG_MIN`, alcançado por ciclo negativo.\nEfeitos: não altera as arestas.",
   complexity: { time: "O(V E)", memory: "O(V)" },
   example: { title: "Um ciclo negativo alcançável", code: example },
   visuals: [
