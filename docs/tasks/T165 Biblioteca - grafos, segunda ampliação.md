@@ -127,3 +127,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** UNATTENDED CHOICE: assinaturas do AC-1 (sentinelas `LLONG_MAX`/`LLONG_MIN` no
   Bellman-Ford; `start` obrigatório no caminho euleriano; `id` da árvore bloco-corte; pai como
   vértice na árvore virtual).
+- **2026-12-24.** Passo 4 (modelos) sem código: os tipos dos verbetes vêm da T144. Fase 1
+  encerrada; os 28 casos novos de `graphs.test.ts` falham pela ausência dos verbetes e o
+  typecheck passa. Próximo passo: comportamento (5).
