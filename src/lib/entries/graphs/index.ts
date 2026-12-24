@@ -21,6 +21,11 @@ import { topoSort } from "./topo-sort";
 import { triangles } from "./triangles";
 import { twoSat } from "./two-sat";
 import { virtualTree } from "./virtual-tree";
+import { pushRelabel } from "./push-relabel";
+import { edmondsKarp } from "./edmonds-karp";
+import { boundedFlow } from "./bounded-flow";
+import { globalMinCut } from "./global-min-cut";
+import { gomoryHu } from "./gomory-hu";
 
 export const entries: readonly LibraryDraft[] = [
   dijkstra,
@@ -45,4 +50,9 @@ export const entries: readonly LibraryDraft[] = [
   functionalGraph,
   complementComponents,
   triangles,
+  pushRelabel,
+  edmondsKarp,
+  boundedFlow,
+  globalMinCut,
+  gomoryHu,
 ];

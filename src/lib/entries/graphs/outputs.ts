@@ -30,6 +30,14 @@ export const outputs = {
     "ciclos: 2\n1 2 3 \n5 \n0: cauda 1, entra em 1\nf^2(4) = 1\nf^(10^18)(0) = 1\n",
   "complement-components": "componentes no complementar: 2\n0 1 \n2 3 4 \n",
   triangles: "triângulos: 2\n0 1 2\n0 2 3\n",
+  "push-relabel":
+    "fluxo máximo: 5\n0->1: 3/3\n0->2: 2/2\n1->2: 1/5\n1->3: 2/2\n2->3: 3/3\nlado da fonte no corte mínimo: 0\n",
+  "edmonds-karp":
+    "fluxo máximo: 5\n0->1: 3/3\n0->2: 2/2\n1->2: 1/5\n1->3: 2/2\n2->3: 3/3\nlado da fonte no corte mínimo: 0\n",
+  "bounded-flow":
+    "circulação viável: não\nfluxo máximo: 5\n0->1: 3 em [1, 3]\n0->2: 2 em [0, 2]\n1->2: 1 em [1, 2]\n1->3: 2 em [0, 2]\n2->3: 3 em [1, 3]\n",
+  "global-min-cut": "corte mínimo: 3\num lado: 3 4\n",
+  "gomory-hu": "1 - 0 (corte 9)\n2 - 1 (corte 11)\n3 - 2 (corte 3)\n4 - 3 (corte 7)\n",
 };
 export const checks = {
   dijkstra: {
@@ -118,6 +126,26 @@ export const checks = {
   },
   triangles: {
     source: "5e066ccd8bd093673fdc74d14cbfb5a5844ddaadd2fe25652fb3b97b0026b658",
+    stress: "passed",
+  },
+  "push-relabel": {
+    source: "149f4012a9465cbf6414732fdad2adfdaa5915841e69a3af1615aab5ba873d93",
+    stress: "passed",
+  },
+  "edmonds-karp": {
+    source: "26e25e8b4050dfb72ffbe4bc5a199dd45d1f190318d7c5e6066aad5b45e0b628",
+    stress: "passed",
+  },
+  "bounded-flow": {
+    source: "46d146b0749ac6cb2104ce64adb35cce202b8d108607519a60a882e8e8fae383",
+    stress: "passed",
+  },
+  "global-min-cut": {
+    source: "272e1534222ef4dfd711629ec357e0e6863d0c925644770729d5d545a3fcb189",
+    stress: "passed",
+  },
+  "gomory-hu": {
+    source: "cd3b7cc070e16ed25f94cabea47fa49e197726a889d6e7d61bc5c59a3f017683",
     stress: "passed",
   },
 } as const;
