@@ -1,7 +1,7 @@
 ---
 id: T172
 title: Biblioteca - estruturas, DSUs e intervalos
-status: in-progress
+status: review
 branch: task/T172-library-structures-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -179,9 +179,9 @@ código: por isso `depends_on` fica vazio.
 
 - [x] spec — `docs(T172): specify library structures 3`
 - [x] tests — `test(T172): add failing tests for library structures 3`
-- [ ] behaviour — `feat(T172): implement library structures 3`
-- [ ] quality — `chore(T172): polish library structures 3`
-- [ ] docs — `docs(T172): record library structures 3 log`
+- [x] behaviour — `feat(T172): implement library structures 3`
+- [x] quality — `chore(T172): polish library structures 3`
+- [x] docs — `docs(T172): record library structures 3 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -194,3 +194,15 @@ Sem passo de modelos: os tipos vêm da T144.
   `src/lib/outputs.test.ts` estão vermelhos porque os 5 verbetes não existem.
   Falta: comportamento (verbete, exemplo, estresse, oráculo e
   `src/lib/guard/pending/T172.ts`), qualidade e docs.
+- **2026-12-24.** Comportamento e qualidade prontos: os 5 verbetes, com exemplo
+  e estresse, `npm run lib:oracle -- structures` verde,
+  `src/lib/guard/pending/T172.ts` e `npm run check` verde (7210 testes, 2
+  pulados que já existiam). Nenhuma tela mudou, então não houve spec E2E a
+  rodar. Sem ADRs novos.
+- **2026-12-24.** UNATTENDED CHOICE: os diagramas de `dsu-range`,
+  `interval-set`, `interval-map` e `monoid-deque` são árvores, não vetores de
+  células: com mais de 3 células o diagrama de memória passa de 390 px.
+- **Conferir à mão:** `npm run lib:similarity` na integração; os textos e os
+  diagramas em Referência → Biblioteca a 390 px; os links `verify` de
+  `dsu-potential` e `dsu-range` (Library Checker), escritos sem acesso para
+  conferir.
