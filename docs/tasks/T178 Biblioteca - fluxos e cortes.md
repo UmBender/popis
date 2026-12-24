@@ -168,3 +168,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - 2026-12-24 — UNATTENDED CHOICE: `globalMinCut` devolve o lado como lista de
   vértices (não vazia e própria); `gomoryHu` usa a versão de Gusfield, que dá
   uma árvore de fluxos equivalentes, com raiz no vértice 0.
+- 2026-12-24 — Passos de spec e testes feitos. Sem passo de modelos: os tipos
+  vêm da T144. Os testes `T178 *` e a lista do grupo falham porque os verbetes
+  ainda não existem. Falta: comportamento (5 verbetes, estresses,
+  `guard/pending/T178.ts`, oracle), qualidade e docs.
