@@ -33,22 +33,23 @@ struct DynamicSegtreeBeats {
         v.mn2 = std::min(a.mn == v.mn ? a.mn2 : a.mn, b.mn == v.mn ? b.mn2 : b.mn);
         v.cmn = (a.mn == v.mn ? a.cmn : 0) + (b.mn == v.mn ? b.cmn : 0);
     }
+    // __int128: before a clamp, the sum may pass through values outside long long
     void shift(int p, long long len, long long x) {
         Node &v = t[p];
-        v.sum += x * len, v.mx += x, v.mn += x, v.lz += x;
+        v.sum += (__int128)x * len, v.mx += x, v.mn += x, v.lz += x;
         if (v.mx2 != LLONG_MIN) v.mx2 += x;
         if (v.mn2 != LLONG_MAX) v.mn2 += x;
     }
     void lower(int p, long long x) {  // needs mx2 < x < mx
         Node &v = t[p];
-        v.sum += (x - v.mx) * v.cmx;
+        v.sum += (__int128)(x - v.mx) * v.cmx;
         if (v.mn == v.mx) v.mn = x;
         else if (v.mn2 == v.mx) v.mn2 = x;
         v.mx = x;
     }
     void raise(int p, long long x) {  // needs mn < x < mn2
         Node &v = t[p];
-        v.sum += (x - v.mn) * v.cmn;
+        v.sum += (__int128)(x - v.mn) * v.cmn;
         if (v.mx == v.mn) v.mx = x;
         else if (v.mx2 == v.mn) v.mx2 = x;
         v.mn = x;

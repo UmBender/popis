@@ -91,11 +91,11 @@ export const checks = {
     stress: "passed",
   },
   "segtree-beats": {
-    source: "636b65311bc018bca631ec1fcdcfbdb0301cb68b85324a72dd5bd34f5a7b91b7",
+    source: "af6221a3402a93c04ede2d5bf7a067d8966525695fa882a98f25c2861eac733f",
     stress: "passed",
   },
   "dynamic-segtree-beats": {
-    source: "814d58b1550626f93953a98f094660cdaa3456abe8a973fc085557350a78a4c1",
+    source: "3ad4ce290269c3994f23bdbfb77f71e4ce489064e3b00923ace28c6fcd6d0182",
     stress: "passed",
   },
   "rollback-segtree": {
