@@ -49,7 +49,7 @@ export const checks = {
     stress: "passed",
   },
   "lis-3d": {
-    source: "03ee1a6af94389898d3ea4968a99f1ecab6c7b46367b330b59791641ab9a1c04",
+    source: "0585c69c4c2dbafbb65a866a3dfaf6df254cdafa4f6a74f64eacfe2d7d7d6939",
     stress: "passed",
   },
 } as const;

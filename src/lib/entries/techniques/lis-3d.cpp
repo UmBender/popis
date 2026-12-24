@@ -26,21 +26,23 @@ vector<int> lis3d(const vector<array<long long, 3>> &ps, const vector<long long>
         if (hi - lo <= 1) return;  // equal x never chain
         int mid = lo + (hi - lo) / 2;
         self(self, lo, mid);
-        vector<int> left(order.begin() + start[lo], order.begin() + start[mid]);
-        vector<int> right(order.begin() + start[mid], order.begin() + start[hi]);
-        sort(left.begin(), left.end(), byY);
-        sort(right.begin(), right.end(), byY);
-        size_t next = 0;
-        for (int i : right) {
-            for (; next < left.size() && ps[left[next]][1] < ps[i][1]; next++) {
-                int j = left[next];
-                for (int p = rz[j]; p <= n; p += p & -p) fen[p] = max(fen[p], {w[j] + best[j], j});
+        {  // the copies are freed before the right half: O(n) memory
+            vector<int> left(order.begin() + start[lo], order.begin() + start[mid]);
+            vector<int> right(order.begin() + start[mid], order.begin() + start[hi]);
+            sort(left.begin(), left.end(), byY);
+            sort(right.begin(), right.end(), byY);
+            size_t next = 0;
+            for (int i : right) {
+                for (; next < left.size() && ps[left[next]][1] < ps[i][1]; next++) {
+                    int j = left[next];
+                    for (int p = rz[j]; p <= n; p += p & -p) fen[p] = max(fen[p], {w[j] + best[j], j});
+                }
+                for (int p = rz[i] - 1; p > 0; p -= p & -p)
+                    if (fen[p].first > best[i]) best[i] = fen[p].first, parent[i] = fen[p].second;
             }
-            for (int p = rz[i] - 1; p > 0; p -= p & -p)
-                if (fen[p].first > best[i]) best[i] = fen[p].first, parent[i] = fen[p].second;
+            for (int j : left)
+                for (int p = rz[j]; p <= n; p += p & -p) fen[p] = {0, -1};
         }
-        for (int j : left)
-            for (int p = rz[j]; p <= n; p += p & -p) fen[p] = {0, -1};
         self(self, mid, hi);
     };
     solve(solve, 0, groups);
