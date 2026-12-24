@@ -1,7 +1,7 @@
 ---
 id: T173
 title: Biblioteca - segment trees especiais
-status: in-progress
+status: review
 branch: task/T173-library-structures-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -126,9 +126,9 @@ fica vazio.
 
 - [x] spec — `docs(T173): specify library structures 4`
 - [x] tests — `test(T173): add failing tests for library structures 4`
-- [ ] behaviour — `feat(T173): implement library structures 4`
-- [ ] quality — `chore(T173): polish library structures 4`
-- [ ] docs — `docs(T173): record library structures 4 log`
+- [x] behaviour — `feat(T173): implement library structures 4`
+- [x] quality — `chore(T173): polish library structures 4`
+- [x] docs — `docs(T173): record library structures 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -141,3 +141,11 @@ Sem passo de modelos: os tipos vêm da T144.
   spec e testes vermelhos (22 falhas em `src/lib/outputs.test.ts`, todas pela
   falta dos 4 verbetes). Falta, a partir do passo 5: `max-add-segtree`,
   `segtree-beats`, `dynamic-segtree-beats`, `rollback-segtree`.
+- **2026-12-24.** Os 4 verbetes entraram num só commit de comportamento, com os
+  estresses verdes no `lib:oracle` e os ids em `src/lib/guard/pending/T173.ts`.
+- **2026-12-24.** Qualidade: nas duas beats, as somas são atualizadas em
+  `__int128`, porque entre a marca somada e o corte a soma de um nó pode sair de
+  `long long` por um instante. `npm run check` verde (416 arquivos, 7231 testes,
+  2 pulados). Sem E2E: nenhuma tela mudou. Sem ADR novo.
+- **2026-12-24.** Conferir à mão: a aparência dos 4 diagramas no celular. A
+  similaridade (`npm run lib:similarity`) fica para a integração.
