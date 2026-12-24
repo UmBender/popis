@@ -54,7 +54,7 @@ template <class T> LinearSolution<T> solveLinear(vector<vector<T>> a, vector<T> 
     res.rank = r;
     res.ok = true;
     for (int i = r; i < n; i++)
-        if (!isZero(b[i])) res.ok = false;  // row 0 = b[i]
+        if (!isZero(b[i])) res.ok = false;  // a row of zeros equal to a non zero value
     if (res.ok) {
         res.x.assign(m, T(0));
         for (int i = 0; i < r; i++) res.x[column[i]] = b[i];

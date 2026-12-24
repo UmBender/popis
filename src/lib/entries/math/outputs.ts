@@ -57,7 +57,7 @@ export const checks = {
     stress: "passed",
   },
   "gaussian-elimination": {
-    source: "8beb42b106caa5461fbe5f5ea9c57c85e333bfca0c03fdbeda87e54fbe0b68dd",
+    source: "539f691a064661aa26b3544b6c651e8ca45727b08896c7867bfcf25a0c0fc88d",
     stress: "passed",
   },
   "discrete-log": {
