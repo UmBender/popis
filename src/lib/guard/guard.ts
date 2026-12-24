@@ -89,7 +89,9 @@ export function checkCopies(
   entries: readonly GuardedEntry[],
   fingerprint: Fingerprint,
   allowed: readonly AllowedCase[],
+  pending: readonly string[] = [],
 ): readonly string[] {
+  if (pending.length > 0) throw new Error("todo");
   const released = new Set(allowed.map((exception) => exception.id));
   const copies = entries.flatMap((entry) => {
     if (released.has(entry.id)) return [];
