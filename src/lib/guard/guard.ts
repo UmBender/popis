@@ -84,15 +84,20 @@ function excerpt(passages: readonly Passage[]): string {
   return line.length > 80 ? `${line.slice(0, 80)}…` : line;
 }
 
-/** One message per copied entry and per exception with no entry. */
+/**
+ * One message per copied entry, per exception or pending id with no entry and per
+ * id both released and pending. Pending entries are not failed (ADR-T163-1).
+ */
 export function checkCopies(
   entries: readonly GuardedEntry[],
   fingerprint: Fingerprint,
   allowed: readonly AllowedCase[],
+  pending: readonly string[] = [],
 ): readonly string[] {
   const released = new Set(allowed.map((exception) => exception.id));
+  const waiting = new Set(pending);
   const copies = entries.flatMap((entry) => {
-    if (released.has(entry.id)) return [];
+    if (released.has(entry.id) || waiting.has(entry.id)) return [];
     const [worst] = [entry.code, entry.example.code]
       .map((code) => overlap(code, fingerprint))
       .sort((a, b) => b.shared - a.shared);
@@ -104,5 +109,12 @@ export function checkCopies(
   });
   const ids = new Set(entries.map((entry) => entry.id));
   const orphans = [...released].filter((id) => !ids.has(id));
-  return [...copies, ...orphans.map((id) => `${id}: exceção sem verbete`)];
+  return [
+    ...copies,
+    ...orphans.map((id) => `${id}: exceção sem verbete`),
+    ...[...waiting].filter((id) => !ids.has(id)).map((id) => `${id}: pendência sem verbete`),
+    ...[...waiting]
+      .filter((id) => released.has(id))
+      .map((id) => `${id}: liberado e pendente ao mesmo tempo`),
+  ];
 }

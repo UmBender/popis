@@ -19,7 +19,8 @@ TypeScript + React, com Vitest, fast-check, Testing Library e Playwright.
 - `src/storage/`: persistência (`localStorage`).
 - `src/lib/`: biblioteca própria, MIT (ADR-T144-1). Um verbete por arquivo em
   `entries/<grupo>/`, com o `.cpp`, o exemplo e o `.ts`; a `rubric` confere
-  todos.
+  todos. A similaridade dos verbetes pendentes (`guard/pending/`) é
+  conferida na integração com `npm run lib:similarity` (ADR-T163-1).
 - `src/ui/`: componentes React. **Só aqui** entram DOM e React.
 - `tests/regressions/`: um arquivo por bug corrigido (ver *Testes de regressão*).
 - `tests/e2e/`: testes Playwright do app rodando.
