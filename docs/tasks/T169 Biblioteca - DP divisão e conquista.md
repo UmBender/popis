@@ -1,7 +1,7 @@
 ---
 id: T169
 title: Biblioteca - DP divisão e conquista
-status: todo
+status: in-progress
 branch: task/T169-library-dnc-dp
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -85,3 +85,8 @@ Sem passo de modelos: os tipos vêm da T144.
 
 - **2026-12-23.** Nota criada a pedido do dono: código do zero, com a similaridade
   conferida só na integração.
+- **2026-12-24.** Spec conferido: os testes de cada `AC-n` já estavam
+  nomeados. Base: `task/T163-similarity-at-integration`.
+  `UNATTENDED CHOICE:` a assinatura é `long long dncDp(int n, int k, F cost)`,
+  com `F` de template, e o visual é um `steps` (o teste de 390 px vale para
+  qualquer diagrama que o verbete venha a ter).
