@@ -1,7 +1,7 @@
 ---
 id: T170
 title: Cálculo - valor absoluto
-status: in-progress
+status: review
 branch: task/T170-absolute-drills
 depends_on: []
 adrs: []
@@ -80,9 +80,9 @@ Divisão. Sem ADR novo.
 - [x] spec — `docs(T170): …`
 - [x] tests — `test(T170): …`
 - [x] models — `feat(T170): …`
-- [ ] behaviour — `feat(T170): …`
-- [ ] quality — `chore(T170): …`
-- [ ] docs — `docs(T170): …`
+- [x] behaviour — `feat(T170): …`
+- [x] quality — `chore(T170): …`
+- [x] docs — `docs(T170): …`
 
 ## Log
 
@@ -90,3 +90,16 @@ Divisão. Sem ADR novo.
   [[T156 Cálculo - intervalos]] continua à espera dos vereditos.
 - **2026-12-23.** `src/modes.test.ts` lista os modos com teclado numérico: `absolute`
   entra nessa lista, sem mudar as outras asserções.
+- **2026-12-23.** `UNATTENDED CHOICE:` o teste `tests/ui-proposal.test.ts` exige
+  uma linha e uma captura de desktop para cada item do menu. Entraram, fora dos
+  *Files owned*, a linha `absolute` em `docs/architecture/Telas.md`, as capturas
+  em `docs/attachments/telas/2026-12-23/` e o item em `scripts/screenshots.mjs`.
+  As capturas saíram de uma cópia temporária do script, que abre o grupo do menu;
+  o defeito do script virou a [[T171 Screenshots - abrir o grupo do menu]].
+- **2026-12-23.** `UNATTENDED CHOICE:` rótulos das configurações: "Distância na
+  reta", "Equação", "Contagem", "Mínimo de uma soma" e "Manhattan". No menu,
+  "Valor absoluto" vem depois de "Primos".
+- **2026-12-23.** Verificação: `npm run check` verde (7116 testes, 2 pulados),
+  `src/gen/absolute.ts` com 100% de cobertura e `tests/e2e/absolute.spec.ts`
+  verde. Sem refatoração. Os limiares de cobertura não mudaram.
+- **Verificação manual pendente:** uma rodada no celular, com o teclado numérico.
