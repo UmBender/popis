@@ -6,6 +6,10 @@ const group = libraryEntries.filter((e) => e.group === "geometry");
 const entry = (id: string) => group.find((e) => e.id === id);
 const code = (id: string) => entry(id)?.code ?? "";
 const example = (id: string) => entry(id)?.example.code ?? "";
+const textOf = (id: string) => {
+  const found = entry(id);
+  return [found?.when, found?.whenNot, found?.io, ...(found?.pitfalls ?? [])].join("\n");
+};
 
 const EXTRA = [
   [
@@ -28,8 +32,61 @@ const EXTRA = [
   ],
 ] as const;
 
+const POLYGONS = [
+  [
+    "polygon-cut",
+    "vector<Point<double>> polygonCut(const vector<Point<T>> &poly, Point<T> a, Point<T> b)",
+    "polygonCut(",
+  ],
+  [
+    "polygon-center",
+    "Point<double> polygonCentroid(const vector<Point<T>> &poly)",
+    "polygonCentroid(",
+  ],
+  [
+    "point-in-convex",
+    "int pointInConvex(const vector<Point<T>> &poly, Point<T> p)",
+    "pointInConvex(",
+  ],
+  [
+    "hull-diameter",
+    "tuple<T, int, int> hullDiameter(const vector<Point<T>> &hull)",
+    "hullDiameter(",
+  ],
+  [
+    "circle-polygon-area",
+    "double circlePolygonArea(Point<T> c, double r, const vector<Point<T>> &poly)",
+    "circlePolygonArea(",
+  ],
+] as const;
+
+const POLYGON_TEXT = [
+  ["polygon-cut", /esquerda/i],
+  ["polygon-cut", /a → b/],
+  ["polygon-cut", /não[ -]convexo/i],
+  ["polygon-cut", /degenerad/i],
+  ["polygon-cut", /reais|ponto flutuante|double/i],
+  ["polygon-cut", /halfplane-intersection/],
+  ["polygon-center", /média dos vértices/i],
+  ["polygon-center", /área (zero|nula)/i],
+  ["polygon-center", /longe da origem/i],
+  ["point-in-convex", /leque/i],
+  ["point-in-convex", /arestas do leque/i],
+  ["point-in-convex", /(2|dois) vértices/i],
+  ["point-in-convex", /point-in-polygon/],
+  ["hull-diameter", /casco/i],
+  ["hull-diameter", /paralel/i],
+  ["hull-diameter", /(2|dois) pontos/i],
+  ["hull-diameter", /closest-pair/],
+  ["circle-polygon-area", /sinal/i],
+  ["circle-polygon-area", /setor/i],
+  ["circle-polygon-area", /raio (0|zero|nulo)/i],
+  ["circle-polygon-area", /centro (está |fica )?fora/i],
+  ["circle-polygon-area", /circle-circle/],
+] as const;
+
 describe("library geometry", () => {
-  it("geometry holds the three imported entries and then the three own ones", () => {
+  it("geometry holds the three imported entries and then the eight own ones", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["point", "math", "geometry/point.cpp"],
       ["convex-hull", "algorithm", "geometry/convex-hull.cpp"],
@@ -37,6 +94,11 @@ describe("library geometry", () => {
       ["segment-intersection", "algorithm", "popis"],
       ["point-in-polygon", "algorithm", "popis"],
       ["closest-pair", "algorithm", "popis"],
+      ["polygon-cut", "algorithm", "popis"],
+      ["polygon-center", "math", "popis"],
+      ["point-in-convex", "algorithm", "popis"],
+      ["hull-diameter", "algorithm", "popis"],
+      ["circle-polygon-area", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -94,5 +156,31 @@ describe("library geometry", () => {
         expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
       }
     }
+  });
+
+  it.each(POLYGONS)("T192 AC-1 entry %s defines its template", (id, signature, call) => {
+    const own = code(id);
+
+    expect(own).toContain(signature);
+    expect(own.indexOf("struct Point")).toBeGreaterThanOrEqual(0);
+    expect(own.indexOf("struct Point")).toBeLessThan(own.indexOf(signature));
+    expect(own.split("SPDX-License-Identifier")).toHaveLength(2);
+    expect(example(id)).toContain(call);
+    expect(example(id)).not.toContain("struct Point");
+  });
+
+  it.each(POLYGONS)("T192 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(POLYGON_TEXT)("T192 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
   });
 });
