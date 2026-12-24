@@ -1,7 +1,7 @@
 ---
 id: T166
 title: Biblioteca - matemática, ampliação
-status: in-progress
+status: review
 branch: task/T166-library-math-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -107,11 +107,11 @@ dono, na integração.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T166): specify more library math`
-- [ ] tests — `test(T166): add failing tests for more library math`
-- [ ] behaviour — `feat(T166): implement more library math`
-- [ ] quality — `chore(T166): polish more library math`
-- [ ] docs — `docs(T166): record more library math log`
+- [x] spec — `docs(T166): specify more library math`
+- [x] tests — `test(T166): add failing tests for more library math`
+- [x] behaviour — `feat(T166): implement more library math`
+- [x] quality — `chore(T166): polish more library math`
+- [x] docs — `docs(T166): record more library math log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -123,3 +123,14 @@ Sem passo de modelos: os tipos vêm da T144.
   `LinearSolution` (`rank`, `ok`, `x`, `basis`) e as assinaturas do AC-1, que a
   nota não fixava. Sem passo de modelos. A AC-4 não ganha teste próprio sobre a
   lista pendente, porque a integração apaga `pending/T166.ts`.
+- **2026-12-24.** Os 5 verbetes, com seus estresses, implementados e com os ids
+  em `pending/T166.ts`. `npm run lib:oracle -- math` e `npm run check` verdes;
+  cobertura de `src/lib/entries/math/*.ts` em 100%. Nenhum ADR novo. Nenhuma
+  tela mudou, então sem E2E.
+- **2026-12-24.** UNATTENDED CHOICE: `solveLinear` usa tolerância absoluta fixa
+  de 1e-9 em ponto flutuante, dita no `io` e nas armadilhas do verbete.
+
+### Manual checks
+
+- `npm run lib:similarity` na integração (ADR-T163-1).
+- Ler os textos e as tabelas dos 5 verbetes em Referência → Biblioteca.
