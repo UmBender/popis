@@ -1,7 +1,7 @@
 ---
 id: T163
 title: Biblioteca - similaridade conferida na integração
-status: review
+status: done
 branch: task/T163-similarity-at-integration
 depends_on: [T145]
 adrs: [ADR-T163-1]

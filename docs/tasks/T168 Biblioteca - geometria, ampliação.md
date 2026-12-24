@@ -1,7 +1,7 @@
 ---
 id: T168
 title: Biblioteca - geometria, ampliação
-status: review
+status: done
 branch: task/T168-library-geometry-2
 depends_on: [T163]
 adrs: [ADR-T163-1]

@@ -1,7 +1,7 @@
 ---
 id: T167
 title: Biblioteca - Manacher e suffix automaton
-status: review
+status: done
 branch: task/T167-library-strings-2
 depends_on: [T163]
 adrs: [ADR-T163-1]

@@ -1,7 +1,7 @@
 ---
 id: T165
 title: Biblioteca - grafos, segunda ampliação
-status: review
+status: done
 branch: task/T165-library-graphs-3
 depends_on: [T163]
 adrs: [ADR-T163-1]

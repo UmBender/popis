@@ -1,7 +1,7 @@
 ---
 id: T166
 title: Biblioteca - matemática, ampliação
-status: review
+status: done
 branch: task/T166-library-math-2
 depends_on: [T163]
 adrs: [ADR-T163-1]

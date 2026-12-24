@@ -1,7 +1,7 @@
 ---
 id: T169
 title: Biblioteca - DP divisão e conquista
-status: review
+status: done
 branch: task/T169-library-dnc-dp
 depends_on: [T163]
 adrs: [ADR-T163-1]

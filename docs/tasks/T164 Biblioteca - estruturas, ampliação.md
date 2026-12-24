@@ -1,7 +1,7 @@
 ---
 id: T164
 title: Biblioteca - estruturas, ampliação
-status: review
+status: done
 branch: task/T164-library-structures-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
