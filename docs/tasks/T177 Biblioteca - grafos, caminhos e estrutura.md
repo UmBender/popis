@@ -1,7 +1,7 @@
 ---
 id: T177
 title: Biblioteca - grafos, caminhos e estrutura
-status: todo
+status: in-progress
 branch: task/T177-library-graphs-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -35,6 +35,50 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   *Teste:* `src/lib/entries/graphs/graphs.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T177 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
+
+  **Assinaturas** (fixadas no passo de spec):
+
+  ```cpp
+  // floyd-warshall
+  constexpr long long FW_INF = LLONG_MAX, FW_NEG_INF = LLONG_MIN;
+  struct AllPairs {
+      vector<vector<long long>> dist;  // FW_INF, FW_NEG_INF ou o menor peso
+      vector<vector<int>> next;        // vértice seguinte a u no caminho até v
+      vector<int> path(int u, int v) const;  // u..v; vazio se a distância não é finita
+  };
+  AllPairs floydWarshall(vector<vector<long long>> d);
+
+  // min-mean-cycle: aresta (u, v, peso); resposta {p, q} reduzida, com q > 0
+  optional<pair<long long, long long>> minMeanCycle(int n, const vector<tuple<int, int, long long>> &edges);
+
+  // functional-graph
+  struct FunctionalGraph {
+      vector<vector<int>> cycles;  // cycles[c], na ordem de f
+      vector<int> cyc, dist, pos;  // ciclo de v, passos até ele, posição de entrada
+      FunctionalGraph(const vector<int> &f);
+      int jump(int v, long long k) const;  // f aplicada k vezes, 0 <= k <= 1e18
+  };
+
+  // complement-components
+  vector<vector<int>> complementComponents(const vector<vector<int>> &g);
+
+  // triangles
+  template <class F> void triangles(const vector<vector<int>> &g, F &&f);
+  ```
+
+  - `floydWarshall`: `d` é n × n, `d[u][v]` é o menor peso de u a v ou `FW_INF`
+    sem aresta; a diagonal de entrada guarda os laços (vale `min(0, d[u][u])`).
+    `n · |peso| ≤ 10¹⁸`. `dist[u][v]` é `FW_NEG_INF` quando algum passeio de u a
+    v passa por um ciclo negativo. `path(u, u)` com distância finita é `{u}`.
+  - `minMeanCycle`: laços e arestas paralelas valem; `n · |peso| ≤ 10¹⁸`; a
+    média 0 sai como `{0, 1}`.
+  - `FunctionalGraph`: `pos[v]` é o índice em `cycles[cyc[v]]` do primeiro
+    vértice do ciclo que v alcança. A ordem dos ciclos e o começo de cada um são
+    livres.
+  - `complementComponents`: `g` simples e não dirigido (cada aresta nas duas
+    listas). Componentes em ordem do menor vértice, que abre a sua lista; a ordem
+    do resto é livre.
+  - `triangles`: `g` como acima. A ordem das chamadas e a de u, v, w são livres.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
