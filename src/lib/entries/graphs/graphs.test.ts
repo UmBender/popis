@@ -22,11 +22,43 @@ const EXTRA = [
   ["min-cost-flow", "graph/mcf.cpp", "algorithm", ["MinCostFlow"], "graph"],
 ] as const;
 
+// The name each T165 template defines: a function, or a struct for BlockCutTree.
+const MORE = [
+  ["bellman-ford", /\bbellmanFord\s*\(/g],
+  ["eulerian-walk", /\beulerianWalk\s*\(/g],
+  ["block-cut-tree", /\bstruct\s+BlockCutTree\b/g],
+  ["hungarian", /\bhungarian\s*\(/g],
+  ["virtual-tree", /\bvirtualTree\s*\(/g],
+] as const;
+
+// What the text of each T165 entry has to mention.
+const MORE_TEXT = [
+  ["bellman-ford", /alcançável/i],
+  ["bellman-ford", /dijkstra/i],
+  ["eulerian-walk", /isolado/i],
+  ["eulerian-walk", /sem arestas/i],
+  ["block-cut-tree", /bridges/i],
+  ["block-cut-tree", /isolado/i],
+  ["hungarian", /negue|negar/i],
+  ["hungarian", /transpo/i],
+  ["hungarian", /hopcroft-karp/i],
+  ["virtual-tree", /profundidade/i],
+  ["virtual-tree", /\blca\b/i],
+] as const;
+
 const WITH_GRAPH = ["dijkstra", "topo-sort", "scc", "dinic"] as const;
 
 const find = (id: string) => libraryEntries.find((e) => e.id === id);
 
 const defines = (name: string) => new RegExp(`\\b(struct|class)\\s+${name}\\b`, "g");
+
+/** The template without its line comments, so that the usage header does not count. */
+const codeOf = (id: string) => (find(id)?.code ?? "").replace(/\/\/.*$/gm, "");
+
+const textOf = (id: string) => {
+  const entry = find(id);
+  return [entry?.when, entry?.whenNot, entry?.io, ...(entry?.pitfalls ?? [])].join("\n");
+};
 
 const graphDiagrams = (id: string): readonly DiagramSpec[] =>
   (find(id)?.visuals ?? []).flatMap((block) =>
@@ -56,10 +88,10 @@ describe("graph library entries", () => {
     }
   });
 
-  it("graphs hold the twelve entries in page order", () => {
+  it("graphs hold the seventeen entries in page order", () => {
     const ids = libraryEntries.filter((e) => e.group === "graphs").map((e) => e.id);
 
-    expect(ids).toEqual([...CORE, ...EXTRA].map(([id]) => id));
+    expect(ids).toEqual([...CORE, ...EXTRA, ...MORE].map(([id]) => id));
   });
 
   it.each(EXTRA)("T157 AC-1 entry %s defines its template", (id, origin, archetype, names) => {
@@ -93,5 +125,46 @@ describe("graph library entries", () => {
     for (const diagram of diagrams) {
       expect(layoutDiagram(diagram).width).toBeLessThanOrEqual(390);
     }
+  });
+
+  it.each(MORE)("T165 AC-1 entry %s defines its template", (id, definition) => {
+    expect(find(id)).toMatchObject({
+      group: "graphs",
+      origin: "popis",
+      archetype: "algorithm",
+      stress: `graphs/${id}.cpp`,
+    });
+    expect(codeOf(id).match(definition)).toHaveLength(1);
+    expect(find(id)!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+  });
+
+  it("T165 AC-1 virtual-tree template embeds no lca", () => {
+    const code = codeOf("virtual-tree");
+
+    expect(code).toMatch(/\bvirtualTree\s*\(/);
+    expect(code).not.toMatch(defines("LCA"));
+  });
+
+  it.each(MORE)("T165 AC-2 entry %s is complete for its archetype", (id) => {
+    const entry = find(id);
+
+    expect(entry).toBeDefined();
+    expect(rubric(entry!)).toEqual([]);
+    expect(entry!.output.trim().length).toBeGreaterThan(0);
+  });
+
+  it.each(MORE)("T165 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = find(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(MORE_TEXT)("T165 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
   });
 });
