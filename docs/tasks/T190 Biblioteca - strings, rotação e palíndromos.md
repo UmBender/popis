@@ -1,7 +1,7 @@
 ---
 id: T190
 title: Biblioteca - strings, rotação e palíndromos
-status: todo
+status: in-progress
 branch: task/T190-library-strings-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,9 +31,38 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
-  *Teste:* `src/lib/entries/strings/strings.test.ts` — a lista do grupo, renomeada
-  e com 4 linhas a mais, e `T190 AC-1 entry %s defines its template` (assinaturas e
-  chamadas do exemplo).
+  Assinaturas fixadas (C++17, estilo dos verbetes do grupo):
+
+  ```cpp
+  int minRotation(const string &s);
+  vector<int> lyndonFactorization(const string &s);  // {0} para s vazia
+  struct PalindromicTree {
+      struct Node {
+          array<int, 26> next{};  // 0: sem filho, pois nenhuma aresta leva a uma raiz
+          int len = 0, link = 0, count = 0;  // count: vezes em que é o maior sufixo palíndromo
+      };
+      vector<Node> t;  // t[0]: raiz de comprimento -1; t[1]: a vazia; os dois ligam em 0
+      PalindromicTree(const string &s = "");  // letras minúsculas; chama add em ordem
+      int add(char c);                        // nó do maior sufixo palíndromo
+      vector<int> occurrences() const;        // por nó; não altera a árvore
+  };
+  struct CommonSubstring {
+      int len, startA, startB;
+  };
+  CommonSubstring longestCommonSubstring(const string &a, const string &b);
+  ```
+
+  Os nós `2 .. t.size() - 1` são os palíndromos distintos, na ordem em que
+  aparecem. `occurrences()` das duas raízes não tem significado.
+  `longestCommonSubstring` recebe só letras minúsculas (limite do
+  `suffix-automaton` que embute); em empate, devolve a ocorrência que termina
+  primeiro em `b`, e nela a primeira ocorrência em `a`.
+
+  *Teste:* `src/lib/entries/strings/strings.test.ts` — `strings holds the twelve
+  entries in page order`, `strings templates define their operations`,
+  `T190 AC-1 entry %s defines its template` e `T190 AC-1 entry %s example calls
+  its template` (assinaturas e chamadas do exemplo), e
+  `T190 AC-1 longest-common-substring embeds the suffix automaton`.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -123,3 +152,9 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** UNATTENDED CHOICE: assinaturas do AC-1. `add` recebe `char`;
+  `occurrences()` devolve um vetor por nó sem alterar a árvore, para poder ser
+  chamada entre dois `add`; o maior trecho comum volta num `struct`
+  `CommonSubstring {len, startA, startB}`; no empate vale o que termina primeiro
+  em `b`, com a primeira ocorrência em `a`; alfabeto `a`–`z` onde há árvore ou
+  autômato.
