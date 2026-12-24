@@ -19,6 +19,10 @@ export const outputs = {
     "0: 0, pai -1\n1: 2, pai 2\n2: 5, pai 0\n3: ciclo negativo\n4: ciclo negativo\n5: inalcançável\n",
   "eulerian-walk":
     "vértices: 0 1 2 3 4 2 0\ndirigido, a partir de 3: 6 arestas\ncom uma ponta solta: 0 arestas\n",
+  "block-cut-tree":
+    "bloco 0: 3 4 5\nbloco 1: 2 3\nbloco 2: 0 1 2\nbloco 3: 6\narticulações: 2 3\nnós da árvore: 6\n",
+  "virtual-tree":
+    "1 é a raiz\n2 pende de 1, aresta de 1\n3 pende de 1, aresta de 1\n4 pende de 3, aresta de 1\n5 pende de 3, aresta de 1\n",
 };
 export const checks = {
   dijkstra: {
@@ -75,6 +79,14 @@ export const checks = {
   },
   "eulerian-walk": {
     source: "18959297aa57a9c87820fb09db11aa8b9533e1c32b5503c249baa4c2e23190c5",
+    stress: "passed",
+  },
+  "block-cut-tree": {
+    source: "b0a9de4c8f8999eabfa647c2ab78a407269eaf14a7745ca6b6f09bb7dd7415a1",
+    stress: "passed",
+  },
+  "virtual-tree": {
+    source: "12df36f4cb62a92e1d56d7c641964c9693a12c02dfbb63180745729f4f04677d",
     stress: "passed",
   },
 } as const;
