@@ -7,7 +7,11 @@ export type PendingFile = {
 
 /** The ids of every pending file, in the order of the file paths. */
 export function joinPending(files: Readonly<Record<string, PendingFile>>): readonly string[] {
-  throw new Error(`todo: ${Object.keys(files).length}`);
+  return Object.keys(files)
+    .sort()
+    .flatMap((path) => files[path]?.pending ?? []);
 }
 
-export const PENDING: readonly string[] = [];
+export const PENDING: readonly string[] = joinPending(
+  import.meta.glob<PendingFile>("./pending/*.ts", { eager: true }),
+);

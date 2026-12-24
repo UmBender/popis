@@ -25,6 +25,7 @@
     "library:mine": "node scripts/library-mine.mjs",
     "lib:fingerprint": "node scripts/lib-fingerprint.mjs",
     "lib:oracle": "node scripts/lib-oracle.mjs",
+    "lib:similarity": "node scripts/lib-similarity.mjs",
     "typing:oracle": "node scripts/typing-oracle.mjs",
     "gdb:oracle": "node scripts/gdb-oracle.mjs",
     "stl:oracle": "node scripts/stl-oracle.mjs",
