@@ -7,6 +7,10 @@ export const outputs = {
   "sparse-table": "2 4 1\n",
   "merge-sort-tree": "2\n3\n3\n2 9\n",
   "li-chao": "20\n",
+  "dsu-rollback": "4 1\n2 1 3\n",
+  "fenwick-2d": "7\n9\n8\n",
+  treap: "7\n9 1 4 2 5 \n",
+  "line-container": "8\n5\n9\n",
 };
 export const checks = {
   dsu: {
@@ -35,6 +39,22 @@ export const checks = {
   },
   "li-chao": {
     source: "2bf2a5e9e991e0636ffb8ac441c479a763d0c014aced6d019b211b822b5f7186",
+    stress: "passed",
+  },
+  "dsu-rollback": {
+    source: "47f6dcd0a1ea3924712ab4d043974a684dacfb5b0aeba48ee20a97537aa7d255",
+    stress: "passed",
+  },
+  "fenwick-2d": {
+    source: "0aa662fe23e06800433c396e2402449a33728fd7a632893a6fdca2f74c85a805",
+    stress: "passed",
+  },
+  treap: {
+    source: "ede72c79e5c59b2816274ba07ba51e2da5987a7afea609ebd0e66943db2ffbab",
+    stress: "passed",
+  },
+  "line-container": {
+    source: "92e5bac8c83de4ecd547e125713752498396182c1e8065b4ff56dba98e496176",
     stress: "passed",
   },
 } as const;

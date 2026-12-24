@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { layoutDiagram } from "../ref/visualLayout";
 import { libraryEntries, type GroupOutputs } from "./entries";
 
 const modules = import.meta.glob<GroupOutputs>("./entries/*/outputs.ts", { eager: true });
@@ -58,6 +59,58 @@ describe("library oracle results", () => {
   });
 });
 
+// id, contract signatures, calls the example makes, alternative named in `whenNot`
+const T164 = [
+  [
+    "dsu-rollback",
+    [
+      "struct DsuRollback",
+      "DsuRollback(int ",
+      "int find(int x) const",
+      "bool unite(int a, int b)",
+      "int size(int v) const",
+      "int snapshot() const",
+      "void rollback(int s)",
+    ],
+    [".unite(", ".snapshot(", ".rollback("],
+    "`dsu`",
+  ],
+  [
+    "fenwick-2d",
+    [
+      "template <class T = long long> struct Fenwick2D",
+      "Fenwick2D(int ",
+      "void add(int x, int y, T v)",
+      "T sum(int x, int y) const",
+      "T sum(int x1, int y1, int x2, int y2) const",
+    ],
+    [".add(", ".sum("],
+    "`fenwick-tree`",
+  ],
+  [
+    "treap",
+    [
+      "template <class T = long long> struct Treap",
+      "Treap(const vector<T> &",
+      "void insert(int i, T v)",
+      "void erase(int i)",
+      "void reverse(int l, int r)",
+      "T sum(int l, int r)",
+      "int size() const",
+      "vector<T> values()",
+      "mt19937_64",
+    ],
+    [".insert(", ".erase(", ".reverse(", ".sum("],
+    "`lazy-segtree`",
+  ],
+  [
+    "line-container",
+    ["struct LineContainer", "void add(long long k, long long m)", "long long query(long long x)"],
+    [".add(", ".query("],
+    "`li-chao`",
+  ],
+] as const;
+
 describe("library infra and structures", () => {
   it("infra holds the contest template and the file hash", () => {
     const infra = group("infra");
@@ -78,13 +131,14 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the imported entries, the merge sort tree and Li Chao", () => {
+  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164 structures", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
     expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ...ids.map((id) => [id, "structure", `dsa/${id}.cpp`]),
       ["merge-sort-tree", "structure", "popis"],
       ["li-chao", "structure", "dsa/li-chao.cpp"],
+      ...T164.map(([id]) => [id, "structure", "popis"]),
     ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -127,5 +181,31 @@ describe("library infra and structures", () => {
     expect(entry?.example.code).toContain(".addLine(");
     expect(entry?.example.code).toContain(".query(");
     expect(entry?.output).toBe("20\n");
+  });
+
+  it.each(T164)("T164 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry).toBeDefined();
+    expect(signatures.filter((part) => !entry!.code.includes(part))).toEqual([]);
+    expect(calls.filter((part) => !entry!.example.code.includes(part))).toEqual([]);
+    expect(entry!.output.trim()).not.toBe("");
+  });
+
+  it.each(T164)("T164 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = libraryEntries.find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T164)("T164 AC-2 entry %s points to its alternative", (id, _s, _c, alternative) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry?.whenNot).toContain(alternative);
   });
 });
