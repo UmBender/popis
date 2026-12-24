@@ -1,7 +1,7 @@
 ---
 id: T167
 title: Biblioteca - Manacher e suffix automaton
-status: todo
+status: review
 branch: task/T167-library-strings-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -27,9 +27,21 @@ Origem: *Ampliação de 2026-12-23* em
   | `suffix-automaton` | `structure` | `SuffixAutomaton(s)`, letras minúsculas: `contains(t)`, `occurrences(t)` e `distinctSubstrings()` em `long long` |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca.
-  *Teste:* `src/lib/entries/strings/strings.test.ts` — a lista do grupo, renomeada e com 2 linhas a
-  mais, e `T167 AC-1 entry %s defines its template`.
+  biblioteca. `s` e `t` são `string`.
+
+  - `manacher`: `odd` e `even` têm tamanho `n`. `odd[i] ≥ 1` é o maior `k`
+    com `[i − k + 1, i + k)` palíndromo; `even[i] ≥ 0` é o maior `k` com
+    `[i − k, i + k)` palíndromo (centro entre `i − 1` e `i`, então
+    `even[0] = 0`). `isPalindrome(l, r)` vale para `0 ≤ l ≤ r ≤ n`;
+    `longest()` devolve `pair<int, int>` `{l, r}`, e `{0, 0}` no texto vazio.
+  - `suffix-automaton`: `contains` devolve `bool` e `occurrences`, `int`. O
+    padrão vazio está contido e ocorre `n + 1` vezes, como no `kmp`.
+    `distinctSubstrings()` conta só as substrings não vazias.
+
+  *Teste:* `src/lib/entries/strings/strings.test.ts` — `strings holds the
+  eight entries in page order` (a lista do grupo, renomeada e com 2 linhas a
+  mais), `strings templates define their operations` e
+  `T167 AC-1 entry %s defines its template`.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -76,11 +88,11 @@ dono, na integração.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T167): specify more library strings`
-- [ ] tests — `test(T167): add failing tests for more library strings`
-- [ ] behaviour — `feat(T167): implement more library strings`
-- [ ] quality — `chore(T167): polish more library strings`
-- [ ] docs — `docs(T167): record more library strings log`
+- [x] spec — `docs(T167): specify more library strings`
+- [x] tests — `test(T167): add failing tests for more library strings`
+- [x] behaviour — `feat(T167): implement more library strings`
+- [x] quality — `chore(T167): polish more library strings`
+- [x] docs — `docs(T167): record more library strings log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -88,3 +100,19 @@ Sem passo de modelos: os tipos vêm da T144.
 
 - **2026-12-23.** Nota criada a pedido do dono: código do zero, com a similaridade
   conferida só na integração.
+- **2026-12-23.** `UNATTENDED CHOICE:` convenção dos raios como na AC-1
+  (`odd` conta o centro; `even[i]` é o centro entre `i − 1` e `i`).
+- **2026-12-23.** `UNATTENDED CHOICE:` `occurrences("") = n + 1` e
+  `contains("") = true`, a mesma convenção do `kmp`.
+- **2026-12-23.** Sem passo de modelos (passo 4): os tipos vêm da T144, e o
+  template é C++. A fase 1 termina no commit dos testes.
+- **2026-12-24.** Comportamento: `manacher` e `suffix-automaton` escritos do
+  zero, estresses `passed` em `npm run lib:oracle -- strings`, os dois ids em
+  `src/lib/guard/pending/T167.ts`. A similaridade não foi medida (AC-4).
+- **2026-12-24.** Qualidade: só tipar o arquivo de pendentes com
+  `PendingFile`. `npm run check` verde (7087 testes, 2 pulados que já eram da
+  base); cobertura dos `.ts` de `entries/strings` e de `pending/` em 100%.
+  Sem E2E: nenhuma tela mudou.
+- **2026-12-24.** Conferir à mão, na integração: a similaridade dos dois
+  verbetes (`npm run lib:similarity`) e a página deles em 390 px (a tabela de
+  raios de `abaab` e a árvore de links de `abb`).

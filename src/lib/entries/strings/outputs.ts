@@ -8,6 +8,10 @@ export const outputs = {
     "he: 2\nshe: 2\nhers: 1\nhis: 0\nterminam em 3: 2\nterminam em 5: 1\nterminam em 7: 2\n",
   "suffix-array":
     "5 a 0\n3 ana 1\n1 anana 3\n0 banana 0\n4 na 0\n2 nana 2\nsubstrings distintas: 15\n",
+  manacher:
+    "maior palíndromo: abba em [1, 5)\n[5, 8) é palíndromo? sim\nsubstrings palíndromas: 11\n",
+  "suffix-automaton":
+    "contém cbc: sim\ncontém ca: não\nocorrências de bc: 2\nsubstrings distintas: 12\n",
 };
 export const checks = {
   kmp: {
@@ -32,6 +36,14 @@ export const checks = {
   },
   "suffix-array": {
     source: "0c6479446561ecc5fad7c48c17a1ec661cc1474ed5d2dcd34fe802263a0a797d",
+    stress: "passed",
+  },
+  manacher: {
+    source: "8e8fa8b1c7b4322e3c2c1533d248ff02c5b9af77a645779d1e98d378d38aa0e2",
+    stress: "passed",
+  },
+  "suffix-automaton": {
+    source: "e7560ef25517d3288ec2d78414fdaeef331d586b2369fb62da41e9b1f80323b6",
     stress: "passed",
   },
 } as const;
