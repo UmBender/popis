@@ -102,6 +102,7 @@ const GROUP_TABLE: readonly (readonly [
           ["division", "Divisão inteira"],
           ["estimation", "Estimativa"],
           ["primes", "Primos"],
+          ["absolute", "Valor absoluto"],
         ],
       ],
     ],

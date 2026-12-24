@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from "react";
+import type { AbsoluteKind } from "../gen/absolute";
 import type { AlgebraKind } from "../gen/algebra";
 import {
   OPERATIONS,
@@ -83,6 +84,14 @@ const SUMS_OPTIONS: readonly KindOption<SumsKind>[] = [
     label: "Laços aninhados",
     example: "for i < n, for j < i: ops++ → (n² − n)/2",
   },
+];
+
+const ABSOLUTE_OPTIONS: readonly KindOption<AbsoluteKind>[] = [
+  { kind: "distance", label: "Distância na reta", example: "|8 − (−5)| → 13" },
+  { kind: "solve", label: "Equação", example: "|x − 12| = 7: maior x → 19" },
+  { kind: "count", label: "Contagem", example: "inteiros x com |x − 4| ≤ 3 → 7" },
+  { kind: "min-sum", label: "Mínimo de uma soma", example: "|x − 2| + |x − 5| + |x − 11| → 9" },
+  { kind: "manhattan", label: "Manhattan", example: "(−3, 4) a (5, −2) → 14" },
 ];
 
 /** Error codes of the chosen mode's settings. */
@@ -337,6 +346,15 @@ export function ConfigScreen({
               settings={settings.division}
               onChange={(division) => {
                 onChange({ ...settings, division });
+              }}
+            />
+          )}
+          {settings.mode === "absolute" && (
+            <KindFields
+              options={ABSOLUTE_OPTIONS}
+              settings={settings.absolute}
+              onChange={(absolute) => {
+                onChange({ ...settings, absolute });
               }}
             />
           )}
