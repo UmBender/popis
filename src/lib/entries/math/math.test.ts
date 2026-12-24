@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { libraryEntries } from "../../entries";
+import { layoutDiagram } from "../../../ref/visualLayout";
 
 const stress = import.meta.glob<string>("../../stress/math/*.cpp", {
   query: "?raw",
@@ -19,7 +20,33 @@ const ENTRIES = [
   ["ntt", "dsa/ntt.cpp", "algorithm"],
 ] as const;
 
-const IDS = ENTRIES.map(([id]) => id);
+/** The entries of T166 and the declarations their contracts fix. */
+const EXTRA = [
+  ["xor-basis", "math", ["bool insert(", "bool contains(", "maxXor(", "int rank() const", "kth("]],
+  [
+    "gaussian-elimination",
+    "algorithm",
+    ["int rank", "bool ok", "vector<T> x", "vector<vector<T>> basis"],
+  ],
+  ["discrete-log", "algorithm", ["long long discreteLog(long long a, long long b, long long m)"]],
+  [
+    "fft",
+    "algorithm",
+    [
+      "void fft(vector<complex<double>> &a, bool invert)",
+      "vector<double> fftConv(const vector<double> &a, const vector<double> &b)",
+    ],
+  ],
+  [
+    "xor-convolution",
+    "algorithm",
+    ["vector<long long> xorConv(vector<long long> a, vector<long long> b)"],
+  ],
+] as const;
+
+const ALL = [...ENTRIES, ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const)];
+
+const IDS = ALL.map(([id]) => id);
 
 /** What each template must define, the required code before the code using it. */
 const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
@@ -32,13 +59,38 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   binomials: ["struct ModInt {", "struct Comb {"],
   matrix: ["struct Matrix {", "static Matrix identity(", "Matrix pow("],
   ntt: ["void ntt(", "> nttConv(", "> convMod("],
+  "xor-basis": ["struct XorBasis {"],
+  "gaussian-elimination": ["struct LinearSolution {", "> solveLinear("],
+  "discrete-log": ["long long discreteLog("],
+  fft: ["void fft(", "> fftConv("],
+  "xor-convolution": ["> xorConv("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
 
 describe("library math", () => {
-  it("math holds the nine entries in page order", () => {
-    expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ENTRIES);
+  it("math holds the fourteen entries in page order", () => {
+    expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
+  });
+
+  it.each(EXTRA)("T166 AC-1 entry %s defines its template", (id, archetype, declarations) => {
+    const entry = math().find((e) => e.id === id);
+
+    expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+    for (const declaration of declarations) {
+      expect(entry!.code).toContain(declaration);
+    }
+  });
+
+  it.each(EXTRA)("T166 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
   });
 
   it("math templates bring the code they require", () => {
