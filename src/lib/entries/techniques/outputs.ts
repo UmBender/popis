@@ -5,6 +5,7 @@ export const outputs = {
   knapsack: "0 0 3 4 5 7 8 \n",
   "count-inversions": "3\n2\n10\n",
   mo: "2\n3\n4\n1\n",
+  "dnc-dp": "81\n45\n27\n",
 };
 export const checks = {
   "binary-search": {
@@ -25,6 +26,10 @@ export const checks = {
   },
   mo: {
     source: "d336ec63b0b29ae052feeb6cfce83949cf88fa0229a678635eb7cbcf3a02e6a6",
+    stress: "passed",
+  },
+  "dnc-dp": {
+    source: "724dfaf8256c1c69880785983c939168f79d14b32621120e4a6af7fdfe2510d3",
     stress: "passed",
   },
 } as const;
