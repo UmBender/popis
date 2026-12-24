@@ -111,6 +111,87 @@ const T164 = [
   ],
 ] as const;
 
+// id, contract signatures, calls the example makes
+const T172 = [
+  [
+    "dsu-potential",
+    [
+      "template <bool XOR = false> struct PotentialDsu",
+      "PotentialDsu(int ",
+      "int find(int x)",
+      "bool unite(int u, int v, long long w)",
+      "optional<long long> diff(int u, int v)",
+    ],
+    [".unite(", ".diff(", "PotentialDsu<true>"],
+  ],
+  [
+    "dsu-range",
+    [
+      "struct RangeDsu",
+      "RangeDsu(int ",
+      "void unite(int a, int b, int len, F",
+      "int find(int x)",
+      "bool same(int x, int y)",
+    ],
+    [".unite(", ".same("],
+  ],
+  [
+    "interval-set",
+    [
+      "template <class T = long long> struct IntervalSet",
+      "void add(T l, T r)",
+      "void remove(T l, T r)",
+      "bool contains(T x) const",
+      "T total() const",
+      "vector<pair<T, T>> intervals() const",
+    ],
+    [".add(", ".remove(", ".contains(", ".total()", ".intervals()"],
+  ],
+  [
+    "interval-map",
+    [
+      "template <class T = long long> struct IntervalMap",
+      "IntervalMap(int n, T x)",
+      "void assign(int l, int r, T x)",
+      "T get(int i) const",
+      "void forEach(int l, int r, F f) const",
+    ],
+    [".assign(", ".get(", ".forEach("],
+  ],
+  [
+    "monoid-deque",
+    [
+      "template <class T, T (*op)(T, T), T (*e)()> struct MonoidDeque",
+      "void pushBack(const T &x)",
+      "void pushFront(const T &x)",
+      "void popBack()",
+      "void popFront()",
+      "T query() const",
+      "int size() const",
+    ],
+    [".pushBack(", ".pushFront(", ".popBack()", ".popFront()", ".query()"],
+  ],
+] as const;
+
+// id, topic, where to look, literal parts
+const T172_TEXT = [
+  ["dsu-potential", "parity and bipartiteness", "text", ["paridade", "bipart", "XOR = true"]],
+  ["dsu-potential", "the direction of w", "text", ["a[v] − a[u] = w"]],
+  ["dsu-potential", "the unweighted alternative", "whenNot", ["`dsu`"]],
+  ["dsu-range", "one DSU per power of two", "text", ["potência de 2", "O(n log n)"]],
+  ["dsu-range", "overlapping ranges", "text", ["sobrep"]],
+  ["dsu-range", "the single union alternative", "whenNot", ["`dsu`"]],
+  ["interval-set", "touching and empty intervals", "text", ["encostados", "vazio"]],
+  ["interval-set", "amortized cost", "text", ["amortizad"]],
+  ["interval-set", "the value per stretch alternative", "whenNot", ["`interval-map`"]],
+  ["interval-map", "amortized cost of assign", "text", ["O(log n) amortizado"]],
+  ["interval-map", "linear forEach", "text", ["forEach", "O(n)"]],
+  ["interval-map", "equal neighbours", "text", ["separados"]],
+  ["monoid-deque", "the law of op", "text", ["associativa", "comutativa"]],
+  ["monoid-deque", "sliding window uses", "text", ["janela deslizante", "gcd", "composição"]],
+  ["monoid-deque", "the static alternative", "whenNot", ["`sparse-table`"]],
+] as const;
+
 describe("library infra and structures", () => {
   it("infra holds the contest template and the file hash", () => {
     const infra = group("infra");
@@ -131,7 +212,7 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164 structures", () => {
+  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164 and T172 structures", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
     expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
@@ -139,6 +220,11 @@ describe("library infra and structures", () => {
       ["merge-sort-tree", "structure", "popis"],
       ["li-chao", "structure", "dsa/li-chao.cpp"],
       ...T164.map(([id]) => [id, "structure", "popis"]),
+      ["dsu-potential", "structure", "popis"],
+      ["dsu-range", "structure", "popis"],
+      ["interval-set", "structure", "popis"],
+      ["interval-map", "structure", "popis"],
+      ["monoid-deque", "structure", "popis"],
     ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -207,5 +293,41 @@ describe("library infra and structures", () => {
     const entry = libraryEntries.find((e) => e.id === id);
 
     expect(entry?.whenNot).toContain(alternative);
+  });
+
+  it.each(T172)("T172 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry).toBeDefined();
+    expect(signatures.filter((part) => !entry!.code.includes(part))).toEqual([]);
+    expect(calls.filter((part) => !entry!.example.code.includes(part))).toEqual([]);
+    expect(entry!.output.trim()).not.toBe("");
+  });
+
+  it.each(T172)("T172 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = libraryEntries.find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T172_TEXT)("T172 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+    const text = [
+      entry?.when,
+      entry?.whenNot,
+      entry?.io,
+      entry?.complexity.time,
+      entry?.complexity.memory,
+      ...(entry?.pitfalls ?? []),
+      ...(entry?.visuals ?? []).map((v) => ("caption" in v ? v.caption : "")),
+    ].join("\n");
+    const searched = where === "whenNot" ? (entry?.whenNot ?? "") : text;
+
+    expect(parts.filter((part) => !searched.includes(part))).toEqual([]);
   });
 });
