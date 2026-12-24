@@ -1,7 +1,7 @@
 ---
 id: T163
 title: Biblioteca - similaridade conferida na integração
-status: in-progress
+status: review
 branch: task/T163-similarity-at-integration
 depends_on: [T145]
 adrs: [ADR-T163-1]
@@ -56,15 +56,20 @@ relatório de similaridade.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T163): …`
-- [ ] tests — `test(T163): …`
-- [ ] models — `feat(T163): …`
-- [ ] behaviour — `feat(T163): …`
-- [ ] quality — `chore(T163): …`
-- [ ] docs — `docs(T163): …`
+- [x] spec — `docs(T163): …`
+- [x] tests — `test(T163): …`
+- [x] models — `feat(T163): …`
+- [x] behaviour — `feat(T163): …`
+- [x] quality — `chore(T163): …`
+- [x] docs — `docs(T163): …`
 
 ## Log
 
+- **2026-12-23.** Comportamento e docs prontos; `npm run check` verde. O passo
+  de qualidade não gerou commit: nada a refatorar e nenhum `todo` restante.
+  Cobertura de `src/lib/guard/`: 100% das linhas. O relatório foi conferido com
+  um arquivo de pendências temporário (não commitado).
+- **2026-12-23.** `AC-4` conferido por leitura.
 - **2026-12-23.** Modelos: `checkCopies` ganha as pendências como último
   argumento opcional; `pendingIds.ts` junta os arquivos de `pending/`;
   `similarity.ts` tem `similarityReport`. Nenhum ADR novo (ADR-T163-1).
