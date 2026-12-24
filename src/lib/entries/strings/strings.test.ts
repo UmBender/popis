@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { layoutDiagram } from "../../../ref/visualLayout";
 import { libraryEntries } from "../../entries";
 
 const stress = import.meta.glob<string>("../../stress/strings/*.cpp", {
@@ -14,6 +15,8 @@ const ENTRIES = [
   ["trie", "popis", "structure"],
   ["aho-corasick", "strings/aho-corasick.cpp", "structure"],
   ["suffix-array", "strings/suffix-array.cpp", "algorithm"],
+  ["manacher", "popis", "algorithm"],
+  ["suffix-automaton", "popis", "structure"],
 ] as const;
 
 const IDS = ENTRIES.map(([id]) => id);
@@ -32,12 +35,26 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
     "count(const S &",
   ],
   "suffix-array": ["vector<int> suffixArray(const S &", "vector<int> lcpArray(const S &"],
+  manacher: [
+    "struct Manacher {",
+    "vector<int> odd, even",
+    "bool isPalindrome(int l, int r) const",
+    "pair<int, int> longest() const",
+  ],
+  "suffix-automaton": [
+    "struct SuffixAutomaton {",
+    "bool contains(const string &",
+    "int occurrences(const string &",
+    "long long distinctSubstrings() const",
+  ],
 };
+
+const ADDED = ENTRIES.filter(([id]) => id === "manacher" || id === "suffix-automaton");
 
 const strings = () => libraryEntries.filter((e) => e.group === "strings");
 
 describe("library strings", () => {
-  it("strings holds the six entries in page order", () => {
+  it("strings holds the eight entries in page order", () => {
     expect(strings().map((e) => [e.id, e.origin, e.archetype])).toEqual(ENTRIES);
   });
 
@@ -74,5 +91,29 @@ describe("library strings", () => {
     const recorded = strings().filter((e) => e.output.trim() !== "");
 
     expect(recorded.map((e) => e.id)).toEqual(IDS);
+  });
+
+  it.each(ADDED)("T167 AC-1 entry %s defines its template", (id, origin, archetype) => {
+    const entry = strings().find((e) => e.id === id);
+
+    expect(entry).toMatchObject({ origin, archetype });
+    expect(DEFINITIONS[id].filter((definition) => !entry?.code.includes(definition))).toEqual([]);
+  });
+
+  it.each([
+    ["manacher", 0],
+    ["suffix-automaton", 1],
+  ] as const)("T167 AC-2 entry %s has a visual that fits 390 px", (id, atLeast) => {
+    const entry = strings().find((e) => e.id === id);
+    const diagrams = (entry?.visuals ?? []).flatMap((block) =>
+      block.kind === "diagram" ? [block.diagram] : [],
+    );
+
+    expect(entry).toBeDefined();
+    expect(entry!.visuals.length).toBeGreaterThan(0);
+    expect(diagrams.length).toBeGreaterThanOrEqual(atLeast);
+    for (const diagram of diagrams) {
+      expect(layoutDiagram(diagram).width).toBeLessThanOrEqual(390);
+    }
   });
 });
