@@ -1,7 +1,7 @@
 ---
 id: T168
 title: Biblioteca - geometria, ampliação
-status: todo
+status: in-progress
 branch: task/T168-library-geometry-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -96,3 +96,5 @@ Sem passo de modelos: os tipos vêm da T144.
 
 - **2026-12-23.** Nota criada a pedido do dono: código do zero, com a similaridade
   conferida só na integração.
+- **2026-12-24.** Spec revisto: os testes de cada `AC-n` já estavam nomeados.
+  Branch criada a partir de `task/T163-similarity-at-integration`.
