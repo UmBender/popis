@@ -12,6 +12,7 @@ import {
 import { DEFAULT_FACTORING, factoring, type FactoringSettings } from "../gen/factoring";
 import { algebra, type AlgebraSettings } from "../gen/algebra";
 import { division, DIVISION_KINDS, type DivisionSettings } from "../gen/division";
+import { absolute } from "../gen/absolute";
 import type { Problem } from "../core/problem";
 import { estimation, type EstimationSettings } from "../gen/estimation";
 import { primes, type PrimesSettings } from "../gen/primes";
@@ -468,6 +469,49 @@ describe("factoring mode", () => {
     setup(store);
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "Fatoração" }).checked).toBe(true);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /^Nível 2/ }).checked).toBe(true);
+  });
+});
+
+describe("absolute value mode", () => {
+  const pickMode = () => {
+    fireEvent.click(screen.getByRole("radio", { name: "Valor absoluto" }));
+  };
+
+  it("absolute value mode without kinds disables start", () => {
+    setup();
+    pickMode();
+    for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Começar" }).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/tipo/);
+  });
+
+  it("absolute value kinds are saved and reloaded", () => {
+    const store = setup();
+    pickMode();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Contagem/ }));
+    cleanup();
+    setup(store);
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /^Contagem/ }).checked).toBe(
+      false,
+    );
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /^Equação/ }).checked).toBe(true);
+  });
+
+  it("absolute value round scores the typed integer and Enter skips", () => {
+    const only = { kinds: ["distance"] } as const;
+    setup(
+      memoryStore({
+        [SETTINGS_KEY]: JSON.stringify({ mode: "absolute", absolute: only, durationS: 30 }),
+      }),
+    );
+    const nth = (i: number) => absolute.generate(deriveSeed(SEED, i), only);
+    start();
+    expect(prompt()).toBe(nth(0).prompt);
+    expect(answerBox().inputMode).toBe("numeric");
+    type(nth(0).answer);
+    expect(screen.getByTestId("score").textContent).toBe("1");
+    fireEvent.keyDown(answerBox(), { key: "Enter" });
+    expect(screen.getByTestId("skipped").textContent).toContain(nth(1).prompt);
   });
 });
 

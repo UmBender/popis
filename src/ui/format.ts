@@ -37,6 +37,11 @@ const SKILL_LABELS: Readonly<Record<string, string>> = {
   "sums.sum": "Somatório",
   "sums.loop": "Laços",
   "primes.spf": "Menor fator primo",
+  "absolute.distance": "Distância",
+  "absolute.solve": "Equação",
+  "absolute.count": "Contagem",
+  "absolute.min-sum": "Soma mínima",
+  "absolute.manhattan": "Manhattan",
 };
 
 /** The answer as shown to the player: "2) int64" for a multiple-choice one. */

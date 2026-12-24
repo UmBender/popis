@@ -24,6 +24,7 @@ const ITEMS = [
   ["division", "Divisão inteira", ["jogo"]],
   ["estimation", "Estimativa", ["jogo"]],
   ["primes", "Primos", ["jogo"]],
+  ["absolute", "Valor absoluto", ["jogo"]],
   ["review", "Revisar", []],
   ["data", "Dados", []],
   ["progress", "Evolução", []],

@@ -474,3 +474,20 @@ describe("T94 AC-1, AC-5 & AC-6: Todos toggle across configurable drills", () =>
     );
   });
 });
+
+describe("T170 AC-5: absolute value settings", () => {
+  it("offers the five kinds, all checked, without Todos", () => {
+    renderConfig({ mode: "absolute" });
+    for (const name of [/^Distância/, /^Equação/, /^Contagem/, /^Mínimo/, /^Manhattan/]) {
+      expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).checked).toBe(true);
+    }
+    expect(screen.queryByRole("checkbox", { name: "Todos" })).toBeNull();
+  });
+
+  it("unchecking a kind reports the remaining ones", () => {
+    const { onChange } = renderConfig({ mode: "absolute" });
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Contagem/ }));
+    const next = onChange.mock.calls.at(-1)?.[0] as StoredSettings | undefined;
+    expect(next?.absolute.kinds).toEqual(["distance", "solve", "min-sum", "manhattan"]);
+  });
+});
