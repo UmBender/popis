@@ -6,6 +6,7 @@
 //   auto r = segmentIntersection(a, b, c, d);   // vector<Point<double>> of size 0, 1 or 2
 //   size 2: the two ends of the common stretch of collinear segments, smallest first
 //   a == b or c == d is allowed (a segment that is a single point)
+//   onSegment(a, b, p): whether p lies on the closed segment ab
 //   integer T: the test is exact for |coordinates| <= 1e9; floating T uses sgn's EPS
 // Complexity: O(1).
 // Requires: geometry/point

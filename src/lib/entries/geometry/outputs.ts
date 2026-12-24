@@ -21,7 +21,7 @@ export const checks = {
     stress: "passed",
   },
   "segment-intersection": {
-    source: "04d4e017450c5f467190108ada2144a6a7567dc373844597101b36985757d7f7",
+    source: "444248d7796793777b02e292d0dbf8553b824a8efcbbfb0eaa7e05502bbee83b",
     stress: "passed",
   },
   "point-in-polygon": {
