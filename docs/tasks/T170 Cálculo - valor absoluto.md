@@ -1,7 +1,7 @@
 ---
 id: T170
 title: Cálculo - valor absoluto
-status: ready
+status: in-progress
 branch: task/T170-absolute-drills
 depends_on: []
 adrs: []
@@ -77,7 +77,7 @@ Divisão. Sem ADR novo.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T170): …`
+- [x] spec — `docs(T170): …`
 - [ ] tests — `test(T170): …`
 - [ ] models — `feat(T170): …`
 - [ ] behaviour — `feat(T170): …`
