@@ -1,4 +1,5 @@
 #include "test.h"
+#include "strings/suffix-automaton.cpp"
 #include "strings/longest-common-substring.cpp"
 
 using Answer = array<int, 3>;  // length, start in a, start in b

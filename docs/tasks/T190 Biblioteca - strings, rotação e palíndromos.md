@@ -165,3 +165,6 @@ Sem passo de modelos: os tipos vêm da T144.
   um com template, exemplo, `.ts`, id em `guard/pending/T190.ts` e
   `npm run lib:oracle -- strings`).
 
+- **2026-12-24.** TEST REPAIR: `stress/strings/longest-common-substring.cpp`, faltava o
+  `#include` do `suffix-automaton.cpp` que o verbete embute (como no estresse do
+  `two-sat`); sem ele o estresse não compila. AC-1 (embute o autômato) e AC-3.
