@@ -1,7 +1,7 @@
 ---
 id: T164
 title: Biblioteca - estruturas, ampliação
-status: in-progress
+status: review
 branch: task/T164-library-structures-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -89,11 +89,11 @@ dono, na integração.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T164): specify more library structures`
-- [ ] tests — `test(T164): add failing tests for more library structures`
-- [ ] behaviour — `feat(T164): implement more library structures`
-- [ ] quality — `chore(T164): polish more library structures`
-- [ ] docs — `docs(T164): record more library structures log`
+- [x] spec — `docs(T164): specify more library structures`
+- [x] tests — `test(T164): add failing tests for more library structures`
+- [x] behaviour — `feat(T164): implement more library structures`
+- [x] quality — `chore(T164): polish more library structures`
+- [x] docs — `docs(T164): record more library structures log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -107,3 +107,16 @@ Sem passo de modelos: os tipos vêm da T144.
   `Fenwick2D` e `Treap` têm `T = long long` por padrão; `DsuRollback::snapshot()`
   devolve um `int`; a treap é implícita e a única marca preguiçosa é a do
   `reverse` (recomendação do plano).
+- **2026-12-23.** Comportamento: os quatro verbetes, com estresse verde sob
+  sanitizers no `lib:oracle`. Os ids estão em `src/lib/guard/pending/T164.ts`.
+  Não há passo de modelos (os tipos vêm da T144).
+- **2026-12-23.** `UNATTENDED CHOICE:` `LineContainer::query` sem nenhuma reta
+  é comportamento indefinido, sem `assert`: o compilador do oráculo não o
+  declara com os cabeçalhos do template.
+- **2026-12-23.** `UNATTENDED CHOICE:` o visual do `fenwick-2d` é a árvore dos
+  blocos de uma dimensão; o diagrama `memory` de 8 células passava de 390 px.
+- **2026-12-23.** Qualidade: o `reverse` e o `sum` da treap passaram a usar o
+  mesmo corte em três. `npm run check` verde; cobertura de
+  `src/lib/entries/structures` em 100%. Nenhuma tela mudou, sem E2E.
+- **Manual checks (dono).** `npm run lib:similarity` na integração; ler os
+  textos em português e ver os diagramas em Referência → Biblioteca.
