@@ -1,9 +1,11 @@
 import type { LibraryDraft } from "../../model";
+import { bellmanFord } from "./bellman-ford";
 import { bfs01 } from "./bfs01";
 import { bridges } from "./bridges";
 import { centroidDecomposition } from "./centroid-decomposition";
 import { dijkstra } from "./dijkstra";
 import { dinic } from "./dinic";
+import { eulerianWalk } from "./eulerian-walk";
 import { hld } from "./hld";
 import { hopcroftKarp } from "./hopcroft-karp";
 import { lca } from "./lca";
@@ -25,4 +27,6 @@ export const entries: readonly LibraryDraft[] = [
   twoSat,
   hopcroftKarp,
   minCostFlow,
+  bellmanFord,
+  eulerianWalk,
 ];
