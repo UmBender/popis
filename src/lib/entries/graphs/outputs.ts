@@ -21,6 +21,7 @@ export const outputs = {
     "vértices: 0 1 2 3 4 2 0\ndirigido, a partir de 3: 6 arestas\ncom uma ponta solta: 0 arestas\n",
   "block-cut-tree":
     "bloco 0: 3 4 5\nbloco 1: 2 3\nbloco 2: 0 1 2\nbloco 3: 6\narticulações: 2 3\nnós da árvore: 6\n",
+  hungarian: "mínimo 5, colunas 1 0 2\nmáximo 11\n",
   "virtual-tree":
     "1 é a raiz\n2 pende de 1, aresta de 1\n3 pende de 1, aresta de 1\n4 pende de 3, aresta de 1\n5 pende de 3, aresta de 1\n",
 };
@@ -83,6 +84,10 @@ export const checks = {
   },
   "block-cut-tree": {
     source: "b0a9de4c8f8999eabfa647c2ab78a407269eaf14a7745ca6b6f09bb7dd7415a1",
+    stress: "passed",
+  },
+  hungarian: {
+    source: "5d6c20f1740eddc6ca78e7122945c13bf7eed9396fc6eaed3e439c68536c9324",
     stress: "passed",
   },
   "virtual-tree": {

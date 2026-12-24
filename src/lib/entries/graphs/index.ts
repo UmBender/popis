@@ -9,6 +9,7 @@ import { dinic } from "./dinic";
 import { eulerianWalk } from "./eulerian-walk";
 import { hld } from "./hld";
 import { hopcroftKarp } from "./hopcroft-karp";
+import { hungarian } from "./hungarian";
 import { lca } from "./lca";
 import { minCostFlow } from "./min-cost-flow";
 import { scc } from "./scc";
@@ -32,5 +33,6 @@ export const entries: readonly LibraryDraft[] = [
   bellmanFord,
   eulerianWalk,
   blockCutTree,
+  hungarian,
   virtualTree,
 ];
