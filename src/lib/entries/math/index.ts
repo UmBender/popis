@@ -8,6 +8,11 @@ import { crt } from "./crt";
 import { binomials } from "./binomials";
 import { matrix } from "./matrix";
 import { ntt } from "./ntt";
+import { xorBasis } from "./xor-basis";
+import { gaussianElimination } from "./gaussian-elimination";
+import { discreteLog } from "./discrete-log";
+import { fft } from "./fft";
+import { xorConvolution } from "./xor-convolution";
 
 export const entries: readonly LibraryDraft[] = [
   modint,
@@ -19,4 +24,9 @@ export const entries: readonly LibraryDraft[] = [
   binomials,
   matrix,
   ntt,
+  xorBasis,
+  gaussianElimination,
+  discreteLog,
+  fft,
+  xorConvolution,
 ];
