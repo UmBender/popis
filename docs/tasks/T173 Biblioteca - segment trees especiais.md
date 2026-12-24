@@ -124,8 +124,8 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T173): specify library structures 4`
-- [ ] tests — `test(T173): add failing tests for library structures 4`
+- [x] spec — `docs(T173): specify library structures 4`
+- [x] tests — `test(T173): add failing tests for library structures 4`
 - [ ] behaviour — `feat(T173): implement library structures 4`
 - [ ] quality — `chore(T173): polish library structures 4`
 - [ ] docs — `docs(T173): record library structures 4 log`
@@ -137,3 +137,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos (os tipos vêm da T144). Fase 1 pronta:
+  spec e testes vermelhos (22 falhas em `src/lib/outputs.test.ts`, todas pela
+  falta dos 4 verbetes). Falta, a partir do passo 5: `max-add-segtree`,
+  `segtree-beats`, `dynamic-segtree-beats`, `rollback-segtree`.
