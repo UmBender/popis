@@ -4,6 +4,7 @@ export const outputs = {
   lis: "1 4 5 9 \n1 1 2 1 3 4 2 \n",
   knapsack: "0 0 3 4 5 7 8 \n",
   "count-inversions": "3\n2\n10\n",
+  mo: "2\n3\n4\n1\n",
 };
 export const checks = {
   "binary-search": {
@@ -20,6 +21,10 @@ export const checks = {
   },
   "count-inversions": {
     source: "a3f7b80eb71f054f1027019124f5a7ffbdc5e7a6859c5b97981a1ea3e5d5edaf",
+    stress: "passed",
+  },
+  mo: {
+    source: "d336ec63b0b29ae052feeb6cfce83949cf88fa0229a678635eb7cbcf3a02e6a6",
     stress: "passed",
   },
 } as const;

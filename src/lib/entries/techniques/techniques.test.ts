@@ -7,12 +7,13 @@ const code = (id: string) => entry(id)?.code ?? "";
 const example = (id: string) => entry(id)?.example.code ?? "";
 
 describe("library techniques", () => {
-  it("techniques hold binary search, LIS, knapsack and inversions in order", () => {
+  it("techniques hold binary search, LIS, knapsack, inversions and Mo in order", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["binary-search", "algorithm", "dsa/binary-search.cpp"],
       ["lis", "algorithm", "dsa/lis.cpp"],
       ["knapsack", "algorithm", "popis"],
       ["count-inversions", "algorithm", "popis"],
+      ["mo", "algorithm", "dsa/mo-queries.cpp"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -41,5 +42,20 @@ describe("library techniques", () => {
     expect(code("count-inversions")).toContain("long long countInversions(vector<T> a)");
     expect(code("count-inversions")).toContain("long long sortCounting(vector<T> &a");
     expect(entry("count-inversions")?.output).toBe("3\n2\n10\n");
+  });
+
+  it("mo template offers the one-sided and two-sided callbacks", () => {
+    expect(code("mo")).toContain("vector<int> moOrder(const vector<pair<int, int>> &q, int n)");
+    expect(code("mo")).toContain(
+      "void mo(const vector<pair<int, int>> &q, int n, Add add, Rem remove, Ans answer)",
+    );
+    expect(code("mo")).toContain(
+      "void mo(const vector<pair<int, int>> &q, int n, AL addLeft, AR addRight, RL removeLeft, RR removeRight, Ans answer)",
+    );
+    expect(example("mo")).toContain("mo(");
+  });
+
+  it("Mo example prints the distinct values of each range", () => {
+    expect(entry("mo")?.output).toBe("2\n3\n4\n1\n");
   });
 });
