@@ -36,7 +36,7 @@ export const circlePolygonArea: LibraryDraft = {
   ],
   pitfalls: [
     "área errada com o centro fora → somar os pedaços em valor absoluto → cada setor e triângulo entra com sinal e o `abs` é só no fim",
-    "setor com ângulo de 180° no nada → o centro cai num vértice e o vetor é nulo → só some o setor de um pedaço que existe",
+    "um setor de 180° que não existe → o centro cai num vértice e o vetor é nulo → só some o setor de um pedaço que existe",
     "`nan` numa aresta → vértices repetidos zeram o coeficiente de t² → só divida com discriminante positivo",
     "poucas casas certas → raio e distâncias muito grandes perdem precisão em `double` → traga as coordenadas para perto do centro",
   ],
