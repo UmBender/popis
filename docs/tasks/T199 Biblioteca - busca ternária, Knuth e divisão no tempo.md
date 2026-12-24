@@ -1,7 +1,7 @@
 ---
 id: T199
 title: Biblioteca - busca ternária, Knuth e divisão no tempo
-status: in-progress
+status: review
 branch: task/T199-library-techniques-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -124,11 +124,11 @@ a primeira da sua fila e parte de `main`. Não é dependência de código: por i
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T199): specify library techniques 3`
-- [ ] tests — `test(T199): add failing tests for library techniques 3`
-- [ ] behaviour — `feat(T199): implement library techniques 3`
-- [ ] quality — `chore(T199): polish library techniques 3`
-- [ ] docs — `docs(T199): record library techniques 3 log`
+- [x] spec — `docs(T199): specify library techniques 3`
+- [x] tests — `test(T199): add failing tests for library techniques 3`
+- [x] behaviour — `feat(T199): implement library techniques 3`
+- [x] quality — `chore(T199): polish library techniques 3`
+- [x] docs — `docs(T199): record library techniques 3 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -148,3 +148,12 @@ Sem passo de modelos: os tipos vêm da T144.
   `techniques.test.ts`, pela ausência dos verbetes; typecheck e lint limpos).
   Sem passo de modelos (tipos da T144); os estresses entram com cada verbete no
   passo de comportamento.
+- **2026-12-24.** Fase 2 concluída: os 4 verbetes, com exemplo, estresse e saída
+  gravada (`npm run lib:oracle -- techniques` verde). Os ids estão em
+  `src/lib/guard/pending/T199.ts`. No passo de qualidade, `lis3d` passou a
+  liberar os vetores temporários antes da metade direita, para a memória ficar
+  em O(n). `npm run check` verde; cobertura de 100% nos `.ts` dos verbetes. Sem
+  E2E: nenhuma tela mudou. Sem ADR novo.
+- **2026-12-24.** Verificações manuais: olhar os 4 verbetes na tela da
+  biblioteca (tabelas de passos em 390 px) e, na integração, rodar
+  `npm run lib:similarity`.
