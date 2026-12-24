@@ -6,6 +6,8 @@ import { sieve } from "./sieve";
 import { factorization } from "./factorization";
 import { crt } from "./crt";
 import { binomials } from "./binomials";
+import { matrix } from "./matrix";
+import { ntt } from "./ntt";
 
 export const entries: readonly LibraryDraft[] = [
   modint,
@@ -15,4 +17,6 @@ export const entries: readonly LibraryDraft[] = [
   factorization,
   crt,
   binomials,
+  matrix,
+  ntt,
 ];

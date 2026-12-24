@@ -15,6 +15,8 @@ const ENTRIES = [
   ["factorization", "math/factor.cpp", "algorithm"],
   ["crt", "math/crt.cpp", "math"],
   ["binomials", "math/modint.comb.cpp", "math"],
+  ["matrix", "math/matrix.cpp", "math"],
+  ["ntt", "dsa/ntt.cpp", "algorithm"],
 ] as const;
 
 const IDS = ENTRIES.map(([id]) => id);
@@ -28,12 +30,14 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   factorization: ["bool isPrime(", "pollardRho(unsigned long long n) {", "> factor("],
   crt: ["long long egcd(", "crt(long long r1"],
   binomials: ["struct ModInt {", "struct Comb {"],
+  matrix: ["struct Matrix {", "static Matrix identity(", "Matrix pow("],
+  ntt: ["void ntt(", "> nttConv(", "> convMod("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
 
 describe("library math", () => {
-  it("math holds the seven entries in page order", () => {
+  it("math holds the nine entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ENTRIES);
   });
 
@@ -51,6 +55,13 @@ describe("library math", () => {
     const entry = math().find((e) => e.id === "mod-inverse");
 
     expect([entry?.when, entry?.whenNot, entry?.io].join("\n")).toContain("ModInt");
+  });
+
+  it("matrix entry points to ModInt", () => {
+    const entry = math().find((e) => e.id === "matrix");
+
+    expect([entry?.when, entry?.whenNot, entry?.io].join("\n")).toContain("ModInt");
+    expect(entry?.code).not.toContain("struct ModInt");
   });
 
   it("every math entry names its own stress test", () => {

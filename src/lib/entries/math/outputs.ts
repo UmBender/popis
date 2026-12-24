@@ -7,6 +7,8 @@ export const outputs = {
   factorization: "8051: 83 97\n600851475143: 71 839 1471 6857\n1000000007 (primo): 1000000007\n",
   crt: "23 mod 105\n-1\n",
   binomials: "10 20 0\n737009364\n",
+  matrix: "55\n209783453\n",
+  ntt: "4 13 22 15 \n1 1000000002 6 \n",
 };
 export const checks = {
   modint: {
@@ -35,6 +37,14 @@ export const checks = {
   },
   binomials: {
     source: "0d29b203fdb7f44904f2355db0d928148f792f03f637c467e2a3f2d4c3dc2407",
+    stress: "passed",
+  },
+  matrix: {
+    source: "cecb411f99ef32975938084f6be93fa839bb2d871c319bd23c01245b05c552ac",
+    stress: "passed",
+  },
+  ntt: {
+    source: "6129b60ee1e3a01157f6082bd996d8a8074d3a8d390f4cc6ed99f83167b6485b",
     stress: "passed",
   },
 } as const;
