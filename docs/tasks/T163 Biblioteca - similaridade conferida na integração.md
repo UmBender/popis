@@ -1,7 +1,7 @@
 ---
 id: T163
 title: Biblioteca - similaridade conferida na integração
-status: ready
+status: in-progress
 branch: task/T163-similarity-at-integration
 depends_on: [T145]
 adrs: [ADR-T163-1]
@@ -23,7 +23,9 @@ relatório de similaridade.
   todos por `import.meta.glob` e não reprova esses ids. Sem nenhum arquivo, a
   guarda se comporta como hoje.
   *Teste:* `src/lib/guard/guard.test.ts` — `guard skips an entry pending the
-  owner's review`, `guard still fails a copied entry that is not pending`.
+  owner's review`, `guard still fails a copied entry that is not pending`,
+  `guard joins the pending ids of every task file`; o teste da biblioteca
+  inteira passa as pendências à guarda.
 - **AC-2** — **Lista coerente:** a guarda aponta pendência sem verbete e id que
   está ao mesmo tempo em `allowed.ts` e nas pendências.
   *Teste:* `src/lib/guard/guard.test.ts` — `guard points out a pending id with
@@ -63,5 +65,8 @@ relatório de similaridade.
 
 ## Log
 
+- **2026-12-23.** Modelos: `checkCopies` ganha as pendências como último
+  argumento opcional; `pendingIds.ts` junta os arquivos de `pending/`;
+  `similarity.ts` tem `similarityReport`. Nenhum ADR novo (ADR-T163-1).
 - **2026-12-23.** Nota criada a pedido do dono: a similaridade é conferida na
   integração, para o batch não parar à noite.
