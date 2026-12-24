@@ -158,3 +158,10 @@ Sem passo de modelos: os tipos vêm da T144.
   `CommonSubstring {len, startA, startB}`; no empate vale o que termina primeiro
   em `b`, com a primeira ocorrência em `a`; alfabeto `a`–`z` onde há árvore ou
   autômato.
+- **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Os testes estão
+  commitados e vermelhos (33 casos em `strings.test.ts`); os quatro estresses
+  ainda não foram compilados, pois os templates não existem. Falta, nesta ordem:
+  `min-rotation`, `lyndon`, `palindromic-tree`, `longest-common-substring` (cada
+  um com template, exemplo, `.ts`, id em `guard/pending/T190.ts` e
+  `npm run lib:oracle -- strings`).
+
