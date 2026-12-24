@@ -12,6 +12,11 @@ export const outputs = {
     "maior palíndromo: abba em [1, 5)\n[5, 8) é palíndromo? sim\nsubstrings palíndromas: 11\n",
   "suffix-automaton":
     "contém cbc: sim\ncontém ca: não\nocorrências de bc: 2\nsubstrings distintas: 12\n",
+  "min-rotation": "começa em 1\nmenor rotação: aabaab\ncasa e saca: a mesma string circular\n",
+  lyndon: "fatores: b an an a\nmenor sufixo: a\n",
+  "palindromic-tree":
+    "maior sufixo de a: a\nmaior sufixo de ab: b\nmaior sufixo de aba: aba\nmaior sufixo de abaa: aa\npalíndromos distintos: 4\nsubstrings palíndromas: 6\n",
+  "longest-common-substring": '3 letras, em 1 e 1: "ana"\n0 letras, em 0 e 0: ""\n',
 };
 export const checks = {
   kmp: {
@@ -44,6 +49,22 @@ export const checks = {
   },
   "suffix-automaton": {
     source: "e7560ef25517d3288ec2d78414fdaeef331d586b2369fb62da41e9b1f80323b6",
+    stress: "passed",
+  },
+  "min-rotation": {
+    source: "8a0c68af297dbf176e094baded75e8aafd19ed1e5ccd1cf2aece6a1cabdb7649",
+    stress: "passed",
+  },
+  lyndon: {
+    source: "98a86071b71578c4677f771b4a8952c09caab1f4051a35cce490d2959762ef65",
+    stress: "passed",
+  },
+  "palindromic-tree": {
+    source: "bc0412bf54ff4f0e83f6ffdae0e3167cdb9ac2016e1f6cf3878a18d03cdba1e0",
+    stress: "passed",
+  },
+  "longest-common-substring": {
+    source: "4e1479cde1d939f8b2d81d9013ce868e3bf23a169590b32d814806250cf9bb44",
     stress: "passed",
   },
 } as const;

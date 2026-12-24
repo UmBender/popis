@@ -1,7 +1,11 @@
 import type { LibraryDraft } from "../../model";
 import { ahoCorasick } from "./aho-corasick";
 import { kmp } from "./kmp";
+import { longestCommonSubstring } from "./longest-common-substring";
+import { lyndon } from "./lyndon";
 import { manacher } from "./manacher";
+import { minRotation } from "./min-rotation";
+import { palindromicTree } from "./palindromic-tree";
 import { stringHashing } from "./string-hashing";
 import { suffixArray } from "./suffix-array";
 import { suffixAutomaton } from "./suffix-automaton";
@@ -17,4 +21,8 @@ export const entries: readonly LibraryDraft[] = [
   suffixArray,
   manacher,
   suffixAutomaton,
+  minRotation,
+  lyndon,
+  palindromicTree,
+  longestCommonSubstring,
 ];
