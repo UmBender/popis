@@ -126,7 +126,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Os 5 verbetes, com seus estresses, implementados e com os ids
   em `pending/T166.ts`. `npm run lib:oracle -- math` e `npm run check` verdes;
   cobertura de `src/lib/entries/math/*.ts` em 100%. Nenhum ADR novo. Nenhuma
-  tela mudou, então sem E2E.
+  tela mudou; `tests/e2e/library.spec.ts` passa.
 - **2026-12-24.** UNATTENDED CHOICE: `solveLinear` usa tolerância absoluta fixa
   de 1e-9 em ponto flutuante, dita no `io` e nas armadilhas do verbete.
 
