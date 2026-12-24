@@ -78,8 +78,8 @@ Divisão. Sem ADR novo.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T170): …`
-- [ ] tests — `test(T170): …`
-- [ ] models — `feat(T170): …`
+- [x] tests — `test(T170): …`
+- [x] models — `feat(T170): …`
 - [ ] behaviour — `feat(T170): …`
 - [ ] quality — `chore(T170): …`
 - [ ] docs — `docs(T170): …`

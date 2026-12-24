@@ -1,4 +1,5 @@
 import type { Generator, JsonValue } from "./core/problem";
+import { ABSOLUTE_KINDS, absolute, DEFAULT_ABSOLUTE, type AbsoluteSettings } from "./gen/absolute";
 import {
   arithmetic,
   DEFAULT_ARITHMETIC,
@@ -46,6 +47,7 @@ export type ModeSettings = {
   algebra: AlgebraSettings;
   estimation: EstimationSettings;
   sums: SumsSettings;
+  absolute: AbsoluteSettings;
   primes: PrimesSettings;
   review: ReviewSettings;
 };
@@ -148,6 +150,18 @@ export const MODES: { readonly [M in Mode]: ModeSpec<ModeSettings[M]> } = {
     wide: true,
     group: BY_TYPE,
   },
+  absolute: {
+    label: "Valor absoluto",
+    hint: "Distâncias, equações e somas com módulo, de cabeça. Enter pula a questão.",
+    generator: absolute,
+    defaults: DEFAULT_ABSOLUTE,
+    parseSettings: (value) => parseKinds(value, ABSOLUTE_KINDS),
+    validate: validateKinds,
+    allowSkip: true,
+    numeric: true,
+    wide: false,
+    group: BY_TYPE,
+  },
   primes: {
     label: "Primos",
     hint: "Digite o menor fator primo; se o número for primo, ele mesmo. Enter pula a questão.",
@@ -182,6 +196,7 @@ export const MODE_IDS: readonly Mode[] = [
   "algebra",
   "estimation",
   "sums",
+  "absolute",
   "primes",
   "review",
 ];
