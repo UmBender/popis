@@ -20,7 +20,6 @@ int main() {
         for (int q = 0; q < 12; q++) {
             int len = q % 3 == 0 ? (int)test::rnd(0, min(n, 1)) : (int)test::rnd(0, n);
             int a = (int)test::rnd(0, n - len), b = (int)test::rnd(0, n - len);
-            if (a == n || b == n) continue;
             for (int i = 0; i < len; i++) merge(a + i, b + i);
             dsu.unite(a, b, len, [&](int x, int y) {
                 CHECK(seen[x] != seen[y]);

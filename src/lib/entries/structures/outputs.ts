@@ -67,7 +67,7 @@ export const checks = {
     stress: "passed",
   },
   "dsu-range": {
-    source: "56e3e71a46edfbfe5ad7eae7363c639266be3f21956fd323dde28f115c2a85c7",
+    source: "152db5c439ab3795e1b2a6cfdb40a783905070b9b885554d6c887fde1bf5728b",
     stress: "passed",
   },
   "interval-set": {
@@ -79,7 +79,7 @@ export const checks = {
     stress: "passed",
   },
   "monoid-deque": {
-    source: "19f2618b1205cd67e23ebd0018bc483597b60fcf354a7a4a624efbed99480f60",
+    source: "2462e752e3d3b9f3e286e2bd08599ee774eb98cde756f229082e7af6f92354e4",
     stress: "passed",
   },
 } as const;

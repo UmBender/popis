@@ -4,7 +4,9 @@
 // x -> first * x + second; op(f, g) applies f and then g, so it does not commute
 using Affine = pair<long long, long long>;
 const long long MOD = 998244353;
-Affine op(Affine f, Affine g) { return {f.first * g.first % MOD, (f.second * g.first + g.second) % MOD}; }
+Affine op(Affine f, Affine g) {
+    return {f.first * g.first % MOD, (f.second * g.first + g.second) % MOD};
+}
 Affine e() { return {1, 0}; }
 
 int main() {
