@@ -24,6 +24,12 @@ export const outputs = {
   hungarian: "mínimo 5, colunas 1 0 2\nmáximo 11\n",
   "virtual-tree":
     "1 é a raiz\n2 pende de 1, aresta de 1\n3 pende de 1, aresta de 1\n4 pende de 3, aresta de 1\n5 pende de 3, aresta de 1\n",
+  "floyd-warshall": "dist(0, 1) = -1, caminho 0 2 1\n0 até 3: sem mínimo\n1 até 0: inalcançável\n",
+  "min-mean-cycle": "menor média: 5/3\nsem ciclo: sim\n",
+  "functional-graph":
+    "ciclos: 2\n1 2 3 \n5 \n0: cauda 1, entra em 1\nf^2(4) = 1\nf^(10^18)(0) = 1\n",
+  "complement-components": "componentes no complementar: 2\n0 1 \n2 3 4 \n",
+  triangles: "triângulos: 2\n0 1 2\n0 2 3\n",
 };
 export const checks = {
   dijkstra: {
@@ -92,6 +98,26 @@ export const checks = {
   },
   "virtual-tree": {
     source: "12df36f4cb62a92e1d56d7c641964c9693a12c02dfbb63180745729f4f04677d",
+    stress: "passed",
+  },
+  "floyd-warshall": {
+    source: "fb15ffb99e5786e91264f9b63148fa0d3f5a434edd90a439f1ddb00fbab09162",
+    stress: "passed",
+  },
+  "min-mean-cycle": {
+    source: "1142a2352f5fee4999231ed92d97a3e5d8b2ce20badb9b9bcf38b2f2c08ed53a",
+    stress: "passed",
+  },
+  "functional-graph": {
+    source: "4fc6d27ffd052afb6ccfd0b83b4f88745dc1f49aba609e98e0e9a92ffc0ccad5",
+    stress: "passed",
+  },
+  "complement-components": {
+    source: "1a20624ffbc848d025f0ae7759142b38ea4df4a0493566094189a885ccf8406f",
+    stress: "passed",
+  },
+  triangles: {
+    source: "5e066ccd8bd093673fdc74d14cbfb5a5844ddaadd2fe25652fb3b97b0026b658",
     stress: "passed",
   },
 } as const;
