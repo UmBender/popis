@@ -11,6 +11,11 @@ export const outputs = {
   "fenwick-2d": "7\n9\n8\n",
   treap: "7\n9 1 4 2 5 \n",
   "line-container": "8\n5\n9\n",
+  "dsu-potential": "2 0 0\n110 0\n",
+  "dsu-range": "3 1 0\n",
+  "interval-set": "6 01\n[1,2)[3,5)[6,9)\n",
+  "interval-map": "1 2\n[0,2)=0 [2,4)=1 [4,9)=2 [9,10)=0 \n",
+  "monoid-deque": "6 3 6 18 1\n",
 };
 export const checks = {
   dsu: {
@@ -55,6 +60,26 @@ export const checks = {
   },
   "line-container": {
     source: "92e5bac8c83de4ecd547e125713752498396182c1e8065b4ff56dba98e496176",
+    stress: "passed",
+  },
+  "dsu-potential": {
+    source: "60a4b3806817d192332e0a750e8a6a17024d286a4aec2030db2370b63a5e1157",
+    stress: "passed",
+  },
+  "dsu-range": {
+    source: "56e3e71a46edfbfe5ad7eae7363c639266be3f21956fd323dde28f115c2a85c7",
+    stress: "passed",
+  },
+  "interval-set": {
+    source: "319bfe9c8602f39412cd35e02a590972ea87814ca95dd3fa4533ddeac25f9bb6",
+    stress: "passed",
+  },
+  "interval-map": {
+    source: "031ab922ea237af850350019836119f6d04c757ffc7418220d14533f4af6b85b",
+    stress: "passed",
+  },
+  "monoid-deque": {
+    source: "19f2618b1205cd67e23ebd0018bc483597b60fcf354a7a4a624efbed99480f60",
     stress: "passed",
   },
 } as const;
