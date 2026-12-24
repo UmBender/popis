@@ -5,6 +5,7 @@ import { buildFingerprint, type Fingerprint } from "./fingerprint";
 import committed from "./fingerprint.json";
 import { BFS_LOOP, OTHER_DINIC, RENAMED_DINIC } from "./fixtures";
 import { checkCopies, MAX_SHARED, MIN_PASSAGE, overlap } from "./guard";
+import { joinPending, PENDING } from "./pendingIds";
 
 const fingerprint: Fingerprint = committed;
 
@@ -22,7 +23,7 @@ const FOREIGN = " ; return ; break ; continue ; return ; break ; continue ;";
 
 describe("copy guard", () => {
   it("guard finds no library entry copied from the sources", () => {
-    expect(checkCopies(libraryEntries, fingerprint, ALLOWED)).toEqual([]);
+    expect(checkCopies(libraryEntries, fingerprint, ALLOWED, PENDING)).toEqual([]);
   });
 
   it.each([
@@ -80,5 +81,41 @@ describe("copy guard", () => {
     expect(checkCopies([entry("a", "int x;")], synthetic, allowed)).toEqual([
       "gone: exceção sem verbete",
     ]);
+  });
+
+  it("guard skips an entry pending the owner's review", () => {
+    expect(checkCopies([entry("a", tokens(200))], synthetic, [], ["a"])).toEqual([]);
+  });
+
+  it("guard still fails a copied entry that is not pending", () => {
+    const entries = [entry("a", tokens(200)), entry("b", tokens(200))];
+
+    const failures = checkCopies(entries, synthetic, [], ["a"]);
+
+    expect(failures).toEqual([expect.stringMatching(/^b: /)]);
+  });
+
+  it("guard joins the pending ids of every task file", () => {
+    const files = {
+      "./pending/T2.ts": { pending: ["c"] },
+      "./pending/T1.ts": { pending: ["a", "b"] },
+    };
+
+    expect(joinPending(files)).toEqual(["a", "b", "c"]);
+    expect(joinPending({})).toEqual([]);
+  });
+
+  it("guard points out a pending id with no matching entry", () => {
+    const failures = checkCopies([entry("a", "int x;")], synthetic, [], ["gone"]);
+
+    expect(failures).toEqual(["gone: pendência sem verbete"]);
+  });
+
+  it("guard points out an id both pending and released", () => {
+    const allowed = [{ id: "a", reason: "the owner's own code" }];
+
+    const failures = checkCopies([entry("a", "int x;")], synthetic, allowed, ["a"]);
+
+    expect(failures).toEqual(["a: liberado e pendente ao mesmo tempo"]);
   });
 });
