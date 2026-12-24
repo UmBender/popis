@@ -1,7 +1,7 @@
 ---
 id: T159
 title: Biblioteca - algoritmo de Mo
-status: review
+status: done
 branch: task/T159-library-mo
 depends_on: [T150]
 adrs: []

@@ -1,7 +1,7 @@
 ---
 id: T157
 title: Biblioteca - grafos, ampliação
-status: review
+status: done
 branch: task/T157-library-graphs-2
 depends_on: [T147]
 adrs: []

@@ -1,7 +1,7 @@
 ---
 id: T161
 title: Biblioteca - Aho-Corasick
-status: review
+status: done
 branch: task/T161-library-aho-corasick
 depends_on: [T149]
 adrs: []

@@ -1,7 +1,7 @@
 ---
 id: T162
 title: Biblioteca - suffix array e LCP
-status: review
+status: done
 branch: task/T162-library-suffix-array
 depends_on: [T161]
 adrs: []

@@ -1,7 +1,7 @@
 ---
 id: T160
 title: Biblioteca - NTT e matriz
-status: review
+status: done
 branch: task/T160-library-ntt-matrix
 depends_on: [T148]
 adrs: []
