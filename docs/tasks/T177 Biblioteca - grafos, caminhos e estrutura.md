@@ -1,7 +1,7 @@
 ---
 id: T177
 title: Biblioteca - grafos, caminhos e estrutura
-status: in-progress
+status: review
 branch: task/T177-library-graphs-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -155,9 +155,9 @@ fica vazio.
 
 - [x] spec — `docs(T177): specify graph algorithms 4`
 - [x] tests — `test(T177): add failing tests for graph algorithms 4`
-- [ ] behaviour — `feat(T177): implement graph algorithms 4`
-- [ ] quality — `chore(T177): polish graph algorithms 4`
-- [ ] docs — `docs(T177): record graph algorithms 4 log`
+- [x] behaviour — `feat(T177): implement graph algorithms 4`
+- [x] quality — `chore(T177): polish graph algorithms 4`
+- [x] docs — `docs(T177): record graph algorithms 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -171,3 +171,17 @@ Sem passo de modelos: os tipos vêm da T144.
   `floyd-warshall`, `min-mean-cycle`, `functional-graph`,
   `complement-components`, `triangles` (cada um com `.cpp`, exemplo, `.ts`,
   estresse, registro em `index.ts`, id em `guard/pending/T177.ts` e oráculo).
+- **2026-12-24.** Os 5 verbetes entraram no grupo `graphs`, com estresse, saída
+  gravada e id em `guard/pending/T177.ts`, em um único commit de comportamento.
+  No passo de qualidade, só foram renomeadas duas variáveis locais que
+  escondiam `std::floor` e `std::less`.
+- **2026-12-24.** UNATTENDED CHOICE: o AC-2 pede no texto de `min-mean-cycle`
+  "O(n · m) e memória O(n · m)", mas a tabela de Karp usada é O(n²). O verbete
+  diz o valor exato, O(n · (n + m)) de tempo e O(n²) de memória, e que os dois
+  ficam dentro de O(n · m) quando m ≥ n.
+- **2026-12-24.** Verificação: `npm run check` verde (416 arquivos, 7222
+  testes, 2 pulados por condição já existente), `npm run test:e2e -- library`
+  verde (2 testes) e 100% das linhas de `src/lib/entries/graphs/*.ts`.
+- **Verificação manual (dono):** abrir os 5 verbetes em 390 px e conferir os
+  diagramas (setas e rótulos das arestas dos três grafos dirigidos). Na
+  integração, `npm run lib:similarity` para os ids pendentes (ADR-T163-1).
