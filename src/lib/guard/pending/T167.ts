@@ -1,1 +1,3 @@
-export const pending = ["manacher", "suffix-automaton"];
+import type { PendingFile } from "../pendingIds";
+
+export const pending: PendingFile["pending"] = ["manacher", "suffix-automaton"];
