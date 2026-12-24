@@ -153,8 +153,8 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T177): specify graph algorithms 4`
-- [ ] tests — `test(T177): add failing tests for graph algorithms 4`
+- [x] spec — `docs(T177): specify graph algorithms 4`
+- [x] tests — `test(T177): add failing tests for graph algorithms 4`
 - [ ] behaviour — `feat(T177): implement graph algorithms 4`
 - [ ] quality — `chore(T177): polish graph algorithms 4`
 - [ ] docs — `docs(T177): record graph algorithms 4 log`
@@ -166,3 +166,8 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos (os tipos vêm da T144). A fase 1
+  termina aqui: 38 testes novos falham porque os 5 verbetes não existem. Falta:
+  `floyd-warshall`, `min-mean-cycle`, `functional-graph`,
+  `complement-components`, `triangles` (cada um com `.cpp`, exemplo, `.ts`,
+  estresse, registro em `index.ts`, id em `guard/pending/T177.ts` e oráculo).
