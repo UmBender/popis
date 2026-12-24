@@ -1,7 +1,7 @@
 ---
 id: T169
 title: Biblioteca - DP divisão e conquista
-status: in-progress
+status: review
 branch: task/T169-library-dnc-dp
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -73,11 +73,11 @@ dono, na integração.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T169): specify library divide and conquer DP`
-- [ ] tests — `test(T169): add failing tests for library divide and conquer DP`
-- [ ] behaviour — `feat(T169): implement library divide and conquer DP`
+- [x] spec — `docs(T169): specify library divide and conquer DP`
+- [x] tests — `test(T169): add failing tests for library divide and conquer DP`
+- [x] behaviour — `feat(T169): implement library divide and conquer DP`
 - [ ] quality — `chore(T169): polish library divide and conquer DP`
-- [ ] docs — `docs(T169): record library divide and conquer DP log`
+- [x] docs — `docs(T169): record library divide and conquer DP log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -90,3 +90,11 @@ Sem passo de modelos: os tipos vêm da T144.
   `UNATTENDED CHOICE:` a assinatura é `long long dncDp(int n, int k, F cost)`,
   com `F` de template, e o visual é um `steps` (o teste de 390 px vale para
   qualquer diagrama que o verbete venha a ter).
+- **2026-12-24.** Verbete `dnc-dp`, exemplo, estresse (contra a DP O(k · n²) e,
+  para `n ≤ 10`, todos os conjuntos de cortes) e `guard/pending/T169.ts`.
+  `npm run lib:oracle -- techniques` e `npm run check` verdes (7085 testes, 2
+  pulados). Sem commit de qualidade: não houve o que refatorar nem `todo` a
+  remover, e `entries/techniques` está com 100% de cobertura.
+- **Para o dono:** conferir a similaridade na integração
+  (`npm run lib:similarity`) e olhar a página do verbete no app. `verify` ficou
+  de fora, por não haver URL de juiz conferida.
