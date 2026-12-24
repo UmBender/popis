@@ -1,7 +1,7 @@
 ---
 id: T178
 title: Biblioteca - fluxos e cortes
-status: in-progress
+status: review
 branch: task/T178-library-graphs-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -148,11 +148,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T178): specify graph algorithms 5`
-- [ ] tests — `test(T178): add failing tests for graph algorithms 5`
-- [ ] behaviour — `feat(T178): implement graph algorithms 5`
-- [ ] quality — `chore(T178): polish graph algorithms 5`
-- [ ] docs — `docs(T178): record graph algorithms 5 log`
+- [x] spec — `docs(T178): specify graph algorithms 5`
+- [x] tests — `test(T178): add failing tests for graph algorithms 5`
+- [x] behaviour — `feat(T178): implement graph algorithms 5`
+- [x] quality — `chore(T178): polish graph algorithms 5`
+- [x] docs — `docs(T178): record graph algorithms 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -172,3 +172,12 @@ Sem passo de modelos: os tipos vêm da T144.
   vêm da T144. Os testes `T178 *` e a lista do grupo falham porque os verbetes
   ainda não existem. Falta: comportamento (5 verbetes, estresses,
   `guard/pending/T178.ts`, oracle), qualidade e docs.
+- 2026-12-24 — Comportamento feito: os 5 verbetes, um estresse para cada,
+  `guard/pending/T178.ts` e o oracle do grupo `graphs`, num único commit.
+- 2026-12-24 — Qualidade: o estresse de `bounded-flow` passou a conferir que
+  uma chamada inviável mantém os fluxos da última viável. `npm run check`
+  verde (416 arquivos de teste; 7256 testes passaram, 2 pulados; build ok) e
+  cobertura de 100% das linhas dos `.ts` do grupo. Nenhuma tela mudou, então
+  não houve E2E. A similaridade fica para a integração (ADR-T163-1).
+- 2026-12-24 — Verificação manual pendente: ver os diagramas dos 5 verbetes na
+  página da biblioteca, em 390 px.
