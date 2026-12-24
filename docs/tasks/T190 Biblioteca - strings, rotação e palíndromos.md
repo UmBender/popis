@@ -1,7 +1,7 @@
 ---
 id: T190
 title: Biblioteca - strings, rotação e palíndromos
-status: in-progress
+status: review
 branch: task/T190-library-strings-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -139,11 +139,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T190): specify library strings 3`
-- [ ] tests — `test(T190): add failing tests for library strings 3`
-- [ ] behaviour — `feat(T190): implement library strings 3`
-- [ ] quality — `chore(T190): polish library strings 3`
-- [ ] docs — `docs(T190): record library strings 3 log`
+- [x] spec — `docs(T190): specify library strings 3`
+- [x] tests — `test(T190): add failing tests for library strings 3`
+- [x] behaviour — `feat(T190): implement library strings 3`
+- [x] quality — `chore(T190): polish library strings 3`
+- [x] docs — `docs(T190): record library strings 3 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -168,3 +168,11 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** TEST REPAIR: `stress/strings/longest-common-substring.cpp`, faltava o
   `#include` do `suffix-automaton.cpp` que o verbete embute (como no estresse do
   `two-sat`); sem ele o estresse não compila. AC-1 (embute o autômato) e AC-3.
+- **2026-12-24.** Os quatro verbetes prontos, com `npm run lib:oracle -- strings`
+  verde (exemplos e estresses com sanitizadores). `npm run check` verde: 7214
+  testes passam e 2 ficam pulados; `entries/strings/*.ts` com 100% de linhas.
+  Sem E2E: nenhuma tela mudou. Sem ADR novo. Na árvore de `palindromic-tree`, a
+  raiz de comprimento −1 ficou fora do desenho (só na legenda), para caber em
+  390 px.
+- **2026-12-24.** Verificação manual (dono): olhar as quatro páginas novas na
+  biblioteca e, na integração, rodar `npm run lib:similarity`.
