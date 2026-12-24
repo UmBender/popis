@@ -1,7 +1,7 @@
 ---
 id: T168
 title: Biblioteca - geometria, ampliação
-status: todo
+status: review
 branch: task/T168-library-geometry-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -84,11 +84,11 @@ SPDX. Por isso a similaridade deve passar do limite na integração, como em
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T168): specify more library geometry`
-- [ ] tests — `test(T168): add failing tests for more library geometry`
-- [ ] behaviour — `feat(T168): implement more library geometry`
-- [ ] quality — `chore(T168): polish more library geometry`
-- [ ] docs — `docs(T168): record more library geometry log`
+- [x] spec — `docs(T168): specify more library geometry`
+- [x] tests — `test(T168): add failing tests for more library geometry`
+- [x] behaviour — `feat(T168): implement more library geometry`
+- [x] quality — `chore(T168): polish more library geometry`
+- [x] docs — `docs(T168): record more library geometry log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -96,3 +96,18 @@ Sem passo de modelos: os tipos vêm da T144.
 
 - **2026-12-23.** Nota criada a pedido do dono: código do zero, com a similaridade
   conferida só na integração.
+- **2026-12-24.** Spec revisto: os testes de cada `AC-n` já estavam nomeados.
+  Branch criada a partir de `task/T163-similarity-at-integration`.
+- **2026-12-24.** Passo de modelos pulado: não há tipos nem assinaturas novas.
+  Fase 1 concluída, com 7 testes novos falhando porque os verbetes não existem e
+  o typecheck passando. Próximo passo: comportamento.
+- **2026-12-24.** Três verbetes implementados, com estresses rodando verdes pelo
+  `npm run lib:oracle -- geometry` e os ids em `src/lib/guard/pending/T168.ts`. Os
+  verbetes foram escritos num só commit de comportamento.
+- **2026-12-24.** Qualidade: uso de `onSegment` documentado no cabeçalho e oráculo
+  rodado de novo. Cobertura de 100% nos `.ts` do grupo e `npm run check` verde
+  (7089 testes passando, 2 pulados). Nenhuma tela mudou, então o E2E não rodou.
+  Sem ADR novo e sem desvio do spec.
+- **Verificações manuais (dono):** olhar os três verbetes novos no app a 390 px
+  (tabelas de passos); na integração, rodar `npm run lib:similarity` e decidir os
+  três ids pendentes, que devem passar do limite por causa do `Point`.
