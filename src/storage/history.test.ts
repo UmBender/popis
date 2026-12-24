@@ -218,6 +218,30 @@ describe("settings", () => {
     );
   });
 
+  it("settings saved before T170 load with every absolute value kind", () => {
+    const saved = { mode: "primes", primes: { limit: 100 }, durationS: 30 };
+    const loaded = loadSettings(memoryStore({ [SETTINGS_KEY]: JSON.stringify(saved) }));
+    expect(loaded.absolute).toEqual({
+      kinds: ["distance", "solve", "count", "min-sum", "manhattan"],
+    });
+    expect(loaded.primes).toEqual({ limit: 100 });
+  });
+
+  it("absolute settings round-trip and an invalid kind falls back to the defaults", () => {
+    const store = memoryStore();
+    const settings: StoredSettings = {
+      ...DEFAULT_SETTINGS,
+      mode: "absolute",
+      absolute: { kinds: ["count", "manhattan"] },
+    };
+    saveSettings(store, settings);
+    expect(loadSettings(store)).toEqual(settings);
+    const bad = { mode: "absolute", absolute: { kinds: ["pow"] }, durationS: 60 };
+    expect(loadSettings(memoryStore({ [SETTINGS_KEY]: JSON.stringify(bad) }))).toEqual(
+      DEFAULT_SETTINGS,
+    );
+  });
+
   it("invalid division kinds fall back to the defaults", () => {
     const saved = { arithmetic: DEFAULT_ARITHMETIC, division: { kinds: ["pow"] }, durationS: 60 };
     expect(loadSettings(memoryStore({ [SETTINGS_KEY]: JSON.stringify(saved) }))).toEqual(

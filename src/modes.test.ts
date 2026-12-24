@@ -15,8 +15,8 @@ describe("mode registry", () => {
   it("only arithmetic follows zetamac without skipping or a text keyboard", () => {
     // T07 (ADR-T07-1): estimation answers with an option number, so it also
     // uses the numeric keyboard; it still skips with Enter. T09: primes
-    // answers with a positive integer, so it does too.
-    const NUMERIC: readonly string[] = ["arithmetic", "estimation", "primes"];
+    // answers with a positive integer, so it does too. T170: so does absolute.
+    const NUMERIC: readonly string[] = ["arithmetic", "estimation", "absolute", "primes"];
     for (const id of MODE_IDS) {
       expect(MODES[id].allowSkip).toBe(id !== "arithmetic");
       expect(MODES[id].numeric).toBe(NUMERIC.includes(id));
@@ -84,6 +84,24 @@ describe("mode registry", () => {
     const item = { mode: "primes", seed: 3, params: { limit: 1000 } };
     const problem = MODES.review.generator.generate(1, { items: [item] });
     expect(problem).toEqual(MODES.primes.generator.generate(3, { limit: 1000 }));
+    expect(MODES.review.generator.check(problem, problem.answer)).toBe(true);
+  });
+
+  it("absolute is a skippable numeric mode before primes", () => {
+    expect(MODE_IDS.slice(-3)).toEqual(["absolute", "primes", "review"]);
+    expect(MODES.absolute.label).toBe("Valor absoluto");
+    expect(MODES.absolute.allowSkip).toBe(true);
+    expect(MODES.absolute.numeric).toBe(true);
+    expect(MODES.absolute.wide).toBe(false);
+    expect(MODES.absolute.parseSettings({ kinds: ["count"] })).toEqual({ kinds: ["count"] });
+    expect(MODES.absolute.parseSettings({ kinds: ["chess"] })).toBeNull();
+    expect(MODES.absolute.validate({ kinds: [] })).toEqual(["no-kind"]);
+  });
+
+  it("absolute problems can be reviewed", () => {
+    const item = { mode: "absolute", seed: 3, params: { kinds: ["solve"] } };
+    const problem = MODES.review.generator.generate(1, { items: [item] });
+    expect(problem).toEqual(MODES.absolute.generator.generate(3, { kinds: ["solve"] }));
     expect(MODES.review.generator.check(problem, problem.answer)).toBe(true);
   });
 

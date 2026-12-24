@@ -53,6 +53,7 @@ describe("sections", () => {
           "Divisão inteira",
           "Estimativa",
           "Primos",
+          "Valor absoluto",
         ],
       ],
       ["Digitação", ["Código", "Texto", "Pontos fracos", "Notebook", "Aprender"]],

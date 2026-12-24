@@ -8,6 +8,16 @@ describe("format", () => {
     expect(skillLabel("future.skill")).toBe("future.skill");
   });
 
+  it.each([
+    ["distance", "Distância"],
+    ["solve", "Equação"],
+    ["count", "Contagem"],
+    ["min-sum", "Soma mínima"],
+    ["manhattan", "Manhattan"],
+  ])("skillLabel names the absolute value skill %s", (kind, label) => {
+    expect(skillLabel(`absolute.${kind}`)).toBe(label);
+  });
+
   it("skillLabel names the primes skill", () => {
     expect(skillLabel("primes.spf")).toBe("Menor fator primo");
   });
