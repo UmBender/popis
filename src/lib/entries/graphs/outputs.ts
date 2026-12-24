@@ -15,6 +15,15 @@ export const outputs = {
   "two-sat": "x0 = 0\nx1 = 1\nx2 = 0\ninsatisfazível\n",
   "hopcroft-karp": "emparelhamento: 2\nL0 - R1\nL1 - R0\ncobertura: L0 R0\n",
   "min-cost-flow": "fluxo 3, custo 7\nsaem da fonte: 2 e 1\n",
+  "bellman-ford":
+    "0: 0, pai -1\n1: 2, pai 2\n2: 5, pai 0\n3: ciclo negativo\n4: ciclo negativo\n5: inalcançável\n",
+  "eulerian-walk":
+    "vértices: 0 1 2 3 4 2 0\ndirigido, a partir de 3: 6 arestas\ncom uma ponta solta: 0 arestas\n",
+  "block-cut-tree":
+    "bloco 0: 3 4 5\nbloco 1: 2 3\nbloco 2: 0 1 2\nbloco 3: 6\narticulações: 2 3\nnós da árvore: 6\n",
+  hungarian: "mínimo 5, colunas 1 0 2\nmáximo 11\n",
+  "virtual-tree":
+    "1 é a raiz\n2 pende de 1, aresta de 1\n3 pende de 1, aresta de 1\n4 pende de 3, aresta de 1\n5 pende de 3, aresta de 1\n",
 };
 export const checks = {
   dijkstra: {
@@ -63,6 +72,26 @@ export const checks = {
   },
   "min-cost-flow": {
     source: "5a52da25d1a4a7e5010bc538a7e7f32c03c69f4c943751d45b6e957e9e7cd709",
+    stress: "passed",
+  },
+  "bellman-ford": {
+    source: "69c42b55208ad0ca6c96195291debded9bac66843c60a72f217c94c546c9a656",
+    stress: "passed",
+  },
+  "eulerian-walk": {
+    source: "18959297aa57a9c87820fb09db11aa8b9533e1c32b5503c249baa4c2e23190c5",
+    stress: "passed",
+  },
+  "block-cut-tree": {
+    source: "b0a9de4c8f8999eabfa647c2ab78a407269eaf14a7745ca6b6f09bb7dd7415a1",
+    stress: "passed",
+  },
+  hungarian: {
+    source: "5d6c20f1740eddc6ca78e7122945c13bf7eed9396fc6eaed3e439c68536c9324",
+    stress: "passed",
+  },
+  "virtual-tree": {
+    source: "12df36f4cb62a92e1d56d7c641964c9693a12c02dfbb63180745729f4f04677d",
     stress: "passed",
   },
 } as const;
