@@ -6,6 +6,10 @@ export const outputs = {
   "count-inversions": "3\n2\n10\n",
   mo: "2\n3\n4\n1\n",
   "dnc-dp": "81\n45\n27\n",
+  "ternary-search": "2\n7\n",
+  "knuth-dp": "190\n13\n",
+  "offline-deletions": "1\n0\n1\n",
+  "lis-3d": "0 1 3 \n7\n0\n",
 };
 export const checks = {
   "binary-search": {
@@ -30,6 +34,22 @@ export const checks = {
   },
   "dnc-dp": {
     source: "724dfaf8256c1c69880785983c939168f79d14b32621120e4a6af7fdfe2510d3",
+    stress: "passed",
+  },
+  "ternary-search": {
+    source: "8066f1a5a87dd9d3a599ab9469f33ef5119d8834658d663942c5847ca553349f",
+    stress: "passed",
+  },
+  "knuth-dp": {
+    source: "a27905e3a3484f1e073efe4d9da6f849bb2bcd80ba614d6d3e547423e32decdb",
+    stress: "passed",
+  },
+  "offline-deletions": {
+    source: "4306bfbbd432cc11fe7347a03afd6a2c685556c2bf9c7d4c6e44bb50396852e1",
+    stress: "passed",
+  },
+  "lis-3d": {
+    source: "03ee1a6af94389898d3ea4968a99f1ecab6c7b46367b330b59791641ab9a1c04",
     stress: "passed",
   },
 } as const;
