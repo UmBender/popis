@@ -31,13 +31,13 @@ AllPairs floydWarshall(vector<vector<long long>> d) {
         next[i][i] = i;
     }
     // negative cycles double the sums at each step: cap them before they overflow
-    const long long floor = -(1LL << 62);
+    const long long lowest = -(1LL << 62);
     for (int k = 0; k < n; k++)
         for (int i = 0; i < n; i++) {
             if (d[i][k] == FW_INF) continue;
             for (int j = 0; j < n; j++) {
                 if (d[k][j] == FW_INF) continue;
-                long long s = max(floor, d[i][k] + d[k][j]);
+                long long s = max(lowest, d[i][k] + d[k][j]);
                 if (s < d[i][j]) d[i][j] = s, next[i][j] = next[i][k];
             }
         }

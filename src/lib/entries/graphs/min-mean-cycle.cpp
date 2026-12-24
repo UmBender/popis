@@ -15,7 +15,7 @@ optional<pair<long long, long long>> minMeanCycle(int n, const vector<tuple<int,
     for (int k = 1; k <= n; k++)
         for (auto [u, v, w] : edges)
             if (walk[k - 1][u] != none) walk[k][v] = min(walk[k][v], walk[k - 1][u] + w);
-    auto less = [](pair<long long, long long> a, pair<long long, long long> b) {
+    auto below = [](pair<long long, long long> a, pair<long long, long long> b) {
         return (__int128)a.first * b.second < (__int128)b.first * a.second;
     };
     optional<pair<long long, long long>> best;
@@ -25,9 +25,9 @@ optional<pair<long long, long long>> minMeanCycle(int n, const vector<tuple<int,
         for (int k = 1; k < n; k++) {
             if (walk[k][v] == none) continue;
             pair<long long, long long> mean{walk[n][v] - walk[k][v], n - k};
-            if (less(worst, mean)) worst = mean;
+            if (below(worst, mean)) worst = mean;
         }
-        if (!best || less(worst, *best)) best = worst;
+        if (!best || below(worst, *best)) best = worst;
     }
     if (best) {
         long long g = gcd(best->first, best->second);

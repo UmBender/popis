@@ -101,11 +101,11 @@ export const checks = {
     stress: "passed",
   },
   "floyd-warshall": {
-    source: "fb15ffb99e5786e91264f9b63148fa0d3f5a434edd90a439f1ddb00fbab09162",
+    source: "b7a5a435a935c5d49d546d5d990de45f883b9634f99b2526a0deab27888ad6ca",
     stress: "passed",
   },
   "min-mean-cycle": {
-    source: "1142a2352f5fee4999231ed92d97a3e5d8b2ce20badb9b9bcf38b2f2c08ed53a",
+    source: "f145c15d4ad0525ba146c7753ccd29b858ac8bab3a114b052670b069af2ff0fc",
     stress: "passed",
   },
   "functional-graph": {
