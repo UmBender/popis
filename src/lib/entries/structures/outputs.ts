@@ -50,7 +50,7 @@ export const checks = {
     stress: "passed",
   },
   treap: {
-    source: "9c41de6fdab40e72b44e4aef6bd097f55333532c4f74caf53107b1a9bdc21178",
+    source: "ede72c79e5c59b2816274ba07ba51e2da5987a7afea609ebd0e66943db2ffbab",
     stress: "passed",
   },
   "line-container": {

@@ -85,17 +85,20 @@ template <class T = long long> struct Treap {
         unused.push_back(x);
         root = merge(a, c);
     }
-    void reverse(int l, int r) {
+    // the tree cut into before l, [l, r) and from r on
+    array<int, 3> cut(int l, int r) {
         int a, b, m, c;
         split(root, l, a, b);
         split(b, r - l, m, c);
+        return {a, m, c};
+    }
+    void reverse(int l, int r) {
+        auto [a, m, c] = cut(l, r);
         t[m].flip ^= true;
         root = merge(a, merge(m, c));
     }
     T sum(int l, int r) {
-        int a, b, m, c;
-        split(root, l, a, b);
-        split(b, r - l, m, c);
+        auto [a, m, c] = cut(l, r);
         T res = t[m].total;
         root = merge(a, merge(m, c));
         return res;
