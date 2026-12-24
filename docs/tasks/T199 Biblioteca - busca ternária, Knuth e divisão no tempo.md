@@ -144,3 +144,7 @@ Sem passo de modelos: os tipos vêm da T144.
   em `binary-search`.
 - **2026-12-24.** UNATTENDED CHOICE: em `offline-deletions`, os eventos são
   pares (caractere, chave), e a consulta recebe o índice do evento.
+- **2026-12-24.** Fase 1 concluída: spec e testes que falham (26 vermelhos em
+  `techniques.test.ts`, pela ausência dos verbetes; typecheck e lint limpos).
+  Sem passo de modelos (tipos da T144); os estresses entram com cada verbete no
+  passo de comportamento.
