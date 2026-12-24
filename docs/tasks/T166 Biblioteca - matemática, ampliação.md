@@ -1,7 +1,7 @@
 ---
 id: T166
 title: Biblioteca - matemática, ampliação
-status: todo
+status: in-progress
 branch: task/T166-library-math-2
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -32,8 +32,28 @@ Origem: *Ampliação de 2026-12-23* em
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca.
-  *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada e com 5 linhas a
-  mais, e `T166 AC-1 entry %s defines its template`.
+
+  Assinaturas fixadas:
+
+  - `struct XorBasis` sobre `uint64_t`: `bool insert(x)`, `bool contains(x) const`,
+    `uint64_t maxXor(uint64_t x = 0) const`, `int rank() const` e
+    `uint64_t kth(uint64_t k) const`, com `0 ≤ k < 2^rank`.
+  - `template <class T> struct LinearSolution` com `int rank`, `bool ok`
+    (há solução), `vector<T> x` e `vector<vector<T>> basis`;
+    `LinearSolution<T> solveLinear(vector<vector<T>> a, vector<T> b)`, com `a`
+    de `n` linhas e `m` colunas (`n = 0` dá `m = 0`). Sem solução, `ok` é falso
+    e `x` fica vazio; `rank` e `basis` continuam os de `a`.
+  - `long long discreteLog(long long a, long long b, long long m)`: `a` e `b`
+    são reduzidos módulo `m`.
+  - `void fft(vector<complex<double>> &a, bool invert)` e
+    `vector<double> fftConv(const vector<double> &a, const vector<double> &b)`:
+    tamanho `n + m − 1`, ou vazio se uma entrada é vazia.
+  - `vector<long long> xorConv(vector<long long> a, vector<long long> b)`: as
+    duas do mesmo tamanho, potência de 2 (ou vazias).
+  *Teste:* `src/lib/entries/math/math.test.ts` — `math holds the fourteen
+  entries in page order` (a lista do grupo, renomeada e com 5 linhas a mais),
+  `math templates bring the code they require`,
+  `T166 AC-1 entry %s defines its template`.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -46,7 +66,8 @@ Origem: *Ampliação de 2026-12-23* em
 
   *Teste:* `src/lib/entries.test.ts` — `every library entry passes the rubric`,
   `every library .cpp starts with the MIT SPDX line`; `src/lib/entries/math/math.test.ts` —
-  `T166 AC-2 entry %s has a visual that fits 390 px` (só para diagramas).
+  `T166 AC-2 entry %s has a visual that fits 390 px` (todo verbete tem um
+  visual; a largura só vale para diagramas).
 - **AC-3** — **Estresse e saída:** cada verbete tem
   `src/lib/stress/math/<id>.cpp`, escrito no popis com o `test.h`, contra uma
   solução ingênua independente e com seed fixa:
@@ -98,3 +119,7 @@ Sem passo de modelos: os tipos vêm da T144.
 
 - **2026-12-23.** Nota criada a pedido do dono: código do zero, com a similaridade
   conferida só na integração.
+- **2026-12-24.** Spec fechado no batch. UNATTENDED CHOICE: a forma de
+  `LinearSolution` (`rank`, `ok`, `x`, `basis`) e as assinaturas do AC-1, que a
+  nota não fixava. Sem passo de modelos. A AC-4 não ganha teste próprio sobre a
+  lista pendente, porque a integração apaga `pending/T166.ts`.
