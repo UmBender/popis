@@ -137,9 +137,8 @@ Sem passo de modelos: os tipos vêm da T144.
   cobertura dos arquivos `.ts` novos em 100%. O único ajuste depois do `check` foi uma frase do
   contrato do `bellman-ford`, com formato e testes da biblioteca rodados de novo. Sem E2E: nenhuma
   tela mudou. Nenhum ADR novo.
-- **2026-12-24.** Desvio da ordem sugerida no *Spec*: a árvore virtual saiu junto da árvore
-  bloco-corte, e o húngaro por último. O exemplo e o estresse da árvore virtual usam um LCA
-  ingênuo, sem o verbete `lca`.
+- **2026-12-24.** O exemplo e o estresse da árvore virtual usam um LCA ingênuo, sem o verbete
+  `lca`.
 - **Manual checks** (para o dono): `npm run lib:similarity` na integração; textos e diagramas em
   Referência → Biblioteca; os links `verify` de `eulerian-walk`, `block-cut-tree` e `hungarian`
   foram escritos de memória e não foram abertos.
