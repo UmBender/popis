@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { layoutDiagram } from "../../../ref/visualLayout";
 import { libraryEntries } from "../../entries";
 
 const group = libraryEntries.filter((e) => e.group === "techniques");
@@ -7,13 +8,14 @@ const code = (id: string) => entry(id)?.code ?? "";
 const example = (id: string) => entry(id)?.example.code ?? "";
 
 describe("library techniques", () => {
-  it("techniques hold binary search, LIS, knapsack, inversions and Mo in order", () => {
+  it("techniques hold binary search, LIS, knapsack, inversions, Mo and D&C DP in order", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["binary-search", "algorithm", "dsa/binary-search.cpp"],
       ["lis", "algorithm", "dsa/lis.cpp"],
       ["knapsack", "algorithm", "popis"],
       ["count-inversions", "algorithm", "popis"],
       ["mo", "algorithm", "dsa/mo-queries.cpp"],
+      ["dnc-dp", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -57,5 +59,23 @@ describe("library techniques", () => {
 
   it("Mo example prints the distinct values of each range", () => {
     expect(entry("mo")?.output).toBe("2\n3\n4\n1\n");
+  });
+
+  it.each(["dnc-dp"])("T169 AC-1 entry %s defines its template", (id) => {
+    expect(entry(id)).toMatchObject({ stress: `techniques/${id}.cpp` });
+    expect(code(id)).toContain("long long dncDp(int n, int k, F cost)");
+    expect(code(id).match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    expect(example(id)).toContain("dncDp(");
+  });
+
+  it.each(["dnc-dp"])("T169 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
   });
 });
