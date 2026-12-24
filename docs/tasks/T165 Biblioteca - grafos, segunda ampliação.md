@@ -1,7 +1,7 @@
 ---
 id: T165
 title: Biblioteca - grafos, segunda ampliação
-status: todo
+status: in-progress
 branch: task/T165-library-graphs-3
 depends_on: [T163]
 adrs: [ADR-T163-1]
@@ -32,8 +32,27 @@ Origem: *Ampliação de 2026-12-23* em
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca.
-  *Teste:* `src/lib/entries/graphs/graphs.test.ts` — a lista do grupo, renomeada e com 5 linhas a
-  mais, e `T165 AC-1 entry %s defines its template`.
+  Assinaturas:
+
+  - `BellmanFord bellmanFord(int n, const vector<array<long long, 3>> &edges, int s)`, arestas
+    `{u, v, peso}`; campos `dist` e `par` (vértice pai; `-1` na origem e nos inalcançáveis; sem
+    garantia nos vértices de ciclo negativo). `dist` vale `LLONG_MAX` se inalcançável e
+    `LLONG_MIN` se alcançado por ciclo negativo.
+  - `vector<int> eulerianWalk(int n, const vector<pair<int, int>> &edges, bool directed, int start)`:
+    o passeio começa em `start` (fechado ou aberto); sem arestas, devolve vazio.
+  - `BlockCutTree(const vector<vector<int>> &g)`, lista de adjacência; campos `cut`
+    (articulação ou não), `blocks` (vértices de cada bloco), `tree` (nós `0..B-1` são os blocos,
+    os demais as articulações) e `id` (nó da árvore de cada vértice: o da articulação, ou o do
+    único bloco).
+  - `pair<long long, vector<int>> hungarian(const vector<vector<long long>> &a)`; sem linhas,
+    `{0, {}}`.
+  - `pair<vector<int>, vector<int>> virtualTree(vector<int> vs, const vector<int> &tin, F lca)`:
+    vértices em ordem de `tin` e o vértice pai de cada um (`-1` na raiz); repetidos em `vs`
+    contam uma vez; `vs` vazio devolve vazio.
+
+  *Teste:* `src/lib/entries/graphs/graphs.test.ts` — `graphs hold the seventeen entries in page
+  order`, `T165 AC-1 entry %s defines its template` e `T165 AC-1 virtual-tree template embeds
+  no lca`.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -46,7 +65,8 @@ Origem: *Ampliação de 2026-12-23* em
 
   *Teste:* `src/lib/entries.test.ts` — `every library entry passes the rubric`,
   `every library .cpp starts with the MIT SPDX line`; `src/lib/entries/graphs/graphs.test.ts` —
-  `T165 AC-2 entry %s has a visual that fits 390 px` (só para diagramas).
+  `T165 AC-2 entry %s has a visual that fits 390 px` (a largura vale só para diagramas),
+  `T165 AC-2 entry %s is complete for its archetype` e `T165 AC-2 entry %s text covers %s`.
 - **AC-3** — **Estresse e saída:** cada verbete tem
   `src/lib/stress/graphs/<id>.cpp`, escrito no popis com o `test.h`, contra uma
   solução ingênua independente e com seed fixa:
@@ -104,3 +124,6 @@ Sem passo de modelos: os tipos vêm da T144.
 
 - **2026-12-23.** Nota criada a pedido do dono: código do zero, com a similaridade
   conferida só na integração.
+- **2026-12-24.** UNATTENDED CHOICE: assinaturas do AC-1 (sentinelas `LLONG_MAX`/`LLONG_MIN` no
+  Bellman-Ford; `start` obrigatório no caminho euleriano; `id` da árvore bloco-corte; pai como
+  vértice na árvore virtual).
