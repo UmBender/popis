@@ -228,4 +228,9 @@ export const ALLOWED: readonly AllowedCase[] = [
     reason:
       "the shared n-grams are the usual segment tree over time and the rollback DSU; released by the owner at the integration of T199",
   },
+  {
+    id: "fenwick-2d-offline",
+    reason:
+      "the shared n-grams are the sort and unique idiom of coordinate compression, once for xs and once for each ys; released by the owner at the integration of T174",
+  },
 ];
