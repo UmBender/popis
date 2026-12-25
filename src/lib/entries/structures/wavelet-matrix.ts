@@ -23,19 +23,17 @@ export const waveletMatrix: LibraryDraft = {
   visuals: [
     {
       kind: "diagram",
-      title: "Os níveis de 2 1 3 0",
+      title: "Os níveis de 2 0 1",
       caption:
         "Cada nível separa pelo bit seguinte, zeros antes, sem mudar a ordem dentro de cada lado. A consulta desce um nível por bit e só conta zeros.",
       diagram: {
         type: "tree",
         nodes: [
-          { id: "1", label: "2 1 3 0" },
-          { id: "2", label: "1 0", parent: "1", side: "left" },
-          { id: "3", label: "2 3", parent: "1", side: "right" },
+          { id: "1", label: "2 0 1" },
+          { id: "2", label: "0 1", parent: "1", side: "left" },
+          { id: "3", label: "2", parent: "1", side: "right" },
           { id: "4", label: "0", parent: "2", side: "left" },
           { id: "5", label: "1", parent: "2", side: "right" },
-          { id: "6", label: "2", parent: "3", side: "left" },
-          { id: "7", label: "3", parent: "3", side: "right" },
         ],
       },
     },

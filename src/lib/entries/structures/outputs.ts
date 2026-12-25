@@ -28,6 +28,7 @@ export const outputs = {
   "wavelet-matrix": "1 9\n4\n2\n4 9\n",
   "wavelet-rectangle": "70\n35\n80\n",
   "persistent-treap": "abcde cdeab cdeabde\nd 14\n",
+  "static-cht": "5 2 7\n-inf: -1x + 0\n-1: 0x + 2\n3: 1x + 0\n",
 };
 export const checks = {
   dsu: {
@@ -140,6 +141,10 @@ export const checks = {
   },
   "persistent-treap": {
     source: "97cb82fb5b17042614e839bcda0de7816fbd87670c24bbb9583b8aeafc2847cc",
+    stress: "passed",
+  },
+  "static-cht": {
+    source: "14b133780fcc15c7f79d6e94a3e5a17b52a95054020a4c83244b70bc79b128a5",
     stress: "passed",
   },
 } as const;
