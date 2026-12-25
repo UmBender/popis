@@ -33,6 +33,7 @@ export const outputs = {
   "kd-tree": "1 5\n3 18\n",
   "planar-faces": "0 1 2 | 2A = 16\n0 2 3 | 2A = 16\n0 3 2 4 2 1 | 2A = -32\n",
   delaunay: "014 043 124 234 \n8\n",
+  "point-3d": "0\n0 0 2\n6 3 2\n4 3\n3.000 1.000 2.000\n0.577 0.577 0.577\n",
 };
 export const checks = {
   point: {
@@ -153,6 +154,10 @@ export const checks = {
   },
   delaunay: {
     source: "a80603bad99099911248567378e18a866f6d1f9f23f5ac8b4a3df8ff930c9208",
+    stress: "passed",
+  },
+  "point-3d": {
+    source: "21be016a58af81c4f877b7bf61a650c042633d7fb5fd6c4a76415a9b88c4982b",
     stress: "passed",
   },
 } as const;

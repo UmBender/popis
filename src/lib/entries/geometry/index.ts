@@ -29,6 +29,7 @@ import { rectangleUnion } from "./rectangle-union";
 import { manhattanMstEntry } from "./manhattan-mst";
 import { kdTree } from "./kd-tree";
 import { planarFacesEntry } from "./planar-faces";
+import { point3dEntry } from "./point-3d";
 
 export const entries: readonly LibraryDraft[] = [
   point,
@@ -61,4 +62,5 @@ export const entries: readonly LibraryDraft[] = [
   kdTree,
   planarFacesEntry,
   delaunayEntry,
+  point3dEntry,
 ];
