@@ -120,8 +120,8 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T188): specify library math 8`
-- [ ] tests — `test(T188): add failing tests for library math 8`
+- [x] spec — `docs(T188): specify library math 8`
+- [x] tests — `test(T188): add failing tests for library math 8`
 - [ ] behaviour — `feat(T188): implement library math 8`
 - [ ] quality — `chore(T188): polish library math 8`
 - [ ] docs — `docs(T188): record library math 8 log`
@@ -138,3 +138,6 @@ Sem passo de modelos: os tipos vêm da T144.
   só `subsetConvolution(a, b)`, e assim o mesmo código serve para `long long`
   e para um inteiro modular como o `ModInt`.
 - **2026-12-25.** UNATTENDED CHOICE: `inverse` vale `false` por padrão.
+- **2026-12-25.** Sem commit de modelos: os tipos vêm da T144. Falta: os três
+  verbetes (`subset-zeta`, `divisor-zeta`, `subset-convolution`), qualidade e
+  docs.
