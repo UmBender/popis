@@ -1,7 +1,7 @@
 ---
 id: T188
 title: Biblioteca - transformadas de subconjuntos e divisores
-status: in-progress
+status: review
 branch: task/T188-library-math-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -122,9 +122,9 @@ fica vazio.
 
 - [x] spec — `docs(T188): specify library math 8`
 - [x] tests — `test(T188): add failing tests for library math 8`
-- [ ] behaviour — `feat(T188): implement library math 8`
-- [ ] quality — `chore(T188): polish library math 8`
-- [ ] docs — `docs(T188): record library math 8 log`
+- [x] behaviour — `feat(T188): implement library math 8`
+- [x] quality — `chore(T188): polish library math 8`
+- [x] docs — `docs(T188): record library math 8 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -141,3 +141,13 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** Sem commit de modelos: os tipos vêm da T144. Falta: os três
   verbetes (`subset-zeta`, `divisor-zeta`, `subset-convolution`), qualidade e
   docs.
+- **2026-12-25.** Os três verbetes entraram num só commit de comportamento.
+  Estresses com ASan/UBSan e `npm run lib:oracle -- math` verdes; `npm run
+  check` verde no commit de comportamento (7339 testes, 2 pulados). O passo de
+  qualidade só simplificou o laço do crivo em `divisor-zeta`, com o oráculo
+  rodado de novo e os testes da biblioteca verdes. Cobertura de 100% em
+  `src/lib/entries/math/`. Nenhuma tela mudou, então sem E2E. Os três ids
+  estão em `src/lib/guard/pending/T188.ts`; a similaridade fica para a
+  integração. Os diagramas são tabelas de passos, sem largura a medir.
+- **2026-12-25.** Verificação manual pendente: abrir os três verbetes na
+  biblioteca em 390 px e conferir as tabelas e o texto.
