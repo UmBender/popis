@@ -1,4 +1,9 @@
 import type { LibraryDraft } from "../../model";
+import { dsuPotential } from "./dsu-potential";
+import { dsuRange } from "./dsu-range";
+import { intervalSet } from "./interval-set";
+import { intervalMap } from "./interval-map";
+import { monoidDeque } from "./monoid-deque";
 import { dsu } from "./dsu";
 import { dsuRollback } from "./dsu-rollback";
 import { fenwick2d } from "./fenwick-2d";
@@ -23,4 +28,9 @@ export const entries: readonly LibraryDraft[] = [
   fenwick2d,
   treap,
   lineContainer,
+  dsuPotential,
+  dsuRange,
+  intervalSet,
+  intervalMap,
+  monoidDeque,
 ];
