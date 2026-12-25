@@ -129,3 +129,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** Sem passo de modelos: os tipos das entradas vêm da T144.
   Falta: o commit de comportamento de `delaunay` (verbete, exemplo, estresse,
   saídas, `guard/pending/T197.ts`), qualidade e docs.
+- **2026-12-25.** Qualidade: `npm run check` verde (416 arquivos, 7330 testes,
+  2 pulados) e nada a refatorar. Com 400 mil pontos a triangulação leva menos
+  de meio segundo, e a lista livre mantém a memória em O(n).
