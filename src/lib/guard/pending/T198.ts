@@ -1,1 +1,1 @@
-export const pending = ["point-3d"];
+export const pending = ["point-3d", "polyhedron-volume"];

@@ -30,6 +30,7 @@ import { manhattanMstEntry } from "./manhattan-mst";
 import { kdTree } from "./kd-tree";
 import { planarFacesEntry } from "./planar-faces";
 import { point3dEntry } from "./point-3d";
+import { polyhedronVolumeEntry } from "./polyhedron-volume";
 
 export const entries: readonly LibraryDraft[] = [
   point,
@@ -63,4 +64,5 @@ export const entries: readonly LibraryDraft[] = [
   planarFacesEntry,
   delaunayEntry,
   point3dEntry,
+  polyhedronVolumeEntry,
 ];
