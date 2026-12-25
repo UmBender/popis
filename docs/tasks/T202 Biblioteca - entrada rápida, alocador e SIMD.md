@@ -1,7 +1,7 @@
 ---
 id: T202
 title: Biblioteca - entrada rápida, alocador e SIMD
-status: todo
+status: in-progress
 branch: task/T202-library-infra-2
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -28,8 +28,37 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: baixa.
   | `simd-loops` | `infra` | os `#pragma GCC target` e `optimize` e um laço de soma e outro de máximo com intrínsecos AVX2, com o resto do vetor |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas exatas:
+
+  ```cpp
+  // fast-input
+  struct FastInput {
+      FastInput(FILE *in = stdin);
+      bool done();          // pula os brancos; true se não sobrou nada
+      long long readInt();  // '-' opcional; vale até LLONG_MIN
+      string readWord();    // vazia no fim da entrada
+  };
+
+  // bump-allocator
+  constexpr size_t BUMP_BYTES = 1 << 26;
+  void *bumpAlloc(size_t bytes, size_t align);  // lança bad_alloc se não couber
+  template <class T> struct BumpAllocator {
+      using value_type = T;
+      T *allocate(size_t n);
+      void deallocate(T *, size_t);  // não faz nada
+  };
+  template <class T> struct SmallPtr {
+      SmallPtr(T *p = nullptr);  // p nulo ou dentro do bloco
+      T &operator*() const;
+      T *operator->() const;
+      explicit operator bool() const;
+  };
+
+  // simd-loops
+  long long simdSum(const int *a, int n);  // 0 se n == 0
+  int simdMax(const int *a, int n);        // INT_MIN se n == 0
+  ```
+
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 3 linhas a mais, e `T202 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -118,3 +147,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- 2026-12-25 — UNATTENDED CHOICE: o bloco do `bump-allocator` tem 64 MiB
+  (`BUMP_BYTES = 1 << 26`) e, cheio, lança `bad_alloc`.
+- 2026-12-25 — UNATTENDED CHOICE: `simdMax` de vetor vazio devolve `INT_MIN`;
+  `FastInput::done()` é quem diz que a entrada acabou.
