@@ -140,3 +140,8 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Os testes de
+  `math.test.ts` falham porque os 5 verbetes ainda não existem.
+- **2026-12-24.** `UNATTENDED CHOICE:` `fractionBinarySearch` devolve `(1, 0)`
+  quando nem `1/1` cumpre o predicado; `bestApproximation` não promete qual
+  fração sai num empate de distância; `primesUpTo(n)` inclui `n`.
