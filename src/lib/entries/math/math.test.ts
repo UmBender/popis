@@ -404,6 +404,59 @@ const TRANSFORMS_TEXT = [
   ["subset-convolution", /`subset-zeta`/],
 ] as const;
 
+/** The entries of T189, their signatures and the calls of their examples. */
+const OPTIMIZATION = [
+  [
+    "simplex",
+    "math",
+    [
+      "struct Simplex {",
+      "Simplex(const vector<vector<double>>& a, const vector<double>& b, const vector<double>& c)",
+      "double solve(vector<double>& x)",
+    ],
+    ["Simplex", ".solve("],
+  ],
+  [
+    "golden-section-search",
+    "math",
+    ["double goldenSectionSearch(double lo, double hi, F f)"],
+    ["goldenSectionSearch("],
+  ],
+  [
+    "hill-climbing",
+    "math",
+    ["array<double, D> hillClimb(F f, array<double, D> start, double step, double eps)"],
+    ["hillClimb("],
+  ],
+  [
+    "simpson-integration",
+    "math",
+    [
+      "double integrate(F f, double a, double b, int n)",
+      "double integrateAdaptive(F f, double a, double b, double eps, int depth = 40)",
+    ],
+    ["integrate(", "integrateAdaptive("],
+  ],
+] as const;
+
+const OPTIMIZATION_TEXT = [
+  ["simplex", /minimiz/i],
+  ["simplex", /igualdade/i],
+  ["simplex", /negativo[\s\S]{0,80}fase 1/i],
+  ["simplex", /cicl[\s\S]{0,80}degenerad|degenerad[\s\S]{0,80}cicl/i],
+  ["simplex", /não[^.]{0,40}inteir/i],
+  ["golden-section-search", /platô/i],
+  ["golden-section-search", /√(eps|ε)/],
+  ["golden-section-search", /`ternary-search`/],
+  ["hill-climbing", /convex/i],
+  ["hill-climbing", /vários pontos/i],
+  ["hill-climbing", /mediana geométrica/i],
+  ["simpson-integration", /grau[\s\S]{0,10}\b3\b/i],
+  ["simpson-integration", /picos? estreitos?/i],
+  ["simpson-integration", /descontinuidade/i],
+  ["simpson-integration", /a > b[\s\S]{0,40}sinal/i],
+] as const;
+
 const ALL = [
   ...ENTRIES,
   ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const),
@@ -413,6 +466,7 @@ const ALL = [
   ...RECURRENCES.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...SERIES.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...TRANSFORMS.map(([id, archetype]) => [id, "popis", archetype] as const),
+  ...OPTIMIZATION.map(([id, archetype]) => [id, "popis", archetype] as const),
 ];
 
 const IDS = ALL.map(([id]) => id);
@@ -459,6 +513,10 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "subset-zeta": ["void subsetSum(", "void supersetSum(", "> orConv(", "> andConv("],
   "divisor-zeta": ["void divisorSum(", "void multipleSum(", "> gcdConv(", "> lcmConv("],
   "subset-convolution": ["> subsetConvolution("],
+  simplex: ["struct Simplex {"],
+  "golden-section-search": ["double goldenSectionSearch("],
+  "hill-climbing": ["> hillClimb("],
+  "simpson-integration": ["double integrate(", "double integrateAdaptive("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
@@ -469,7 +527,7 @@ const textOf = (id: string) => {
 };
 
 describe("library math", () => {
-  it("math holds the forty entries in page order", () => {
+  it("math holds the forty-four entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
   });
 
@@ -676,6 +734,37 @@ describe("library math", () => {
   });
 
   it.each(TRANSFORMS_TEXT)("T188 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(OPTIMIZATION)(
+    "T189 AC-1 entry %s defines its template",
+    (id, archetype, declarations, calls) => {
+      const entry = math().find((e) => e.id === id);
+
+      expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+      for (const declaration of declarations) {
+        expect(entry!.code).toContain(declaration);
+      }
+      for (const call of calls) {
+        expect(entry!.example.code).toContain(call);
+      }
+      expect(entry!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(OPTIMIZATION)("T189 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(OPTIMIZATION_TEXT)("T189 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 
