@@ -134,8 +134,8 @@ fica vazio.
 
 - [x] spec — `docs(T176): specify library structures 7`
 - [x] tests — `test(T176): add failing tests for library structures 7`
-- [ ] behaviour — `feat(T176): implement library structures 7`
-- [ ] quality — `chore(T176): polish library structures 7`
+- [x] behaviour — `feat(T176): implement library structures 7`
+- [x] quality — `chore(T176): polish library structures 7`
 - [ ] docs — `docs(T176): record library structures 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
@@ -148,3 +148,9 @@ Sem passo de modelos: os tipos vêm da T144.
 - 2026-12-25 — Fase 1 (passos 1–3): spec e testes vermelhos, 27 falhas em
   `src/lib/outputs.test.ts`, todas porque os verbetes ainda não existem. Sem
   passo de modelos: os tipos vêm da T144.
+- 2026-12-25 — Fase 2 (passos 5 e 6): os 5 verbetes, os estresses e
+  `pending/T176.ts`; `npm run lib:oracle -- structures` verde. Os diagramas de
+  memória ficaram com 3 células, o máximo que cabe em 390 px. Sem links
+  `verify`, que são opcionais. Qualidade sem mudança de código: cobertura de
+  100% nos `.ts` alterados e `npm run check` verde (416 arquivos, 7964 testes,
+  2 pulados). Sem E2E: nenhuma tela mudou.
