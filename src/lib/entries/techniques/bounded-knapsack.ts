@@ -13,7 +13,7 @@ export const boundedKnapsack: LibraryDraft = {
   code,
   when: "Escolher itens com um número limitado de cópias cada, com capacidade pequena o bastante para ser índice. A fila monótona, uma por resto de `c` módulo o peso, tira o fator da quantidade.",
   whenNot:
-    "Com um de cada, use `knapsack`; com cópias ilimitadas, percorra `c` para cima. Se só importa se o peso é alcançável, use uma técnica de soma de subconjunto.",
+    "Com um de cada, use `knapsack`; com cópias ilimitadas, percorra `c` para cima. Se só importa se o peso é alcançável, use `subset-sum-bitset` ou `bounded-subset-sum`.",
   io: "Entrada: itens `{peso, valor, quantidade}` com peso e quantidade `>= 0`, valor de qualquer sinal, e `cap >= 0`.\nSaída: `dp[c]` é o maior valor com peso exato `c`; para peso até `c`, tome o máximo de `dp[0..c]`.\nBordas: peso inatingível vale `UNREACHABLE` (`LLONG_MIN`); item de peso 0 e valor positivo entra com todas as cópias.\nEfeitos: nenhum.",
   complexity: { time: "O(n · cap)", memory: "O(cap)" },
   example: { title: "Dois de peso 3 e um de peso 4, capacidade 8", code: example },

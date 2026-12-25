@@ -16,11 +16,12 @@ static vector<ll> naive(const vector<Item> &items, int cap) {
 
 int main() {
     CHECK_EQ(boundedKnapsack({}, 0), vector<ll>{0});
-    CHECK_EQ(boundedKnapsack({{2, 7, 0}}, 3), (vector<ll>{0, UNREACHABLE, UNREACHABLE, UNREACHABLE}));
-    CHECK_EQ(boundedKnapsack({{0, 5, 3}}, 1), (vector<ll>{15, UNREACHABLE}));
+    const ll no = UNREACHABLE;
+    CHECK_EQ(boundedKnapsack({{2, 7, 0}}, 3), (vector<ll>{0, no, no, no}));
+    CHECK_EQ(boundedKnapsack({{0, 5, 3}}, 1), (vector<ll>{15, no}));
     CHECK_EQ(boundedKnapsack({{0, -5, 3}}, 0), vector<ll>{0});
-    CHECK_EQ(boundedKnapsack({{1, -2, 2}}, 3), (vector<ll>{0, -2, -4, UNREACHABLE}));
-    CHECK_EQ(boundedKnapsack({{2000000000, 1, 5}}, 1), (vector<ll>{0, UNREACHABLE}));
+    CHECK_EQ(boundedKnapsack({{1, -2, 2}}, 3), (vector<ll>{0, -2, -4, no}));
+    CHECK_EQ(boundedKnapsack({{2000000000, 1, 5}}, 1), (vector<ll>{0, no}));
     for (int it = 0; it < 20000; it++) {
         vector<Item> items(test::rnd(0, 7));
         for (Item &item : items)

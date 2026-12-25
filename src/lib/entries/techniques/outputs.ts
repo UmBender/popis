@@ -64,7 +64,7 @@ export const checks = {
     stress: "passed",
   },
   "bounded-knapsack": {
-    source: "f966aeecf095040936e2c5004f57dfb62e78d1b424179f25479cbded67ce668e",
+    source: "f5655250c98ce1120945e500fcc39344f79dcd53d413f750d2ac368af2b8d626",
     stress: "passed",
   },
 } as const;
