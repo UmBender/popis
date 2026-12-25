@@ -1,4 +1,8 @@
 import type { LibraryDraft } from "../../model";
+import { polynomial } from "./polynomial";
+import { polynomialRoots } from "./polynomial-roots";
+import { powerSeries } from "./power-series";
+import { bostanMoriEntry } from "./bostan-mori";
 import { modint } from "./modint";
 import { powMod } from "./pow-mod";
 import { modInverse } from "./mod-inverse";
@@ -67,4 +71,8 @@ export const entries: readonly LibraryDraft[] = [
   lagrangePolynomial,
   berlekampMasseyEntry,
   linearRecurrenceEntry,
+  polynomial,
+  polynomialRoots,
+  powerSeries,
+  bostanMoriEntry,
 ];
