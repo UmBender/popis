@@ -1,7 +1,7 @@
 ---
 id: T182
 title: Biblioteca - árvores
-status: todo
+status: review
 branch: task/T182-library-graphs-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -28,6 +28,46 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `reroot-dp` | `algorithm` | `reroot<T>(g, merge, e, addVertex, addEdge)`: a resposta da DP para cada vértice como raiz, em O(n) |
   | `kruskal-tree` | `algorithm` | `KruskalTree(n, arestas)`: a árvore de reconstrução, com pai, filhos, peso e número de folhas de cada nó, e o peso da árvore geradora mínima |
   | `tree-isomorphism` | `algorithm` | `TreeIsomorphism`: `classify(g, raiz)` dá a classe de cada subárvore enraizada, comparável entre árvores da mesma instância, e `isomorphic(g, h)` para árvores sem raiz |
+
+  Assinaturas em C++:
+
+  ```cpp
+  pair<long long, vector<int>> treeDiameter(const vector<vector<pair<int, long long>>> &g);
+
+  vector<int> treeMatching(const vector<vector<int>> &g);
+
+  template <class T, class Merge, class AddVertex, class AddEdge>
+  vector<T> reroot(const vector<vector<int>> &g, Merge merge, const T &e,
+                   AddVertex addVertex, AddEdge addEdge);
+
+  struct KruskalTree {
+      vector<int> par, leaves;
+      vector<array<int, 2>> child;
+      vector<long long> weight;
+      long long total;
+      KruskalTree(int n, const vector<tuple<int, int, long long>> &edges);
+  };
+
+  struct TreeIsomorphism {
+      vector<int> classify(const vector<vector<int>> &g, int root);
+      bool isomorphic(const vector<vector<int>> &g, const vector<vector<int>> &h);
+  };
+  ```
+
+  - `g` é sempre simétrico, sem laços nem arestas repetidas.
+  - `treeDiameter`: `g` é uma árvore; o caminho vem em ordem, de uma ponta à
+    outra. Sem vértices: `{0, {}}`; um vértice: `{0, {0}}`.
+  - `treeMatching` e `reroot` aceitam floresta. Em `reroot`, a DP de `v` vindo
+    de `p` é `addVertex(acc, v)`, com `acc` igual a `e` combinado por
+    `merge(acc, addEdge(dp(u, v), v, u))` para cada vizinho `u != p`, na ordem
+    de `g[v]`; a resposta de `v` usa todos os vizinhos.
+  - `KruskalTree`: os nós `0..n-1` são as folhas (os vértices) e os internos
+    vêm depois, em ordem não decrescente de peso. `par` é `-1` nas raízes;
+    `child` é `{-1, -1}` e `weight` é 0 nas folhas; `total` é o peso da floresta
+    geradora mínima. Laços são ignorados.
+  - `classify` devolve a classe de cada vértice (`-1` se `root` não o alcança);
+    classes iguais, na mesma instância, são subárvores isomorfas. `isomorphic`
+    compara duas árvores; duas árvores vazias são isomorfas.
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
@@ -107,11 +147,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T182): specify graph algorithms 9`
-- [ ] tests — `test(T182): add failing tests for graph algorithms 9`
-- [ ] behaviour — `feat(T182): implement graph algorithms 9`
-- [ ] quality — `chore(T182): polish graph algorithms 9`
-- [ ] docs — `docs(T182): record graph algorithms 9 log`
+- [x] spec — `docs(T182): specify graph algorithms 9`
+- [x] tests — `test(T182): add failing tests for graph algorithms 9`
+- [x] behaviour — `feat(T182): implement graph algorithms 9`
+- [x] quality — `chore(T182): polish graph algorithms 9`
+- [x] docs — `docs(T182): record graph algorithms 9 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -120,3 +160,15 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: `treeMatching` e `reroot` aceitam
+  floresta; `treeDiameter` pede árvore; na árvore de Kruskal as folhas têm peso
+  0 e os laços são ignorados.
+- **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Falta, na ordem:
+  `tree-diameter`, `tree-matching`, `reroot-dp`, `kruskal-tree`,
+  `tree-isomorphism`, e depois qualidade e docs.
+- **2026-12-25.** Os 5 verbetes, os 5 estresses e `pending/T182.ts` entraram num
+  commit; `npm run lib:oracle -- graphs` e `npm run check` verdes. Nenhum ADR
+  novo e nenhum desvio do spec. A cobertura dos `.ts` novos é total; nenhuma
+  tela mudou, então o E2E não rodou.
+  Conferência manual: os 5 diagramas na página Referência > Biblioteca (no
+  celular, 390 px). Na integração: `npm run lib:similarity`.

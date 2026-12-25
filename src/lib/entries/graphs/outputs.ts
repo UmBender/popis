@@ -53,6 +53,13 @@ export const outputs = {
   "link-cut-tree": "cbd dbc\n0 e 2 ligados: não\nabdc\n",
   "tree-distance-histogram":
     "distância 1: 5 pares\ndistância 2: 6 pares\ndistância 3: 4 pares\ndistância 4: 0 pares\ndistância 5: 0 pares\n",
+  "tree-diameter": "comprimento 10\ncaminho 0 1 3 4\n",
+  "tree-matching": "0 livre\n1 com 2\n3 com 4\n5 com 6\n",
+  "reroot-dp":
+    "vértice 0: soma 11\nvértice 1: soma 7\nvértice 2: soma 11\nvértice 3: soma 7\nvértice 4: soma 11\nvértice 5: soma 11\n",
+  "kruskal-tree":
+    "árvore geradora mínima: 13\nnó 5: filhos 1 2, peso 1, folhas 2\nnó 6: filhos 3 4, peso 2, folhas 2\nnó 7: filhos 0 5, peso 3, folhas 3\nnó 8: filhos 7 6, peso 7, folhas 5\nde 0 com peso até 3: 3 vértices\n",
+  "tree-isomorphism": "folhas na mesma classe: sim\ng e h: isomorfas\ng e caminho: diferentes\n",
 };
 export const checks = {
   dijkstra: {
@@ -213,6 +220,26 @@ export const checks = {
   },
   "tree-distance-histogram": {
     source: "e38cdbdc9bff41e28d2e4e7117c21f7eee533ed9197188ea192561f961785da9",
+    stress: "passed",
+  },
+  "tree-diameter": {
+    source: "e9322447c75e795ab209fccd4a9e2d302be00f22f03703391f698e09bff469d3",
+    stress: "passed",
+  },
+  "tree-matching": {
+    source: "7d27e8d7599e439014942d6441bebd034dd14935f6d8b58a7da879c39f1366bb",
+    stress: "passed",
+  },
+  "reroot-dp": {
+    source: "4a375e3fc87c0414c2b0e8831e802b3c79e5355921fc9183e354cf4128976153",
+    stress: "passed",
+  },
+  "kruskal-tree": {
+    source: "2a783ef0f8406c7c7eba2c49e37d5795e1e804f093b2ce85d07026ac193f5b11",
+    stress: "passed",
+  },
+  "tree-isomorphism": {
+    source: "00099b56365403cf44905c19142d1e4dd3e043335472b1ef1e62d75807fdc96b",
     stress: "passed",
   },
 } as const;

@@ -392,6 +392,85 @@ const DYNAMIC_TEXT = [
   ["tree-distance-histogram", /(uma|única) (só |única )?distância/i],
 ] as const;
 
+// The signatures each T182 template defines and what its example has to call.
+const TREES = [
+  [
+    "tree-diameter",
+    "algorithm",
+    [
+      /\bpair<long long,\s*vector<int>>\s+treeDiameter\s*\(\s*const\s+vector<vector<pair<int,\s*long long>>>\s*&\s*g\s*\)/g,
+    ],
+    [/\btreeDiameter\s*\(/],
+  ],
+  [
+    "tree-matching",
+    "algorithm",
+    [/\bvector<int>\s+treeMatching\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*\)/g],
+    [/\btreeMatching\s*\(/],
+  ],
+  [
+    "reroot-dp",
+    "algorithm",
+    [
+      /\btemplate\s*<class\s+T,\s*class\s+Merge,\s*class\s+AddVertex,\s*class\s+AddEdge>\s*vector<T>\s+reroot\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*,\s*Merge\s+merge\s*,\s*const\s+T\s*&\s*e\s*,\s*AddVertex\s+addVertex\s*,\s*AddEdge\s+addEdge\s*\)/g,
+    ],
+    [/\breroot</],
+  ],
+  [
+    "kruskal-tree",
+    "algorithm",
+    [
+      /\bstruct\s+KruskalTree\b/g,
+      /\bKruskalTree\s*\(\s*int\s+n\s*,\s*const\s+vector<tuple<int,\s*int,\s*long long>>\s*&\s*edges\s*\)/g,
+      /\bvector<int>\s+par\s*,\s*leaves\s*;/g,
+      /\bvector<array<int,\s*2>>\s+child\s*;/g,
+      /\bvector<long long>\s+weight\s*;/g,
+      /\blong long\s+total\b/g,
+    ],
+    [/\bKruskalTree\b/, /\.weight\b/, /\.leaves\b/, /\.total\b/],
+  ],
+  [
+    "tree-isomorphism",
+    "algorithm",
+    [
+      /\bstruct\s+TreeIsomorphism\b/g,
+      /\bvector<int>\s+classify\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*,\s*int\s+root\s*\)/g,
+      /\bbool\s+isomorphic\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*,\s*const\s+vector<vector<int>>\s*&\s*h\s*\)/g,
+    ],
+    [/\bTreeIsomorphism\b/, /\.classify\s*\(/, /\.isomorphic\s*\(/],
+  ],
+] as const;
+
+// What the text of each T182 entry has to mention.
+const TREES_TEXT = [
+  ["tree-diameter", /duas buscas/i],
+  ["tree-diameter", /negativ/i],
+  ["tree-diameter", /\bDP\b/],
+  ["tree-diameter", /(um|único|só) vértice/i],
+  ["tree-matching", /gulos/i],
+  ["tree-matching", /folhas/i],
+  ["tree-matching", /ótimo/i],
+  ["tree-matching", /peso/i],
+  ["tree-matching", /\bDP\b/],
+  ["tree-matching", /general-matching/],
+  ["reroot-dp", /prefixo/i],
+  ["reroot-dp", /sufixo/i],
+  ["reroot-dp", /inversa/i],
+  ["reroot-dp", /associativ/i],
+  ["reroot-dp", /soma/i],
+  ["reroot-dp", /máxim[oa]/i],
+  ["reroot-dp", /distâncias/i],
+  ["kruskal-tree", /\bLCA\b/i],
+  ["kruskal-tree", /limiar/i],
+  ["kruskal-tree", /floresta/i],
+  ["kruskal-tree", /até `?x`?/i],
+  ["tree-isomorphism", /sem hash/i],
+  ["tree-isomorphism", /sem raiz/i],
+  ["tree-isomorphism", /centros/i],
+  ["tree-isomorphism", /dois/i],
+  ["tree-isomorphism", /recursão/i],
+] as const;
+
 const WITH_GRAPH = ["dijkstra", "topo-sort", "scc", "dinic"] as const;
 
 const find = (id: string) => libraryEntries.find((e) => e.id === id);
@@ -434,13 +513,21 @@ describe("graph library entries", () => {
     }
   });
 
-  it("graphs hold the forty entries in page order", () => {
+  it("graphs hold the forty-five entries in page order", () => {
     const ids = libraryEntries.filter((e) => e.group === "graphs").map((e) => e.id);
 
     expect(ids).toEqual(
-      [...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS, ...MATCHING, ...ORDERS, ...DYNAMIC].map(
-        ([id]) => id,
-      ),
+      [
+        ...CORE,
+        ...EXTRA,
+        ...MORE,
+        ...PATHS,
+        ...FLOWS,
+        ...MATCHING,
+        ...ORDERS,
+        ...DYNAMIC,
+        ...TREES,
+      ].map(([id]) => id),
     );
   });
 
@@ -675,6 +762,39 @@ describe("graph library entries", () => {
   });
 
   it.each(DYNAMIC_TEXT)("T181 AC-2 entry %s text covers %s", (id, topic) => {
+    const complexity = find(id)?.complexity;
+
+    expect([textOf(id), complexity?.time, complexity?.memory].join("\n")).toMatch(topic);
+  });
+
+  it.each(TREES)("T182 AC-1 entry %s defines its template", (id, archetype, signatures, calls) => {
+    expect(find(id)).toMatchObject({
+      group: "graphs",
+      origin: "popis",
+      archetype,
+      stress: `graphs/${id}.cpp`,
+    });
+    for (const signature of signatures) {
+      expect(codeOf(id).match(signature)).toHaveLength(1);
+    }
+    expect(find(id)!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    for (const call of calls) {
+      expect(find(id)!.example.code).toMatch(call);
+    }
+  });
+
+  it.each(TREES)("T182 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = find(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(TREES_TEXT)("T182 AC-2 entry %s text covers %s", (id, topic) => {
     const complexity = find(id)?.complexity;
 
     expect([textOf(id), complexity?.time, complexity?.memory].join("\n")).toMatch(topic);
