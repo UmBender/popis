@@ -28,6 +28,10 @@ import { fractionBinarySearch } from "./fraction-binary-search";
 import { fastMod } from "./fast-mod";
 import { segmentedSieve } from "./segmented-sieve";
 import { permutationIndex } from "./permutation-index";
+import { lagrangeInterpolation } from "./lagrange-interpolation";
+import { lagrangePolynomial } from "./lagrange-polynomial";
+import { berlekampMasseyEntry } from "./berlekamp-massey";
+import { linearRecurrenceEntry } from "./linear-recurrence";
 
 export const entries: readonly LibraryDraft[] = [
   modint,
@@ -59,4 +63,8 @@ export const entries: readonly LibraryDraft[] = [
   fastMod,
   segmentedSieve,
   permutationIndex,
+  lagrangeInterpolation,
+  lagrangePolynomial,
+  berlekampMasseyEntry,
+  linearRecurrenceEntry,
 ];

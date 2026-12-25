@@ -246,12 +246,60 @@ const SEARCHES_TEXT = [
   ["permutation-index", /`fenwick-tree`/],
 ] as const;
 
+/** The entries of T186, their signatures and the calls of their examples. */
+const RECURRENCES = [
+  [
+    "lagrange-interpolation",
+    "math",
+    [
+      "Mint interpolateAt(const vector<Mint>& xs, const vector<Mint>& ys, Mint x)",
+      "Mint interpolateAt(const vector<Mint>& ys, Mint x)",
+    ],
+    ["interpolateAt("],
+  ],
+  [
+    "lagrange-polynomial",
+    "math",
+    ["vector<Mint> interpolate(const vector<Mint>& xs, const vector<Mint>& ys)"],
+    ["interpolate("],
+  ],
+  [
+    "berlekamp-massey",
+    "math",
+    ["vector<Mint> berlekampMassey(const vector<Mint>& s)"],
+    ["berlekampMassey("],
+  ],
+  [
+    "linear-recurrence",
+    "math",
+    ["Mint linearRecurrence(const vector<Mint>& s, const vector<Mint>& c, long long k)"],
+    ["linearRecurrence("],
+  ],
+] as const;
+
+const RECURRENCES_TEXT = [
+  ["lagrange-interpolation", /grau[\s\S]{0,30}menor[\s\S]{0,40}pontos/i],
+  ["lagrange-interpolation", /somas? de potências/i],
+  ["lagrange-interpolation", /abscissas?[\s\S]{0,30}(repetid|distint)/i],
+  ["lagrange-interpolation", /`x`[\s\S]{0,20}igual[\s\S]{0,30}abscissa/i],
+  ["lagrange-polynomial", /coeficientes/i],
+  ["lagrange-polynomial", /`double`[\s\S]{0,80}precisão/i],
+  ["lagrange-polynomial", /`lagrange-interpolation`/],
+  ["berlekamp-massey", /\b2k`? termos/],
+  ["berlekamp-massey", /zero[\s\S]{0,60}vazi/i],
+  ["berlekamp-massey", /termos a mais/i],
+  ["linear-recurrence", /`berlekamp-massey`/],
+  ["linear-recurrence", /\bk`? (<|menor que) `?n\b/],
+  ["linear-recurrence", /`bostan-mori`/],
+] as const;
+
 const ALL = [
   ...ENTRIES,
   ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...LINEAR.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...NUMBERS.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...SEARCHES.map(([id, archetype]) => [id, "popis", archetype] as const),
+  ...RECURRENCES.map(([id, archetype]) => [id, "popis", archetype] as const),
 ];
 
 const IDS = ALL.map(([id]) => id);
@@ -287,6 +335,10 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "fast-mod": ["struct FastMod {"],
   "segmented-sieve": ["> primesUpTo(", "> segmentedSieve("],
   "permutation-index": ["long long permutationIndex(", "> permutationAt("],
+  "lagrange-interpolation": ["struct ModInt {", "Mint interpolateAt("],
+  "lagrange-polynomial": ["struct ModInt {", "vector<Mint> interpolate("],
+  "berlekamp-massey": ["struct ModInt {", "vector<Mint> berlekampMassey("],
+  "linear-recurrence": ["struct ModInt {", "Mint linearRecurrence("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
@@ -297,7 +349,7 @@ const textOf = (id: string) => {
 };
 
 describe("library math", () => {
-  it("math holds the twenty-nine entries in page order", () => {
+  it("math holds the thirty-three entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
   });
 
@@ -411,6 +463,37 @@ describe("library math", () => {
   });
 
   it.each(SEARCHES_TEXT)("T185 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(RECURRENCES)(
+    "T186 AC-1 entry %s defines its template",
+    (id, archetype, declarations, calls) => {
+      const entry = math().find((e) => e.id === id);
+
+      expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+      for (const declaration of declarations) {
+        expect(entry!.code).toContain(declaration);
+      }
+      for (const call of calls) {
+        expect(entry!.example.code).toContain(call);
+      }
+      expect(entry!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(RECURRENCES)("T186 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(RECURRENCES_TEXT)("T186 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 

@@ -1,7 +1,7 @@
 ---
 id: T186
 title: Biblioteca - interpolação e recorrências
-status: todo
+status: review
 branch: task/T186-library-math-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -29,11 +29,30 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `linear-recurrence` | `math` | `linearRecurrence(s, c, k)`: o termo `k`, até 1e18, da recorrência com início `s`, em O(n² log k) |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
-  *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
-  e com 4 linhas a mais, e `T186 AC-1 entry %s defines its template` (assinaturas e
-  chamadas do exemplo).
+  biblioteca.
+
+  Assinaturas, todas `template <class Mint>`, com `Mint` = `ModInt<M>` de
+  módulo primo (o template traz o `modint` junto):
+
+  - `Mint interpolateAt(const vector<Mint>& xs, const vector<Mint>& ys, Mint x)`:
+    o valor em `x` do polinômio de grau `< n` que passa pelos `n` pontos, com
+    `xs` distintos e `n = 0` devolvendo 0;
+  - `Mint interpolateAt(const vector<Mint>& ys, Mint x)`: o mesmo com
+    `xs = 0..n−1`, `n` menor ou igual ao primo, e `x` qualquer, inclusive uma
+    abscissa;
+  - `vector<Mint> interpolate(const vector<Mint>& xs, const vector<Mint>& ys)`:
+    exatamente `n` coeficientes (os zeros do fim ficam), vazio se `n = 0`;
+  - `vector<Mint> berlekampMassey(const vector<Mint>& s)`: exatamente `L`
+    coeficientes, `L` a menor ordem com `s[i] = Σ c[j]·s[i−1−j]` para todo
+    `i ≥ L` (pode terminar em zeros); vazio se `s` é toda zero;
+  - `Mint linearRecurrence(const vector<Mint>& s, const vector<Mint>& c, long long k)`:
+    o termo `k ≥ 0`; usa os primeiros `c.size()` termos de `s` (que precisa
+    ter ao menos isso) e devolve 0 se `c` é vazio.
+
+  *Teste:* `src/lib/entries/math/math.test.ts` — `math holds the thirty-three
+  entries in page order` (a lista do grupo, renomeada e com 4 linhas a mais),
+  `math templates bring the code they require` e `T186 AC-1 entry %s defines
+  its template` (assinaturas e chamadas do exemplo).
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -113,11 +132,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T186): specify library math 6`
-- [ ] tests — `test(T186): add failing tests for library math 6`
-- [ ] behaviour — `feat(T186): implement library math 6`
-- [ ] quality — `chore(T186): polish library math 6`
-- [ ] docs — `docs(T186): record library math 6 log`
+- [x] spec — `docs(T186): specify library math 6`
+- [x] tests — `test(T186): add failing tests for library math 6`
+- [x] behaviour — `feat(T186): implement library math 6`
+- [x] quality — `chore(T186): polish library math 6`
+- [x] docs — `docs(T186): record library math 6 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -126,3 +145,22 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: os casos de borda das assinaturas (AC-1):
+  `interpolate` devolve `n` coeficientes sem cortar zeros; `berlekampMassey`
+  devolve `L` coeficientes mesmo que os últimos sejam zero; `linearRecurrence`
+  aceita `s` mais longo que `c` (a saída do Berlekamp-Massey entra direto) e
+  devolve 0 com `c` vazio.
+- **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Testes
+  vermelhos em `math.test.ts` (25 falhas, todas por falta dos verbetes).
+  Falta: comportamento, um verbete por vez, na ordem de AC-1.
+- **2026-12-25.** Comportamento: os 4 verbetes num commit, com estresses,
+  `guard/pending/T186.ts` e `npm run lib:oracle -- math` verde.
+- **2026-12-25.** Qualidade: a primeira linha da tabela do Berlekamp-Massey
+  dizia `c = 0` (o código dá `c = 1`) e o buffer do `linear-recurrence` passou a
+  nascer com o tamanho final. `npm run check` verde (416 arquivos, 7294 testes,
+  2 pulados); cobertura de `src/lib/entries/math` em 100%. Sem E2E: nenhuma tela
+  mudou. Nenhum ADR novo.
+- **2026-12-25.** Verificação manual pendente: ver os 4 verbetes e suas tabelas
+  na tela da biblioteca, em 390 px. A similaridade fica para a integração
+  (`npm run lib:similarity`). O link `verify` de `berlekamp-massey` não foi
+  aberto (sem rede).
