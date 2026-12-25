@@ -1,7 +1,7 @@
 ---
 id: T196
 title: Biblioteca - varreduras, árvore k-d e faces
-status: todo
+status: in-progress
 branch: task/T196-library-geometry-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,28 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas (todas com `template <class T>` e o `Point<T>` embutido; `T` inteiro):
+
+  - `__int128 rectangleUnionArea(const vector<pair<Point<T>, Point<T>>> &rs)`: cada par é
+    `{(x1, y1), (x2, y2)}`; com `x1 ≥ x2` ou `y1 ≥ y2` o retângulo é vazio e vale 0.
+    Coordenadas até 1e18 em módulo; lista vazia dá 0.
+  - `pair<long long, vector<pair<int, int>>> manhattanMst(const vector<Point<T>> &ps)`:
+    o peso e as `n − 1` arestas, por índices de `ps`; `n ≤ 1` dá `{0, {}}`; pontos
+    repetidos se ligam com peso 0. Coordenadas até 1e9 em módulo.
+  - `template <class T> struct KdTree`, construído com `vector<Point<T>>` (qualquer `n`):
+    `pair<int, long long> nearest(Point<T> p, int skip = -1) const` devolve um índice de
+    distância mínima a `p` e a distância ao quadrado, sem contar o índice `skip`; sem
+    ponto que conte, `{-1, LLONG_MAX}`. Coordenadas (pontos e consultas) até 1e9 em
+    módulo.
+  - `vector<vector<int>> planarFaces(const vector<Point<T>> &ps, const vector<vector<int>> &g)`:
+    `g` são as listas de adjacência (cada aresta nas duas), em qualquer ordem. Cada face
+    é o ciclo dos vértices na ordem do contorno, sem repetir o primeiro no fim; cada
+    meia-aresta aparece uma vez só. Faces internas saem anti-horárias (área positiva); a
+    externa é a única com área ≤ 0 (zero numa árvore). Pontes e folhas repetem vértices
+    no contorno. `n = 0` dá `{}` e `n = 1` dá `{{0}}`. Pontos distintos, coordenadas até
+    1e9 em módulo.
+
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T196 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
