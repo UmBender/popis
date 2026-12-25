@@ -103,7 +103,7 @@ describe("T151 AC-1 library navigation", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("DSU de teste");
 
     cleanup();
-    await open("#kactl/numerical/simplex");
+    await open("#kactl/various/unrolling");
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.getByRole("list", { name: "Tópicos" })).toBeDefined();
   });

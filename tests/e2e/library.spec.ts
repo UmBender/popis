@@ -43,7 +43,7 @@ test("T153: #kactl links redirect to Biblioteca or its equivalent entry", async 
     page.getByRole("navigation", { name: "Referência" }).getByRole("button", { name: "KACTL" }),
   ).toHaveCount(0);
 
-  await page.goto("./#kactl/numerical/simplex");
+  await page.goto("./#kactl/various/unrolling");
   await expect(page).toHaveURL(/#lib$/);
   await expect(page.getByRole("list", { name: "Tópicos" })).toBeVisible();
 });
