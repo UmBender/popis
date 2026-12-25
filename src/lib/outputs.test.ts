@@ -273,6 +273,76 @@ const T173_TEXT = [
   ["rollback-segtree", "the alternative without undo", "whenNot", ["`lazy-segtree`"]],
 ] as const;
 
+// id, contract signatures, calls the example makes
+const T174 = [
+  [
+    "prefix-sum-2d",
+    [
+      "struct PrefixSum2D",
+      "PrefixSum2D(const vector<vector<T>> &",
+      "T sum(int x1, int y1, int x2, int y2) const",
+    ],
+    ["PrefixSum2D<", ".sum("],
+  ],
+  [
+    "suffix-max",
+    ["struct SuffixMax", "void add(K k, V v)", "optional<V> query(K k) const"],
+    ["SuffixMax<", ".add(", ".query("],
+  ],
+  [
+    "fenwick-2d-offline",
+    [
+      "struct OfflineFenwick2D",
+      "OfflineFenwick2D(const vector<pair<long long, long long>> &",
+      "void add(long long x, long long y, T v)",
+      "T sum(long long x, long long y) const",
+      "T sum(long long x1, long long y1, long long x2, long long y2) const",
+    ],
+    ["OfflineFenwick2D<", ".add(", ".sum("],
+  ],
+  [
+    "cartesian-tree",
+    ["vector<int> cartesianTree(const vector<T> &", "class Cmp = less<T>"],
+    ["cartesianTree("],
+  ],
+  [
+    "xor-trie",
+    [
+      "int B = 30",
+      "struct XorTrie",
+      "void insert(long long x)",
+      "bool erase(long long x)",
+      "int size() const",
+      "long long minXor(long long x) const",
+      "long long maxXor(long long x) const",
+      "long long kth(long long x, int k) const",
+      "int countLess(long long x, long long y) const",
+    ],
+    ["XorTrie<", ".insert(", ".erase(", ".size()", ".minXor(", ".maxXor(", ".kth(", ".countLess("],
+  ],
+] as const;
+
+// id, topic, where to look, literal parts
+const T174_TEXT = [
+  ["prefix-sum-2d", "the four corners", "text", ["inclusão e exclusão", "quatro cantos"]],
+  ["prefix-sum-2d", "the empty matrix", "text", ["vazia"]],
+  ["prefix-sum-2d", "the updates alternative", "whenNot", ["atualiza", "`fenwick-2d`"]],
+  ["suffix-max", "the Pareto front", "text", ["Pareto", "`map`"]],
+  ["suffix-max", "amortized removals", "text", ["amortizad", "remo"]],
+  ["suffix-max", "prefixes by negated keys", "text", ["prefixo", "negue a chave"]],
+  ["suffix-max", "the any interval alternative", "whenNot", ["`segtree`"]],
+  ["fenwick-2d-offline", "large coordinates", "text", ["1e9", "O(n log n)"]],
+  ["fenwick-2d-offline", "unregistered points", "text", ["não registrado", "erro de uso"]],
+  ["fenwick-2d-offline", "the small grid alternative", "whenNot", ["`fenwick-2d`"]],
+  ["cartesian-tree", "range minimum and LCA", "text", ["mínimo de intervalo", "LCA"]],
+  ["cartesian-tree", "ties", "text", ["empate"]],
+  ["cartesian-tree", "the empty vector", "text", ["vazio"]],
+  ["cartesian-tree", "the query only alternative", "whenNot", ["`sparse-table`"]],
+  ["xor-trie", "the XOR of a pair", "text", ["XOR de um par"]],
+  ["xor-trie", "the subset alternative", "whenNot", ["subconjunto", "`xor-basis`"]],
+  ["xor-trie", "memory and 64-bit keys", "text", ["B · n", "B = 63", "long long"]],
+] as const;
+
 describe("library infra and structures", () => {
   it("infra holds the contest template and the file hash", () => {
     const infra = group("infra");
@@ -293,7 +363,7 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164, T172 and T173 structures", () => {
+  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164, T172, T173 and T174 structures", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
     expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
@@ -310,6 +380,11 @@ describe("library infra and structures", () => {
       ["segtree-beats", "structure", "popis"],
       ["dynamic-segtree-beats", "structure", "popis"],
       ["rollback-segtree", "structure", "popis"],
+      ["prefix-sum-2d", "structure", "popis"],
+      ["suffix-max", "structure", "popis"],
+      ["fenwick-2d-offline", "structure", "popis"],
+      ["cartesian-tree", "structure", "popis"],
+      ["xor-trie", "structure", "popis"],
     ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -437,6 +512,42 @@ describe("library infra and structures", () => {
   });
 
   it.each(T173_TEXT)("T173 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+    const text = [
+      entry?.when,
+      entry?.whenNot,
+      entry?.io,
+      entry?.complexity.time,
+      entry?.complexity.memory,
+      ...(entry?.pitfalls ?? []),
+      ...(entry?.visuals ?? []).map((v) => ("caption" in v ? v.caption : "")),
+    ].join("\n");
+    const searched = where === "whenNot" ? (entry?.whenNot ?? "") : text;
+
+    expect(parts.filter((part) => !searched.includes(part))).toEqual([]);
+  });
+
+  it.each(T174)("T174 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry).toBeDefined();
+    expect(signatures.filter((part) => !entry!.code.includes(part))).toEqual([]);
+    expect(calls.filter((part) => !entry!.example.code.includes(part))).toEqual([]);
+    expect(entry!.output.trim()).not.toBe("");
+  });
+
+  it.each(T174)("T174 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = libraryEntries.find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T174_TEXT)("T174 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
     const entry = libraryEntries.find((e) => e.id === id);
     const text = [
       entry?.when,

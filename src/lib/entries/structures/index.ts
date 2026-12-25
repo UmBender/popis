@@ -17,6 +17,11 @@ import { liChao } from "./li-chao";
 import { lineContainer } from "./line-container";
 import { mergeSortTree } from "./merge-sort-tree";
 import { segtree } from "./segtree";
+import { cartesianTreeEntry } from "./cartesian-tree";
+import { fenwick2dOffline } from "./fenwick-2d-offline";
+import { prefixSum2d } from "./prefix-sum-2d";
+import { suffixMax } from "./suffix-max";
+import { xorTrie } from "./xor-trie";
 import { sparseTable } from "./sparse-table";
 import { treap } from "./treap";
 
@@ -41,4 +46,9 @@ export const entries: readonly LibraryDraft[] = [
   segtreeBeats,
   dynamicSegtreeBeats,
   rollbackSegtree,
+  prefixSum2d,
+  suffixMax,
+  fenwick2dOffline,
+  cartesianTreeEntry,
+  xorTrie,
 ];
