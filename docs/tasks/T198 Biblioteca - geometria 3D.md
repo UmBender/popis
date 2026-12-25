@@ -1,7 +1,7 @@
 ---
 id: T198
 title: Biblioteca - geometria 3D
-status: todo
+status: review
 branch: task/T198-library-geometry-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,27 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+  Assinaturas fixadas:
+
+  ```cpp
+  // point-3d
+  template <class T> struct Point3;            // T x, y, z; + - * /, <=>, >> <<
+  T dot(Point3 o) const;
+  Point3 cross(Point3 o) const;
+  T dist2() const;                             // comprimento ao quadrado
+  long double dist() const;
+  Point3 unit() const;                         // só T real
+  Point3 normal(Point3 a, Point3 b) const;     // (a - this) x (b - this), sem normalizar
+  Point3 rotate(long double angle, Point3 axis) const; // só T real; eixo pela origem
+  // polyhedron-volume: Volume<T> é long double (T real) ou __int128 (T inteiro)
+  Volume<T> volume6(const vector<Point3<T>> &ps, const vector<array<int, 3>> &faces);
+  long double polyhedronVolume(const vector<Point3<T>> &ps, const vector<array<int, 3>> &faces);
+  // hull-3d: T inteiro, |coordenada| até 1e9
+  vector<array<int, 3>> hull3d(const vector<Point3<T>> &ps);
+  // spherical-distance
+  long double sphericalDistance(long double lat1, long double lon1, long double lat2, long double lon2, long double r);
+  ```
+
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T198 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -120,11 +141,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T198): specify library geometry 9`
-- [ ] tests — `test(T198): add failing tests for library geometry 9`
-- [ ] behaviour — `feat(T198): implement library geometry 9`
-- [ ] quality — `chore(T198): polish library geometry 9`
-- [ ] docs — `docs(T198): record library geometry 9 log`
+- [x] spec — `docs(T198): specify library geometry 9`
+- [x] tests — `test(T198): add failing tests for library geometry 9`
+- [x] behaviour — `feat(T198): implement library geometry 9`
+- [x] quality — `chore(T198): polish library geometry 9`
+- [x] docs — `docs(T198): record library geometry 9 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -133,3 +154,29 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: `normal(a, b)` devolve a normal (não
+  normalizada) do plano por `this`, `a` e `b`, exata em inteiros; a unitária é
+  `p.normal(a, b).unit()`.
+- **2026-12-25.** UNATTENDED CHOICE: `hull3d` só aceita coordenadas inteiras
+  (predicado exato, sem EPS), e `polyhedron-volume` expõe também `volume6`.
+- **2026-12-25.** Sem passo de modelos: os tipos das entradas vêm da T144. Os
+  testes novos falham porque os quatro verbetes não existem (24 casos).
+  Falta, um commit por verbete: `point-3d` (com `with-point-3d.ts`),
+  `polyhedron-volume`, `hull-3d`, `spherical-distance`; cada um com exemplo,
+  estresse, `index.ts`, `guard/pending/T198.ts` e `lib:oracle -- geometry`.
+- **2026-12-25** — TEST REPAIR: `T198 AC-1 entry point-3d defines its
+  template`, a posição do tipo era a de `struct Point3`, que começa dentro da
+  própria assinatura `template <class T> struct Point3` exigida pela AC-1 (a
+  asserção não podia passar); agora é a posição da declaração inteira.
+- **2026-12-25.** Os quatro verbetes foram feitos, um commit cada, escritos do
+  zero, com estresse e `lib:oracle -- geometry`. O commit do
+  `polyhedron-volume` saiu sem as saídas do oráculo; elas estão no commit do
+  `hull-3d`. `spherical-distance` usa `atan2` do produto vetorial e do escalar,
+  e por isso também embute o `point-3d`.
+- **2026-12-25.** Qualidade: `npm run check` verde (7353 testes, 2 pulados);
+  cobertura de 100% das linhas nos `.ts` de `entries/geometry` e no
+  `with-point-3d.ts`. Sem E2E: nenhuma tela mudou. Depois do `check`, o
+  auxiliar do `volume6` saiu do laço; estresse, oráculo, testes da biblioteca e
+  Prettier foram rodados de novo. Nenhum ADR novo.
+- Para o dono: olhar os quatro verbetes no app (quadros de passos em 390 px) e
+  rodar `npm run lib:similarity` na integração.

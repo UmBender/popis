@@ -315,8 +315,61 @@ const DELAUNAY_TEXT = [
   ["delaunay", /árvore geradora[^\n]*euclidiana[^\n]*arestas/i],
 ] as const;
 
+const SPACE = [
+  [
+    "point-3d",
+    [
+      "template <class T> struct Point3",
+      "Point3 operator+(Point3 o) const",
+      "Point3 operator*(T k) const",
+      "T dot(Point3 o) const",
+      "Point3 cross(Point3 o) const",
+      "T dist2() const",
+      "long double dist() const",
+      "Point3 unit() const",
+      "Point3 normal(Point3 a, Point3 b) const",
+      "Point3 rotate(long double angle, Point3 axis) const",
+    ],
+    ["Point3<", ".dot(", ".cross(", ".dist2()", ".dist()", ".unit()", ".normal(", ".rotate("],
+  ],
+  [
+    "polyhedron-volume",
+    [
+      "volume6(const vector<Point3<T>> &ps, const vector<array<int, 3>> &faces)",
+      "long double polyhedronVolume(const vector<Point3<T>> &ps, const vector<array<int, 3>> &faces)",
+    ],
+    ["volume6(", "polyhedronVolume("],
+  ],
+  ["hull-3d", ["vector<array<int, 3>> hull3d(const vector<Point3<T>> &ps)"], ["hull3d("]],
+  [
+    "spherical-distance",
+    [
+      "long double sphericalDistance(long double lat1, long double lon1, long double lat2, long double lon2, long double r)",
+    ],
+    ["sphericalDistance("],
+  ],
+] as const;
+
+const SPACE_TEXT = [
+  ["point-3d", /mão direita/i],
+  ["point-3d", /perpendicular aos dois/i],
+  ["point-3d", /exat[^\n]*inteiros|inteiros[^\n]*exat/i],
+  ["point-3d", /rotate[^\n]*real|real[^\n]*rotate/i],
+  ["polyhedron-volume", /orientação[^\n]*coerente|coerente[^\n]*orientação/i],
+  ["polyhedron-volume", /origem[^\n]*fora/i],
+  ["polyhedron-volume", /volume6[^\n]*exato|exato[^\n]*volume6/i],
+  ["hull-3d", /coplanar[^\n]*vários triângulos|vários triângulos[^\n]*coplanar/i],
+  ["hull-3d", /repetid/i],
+  ["hull-3d", /quatro pontos não coplanares/i],
+  ["hull-3d", /5e5[^\n]*__int128|__int128[^\n]*5e5/],
+  ["spherical-distance", /graus[^\n]*radianos|radianos[^\n]*graus/i],
+  ["spherical-distance", /próximos[^\n]*acos|acos[^\n]*próximos/i],
+  ["spherical-distance", /(opostos|antípodas)[^\n]*acos|acos[^\n]*(opostos|antípodas)/i],
+  ["spherical-distance", /corda/i],
+] as const;
+
 describe("library geometry", () => {
-  it("geometry holds the three imported entries and then the twenty-seven own ones", () => {
+  it("geometry holds the three imported entries and then the thirty-one own ones", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["point", "math", "geometry/point.cpp"],
       ["convex-hull", "algorithm", "geometry/convex-hull.cpp"],
@@ -348,6 +401,10 @@ describe("library geometry", () => {
       ["kd-tree", "structure", "popis"],
       ["planar-faces", "algorithm", "popis"],
       ["delaunay", "algorithm", "popis"],
+      ["point-3d", "math", "popis"],
+      ["polyhedron-volume", "math", "popis"],
+      ["hull-3d", "algorithm", "popis"],
+      ["spherical-distance", "math", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -570,6 +627,35 @@ describe("library geometry", () => {
   });
 
   it.each(DELAUNAY_TEXT)("T197 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(SPACE)("T198 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const own = code(id);
+    const type = own.indexOf("template <class T> struct Point3");
+
+    expect(type).toBeGreaterThanOrEqual(0);
+    for (const signature of signatures) {
+      expect(own).toContain(signature);
+      expect(type).toBeLessThanOrEqual(own.indexOf(signature));
+    }
+    expect(own.split("SPDX-License-Identifier")).toHaveLength(2);
+    for (const call of calls) expect(example(id)).toContain(call);
+    expect(example(id)).not.toContain("struct Point3");
+  });
+
+  it.each(SPACE)("T198 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(SPACE_TEXT)("T198 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
