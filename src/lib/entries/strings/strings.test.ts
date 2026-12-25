@@ -21,6 +21,9 @@ const ENTRIES = [
   ["lyndon", "popis", "algorithm"],
   ["palindromic-tree", "popis", "structure"],
   ["longest-common-substring", "popis", "algorithm"],
+  ["suffix-tree", "popis", "structure"],
+  ["string-runs", "popis", "algorithm"],
+  ["concat-hash", "popis", "structure"],
 ] as const;
 
 const IDS = ENTRIES.map(([id]) => id);
@@ -63,6 +66,18 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
     "struct CommonSubstring {",
     "CommonSubstring longestCommonSubstring(const string &a, const string &b)",
   ],
+  "suffix-tree": [
+    "struct SuffixTree {",
+    "struct Node {",
+    "bool contains(const string &t) const",
+    "vector<int> occurrences(const string &t) const",
+  ],
+  "string-runs": ["struct Run {", "vector<Run> stringRuns(const string &s)"],
+  "concat-hash": [
+    "struct ConcatHash {",
+    "ConcatHash operator+(const ConcatHash &",
+    "bool operator==(const ConcatHash &",
+  ],
 };
 
 const ADDED = ENTRIES.filter(([id]) => id === "manacher" || id === "suffix-automaton");
@@ -96,6 +111,32 @@ const T190_TEXT = [
   ["longest-common-substring", /hash/i],
 ] as const;
 
+/** What each T191 example must call. */
+const T191_CALLS = [
+  ["suffix-tree", [/\bSuffixTree\b/, /\.contains\(/, /\.occurrences\(/]],
+  ["string-runs", [/\bstringRuns\(/]],
+  ["concat-hash", [/\bConcatHash\b/, / \+ /, /==/]],
+] as const;
+
+const T191 = ENTRIES.filter(([id]) => T191_CALLS.some(([added]) => added === id));
+
+const T191_TEXT = [
+  ["suffix-tree", /memória/i],
+  ["suffix-tree", /suffix-array/i],
+  ["suffix-tree", /\bLCP\b/],
+  ["suffix-tree", /prefixo de outro/i],
+  ["suffix-tree", /`?suffix-array`? basta/i],
+  ["string-runs", /no máximo `?n`? runs/i],
+  ["string-runs", /quadrados/i],
+  ["string-runs", /aaaa/],
+  ["string-runs", /\bkmp\b/i],
+  ["concat-hash", /monoide/i],
+  ["concat-hash", /segtree/i],
+  ["concat-hash", /letra que muda|muda uma letra|troca de letra/i],
+  ["concat-hash", /base aleatória/i],
+  ["concat-hash", /string-hashing/i],
+] as const;
+
 const strings = () => libraryEntries.filter((e) => e.group === "strings");
 
 const textOf = (id: string) => {
@@ -104,7 +145,7 @@ const textOf = (id: string) => {
 };
 
 describe("library strings", () => {
-  it("strings holds the twelve entries in page order", () => {
+  it("strings holds the fifteen entries in page order", () => {
     expect(strings().map((e) => [e.id, e.origin, e.archetype])).toEqual(ENTRIES);
   });
 
@@ -207,6 +248,49 @@ describe("library strings", () => {
   });
 
   it.each(T190_TEXT)("T190 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(T191)("T191 AC-1 entry %s defines its template", (id, origin, archetype) => {
+    const entry = strings().find((e) => e.id === id);
+
+    expect(entry).toMatchObject({ origin, archetype });
+    expect(DEFINITIONS[id].filter((definition) => !entry?.code.includes(definition))).toEqual([]);
+  });
+
+  it.each(T191_CALLS)("T191 AC-1 entry %s example calls its template", (id, calls) => {
+    const code = strings().find((e) => e.id === id)?.example.code ?? "";
+
+    expect(calls.filter((call) => !call.test(code))).toEqual([]);
+  });
+
+  it("T191 AC-1 suffix-tree embeds the suffix array", () => {
+    const code = strings().find((e) => e.id === "suffix-tree")?.code ?? "";
+
+    expect(code).toContain("suffixArray(const S &");
+    expect(code).toContain("lcpArray(const S &");
+    expect(code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+  });
+
+  it.each([
+    ["suffix-tree", 1],
+    ["string-runs", 0],
+    ["concat-hash", 0],
+  ] as const)("T191 AC-2 entry %s has a visual that fits 390 px", (id, atLeast) => {
+    const entry = strings().find((e) => e.id === id);
+    const diagrams = (entry?.visuals ?? []).flatMap((block) =>
+      block.kind === "diagram" ? [block.diagram] : [],
+    );
+
+    expect(entry).toBeDefined();
+    expect(entry!.visuals.length).toBeGreaterThan(0);
+    expect(diagrams.length).toBeGreaterThanOrEqual(atLeast);
+    for (const diagram of diagrams) {
+      expect(layoutDiagram(diagram).width).toBeLessThanOrEqual(390);
+    }
+  });
+
+  it.each(T191_TEXT)("T191 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
