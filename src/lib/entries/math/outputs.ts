@@ -19,6 +19,11 @@ export const outputs = {
   "matrix-inverse": "1 -1\n-1 2\n0\n",
   tridiagonal: "3 4 3 \n",
   "semiring-matrix": "18 37\n10\n",
+  "euler-phi": "12 1000000006\n1 1 2 2 4 2 6 4 6 4\n1 -1 -1 0 -1 1 -1 0 0 1\n",
+  "floor-sum": "3 18\n-7\n61728393506172853\n",
+  "min-mod-linear": "1 1\n10358159 999929\n",
+  "mod-sqrt": "3 -1\n5\n116195171 2\n",
+  "totient-mobius-sums": "303963552392 212\n607927104783\n",
 };
 export const checks = {
   modint: {
@@ -95,6 +100,26 @@ export const checks = {
   },
   "semiring-matrix": {
     source: "c1d664ec99dafaf600482abf36bc34495855703e3843cd7c9e97086605054124",
+    stress: "passed",
+  },
+  "euler-phi": {
+    source: "3d23f48d1edc2014bd588941ae62eb854b7819697bfd0b835337f51a9ec9ac81",
+    stress: "passed",
+  },
+  "floor-sum": {
+    source: "216b838b510320f1043213d6c091bf593f28ab17ef4edbf74d1f20a9c3f94e0a",
+    stress: "passed",
+  },
+  "min-mod-linear": {
+    source: "810932b6f8286a1a608acba3842ba69eb1b9b69a1bfef973ff38bb63599efb55",
+    stress: "passed",
+  },
+  "mod-sqrt": {
+    source: "bf7c9afd73348bfcde14ae94ad9c98fd50cdeb7248a865d81f53f944b5fa47dd",
+    stress: "passed",
+  },
+  "totient-mobius-sums": {
+    source: "a3731893b30c4f38c1e0dfddb02c8daf87c8e41c648261238824391621342ec0",
     stress: "passed",
   },
 } as const;
