@@ -1,7 +1,7 @@
 ---
 id: T201
 title: Biblioteca - intervalos gulosos e maior retângulo
-status: in-progress
+status: review
 branch: task/T201-library-techniques-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -115,11 +115,11 @@ vier antes). Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T201): specify library techniques 5`
-- [ ] tests — `test(T201): add failing tests for library techniques 5`
-- [ ] behaviour — `feat(T201): implement library techniques 5`
-- [ ] quality — `chore(T201): polish library techniques 5`
-- [ ] docs — `docs(T201): record library techniques 5 log`
+- [x] spec — `docs(T201): specify library techniques 5`
+- [x] tests — `test(T201): add failing tests for library techniques 5`
+- [x] behaviour — `feat(T201): implement library techniques 5`
+- [x] quality — `chore(T201): polish library techniques 5`
+- [x] docs — `docs(T201): record library techniques 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -133,3 +133,11 @@ Sem passo de modelos: os tipos vêm da T144.
   livre `'.'` por padrão, e um retângulo de área 0 zera todos os campos.
 - 2026-12-25 — Sem passo de modelos: os tipos vêm da T144. Fase 1 feita (spec e testes
   vermelhos, 25 falhas por verbete ausente).
+- 2026-12-25 — Fase 2 feita: os 4 verbetes, estresses e exemplos, saídas gravadas com
+  `lib:oracle -- techniques`, ids em `guard/pending/T201.ts`. `npm run check` verde
+  (7254 testes, 2 pulados); cobertura dos `.ts` de `entries/techniques` em 100%. Depois
+  do `check`, o passo de qualidade só acrescentou ao estresse de `constant-intervals`
+  o limite de avaliações (oráculo e testes da biblioteca repetidos, verdes). Nenhuma
+  tela mudou, então não houve E2E.
+- Verificações manuais: `npm run lib:similarity` na integração; textos e quadros dos
+  4 verbetes em Referência → Biblioteca a 390 px.
