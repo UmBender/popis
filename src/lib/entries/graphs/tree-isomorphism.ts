@@ -13,7 +13,7 @@ export const treeIsomorphism: LibraryDraft = {
   code,
   when: "Saber se duas árvores têm a mesma forma, ou agrupar subárvores iguais.",
   whenNot:
-    "Para comparar rótulos na ordem (não a forma), use `hashing` sobre o percurso. Em grafo qualquer não há algoritmo simples.",
+    "Para comparar rótulos na ordem (não a forma), use `string-hashing` sobre o percurso. Em grafo qualquer não há algoritmo simples.",
   io: "Entrada: listas de adjacência não dirigidas de árvores; `classify` recebe também a raiz.\nSaída: `classify` dá a classe de cada subárvore (-1 fora do alcance da raiz), comparável entre chamadas da mesma instância; `isomorphic` compara árvores sem raiz.\nBordas: duas árvores vazias são isomorfas; classes de instâncias diferentes não se comparam.\nEfeitos: classe exata, sem hash: um `map` guarda cada lista ordenada de classes dos filhos.",
   complexity: { time: "O(n log n)", memory: "O(n)" },
   example: { title: "Duas árvores e um caminho", code: example },
@@ -27,8 +27,8 @@ export const treeIsomorphism: LibraryDraft = {
         type: "graph",
         nodes: [
           { id: "a", label: "3", x: 1.5, y: 0, note: "0", tone: "accent" },
-          { id: "b", label: "1", x: 0.5, y: 1, note: "1" },
-          { id: "c", label: "2", x: 2.5, y: 1, note: "2" },
+          { id: "b", label: "2", x: 0.5, y: 1, note: "1" },
+          { id: "c", label: "1", x: 2.5, y: 1, note: "2" },
           { id: "d", label: "0", x: 0, y: 2, note: "3", tone: "correct" },
           { id: "e", label: "0", x: 1, y: 2, note: "4", tone: "correct" },
           { id: "f", label: "0", x: 2.5, y: 2, note: "5", tone: "correct" },

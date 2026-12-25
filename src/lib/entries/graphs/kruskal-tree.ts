@@ -27,10 +27,10 @@ export const kruskalTree: LibraryDraft = {
         type: "graph",
         nodes: [
           { id: "8", label: "8", x: 1.5, y: 0, note: "peso 7", tone: "accent" },
-          { id: "7", label: "7", x: 0.5, y: 1, note: "3" },
-          { id: "6", label: "6", x: 2.5, y: 1, note: "2" },
+          { id: "7", label: "7", x: 0.5, y: 1, note: "peso 3" },
+          { id: "6", label: "6", x: 2.5, y: 1, note: "peso 2" },
           { id: "0", label: "0", x: 0, y: 2 },
-          { id: "5", label: "5", x: 1, y: 2, note: "1" },
+          { id: "5", label: "5", x: 1, y: 2, note: "peso 1" },
           { id: "3", label: "3", x: 2, y: 2 },
           { id: "4", label: "4", x: 3, y: 2 },
           { id: "1", label: "1", x: 0.5, y: 3 },
