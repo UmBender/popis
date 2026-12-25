@@ -1,7 +1,7 @@
 ---
 id: T181
 title: Biblioteca - cliques e árvores dinâmicas
-status: in-progress
+status: review
 branch: task/T181-library-graphs-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -155,11 +155,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T181): specify graph algorithms 8`
-- [ ] tests — `test(T181): add failing tests for graph algorithms 8`
-- [ ] behaviour — `feat(T181): implement graph algorithms 8`
-- [ ] quality — `chore(T181): polish graph algorithms 8`
-- [ ] docs — `docs(T181): record graph algorithms 8 log`
+- [x] spec — `docs(T181): specify graph algorithms 8`
+- [x] tests — `test(T181): add failing tests for graph algorithms 8`
+- [x] behaviour — `feat(T181): implement graph algorithms 8`
+- [x] quality — sem commit (nada a mudar; ver *Log*)
+- [x] docs — `docs(T181): record graph algorithms 8 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -171,3 +171,10 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** UNATTENDED CHOICE: `maximalCliques` entrega cada clique como
   `vector<int>` (e não como `bitset`); `query` de um par desligado devolve
   `e()`; o histograma tem `n` posições e aceita floresta.
+- **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Comportamento em um commit só, com
+  os 5 verbetes, depois de um `lib:oracle -- graphs` com todos os estresses e exemplos verdes.
+- **2026-12-25.** Sem commit de qualidade: `npm run check` verde (7340 testes, 2 pulados) e nada a
+  refatorar. Cobertura de `src/lib/entries/graphs/*.ts` em 100%. Sem E2E: nenhuma tela mudou.
+- **2026-12-25.** Conferir à mão: os diagramas dos 5 verbetes na página (no de `maximum-clique`,
+  as duas diagonais se cruzam no quadrado). A similaridade fica para a integração
+  (`src/lib/guard/pending/T181.ts`).
