@@ -8,7 +8,11 @@ import { dsu } from "./dsu";
 import { dsuRollback } from "./dsu-rollback";
 import { fenwick2d } from "./fenwick-2d";
 import { fenwickTree } from "./fenwick-tree";
+import { dynamicSegtreeBeats } from "./dynamic-segtree-beats";
 import { lazySegtree } from "./lazy-segtree";
+import { maxAddSegtree } from "./max-add-segtree";
+import { rollbackSegtree } from "./rollback-segtree";
+import { segtreeBeats } from "./segtree-beats";
 import { liChao } from "./li-chao";
 import { lineContainer } from "./line-container";
 import { mergeSortTree } from "./merge-sort-tree";
@@ -33,4 +37,8 @@ export const entries: readonly LibraryDraft[] = [
   intervalSet,
   intervalMap,
   monoidDeque,
+  maxAddSegtree,
+  segtreeBeats,
+  dynamicSegtreeBeats,
+  rollbackSegtree,
 ];

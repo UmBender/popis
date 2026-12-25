@@ -16,6 +16,10 @@ export const outputs = {
   "interval-set": "6 01\n[1,2)[3,5)[6,9)\n",
   "interval-map": "1 2\n[0,2)=0 [2,4)=1 [4,9)=2 [9,10)=0 \n",
   "monoid-deque": "6 3 6 18 1\n",
+  "max-add-segtree": "7 3\n4 3\n",
+  "segtree-beats": "12 3\n43 2 13\n",
+  "dynamic-segtree-beats": "80 5\n2000010 3\n",
+  "rollback-segtree": "3 3\n6\n3\n1\n",
 };
 export const checks = {
   dsu: {
@@ -80,6 +84,22 @@ export const checks = {
   },
   "monoid-deque": {
     source: "2462e752e3d3b9f3e286e2bd08599ee774eb98cde756f229082e7af6f92354e4",
+    stress: "passed",
+  },
+  "max-add-segtree": {
+    source: "9c76289ef5a748531550a1f84891780c57c8a6bd96a33029c98eb7d579d9eba9",
+    stress: "passed",
+  },
+  "segtree-beats": {
+    source: "af6221a3402a93c04ede2d5bf7a067d8966525695fa882a98f25c2861eac733f",
+    stress: "passed",
+  },
+  "dynamic-segtree-beats": {
+    source: "3ad4ce290269c3994f23bdbfb77f71e4ce489064e3b00923ace28c6fcd6d0182",
+    stress: "passed",
+  },
+  "rollback-segtree": {
+    source: "e1e03d05b4f342453275d2a6a2fabdc6c71a065a3025faccdd6c2ba4d59755ea",
     stress: "passed",
   },
 } as const;

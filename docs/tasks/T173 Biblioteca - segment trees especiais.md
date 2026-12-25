@@ -1,7 +1,7 @@
 ---
 id: T173
 title: Biblioteca - segment trees especiais
-status: todo
+status: review
 branch: task/T173-library-structures-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -29,8 +29,26 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   | `rollback-segtree` | `structure` | `RollbackSegtree(a)`: `chmax(l, r, x)` faz `a[i] = max(a[i], x)` em `[l, r)`, `min(l, r)`, `snapshot()` e `rollback(s)` |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas em C++:
+
+  - `struct MaxAddSegtree`: `MaxAddSegtree(int n)` (tudo começa em 0),
+    `void add(int l, int r, long long v)`, `long long max(int l, int r) const`;
+  - `struct SegtreeBeats`: `SegtreeBeats(const vector<long long> &a)`,
+    `void chmin(int l, int r, long long x)`, `void chmax(int l, int r, long long x)`,
+    `void add(int l, int r, long long x)`, `long long sum(int l, int r)`,
+    `long long min(int l, int r)`, `long long max(int l, int r)`;
+  - `struct DynamicSegtreeBeats`: `DynamicSegtreeBeats(long long lo, long long hi)`,
+    `void chmin(long long l, long long r, long long x)`,
+    `void chmax(long long l, long long r, long long x)`,
+    `void add(long long l, long long r, long long x)`,
+    `long long sum(long long l, long long r)`, `long long min(long long l, long long r)`,
+    `long long max(long long l, long long r)`;
+  - `struct RollbackSegtree`: `RollbackSegtree(const vector<long long> &a)`,
+    `void chmax(int l, int r, long long x)`, `long long min(int l, int r) const`,
+    `int snapshot() const`, `void rollback(int s)`.
+
+  Num intervalo vazio, `sum` devolve 0, `max` devolve `LLONG_MIN` e `min`
+  devolve `LLONG_MAX`; as atualizações não mudam nada.
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T173 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -106,11 +124,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T173): specify library structures 4`
-- [ ] tests — `test(T173): add failing tests for library structures 4`
-- [ ] behaviour — `feat(T173): implement library structures 4`
-- [ ] quality — `chore(T173): polish library structures 4`
-- [ ] docs — `docs(T173): record library structures 4 log`
+- [x] spec — `docs(T173): specify library structures 4`
+- [x] tests — `test(T173): add failing tests for library structures 4`
+- [x] behaviour — `feat(T173): implement library structures 4`
+- [x] quality — `chore(T173): polish library structures 4`
+- [x] docs — `docs(T173): record library structures 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -119,3 +137,15 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos (os tipos vêm da T144). Fase 1 pronta:
+  spec e testes vermelhos (22 falhas em `src/lib/outputs.test.ts`, todas pela
+  falta dos 4 verbetes). Falta, a partir do passo 5: `max-add-segtree`,
+  `segtree-beats`, `dynamic-segtree-beats`, `rollback-segtree`.
+- **2026-12-24.** Os 4 verbetes entraram num só commit de comportamento, com os
+  estresses verdes no `lib:oracle` e os ids em `src/lib/guard/pending/T173.ts`.
+- **2026-12-24.** Qualidade: nas duas beats, as somas são atualizadas em
+  `__int128`, porque entre a marca somada e o corte a soma de um nó pode sair de
+  `long long` por um instante. `npm run check` verde (416 arquivos, 7231 testes,
+  2 pulados). Sem E2E: nenhuma tela mudou. Sem ADR novo.
+- **2026-12-24.** Conferir à mão: a aparência dos 4 diagramas no celular. A
+  similaridade (`npm run lib:similarity`) fica para a integração.
