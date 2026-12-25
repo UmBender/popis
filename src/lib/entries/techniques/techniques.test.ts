@@ -47,8 +47,53 @@ const T199_TEXT = [
   ["lis-3d", /`lis`/],
 ] as const;
 
+const T200 = [
+  [
+    "subset-sum-bitset",
+    [
+      "struct SubsetSum",
+      "SubsetSum subsetSum(const vector<int> &w)",
+      "vector<int> subsetFor(int s) const",
+    ],
+    ["subsetSum(", "subsetFor("],
+  ],
+  [
+    "bounded-subset-sum",
+    ["int boundedSubsetSum(const vector<int> &w, int t)"],
+    ["boundedSubsetSum("],
+  ],
+  [
+    "bounded-knapsack",
+    [
+      "struct Item",
+      "constexpr long long UNREACHABLE = LLONG_MIN",
+      "vector<long long> boundedKnapsack(const vector<Item> &items, int cap)",
+    ],
+    ["boundedKnapsack("],
+  ],
+] as const;
+
+const T200_IDS = T200.map(([id]) => id);
+
+const T200_TEXT = [
+  ["subset-sum-bitset", /último item/i],
+  ["subset-sum-bitset", /recuper/i],
+  ["subset-sum-bitset", /soma 0/i],
+  ["subset-sum-bitset", /S √S/],
+  ["bounded-subset-sum", /pesos pequenos/i],
+  ["bounded-subset-sum", /`t` grande/i],
+  ["bounded-subset-sum", /negativ/i],
+  ["bounded-subset-sum", /subset-sum-bitset/],
+  ["bounded-knapsack", /fila monótona/i],
+  ["bounded-knapsack", /resto/i],
+  ["bounded-knapsack", /peso exato/i],
+  ["bounded-knapsack", /peso até/i],
+  ["bounded-knapsack", /UNREACHABLE/],
+  ["bounded-knapsack", /`knapsack`/],
+] as const;
+
 describe("library techniques", () => {
-  it("techniques hold the six earlier entries and then ternary search, Knuth, deletions and 3D LIS in order", () => {
+  it("techniques hold the ten earlier entries and then subset sum, bounded subset sum and bounded knapsack in order", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["binary-search", "algorithm", "dsa/binary-search.cpp"],
       ["lis", "algorithm", "dsa/lis.cpp"],
@@ -60,6 +105,9 @@ describe("library techniques", () => {
       ["knuth-dp", "algorithm", "popis"],
       ["offline-deletions", "algorithm", "popis"],
       ["lis-3d", "algorithm", "popis"],
+      ["subset-sum-bitset", "algorithm", "popis"],
+      ["bounded-subset-sum", "algorithm", "popis"],
+      ["bounded-knapsack", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -147,6 +195,28 @@ describe("library techniques", () => {
   });
 
   it.each(T199_TEXT)("T199 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(T200)("T200 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    expect(entry(id)).toMatchObject({ stress: `techniques/${id}.cpp` });
+    for (const signature of signatures) expect(code(id)).toContain(signature);
+    expect(code(id).match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    for (const call of calls) expect(example(id)).toContain(call);
+  });
+
+  it.each(T200_IDS)("T200 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T200_TEXT)("T200 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
