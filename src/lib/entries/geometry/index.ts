@@ -24,6 +24,10 @@ import { halfplaneIntersection } from "./halfplane-intersection";
 import { minkowskiSum } from "./minkowski-sum";
 import { lineHullIntersection } from "./line-hull-intersection";
 import { polygonUnion } from "./polygon-union";
+import { rectangleUnion } from "./rectangle-union";
+import { manhattanMstEntry } from "./manhattan-mst";
+import { kdTree } from "./kd-tree";
+import { planarFacesEntry } from "./planar-faces";
 
 export const entries: readonly LibraryDraft[] = [
   point,
@@ -51,4 +55,8 @@ export const entries: readonly LibraryDraft[] = [
   minkowskiSum,
   lineHullIntersection,
   polygonUnion,
+  rectangleUnion,
+  manhattanMstEntry,
+  kdTree,
+  planarFacesEntry,
 ];

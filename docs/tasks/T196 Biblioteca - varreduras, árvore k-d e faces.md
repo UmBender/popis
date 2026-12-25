@@ -1,7 +1,7 @@
 ---
 id: T196
 title: Biblioteca - varreduras, árvore k-d e faces
-status: todo
+status: review
 branch: task/T196-library-geometry-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,28 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas (todas com `template <class T>` e o `Point<T>` embutido; `T` inteiro):
+
+  - `__int128 rectangleUnionArea(const vector<pair<Point<T>, Point<T>>> &rs)`: cada par é
+    `{(x1, y1), (x2, y2)}`; com `x1 ≥ x2` ou `y1 ≥ y2` o retângulo é vazio e vale 0.
+    Coordenadas até 1e18 em módulo; lista vazia dá 0.
+  - `pair<long long, vector<pair<int, int>>> manhattanMst(const vector<Point<T>> &ps)`:
+    o peso e as `n − 1` arestas, por índices de `ps`; `n ≤ 1` dá `{0, {}}`; pontos
+    repetidos se ligam com peso 0. Coordenadas até 1e9 em módulo.
+  - `template <class T> struct KdTree`, construído com `vector<Point<T>>` (qualquer `n`):
+    `pair<int, long long> nearest(Point<T> p, int skip = -1) const` devolve um índice de
+    distância mínima a `p` e a distância ao quadrado, sem contar o índice `skip`; sem
+    ponto que conte, `{-1, LLONG_MAX}`. Coordenadas (pontos e consultas) até 1e9 em
+    módulo.
+  - `vector<vector<int>> planarFaces(const vector<Point<T>> &ps, const vector<vector<int>> &g)`:
+    `g` são as listas de adjacência (cada aresta nas duas), em qualquer ordem. Cada face
+    é o ciclo dos vértices na ordem do contorno, sem repetir o primeiro no fim; cada
+    meia-aresta aparece uma vez só. Faces internas saem anti-horárias (área positiva); a
+    externa é a única com área ≤ 0 (zero numa árvore). Pontes e folhas repetem vértices
+    no contorno. `n = 0` dá `{}` e `n = 1` dá `{{0}}`. Pontos distintos, coordenadas até
+    1e9 em módulo.
+
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T196 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -110,11 +132,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T196): specify library geometry 7`
-- [ ] tests — `test(T196): add failing tests for library geometry 7`
-- [ ] behaviour — `feat(T196): implement library geometry 7`
-- [ ] quality — `chore(T196): polish library geometry 7`
-- [ ] docs — `docs(T196): record library geometry 7 log`
+- [x] spec — `docs(T196): specify library geometry 7`
+- [x] tests — `test(T196): add failing tests for library geometry 7`
+- [x] behaviour — `feat(T196): implement library geometry 7`
+- [x] quality — `chore(T196): polish library geometry 7`
+- [x] docs — `docs(T196): record library geometry 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -123,3 +145,16 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** Sem passo de modelos: os tipos vêm da T144. Fase 1 encerrada com os testes
+  vermelhos (falhas em `geometry.test.ts` todas por verbete ausente; typecheck verde). Falta, na
+  ordem: `rectangle-union`, `manhattan-mst`, `kd-tree`, `planar-faces` (cada um com `.cpp`,
+  exemplo, `.ts`, estresse, `index.ts`, `guard/pending/T196.ts` e oráculo).
+- **2026-12-25.** Os 4 verbetes, os estresses, os ids em `guard/pending/T196.ts` e as saídas do
+  oráculo entraram num só commit de comportamento. O passo de qualidade só formatou os `.ts`
+  (Prettier). `npm run check` verde (416 arquivos, 7324 testes, 2 pulados) e cobertura de 100% nos
+  `.ts` do grupo. Sem E2E: nenhuma tela mudou. Sem ADR novo.
+- **2026-12-25.** Escolhas de implementação: `manhattan-mst` usa uma Fenwick por octante; a árvore
+  k-d guarda a caixa de cada subárvore e corta o lado mais largo, o que também poda pontos
+  repetidos.
+- **2026-12-25.** Checagens manuais: a similaridade dos 4 verbetes na integração
+  (`npm run lib:similarity`, ADR-T163-1) e a aparência dos verbetes em 390 px.
