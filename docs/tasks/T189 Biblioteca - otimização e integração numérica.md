@@ -1,7 +1,7 @@
 ---
 id: T189
 title: Biblioteca - otimização e integração numérica
-status: in-progress
+status: review
 branch: task/T189-library-math-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -134,11 +134,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T189): specify library math 9`
-- [ ] tests — `test(T189): add failing tests for library math 9`
-- [ ] behaviour — `feat(T189): implement library math 9`
-- [ ] quality — `chore(T189): polish library math 9`
-- [ ] docs — `docs(T189): record library math 9 log`
+- [x] spec — `docs(T189): specify library math 9`
+- [x] tests — `test(T189): add failing tests for library math 9`
+- [x] behaviour — `feat(T189): implement library math 9`
+- [x] quality — `chore(T189): polish library math 9`
+- [x] docs — `docs(T189): record library math 9 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -148,3 +148,14 @@ Sem passo de modelos: os tipos vêm da T144.
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
 - **2026-12-25.** Não há passo de modelos: os tipos dos verbetes vêm da T144.
+- **2026-12-25.** Implementados os 4 verbetes, com os estresses e
+  `npm run lib:oracle -- math` verde (44 verbetes). `npm run check` verde
+  (416 arquivos, 7362 testes, 2 pulados que já eram pulados); cobertura de
+  100% nos arquivos `.ts` alterados. Sem E2E: nenhuma tela mudou.
+  `UNATTENDED CHOICE:` a descida por vizinhança olha os 3^D − 1 vizinhos da
+  grade, com diagonais, e não só os 2D eixos; trava menos em funções com
+  quinas, ao custo de crescer exponencialmente em `D`.
+- **Conferir à mão** (opcional): as quatro páginas novas na biblioteca. A
+  similaridade dos verbetes (`guard/pending/T189.ts`) fica para a integração.
+  O texto da seção áurea cita `ternary-search`, verbete que ainda não existe
+  (vem na T199).
