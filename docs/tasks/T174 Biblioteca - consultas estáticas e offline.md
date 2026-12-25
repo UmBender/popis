@@ -146,3 +146,8 @@ Sem passo de modelos: os tipos vêm da T144.
   spec e testes vermelhos (28 falhas em `src/lib/outputs.test.ts`, todas pela
   falta dos 5 verbetes). Falta, a partir do passo 5: `prefix-sum-2d`,
   `suffix-max`, `fenwick-2d-offline`, `cartesian-tree`, `xor-trie`.
+- **2026-12-25.** O batch parou a task porque a sessão criou a branch
+  `task/T174-library-queries`, e não a do campo `branch` desta nota. Os três
+  commits foram recriados em `task/T174-library-structures-5`, a partir da `main`
+  já com a T173. A próxima sessão continua do passo 5 nesta branch, que já
+  existe. No batch, a base passa a ser `main`.
