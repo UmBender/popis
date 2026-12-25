@@ -1,7 +1,7 @@
 ---
 id: T195
 title: Biblioteca - convexos e união de polígonos
-status: in-progress
+status: review
 branch: task/T195-library-geometry-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -138,16 +138,27 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T195): specify library geometry 6`
-- [ ] tests — `test(T195): add failing tests for library geometry 6`
-- [ ] behaviour — `feat(T195): implement library geometry 6`
-- [ ] quality — `chore(T195): polish library geometry 6`
-- [ ] docs — `docs(T195): record library geometry 6 log`
+- [x] spec — `docs(T195): specify library geometry 6`
+- [x] tests — `test(T195): add failing tests for library geometry 6`
+- [x] behaviour — `feat(T195): implement library geometry 6`
+- [x] quality — `chore(T195): polish library geometry 6`
+- [x] docs — `docs(T195): record library geometry 6 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
 ## Log
 
+- **2026-12-25.** Comportamento: os quatro verbetes, com exemplo, texto, estresse,
+  `guard/pending/T195.ts` e oráculo, num commit só. Os modelos e a qualidade não mudaram
+  código (commits sem alteração de fonte). `npm run check` verde (416 arquivos, 7298 testes,
+  2 já pulados na base). Sem tela nova ou alterada, por isso sem E2E.
+- **2026-12-25.** Desvio do spec, para revisar: `polygonUnionArea` é O(n² log n) no pior caso,
+  não O(n²) como diz a AC-1, porque os cruzamentos de cada aresta são ordenados. O verbete
+  declara O(n² log n).
+- **2026-12-25.** UNATTENDED CHOICE: em `minkowskiSum`, o texto e o cabeçalho limitam `long long`
+  a coordenadas até 5e8, para o produto vetorial das somas não estourar.
+- **Conferências manuais (dono):** olhar os quatro verbetes na tela da biblioteca; rodar
+  `npm run lib:similarity` na integração.
 - **2026-12-25.** UNATTENDED CHOICE: assinaturas e bordas fixadas na AC-1. Semiplano é o
   par de pontos da reta (sem tipo novo); `LineHull` exige `n ≥ 3` e `intersect` devolve os
   cortes como pares de índices, o tamanho separando aresta contida de travessia;
