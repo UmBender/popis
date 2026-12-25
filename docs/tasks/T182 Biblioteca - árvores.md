@@ -148,7 +148,7 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T182): specify graph algorithms 9`
-- [ ] tests — `test(T182): add failing tests for graph algorithms 9`
+- [x] tests — `test(T182): add failing tests for graph algorithms 9`
 - [ ] behaviour — `feat(T182): implement graph algorithms 9`
 - [ ] quality — `chore(T182): polish graph algorithms 9`
 - [ ] docs — `docs(T182): record graph algorithms 9 log`
@@ -163,3 +163,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** UNATTENDED CHOICE: `treeMatching` e `reroot` aceitam
   floresta; `treeDiameter` pede árvore; na árvore de Kruskal as folhas têm peso
   0 e os laços são ignorados.
+- **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Falta, na ordem:
+  `tree-diameter`, `tree-matching`, `reroot-dp`, `kruskal-tree`,
+  `tree-isomorphism`, e depois qualidade e docs.
