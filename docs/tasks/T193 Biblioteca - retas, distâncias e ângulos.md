@@ -1,7 +1,7 @@
 ---
 id: T193
 title: Biblioteca - retas, distâncias e ângulos
-status: todo
+status: review
 branch: task/T193-library-geometry-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -72,6 +72,35 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   *Teste:* `src/lib/guard/guard.test.ts` — `guard finds no library entry copied
   from the sources`.
 
+### Assinaturas
+
+Todas são `template <class T>` sobre `Point<T>`; o resultado que pode não ser
+inteiro sai em `double`.
+
+```cpp
+// line-distance
+double lineDistance(Point<T> a, Point<T> b, Point<T> p);      // a != b
+double segmentDistance(Point<T> a, Point<T> b, Point<T> p);   // aceita a == b
+double segmentsDistance(Point<T> a, Point<T> b, Point<T> c, Point<T> d);
+int sideOf(Point<T> a, Point<T> b, Point<T> p, double eps);   // a != b
+// line-intersection (a != b, c != d; o ponto só vale com o código 1)
+pair<int, Point<double>> lineIntersection(Point<T> a, Point<T> b, Point<T> c, Point<T> d);
+// line-projection (a != b)
+Point<double> project(Point<T> a, Point<T> b, Point<T> p);
+Point<double> reflect(Point<T> a, Point<T> b, Point<T> p);
+// linear-transformation (p0 != p1)
+Point<double> linearTransformation(Point<T> p0, Point<T> p1, Point<T> q0, Point<T> q1, Point<T> r);
+// angle-sort (T inteiro)
+bool angleLess(Point<T> a, Point<T> b);
+void angleSort(vector<Point<T>> &ps);
+```
+
+- `segmentsDistance` usa o `segmentsIntersect` do verbete `segment-intersection`,
+  embutido por `?raw` (como `two-sat` faz com `scc`).
+- `angleSort`: o vetor zero conta como ângulo 0 e vem antes dos vetores de
+  ângulo 0 (depois de todos os de ângulo negativo). Vetores de mesma direção
+  mantêm a ordem da entrada (ordenação estável).
+
 ### Escrito do zero
 
 O código sai do algoritmo, no estilo dos verbetes que já existem no popis. A
@@ -113,11 +142,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T193): specify library geometry 4`
-- [ ] tests — `test(T193): add failing tests for library geometry 4`
-- [ ] behaviour — `feat(T193): implement library geometry 4`
-- [ ] quality — `chore(T193): polish library geometry 4`
-- [ ] docs — `docs(T193): record library geometry 4 log`
+- [x] spec — `docs(T193): specify library geometry 4`
+- [x] tests — `test(T193): add failing tests for library geometry 4`
+- [x] behaviour — `feat(T193): implement library geometry 4`
+- [x] quality — `chore(T193): polish library geometry 4`
+- [x] docs — `docs(T193): record library geometry 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -126,3 +155,22 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Spec: assinaturas fixadas.
+- **2026-12-24.** UNATTENDED CHOICE: em `angle-sort`, o vetor zero vem antes dos
+  vetores de ângulo 0, como em `atan2(0, 0) = 0`, sem empatar com eles (o empate
+  quebraria a transitividade). Mesma direção mantém a ordem da entrada.
+- **2026-12-24.** UNATTENDED CHOICE: `line-distance` embute o
+  `segment-intersection` em vez de repetir o teste de cruzamento.
+- **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Testes vermelhos
+  commitados (30 falhas, todas por verbete ausente); falta o comportamento:
+  `line-distance`, `line-intersection`, `line-projection`,
+  `linear-transformation`, `angle-sort`.
+- **2026-12-24.** Comportamento: os 5 verbetes, com estresses e saídas gravadas
+  por `npm run lib:oracle -- geometry`; os ids estão em
+  `src/lib/guard/pending/T193.ts`.
+- **2026-12-24.** Qualidade: comentário das classes de ângulo movido para dentro
+  de `angleClass`, para não se misturar ao cabeçalho. `npm run check` verde
+  (antes dessa mudança só de comentário; depois dela, os testes da biblioteca
+  foram repetidos). Nenhuma tela mudou: sem E2E.
+- **2026-12-24.** Sem ADR novo. Conferência manual: olhar as tabelas dos 5
+  verbetes na tela; a similaridade fica para a integração.

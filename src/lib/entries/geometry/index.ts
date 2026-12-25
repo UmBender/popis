@@ -1,8 +1,13 @@
 import type { LibraryDraft } from "../../model";
+import { angleSort } from "./angle-sort";
 import { circlePolygonArea } from "./circle-polygon-area";
 import { closestPair } from "./closest-pair";
 import { convexHull } from "./convex-hull";
 import { hullDiameter } from "./hull-diameter";
+import { lineDistance } from "./line-distance";
+import { lineIntersection } from "./line-intersection";
+import { lineProjection } from "./line-projection";
+import { linearTransformation } from "./linear-transformation";
 import { point } from "./point";
 import { pointInConvex } from "./point-in-convex";
 import { pointInPolygon } from "./point-in-polygon";
@@ -23,4 +28,9 @@ export const entries: readonly LibraryDraft[] = [
   pointInConvex,
   hullDiameter,
   circlePolygonArea,
+  lineDistance,
+  lineIntersection,
+  lineProjection,
+  linearTransformation,
+  angleSort,
 ];
