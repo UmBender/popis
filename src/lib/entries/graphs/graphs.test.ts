@@ -204,6 +204,57 @@ const FLOWS_TEXT = [
   ["gomory-hu", /dinic/i],
 ] as const;
 
+// The signatures each T179 template defines and what its example has to call.
+const MATCHING = [
+  [
+    "kuhn",
+    [
+      /\bpair<int,\s*vector<int>>\s+kuhn\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*,\s*int\s+m\s*\)/g,
+    ],
+    [/\bkuhn\s*\(/],
+  ],
+  [
+    "general-matching",
+    [/\bvector<int>\s+generalMatching\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*\)/g],
+    [/\bgeneralMatching\s*\(/],
+  ],
+  [
+    "tutte-matching",
+    [
+      /\bint\s+tutteMatchingSize\s*\(\s*int\s+n\s*,\s*const\s+vector<pair<int,\s*int>>\s*&\s*edges\s*\)/g,
+    ],
+    [/\btutteMatchingSize\s*\(/],
+  ],
+  [
+    "edge-coloring",
+    [
+      /\bvector<int>\s+edgeColoring\s*\(\s*int\s+n\s*,\s*const\s+vector<pair<int,\s*int>>\s*&\s*edges\s*\)/g,
+    ],
+    [/\bedgeColoring\s*\(/],
+  ],
+] as const;
+
+// What the text of each T179 entry has to mention.
+const MATCHING_TEXT = [
+  ["kuhn", /mais curto/i],
+  ["kuhn", /guloso/i],
+  ["kuhn", /(1e4|10⁴|10\^4|10 ?000)/],
+  ["kuhn", /hopcroft-karp/i],
+  ["general-matching", /ciclos? ímpar/i],
+  ["general-matching", /contra(i|ç|ir)/i],
+  ["general-matching", /bipartido/i],
+  ["general-matching", /laços?[^.]*ignorad/i],
+  ["tutte-matching", /Monte Carlo/i],
+  ["tutte-matching", /para menos/i],
+  ["tutte-matching", /n ?\/ ?p/],
+  ["tutte-matching", /(só|apenas) o tamanho/i],
+  ["tutte-matching", /general-matching/i],
+  ["edge-coloring", /Vizing/],
+  ["edge-coloring", /Δ ?\+ ?1/],
+  ["edge-coloring", /não garante o mínimo/i],
+  ["edge-coloring", /bipartido[^.]*Δ cores/i],
+] as const;
+
 const WITH_GRAPH = ["dijkstra", "topo-sort", "scc", "dinic"] as const;
 
 const find = (id: string) => libraryEntries.find((e) => e.id === id);
@@ -246,10 +297,12 @@ describe("graph library entries", () => {
     }
   });
 
-  it("graphs hold the twenty-seven entries in page order", () => {
+  it("graphs hold the thirty-one entries in page order", () => {
     const ids = libraryEntries.filter((e) => e.group === "graphs").map((e) => e.id);
 
-    expect(ids).toEqual([...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS].map(([id]) => id));
+    expect(ids).toEqual(
+      [...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS, ...MATCHING].map(([id]) => id),
+    );
   });
 
   it.each(EXTRA)("T157 AC-1 entry %s defines its template", (id, origin, archetype, names) => {
@@ -387,6 +440,37 @@ describe("graph library entries", () => {
   });
 
   it.each(FLOWS_TEXT)("T178 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(MATCHING)("T179 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    expect(find(id)).toMatchObject({
+      group: "graphs",
+      origin: "popis",
+      archetype: "algorithm",
+      stress: `graphs/${id}.cpp`,
+    });
+    for (const signature of signatures) {
+      expect(codeOf(id).match(signature)).toHaveLength(1);
+    }
+    expect(find(id)!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    for (const call of calls) {
+      expect(find(id)!.example.code).toMatch(call);
+    }
+  });
+
+  it.each(MATCHING)("T179 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = find(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(MATCHING_TEXT)("T179 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
