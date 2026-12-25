@@ -92,8 +92,57 @@ const T200_TEXT = [
   ["bounded-knapsack", /`knapsack`/],
 ] as const;
 
+const T201 = [
+  [
+    "interval-cover",
+    ["optional<vector<int>> intervalCover(pair<T, T> target, const vector<pair<T, T>> &iv)"],
+    ["intervalCover("],
+  ],
+  [
+    "constant-intervals",
+    ["void constantIntervals(long long lo, long long hi, F f, G g)"],
+    ["constantIntervals("],
+  ],
+  [
+    "distinct-intervals",
+    ["optional<vector<long long>> distinctIntegers(const vector<pair<long long, long long>> &iv)"],
+    ["distinctIntegers("],
+  ],
+  [
+    "largest-rectangle",
+    [
+      "struct HistRect",
+      "struct GridRect",
+      "HistRect largestRectangle(const vector<long long> &h)",
+      "GridRect largestRectangle(const vector<string> &grid, char freeCell = '.')",
+    ],
+    ["largestRectangle("],
+  ],
+] as const;
+
+const T201_IDS = T201.map(([id]) => id);
+
+const T201_TEXT = [
+  ["interval-cover", /mais distante/i],
+  ["interval-cover", /buraco/i],
+  ["interval-cover", /alvo vazio/i],
+  ["constant-intervals", /poucos valores/i],
+  ["constant-intervals", /não monótona/i],
+  ["constant-intervals", /pul/i],
+  ["constant-intervals", /n \/ i/],
+  ["distinct-intervals", /acaba antes/i],
+  ["distinct-intervals", /Hall/],
+  ["distinct-intervals", /1e18/],
+  ["distinct-intervals", /percorr/i],
+  ["largest-rectangle", /pilha monótona/i],
+  ["largest-rectangle", /sentinela/i],
+  ["largest-rectangle", /alturas iguais/i],
+  ["largest-rectangle", /matriz vazia/i],
+  ["largest-rectangle", /célula livre/i],
+] as const;
+
 describe("library techniques", () => {
-  it("techniques hold the ten earlier entries and then subset sum, bounded subset sum and bounded knapsack in order", () => {
+  it("techniques hold the thirteen earlier entries and then interval cover, constant intervals, distinct integers and largest rectangle in order", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["binary-search", "algorithm", "dsa/binary-search.cpp"],
       ["lis", "algorithm", "dsa/lis.cpp"],
@@ -108,6 +157,10 @@ describe("library techniques", () => {
       ["subset-sum-bitset", "algorithm", "popis"],
       ["bounded-subset-sum", "algorithm", "popis"],
       ["bounded-knapsack", "algorithm", "popis"],
+      ["interval-cover", "algorithm", "popis"],
+      ["constant-intervals", "algorithm", "popis"],
+      ["distinct-intervals", "algorithm", "popis"],
+      ["largest-rectangle", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -217,6 +270,28 @@ describe("library techniques", () => {
   });
 
   it.each(T200_TEXT)("T200 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(T201)("T201 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    expect(entry(id)).toMatchObject({ stress: `techniques/${id}.cpp` });
+    for (const signature of signatures) expect(code(id)).toContain(signature);
+    expect(code(id).match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    for (const call of calls) expect(example(id)).toContain(call);
+  });
+
+  it.each(T201_IDS)("T201 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T201_TEXT)("T201 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
