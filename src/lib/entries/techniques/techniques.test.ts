@@ -6,9 +6,49 @@ const group = libraryEntries.filter((e) => e.group === "techniques");
 const entry = (id: string) => group.find((e) => e.id === id);
 const code = (id: string) => entry(id)?.code ?? "";
 const example = (id: string) => entry(id)?.example.code ?? "";
+const textOf = (id: string) => {
+  const e = entry(id);
+  return [e?.when, e?.whenNot, e?.io, ...(e?.pitfalls ?? [])].join("\n");
+};
+
+const T199 = [
+  ["ternary-search", "T ternarySearch(T lo, T hi, F f)", "ternarySearch("],
+  ["knuth-dp", "long long knuthDp(int n, F cost)", "knuthDp("],
+  [
+    "offline-deletions",
+    "void offlineDeletions(const vector<pair<char, K>> &events, Add add, Undo undo, Query query)",
+    "offlineDeletions(",
+  ],
+  [
+    "lis-3d",
+    "vector<int> lis3d(const vector<array<long long, 3>> &ps, const vector<long long> &w)",
+    "lis3d(",
+  ],
+] as const;
+
+const T199_IDS = T199.map(([id]) => id);
+
+const T199_TEXT = [
+  ["ternary-search", /platô/i],
+  ["ternary-search", /f\(m \+ 1\)/],
+  ["ternary-search", /golden-section-search/],
+  ["knuth-dp", /quadrangular/i],
+  ["knuth-dp", /monot[oô]n/i],
+  ["knuth-dp", /silêncio/i],
+  ["knuth-dp", /dnc-dp/],
+  ["offline-deletions", /divisão e conquista/i],
+  ["offline-deletions", /conectividade/i],
+  ["offline-deletions", /repetid/i],
+  ["offline-deletions", /dsu-rollback/],
+  ["lis-3d", /CDQ/],
+  ["lis-3d", /ordem/i],
+  ["lis-3d", /iguais/i],
+  ["lis-3d", /negativ/i],
+  ["lis-3d", /`lis`/],
+] as const;
 
 describe("library techniques", () => {
-  it("techniques hold binary search, LIS, knapsack, inversions, Mo and D&C DP in order", () => {
+  it("techniques hold the six earlier entries and then ternary search, Knuth, deletions and 3D LIS in order", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["binary-search", "algorithm", "dsa/binary-search.cpp"],
       ["lis", "algorithm", "dsa/lis.cpp"],
@@ -16,6 +56,10 @@ describe("library techniques", () => {
       ["count-inversions", "algorithm", "popis"],
       ["mo", "algorithm", "dsa/mo-queries.cpp"],
       ["dnc-dp", "algorithm", "popis"],
+      ["ternary-search", "algorithm", "popis"],
+      ["knuth-dp", "algorithm", "popis"],
+      ["offline-deletions", "algorithm", "popis"],
+      ["lis-3d", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -77,5 +121,32 @@ describe("library techniques", () => {
         expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
       }
     }
+  });
+
+  it.each(T199)("T199 AC-1 entry %s defines its template", (id, signature, call) => {
+    expect(entry(id)).toMatchObject({ stress: `techniques/${id}.cpp` });
+    expect(code(id)).toContain(signature);
+    expect(code(id).match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    expect(example(id)).toContain(call);
+  });
+
+  it("T199 AC-1 offline-deletions example carries dsu-rollback and its template does not", () => {
+    expect(example("offline-deletions")).toMatch(/\bstruct DsuRollback\b/);
+    expect(code("offline-deletions")).not.toMatch(/\bstruct DsuRollback\b/);
+  });
+
+  it.each(T199_IDS)("T199 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T199_TEXT)("T199 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
   });
 });
