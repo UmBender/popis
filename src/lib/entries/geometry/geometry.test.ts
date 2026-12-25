@@ -632,7 +632,7 @@ describe("library geometry", () => {
 
   it.each(SPACE)("T198 AC-1 entry %s defines its template", (id, signatures, calls) => {
     const own = code(id);
-    const type = own.indexOf("struct Point3");
+    const type = own.indexOf("template <class T> struct Point3");
 
     expect(type).toBeGreaterThanOrEqual(0);
     for (const signature of signatures) {

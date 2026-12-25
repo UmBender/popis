@@ -164,3 +164,7 @@ Sem passo de modelos: os tipos vêm da T144.
   Falta, um commit por verbete: `point-3d` (com `with-point-3d.ts`),
   `polyhedron-volume`, `hull-3d`, `spherical-distance`; cada um com exemplo,
   estresse, `index.ts`, `guard/pending/T198.ts` e `lib:oracle -- geometry`.
+- **2026-12-25** — TEST REPAIR: `T198 AC-1 entry point-3d defines its
+  template`, a posição do tipo era a de `struct Point3`, que começa dentro da
+  própria assinatura `template <class T> struct Point3` exigida pela AC-1 (a
+  asserção não podia passar); agora é a posição da declaração inteira.
