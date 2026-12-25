@@ -152,6 +152,10 @@ Sem passo de modelos: os tipos vêm da T144.
   par de pontos da reta (sem tipo novo); `LineHull` exige `n ≥ 3` e `intersect` devolve os
   cortes como pares de índices, o tamanho separando aresta contida de travessia;
   `polygonUnionArea` aceita qualquer orientação.
+- **2026-12-25.** Sem passo de modelos: os tipos vêm da T144. Fase 1 encerrada com os testes
+  vermelhos (25 falhas em `geometry.test.ts`, todas por verbete ausente; typecheck verde). Falta,
+  na ordem: `halfplane-intersection`, `minkowski-sum`, `line-hull-intersection`, `polygon-union`
+  (cada um com exemplo, texto, estresse, `index.ts`, `guard/pending/T195.ts` e oráculo).
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
