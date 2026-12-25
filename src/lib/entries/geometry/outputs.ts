@@ -36,6 +36,7 @@ export const outputs = {
   "point-3d": "0\n0 0 2\n6 3 2\n4 3\n3.000 1.000 2.000\n0.577 0.577 0.577\n",
   "polyhedron-volume": "24\n4.00\n-4.00\n",
   "hull-3d": "12 faces, 8 vertices\n0 faces for a flat square\n",
+  "spherical-distance": "10007.543\n20015.087\n6671.696\n",
 };
 export const checks = {
   point: {
@@ -168,6 +169,10 @@ export const checks = {
   },
   "hull-3d": {
     source: "32326f521212050d070f37e76b62b3cc8656cc480eb8a37c0a57266fddf95ddf",
+    stress: "passed",
+  },
+  "spherical-distance": {
+    source: "dd289f7ac047290d1f7572d0c9675b98cac5a3b536c6072f9fc80d56c8bbb1dd",
     stress: "passed",
   },
 } as const;
