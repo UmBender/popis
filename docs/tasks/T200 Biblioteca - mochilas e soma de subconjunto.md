@@ -1,7 +1,7 @@
 ---
 id: T200
 title: Biblioteca - mochilas e soma de subconjunto
-status: in-progress
+status: review
 branch: task/T200-library-techniques-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -119,11 +119,11 @@ vier antes). Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T200): specify library techniques 4`
-- [ ] tests — `test(T200): add failing tests for library techniques 4`
-- [ ] behaviour — `feat(T200): implement library techniques 4`
-- [ ] quality — `chore(T200): polish library techniques 4`
-- [ ] docs — `docs(T200): record library techniques 4 log`
+- [x] spec — `docs(T200): specify library techniques 4`
+- [x] tests — `test(T200): add failing tests for library techniques 4`
+- [x] behaviour — `feat(T200): implement library techniques 4`
+- [x] quality — `chore(T200): polish library techniques 4`
+- [x] docs — `docs(T200): record library techniques 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -141,3 +141,15 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Fase 1 concluída: spec e testes commitados (21 falham porque
   os 3 verbetes ainda não existem; typecheck verde). Sem passo de modelos: os
   tipos vêm da T144. Falta: comportamento, qualidade e docs.
+- **2026-12-24.** Comportamento: os 3 verbetes, com estresse, saídas gravadas
+  e `guard/pending/T200.ts`.
+- **2026-12-24.** Bug da própria feature, achado pelo UBSan no estresse:
+  `boundedSubsetSum` estourava com um item muito maior que `t` (vetor de
+  tamanho `2 · max w`). Agora os itens maiores que `t` são descartados antes, e
+  o caso fica em `src/lib/stress/techniques/bounded-subset-sum.cpp`. Foi achado
+  antes do commit de comportamento, por isso não há arquivo em
+  `tests/regressions/`. A memória passou a O(n + max w).
+- **2026-12-24.** Qualidade: `npm run check` verde (7230 testes, 2 pulados) e
+  cobertura de 100% nos `.ts` alterados. Sem E2E: nenhuma tela mudou.
+- **2026-12-24.** Verificações manuais: ver os 3 verbetes novos na tela da
+  biblioteca; na integração, rodar `npm run lib:similarity`.
