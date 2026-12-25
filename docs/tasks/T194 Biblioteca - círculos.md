@@ -141,3 +141,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Testes vermelhos commitados (29 falham por verbete
+  ausente). Sem passo de modelos: os tipos vêm da T144. Falta, no passo 5:
+  `circumcircle`, `enclosing-circle`, `circle-line`, `circle-circle`,
+  `circle-tangents` (com estresse, `pending/T194.ts` e oráculo).
