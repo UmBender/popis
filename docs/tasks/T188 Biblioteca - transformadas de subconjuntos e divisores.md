@@ -1,7 +1,7 @@
 ---
 id: T188
 title: Biblioteca - transformadas de subconjuntos e divisores
-status: todo
+status: in-progress
 branch: task/T188-library-math-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,6 +30,28 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+  As assinaturas exatas:
+
+  ```cpp
+  // subset-zeta: vetores de tamanho potência de 2 (ou vazios)
+  void subsetSum(vector<long long>& a, bool inverse = false)
+  void supersetSum(vector<long long>& a, bool inverse = false)
+  vector<long long> orConv(vector<long long> a, vector<long long> b)
+  vector<long long> andConv(vector<long long> a, vector<long long> b)
+
+  // divisor-zeta: vetores de tamanho n + 1; o índice 0 é ignorado
+  void divisorSum(vector<long long>& a, bool inverse = false)   // a[m] soma a[d], d | m
+  void multipleSum(vector<long long>& a, bool inverse = false)  // a[d] soma a[m], d | m
+  vector<long long> gcdConv(vector<long long> a, vector<long long> b)
+  vector<long long> lcmConv(vector<long long> a, vector<long long> b)
+
+  // subset-convolution: T é long long ou um inteiro modular
+  template <class T>
+  vector<T> subsetConvolution(const vector<T>& a, const vector<T>& b)
+  ```
+
+  Os dois vetores de uma convolução têm o mesmo tamanho. Nas de `divisor-zeta`
+  o índice 0 do resultado vale 0.
   *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
   e com 3 linhas a mais, e `T188 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -111,3 +133,8 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: `subsetConvolution` é um template sobre o
+  tipo do elemento, e não uma função com parâmetro de módulo. O contrato pede
+  só `subsetConvolution(a, b)`, e assim o mesmo código serve para `long long`
+  e para um inteiro modular como o `ModInt`.
+- **2026-12-25.** UNATTENDED CHOICE: `inverse` vale `false` por padrão.
