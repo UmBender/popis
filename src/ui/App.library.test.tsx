@@ -62,7 +62,7 @@ describe("T153 AC-1 #kactl redirect", () => {
   it("opens the Biblioteca cover for an unmapped #kactl hash on hashchange", async () => {
     render(<App clock={manualClock()} store={memoryStore()} newSeed={() => 1} />);
 
-    history.replaceState(null, "", "/#kactl/numerical/simplex");
+    history.replaceState(null, "", "/#kactl/various/unrolling");
     fireEvent(window, new HashChangeEvent("hashchange"));
 
     const topics = await screen.findByRole("list", { name: "Tópicos" }, { timeout: 4000 });
