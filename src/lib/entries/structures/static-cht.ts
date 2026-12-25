@@ -42,6 +42,5 @@ export const staticCht: LibraryDraft = {
     "overflow na interseção → a diferença dos `m` passa de `long long` → faça a conta em `__int128`",
     "mínimo pedido → a envoltória é de máximo → insira `(-k, -m)` e negue a resposta",
   ],
-  verify: "https://judge.yosupo.jp/problem/line_add_get_min",
   stress: "structures/static-cht.cpp",
 };

@@ -7,7 +7,6 @@
 //   cht.pieces()                        // {from, k, m}: that line is optimal from x = from to the next from
 //   Minimum: insert (-k, -m) and negate the answer.
 // Complexity: O(n log n) build, O(n) memory, O(log n) per query.
-// Verify: https://judge.yosupo.jp/problem/line_add_get_min
 struct StaticCht {
     struct Piece {
         long long from, k, m;

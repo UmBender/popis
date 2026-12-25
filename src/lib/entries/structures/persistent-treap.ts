@@ -43,5 +43,6 @@ export const persistentTreap: LibraryDraft = {
     "`size` negativo → concatenar uma versão com ela mesma dobra o tamanho → corte para o limite do enunciado",
     "resultado perdido → `split` e `merge` não mudam `t` → guarde a raiz devolvida",
   ],
+  verify: "https://judge.yosupo.jp/problem/persistent_queue",
   stress: "structures/persistent-treap.cpp",
 };

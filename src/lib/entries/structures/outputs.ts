@@ -144,7 +144,7 @@ export const checks = {
     stress: "passed",
   },
   "static-cht": {
-    source: "14b133780fcc15c7f79d6e94a3e5a17b52a95054020a4c83244b70bc79b128a5",
+    source: "efb51bd778885b731c3cfb2c8c62c54e8085cb87e1645709e7d30fd4e92ff730",
     stress: "passed",
   },
 } as const;
