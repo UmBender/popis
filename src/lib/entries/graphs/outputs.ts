@@ -46,6 +46,13 @@ export const outputs = {
   "dominator-tree": "idom: 0 0 1 1 1 4 -1\nobrigatórios até o 5: 4 1\n",
   "st-numbering": "ordem de 0 a 2: 0 4 3 1 2\nestrela: não existe\n",
   "havel-hakimi": "arestas: 0-3 0-2 0-1 4-3 2-1\n3 3 1 1: não é gráfica\n",
+  "maximal-cliques": "clique: 2 0 1\nclique: 2 3\nclique: 4 3\n",
+  "maximum-clique": "clique máxima: 0 1 2 3\nindependente máximo: 2 vértices\n",
+  "binary-lifting":
+    "2º ancestral de 5: 1\nlca(5, 4) = 1\nprimeiro ancestral de 5 com peso >= 25: 1\n",
+  "link-cut-tree": "cbd dbc\n0 e 2 ligados: não\nabdc\n",
+  "tree-distance-histogram":
+    "distância 1: 5 pares\ndistância 2: 6 pares\ndistância 3: 4 pares\ndistância 4: 0 pares\ndistância 5: 0 pares\n",
 };
 export const checks = {
   dijkstra: {
@@ -186,6 +193,26 @@ export const checks = {
   },
   "havel-hakimi": {
     source: "149ac4fa9273ed14960c101c77a40a3ecd1b4a0d4f3fcb93e7c84d84e658f882",
+    stress: "passed",
+  },
+  "maximal-cliques": {
+    source: "446986ff5be664c1bd48c307644b050c4a938e6668bed1a224b846c9d08536bb",
+    stress: "passed",
+  },
+  "maximum-clique": {
+    source: "cb1b1796c1144543257c539650efeb5d4c02b53d0c103cec94d52ddff3ad4fb9",
+    stress: "passed",
+  },
+  "binary-lifting": {
+    source: "3d215cd48e1ab574ddf9bcd0da881281a6b5c6cb870f0dee74f9b3e3688ead41",
+    stress: "passed",
+  },
+  "link-cut-tree": {
+    source: "deb10375131aec1caad914626b8c51f3165464cb46e2db3e089c20393021e411",
+    stress: "passed",
+  },
+  "tree-distance-histogram": {
+    source: "e38cdbdc9bff41e28d2e4e7117c21f7eee533ed9197188ea192561f961785da9",
     stress: "passed",
   },
 } as const;
