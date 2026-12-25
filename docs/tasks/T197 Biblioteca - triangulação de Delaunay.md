@@ -1,7 +1,7 @@
 ---
 id: T197
 title: Biblioteca - triangulação de Delaunay
-status: todo
+status: review
 branch: task/T197-library-geometry-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -27,6 +27,18 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas (as duas em `template <class T>`, depois de `struct Point`):
+
+  - `vector<array<int, 3>> delaunay(const vector<Point<T>> &ps)`
+  - `vector<pair<int, int>> delaunayEdges(const vector<Point<T>> &ps)`
+
+  Contrato: `ps` tem pontos inteiros distintos, com `|x|, |y| ≤ 5·10⁸` (o teste
+  do círculo cabe em `__int128`). `delaunay` devolve os triângulos anti-horários,
+  em qualquer ordem, e `{}` se n < 3 ou se todos os pontos são colineares.
+  `delaunayEdges` devolve cada aresta uma vez, com `u < v`; para pontos
+  colineares, são as n − 1 arestas entre vizinhos na reta.
+
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 1 linha a mais, e `T197 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -101,11 +113,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T197): specify library geometry 8`
-- [ ] tests — `test(T197): add failing tests for library geometry 8`
-- [ ] behaviour — `feat(T197): implement library geometry 8`
-- [ ] quality — `chore(T197): polish library geometry 8`
-- [ ] docs — `docs(T197): record library geometry 8 log`
+- [x] spec — `docs(T197): specify library geometry 8`
+- [x] tests — `test(T197): add failing tests for library geometry 8`
+- [x] behaviour — `feat(T197): implement library geometry 8`
+- [x] quality — `chore(T197): polish library geometry 8`
+- [x] docs — `docs(T197): record library geometry 8 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -114,3 +126,14 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** Sem passo de modelos: os tipos das entradas vêm da T144.
+  Falta: o commit de comportamento de `delaunay` (verbete, exemplo, estresse,
+  saídas, `guard/pending/T197.ts`), qualidade e docs.
+- **2026-12-25.** Qualidade: `npm run check` verde (416 arquivos, 7330 testes,
+  2 pulados) e nada a refatorar. Com 400 mil pontos a triangulação leva menos
+  de meio segundo, e a lista livre mantém a memória em O(n).
+- **2026-12-25.** Entregue o verbete `delaunay`: divisão e conquista sobre
+  semiarestas, com exemplo, tabela da junção, estresse, saídas e o id em
+  `guard/pending/T197.ts`. Sem ADR novo e sem desvio do spec. Para o dono, na
+  integração: `npm run lib:similarity` e conferir em 390 px a tabela do
+  verbete.

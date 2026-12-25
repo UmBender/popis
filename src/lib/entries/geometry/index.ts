@@ -3,6 +3,7 @@ import { angleSort } from "./angle-sort";
 import { circlePolygonArea } from "./circle-polygon-area";
 import { closestPair } from "./closest-pair";
 import { convexHull } from "./convex-hull";
+import { delaunayEntry } from "./delaunay";
 import { hullDiameter } from "./hull-diameter";
 import { lineDistance } from "./line-distance";
 import { lineIntersection } from "./line-intersection";
@@ -59,4 +60,5 @@ export const entries: readonly LibraryDraft[] = [
   manhattanMstEntry,
   kdTree,
   planarFacesEntry,
+  delaunayEntry,
 ];
