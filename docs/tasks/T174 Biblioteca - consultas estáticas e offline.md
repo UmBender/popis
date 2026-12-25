@@ -151,3 +151,7 @@ Sem passo de modelos: os tipos vêm da T144.
   commits foram recriados em `task/T174-library-structures-5`, a partir da `main`
   já com a T173. A próxima sessão continua do passo 5 nesta branch, que já
   existe. No batch, a base passa a ser `main`.
+- **2026-12-25.** Qualidade: `npm run check` verde (416 arquivos, 7916 testes
+  passam, 2 pulados) e cobertura de 100% em `src/lib/entries/structures` e
+  `src/lib/guard/pending`. Nada no código precisou mudar neste passo, e nenhum
+  limiar mudou. Nenhuma tela mudou, então não houve E2E.
