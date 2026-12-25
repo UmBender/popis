@@ -142,3 +142,8 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Testes commitados vermelhos (36 falhas em `math.test.ts`,
   todas por verbete ausente). Sem passo de modelos: os tipos vêm da T144; o
   próximo é o comportamento.
+- **2026-12-24.** Comportamento: os 5 verbetes com estresse próprio, ids em
+  `guard/pending/T184.ts` e `npm run lib:oracle -- math` verde.
+- **2026-12-24.** Qualidade: nada a refatorar e nenhum `todo`. `npm run check`
+  verde (416 arquivos; 7245 testes passam, 2 pulados); cobertura de
+  `src/lib/entries/math/` em 100%. Sem E2E: nenhuma tela mudou.
