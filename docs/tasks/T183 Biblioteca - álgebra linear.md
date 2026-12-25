@@ -1,7 +1,7 @@
 ---
 id: T183
 title: Biblioteca - álgebra linear
-status: review
+status: done
 branch: task/T183-library-math-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

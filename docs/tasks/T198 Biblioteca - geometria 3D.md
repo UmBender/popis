@@ -1,7 +1,7 @@
 ---
 id: T198
 title: Biblioteca - geometria 3D
-status: review
+status: done
 branch: task/T198-library-geometry-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

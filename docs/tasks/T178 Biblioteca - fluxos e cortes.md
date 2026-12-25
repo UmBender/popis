@@ -1,7 +1,7 @@
 ---
 id: T178
 title: Biblioteca - fluxos e cortes
-status: review
+status: done
 branch: task/T178-library-graphs-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

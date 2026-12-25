@@ -1,7 +1,7 @@
 ---
 id: T182
 title: Biblioteca - árvores
-status: review
+status: done
 branch: task/T182-library-graphs-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

@@ -1,7 +1,7 @@
 ---
 id: T200
 title: Biblioteca - mochilas e soma de subconjunto
-status: review
+status: done
 branch: task/T200-library-techniques-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

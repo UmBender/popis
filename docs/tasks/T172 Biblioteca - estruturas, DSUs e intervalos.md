@@ -1,7 +1,7 @@
 ---
 id: T172
 title: Biblioteca - estruturas, DSUs e intervalos
-status: review
+status: done
 branch: task/T172-library-structures-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

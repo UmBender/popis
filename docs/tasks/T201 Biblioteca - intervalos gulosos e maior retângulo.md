@@ -1,7 +1,7 @@
 ---
 id: T201
 title: Biblioteca - intervalos gulosos e maior retângulo
-status: review
+status: done
 branch: task/T201-library-techniques-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

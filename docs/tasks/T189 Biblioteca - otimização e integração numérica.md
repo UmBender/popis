@@ -1,7 +1,7 @@
 ---
 id: T189
 title: Biblioteca - otimização e integração numérica
-status: review
+status: done
 branch: task/T189-library-math-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

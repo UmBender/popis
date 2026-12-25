@@ -1,7 +1,7 @@
 ---
 id: T195
 title: Biblioteca - convexos e união de polígonos
-status: review
+status: done
 branch: task/T195-library-geometry-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

@@ -1,7 +1,7 @@
 ---
 id: T186
 title: Biblioteca - interpolação e recorrências
-status: review
+status: done
 branch: task/T186-library-math-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

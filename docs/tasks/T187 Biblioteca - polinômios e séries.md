@@ -1,7 +1,7 @@
 ---
 id: T187
 title: Biblioteca - polinômios e séries
-status: review
+status: done
 branch: task/T187-library-math-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

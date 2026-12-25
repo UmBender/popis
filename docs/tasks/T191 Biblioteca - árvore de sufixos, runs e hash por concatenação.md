@@ -1,7 +1,7 @@
 ---
 id: T191
 title: Biblioteca - árvore de sufixos, runs e hash por concatenação
-status: review
+status: done
 branch: task/T191-library-strings-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

@@ -1,7 +1,7 @@
 ---
 id: T173
 title: Biblioteca - segment trees especiais
-status: review
+status: done
 branch: task/T173-library-structures-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

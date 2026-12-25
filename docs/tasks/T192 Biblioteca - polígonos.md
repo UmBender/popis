@@ -1,7 +1,7 @@
 ---
 id: T192
 title: Biblioteca - polígonos
-status: review
+status: done
 branch: task/T192-library-geometry-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

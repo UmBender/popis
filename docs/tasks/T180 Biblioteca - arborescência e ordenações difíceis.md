@@ -1,7 +1,7 @@
 ---
 id: T180
 title: Biblioteca - arborescência e ordenações difíceis
-status: review
+status: done
 branch: task/T180-library-graphs-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

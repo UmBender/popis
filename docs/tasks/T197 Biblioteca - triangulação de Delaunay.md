@@ -1,7 +1,7 @@
 ---
 id: T197
 title: Biblioteca - triangulação de Delaunay
-status: review
+status: done
 branch: task/T197-library-geometry-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

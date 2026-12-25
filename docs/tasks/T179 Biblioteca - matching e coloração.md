@@ -1,7 +1,7 @@
 ---
 id: T179
 title: Biblioteca - matching e coloração
-status: review
+status: done
 branch: task/T179-library-graphs-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

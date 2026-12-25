@@ -1,7 +1,7 @@
 ---
 id: T199
 title: Biblioteca - busca ternária, Knuth e divisão no tempo
-status: review
+status: done
 branch: task/T199-library-techniques-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

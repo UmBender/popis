@@ -1,7 +1,7 @@
 ---
 id: T188
 title: Biblioteca - transformadas de subconjuntos e divisores
-status: review
+status: done
 branch: task/T188-library-math-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

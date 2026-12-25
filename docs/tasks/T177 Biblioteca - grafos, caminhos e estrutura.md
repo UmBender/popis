@@ -1,7 +1,7 @@
 ---
 id: T177
 title: Biblioteca - grafos, caminhos e estrutura
-status: review
+status: done
 branch: task/T177-library-graphs-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

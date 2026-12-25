@@ -1,7 +1,7 @@
 ---
 id: T193
 title: Biblioteca - retas, distâncias e ângulos
-status: review
+status: done
 branch: task/T193-library-geometry-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

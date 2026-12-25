@@ -1,7 +1,7 @@
 ---
 id: T194
 title: Biblioteca - círculos
-status: review
+status: done
 branch: task/T194-library-geometry-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

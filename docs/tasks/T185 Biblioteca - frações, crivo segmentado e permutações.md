@@ -1,7 +1,7 @@
 ---
 id: T185
 title: Biblioteca - frações, crivo segmentado e permutações
-status: review
+status: done
 branch: task/T185-library-math-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

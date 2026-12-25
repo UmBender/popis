@@ -1,7 +1,7 @@
 ---
 id: T181
 title: Biblioteca - cliques e árvores dinâmicas
-status: review
+status: done
 branch: task/T181-library-graphs-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

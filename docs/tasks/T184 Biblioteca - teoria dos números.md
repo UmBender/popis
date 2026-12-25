@@ -1,7 +1,7 @@
 ---
 id: T184
 title: Biblioteca - teoria dos números
-status: review
+status: done
 branch: task/T184-library-math-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

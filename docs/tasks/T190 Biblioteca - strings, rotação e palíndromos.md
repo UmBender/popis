@@ -1,7 +1,7 @@
 ---
 id: T190
 title: Biblioteca - strings, rotação e palíndromos
-status: review
+status: done
 branch: task/T190-library-strings-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
