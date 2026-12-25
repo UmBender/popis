@@ -1,7 +1,7 @@
 ---
 id: T198
 title: Biblioteca - geometria 3D
-status: todo
+status: in-progress
 branch: task/T198-library-geometry-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,27 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+  Assinaturas fixadas:
+
+  ```cpp
+  // point-3d
+  template <class T> struct Point3;            // T x, y, z; + - * /, <=>, >> <<
+  T dot(Point3 o) const;
+  Point3 cross(Point3 o) const;
+  T dist2() const;                             // comprimento ao quadrado
+  long double dist() const;
+  Point3 unit() const;                         // só T real
+  Point3 normal(Point3 a, Point3 b) const;     // (a - this) x (b - this), sem normalizar
+  Point3 rotate(long double angle, Point3 axis) const; // só T real; eixo pela origem
+  // polyhedron-volume: Volume<T> é long double (T real) ou __int128 (T inteiro)
+  Volume<T> volume6(const vector<Point3<T>> &ps, const vector<array<int, 3>> &faces);
+  long double polyhedronVolume(const vector<Point3<T>> &ps, const vector<array<int, 3>> &faces);
+  // hull-3d: T inteiro, |coordenada| até 1e9
+  vector<array<int, 3>> hull3d(const vector<Point3<T>> &ps);
+  // spherical-distance
+  long double sphericalDistance(long double lat1, long double lon1, long double lat2, long double lon2, long double r);
+  ```
+
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T198 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -133,3 +154,8 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: `normal(a, b)` devolve a normal (não
+  normalizada) do plano por `this`, `a` e `b`, exata em inteiros; a unitária é
+  `p.normal(a, b).unit()`.
+- **2026-12-25.** UNATTENDED CHOICE: `hull3d` só aceita coordenadas inteiras
+  (predicado exato, sem EPS), e `polyhedron-volume` expõe também `volume6`.
