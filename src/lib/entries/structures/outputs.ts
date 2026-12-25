@@ -25,6 +25,7 @@ export const outputs = {
   "fenwick-2d-offline": "12 2\n",
   "cartesian-tree": "1 3 1 -1 3 \n-1 2 0 4 2 \n",
   "xor-trie": "1 7 6 2\n1 0 2\n",
+  "wavelet-matrix": "1 9\n4\n2\n4 9\n",
 };
 export const checks = {
   dsu: {
@@ -125,6 +126,10 @@ export const checks = {
   },
   "xor-trie": {
     source: "2c6478262806fc9f245637134bebc0b741a9be51e7093e16789b18ee179afde5",
+    stress: "passed",
+  },
+  "wavelet-matrix": {
+    source: "3ad21d05fce9a49a295954fa40dfb55455c90cda9676fb1d07eaab7b50637363",
     stress: "passed",
   },
 } as const;

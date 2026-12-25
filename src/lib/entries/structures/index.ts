@@ -24,6 +24,7 @@ import { suffixMax } from "./suffix-max";
 import { xorTrie } from "./xor-trie";
 import { sparseTable } from "./sparse-table";
 import { treap } from "./treap";
+import { waveletMatrix } from "./wavelet-matrix";
 
 export const entries: readonly LibraryDraft[] = [
   dsu,
@@ -51,4 +52,5 @@ export const entries: readonly LibraryDraft[] = [
   fenwick2dOffline,
   cartesianTreeEntry,
   xorTrie,
+  waveletMatrix,
 ];
