@@ -20,6 +20,10 @@ import { enclosingCircle } from "./enclosing-circle";
 import { circleLine } from "./circle-line";
 import { circleCircle } from "./circle-circle";
 import { circleTangents } from "./circle-tangents";
+import { halfplaneIntersection } from "./halfplane-intersection";
+import { minkowskiSum } from "./minkowski-sum";
+import { lineHullIntersection } from "./line-hull-intersection";
+import { polygonUnion } from "./polygon-union";
 
 export const entries: readonly LibraryDraft[] = [
   point,
@@ -43,4 +47,8 @@ export const entries: readonly LibraryDraft[] = [
   circleLine,
   circleCircle,
   circleTangents,
+  halfplaneIntersection,
+  minkowskiSum,
+  lineHullIntersection,
+  polygonUnion,
 ];

@@ -202,8 +202,56 @@ const CIRCLE_TEXT = [
   ["circle-tangents", /centros iguais/i],
 ] as const;
 
+const CONVEX = [
+  [
+    "halfplane-intersection",
+    [
+      "vector<Point<double>> halfplaneIntersection(const vector<pair<Point<T>, Point<T>>> &hs, double b)",
+    ],
+    ["halfplaneIntersection("],
+  ],
+  [
+    "minkowski-sum",
+    ["vector<Point<T>> minkowskiSum(const vector<Point<T>> &a, const vector<Point<T>> &b)"],
+    ["minkowskiSum("],
+  ],
+  [
+    "line-hull-intersection",
+    [
+      "template <class T> struct LineHull",
+      "int extreme(Point<T> dir) const",
+      "vector<pair<int, int>> intersect(Point<T> a, Point<T> b) const",
+    ],
+    ["LineHull", ".extreme(", ".intersect("],
+  ],
+  [
+    "polygon-union",
+    ["double polygonUnionArea(const vector<vector<Point<T>>> &ps)"],
+    ["polygonUnionArea("],
+  ],
+] as const;
+
+const CONVEX_TEXT = [
+  ["halfplane-intersection", /caixa[^\n]*ilimitad|ilimitad[^\n]*caixa/i],
+  ["halfplane-intersection", /paralel[^\n]*mesmo sentido|mesmo sentido[^\n]*paralel/i],
+  ["halfplane-intersection", /sentidos? opost/i],
+  ["halfplane-intersection", /área zero[^\n]*vazi/i],
+  ["halfplane-intersection", /círculo inscrito[^\n]*busca binária/i],
+  ["minkowski-sum", /distância[^\n]*diferença/i],
+  ["minkowski-sum", /menor vértice/i],
+  ["minkowski-sum", /arestas paralelas/i],
+  ["minkowski-sum", /um (ponto só|só ponto)/i],
+  ["line-hull-intersection", /estritamente convexo/i],
+  ["line-hull-intersection", /só toca[^\n]*vértice/i],
+  ["line-hull-intersection", /contém uma aresta/i],
+  ["line-hull-intersection", /uma reta só[^\n]*O\(n\)/i],
+  ["polygon-union", /orientação/i],
+  ["polygon-union", /arestas coincidentes/i],
+  ["polygon-union", /rectangle-union/],
+] as const;
+
 describe("library geometry", () => {
-  it("geometry holds the three imported entries and then the eighteen own ones", () => {
+  it("geometry holds the three imported entries and then the twenty-two own ones", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["point", "math", "geometry/point.cpp"],
       ["convex-hull", "algorithm", "geometry/convex-hull.cpp"],
@@ -226,6 +274,10 @@ describe("library geometry", () => {
       ["circle-line", "math", "popis"],
       ["circle-circle", "math", "popis"],
       ["circle-tangents", "math", "popis"],
+      ["halfplane-intersection", "algorithm", "popis"],
+      ["minkowski-sum", "algorithm", "popis"],
+      ["line-hull-intersection", "algorithm", "popis"],
+      ["polygon-union", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -364,6 +416,34 @@ describe("library geometry", () => {
   });
 
   it.each(CIRCLE_TEXT)("T194 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(CONVEX)("T195 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const own = code(id);
+
+    for (const signature of signatures) {
+      expect(own).toContain(signature);
+      expect(own.indexOf("struct Point")).toBeGreaterThanOrEqual(0);
+      expect(own.indexOf("struct Point")).toBeLessThan(own.indexOf(signature));
+    }
+    expect(own.split("SPDX-License-Identifier")).toHaveLength(2);
+    for (const call of calls) expect(example(id)).toContain(call);
+    expect(example(id)).not.toContain("struct Point");
+  });
+
+  it.each(CONVEX)("T195 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(CONVEX_TEXT)("T195 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });

@@ -1,7 +1,7 @@
 ---
 id: T195
 title: Biblioteca - convexos e união de polígonos
-status: todo
+status: review
 branch: task/T195-library-geometry-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,31 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas (todas com `template <class T>` e o `Point<T>` embutido):
+
+  - `vector<Point<double>> halfplaneIntersection(const vector<pair<Point<T>, Point<T>>> &hs, double b)`:
+    cada semiplano é a reta orientada `first → second` (pontos distintos) e o lado
+    esquerdo dela. Saída anti-horária, sem vértices repetidos nem colineares; vazia se a
+    área é zero.
+  - `vector<Point<T>> minkowskiSum(const vector<Point<T>> &a, const vector<Point<T>> &b)`:
+    `a` e `b` anti-horários, estritamente convexos, de qualquer tamanho, a partir de
+    qualquer vértice; 1 e 2 vértices valem (ponto e segmento). Saída anti-horária a partir
+    do menor ponto (`x`, depois `y`), sem vértices repetidos nem colineares; um operando
+    vazio dá vazio.
+  - `template <class T> struct LineHull`, construído com o casco (`vector<Point<T>>`,
+    anti-horário, estritamente convexo, `n ≥ 3`):
+    - `int extreme(Point<T> dir) const`: o índice de um vértice de maior produto escalar
+      com `dir ≠ 0`;
+    - `vector<pair<int, int>> intersect(Point<T> a, Point<T> b) const`, para a reta por
+      `a ≠ b` (não o segmento). Um corte `{i, i}` é o vértice `i`; `{i, (i + 1) % n}` é a
+      aresta que sai de `i`. Fora do casco: `{}`. Só toca o vértice `i`: `{{i, i}}`.
+      Contém a aresta de `i`: `{{i, (i + 1) % n}}`. Atravessa: dois cortes, o de entrada
+      e o de saída no sentido `a → b`, cada um o vértice exato ou a aresta cortada no
+      interior.
+  - `double polygonUnionArea(const vector<vector<Point<T>>> &ps)`: polígonos simples em
+    qualquer orientação (a função orienta cada um), com área não nula; lista vazia dá 0.
+
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T195 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -113,16 +138,35 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T195): specify library geometry 6`
-- [ ] tests — `test(T195): add failing tests for library geometry 6`
-- [ ] behaviour — `feat(T195): implement library geometry 6`
-- [ ] quality — `chore(T195): polish library geometry 6`
-- [ ] docs — `docs(T195): record library geometry 6 log`
+- [x] spec — `docs(T195): specify library geometry 6`
+- [x] tests — `test(T195): add failing tests for library geometry 6`
+- [x] behaviour — `feat(T195): implement library geometry 6`
+- [x] quality — `chore(T195): polish library geometry 6`
+- [x] docs — `docs(T195): record library geometry 6 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
 ## Log
 
+- **2026-12-25.** Comportamento: os quatro verbetes, com exemplo, texto, estresse,
+  `guard/pending/T195.ts` e oráculo, num commit só. Os modelos e a qualidade não mudaram
+  código (commits sem alteração de fonte). `npm run check` verde (416 arquivos, 7298 testes,
+  2 já pulados na base). Sem tela nova ou alterada, por isso sem E2E.
+- **2026-12-25.** Desvio do spec, para revisar: `polygonUnionArea` é O(n² log n) no pior caso,
+  não O(n²) como diz a AC-1, porque os cruzamentos de cada aresta são ordenados. O verbete
+  declara O(n² log n).
+- **2026-12-25.** UNATTENDED CHOICE: em `minkowskiSum`, o texto e o cabeçalho limitam `long long`
+  a coordenadas até 5e8, para o produto vetorial das somas não estourar.
+- **Conferências manuais (dono):** olhar os quatro verbetes na tela da biblioteca; rodar
+  `npm run lib:similarity` na integração.
+- **2026-12-25.** UNATTENDED CHOICE: assinaturas e bordas fixadas na AC-1. Semiplano é o
+  par de pontos da reta (sem tipo novo); `LineHull` exige `n ≥ 3` e `intersect` devolve os
+  cortes como pares de índices, o tamanho separando aresta contida de travessia;
+  `polygonUnionArea` aceita qualquer orientação.
+- **2026-12-25.** Sem passo de modelos: os tipos vêm da T144. Fase 1 encerrada com os testes
+  vermelhos (25 falhas em `geometry.test.ts`, todas por verbete ausente; typecheck verde). Falta,
+  na ordem: `halfplane-intersection`, `minkowski-sum`, `line-hull-intersection`, `polygon-union`
+  (cada um com exemplo, texto, estresse, `index.ts`, `guard/pending/T195.ts` e oráculo).
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
