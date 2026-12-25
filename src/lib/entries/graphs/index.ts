@@ -34,6 +34,11 @@ import { directedMst } from "./directed-mst";
 import { dominatorTree } from "./dominator-tree";
 import { stNumbering } from "./st-numbering";
 import { havelHakimi } from "./havel-hakimi";
+import { maximalCliques } from "./maximal-cliques";
+import { maximumClique } from "./maximum-clique";
+import { binaryLifting } from "./binary-lifting";
+import { linkCutTree } from "./link-cut-tree";
+import { treeDistanceHistogram } from "./tree-distance-histogram";
 
 export const entries: readonly LibraryDraft[] = [
   dijkstra,
@@ -71,4 +76,9 @@ export const entries: readonly LibraryDraft[] = [
   dominatorTree,
   stNumbering,
   havelHakimi,
+  maximalCliques,
+  maximumClique,
+  binaryLifting,
+  linkCutTree,
+  treeDistanceHistogram,
 ];

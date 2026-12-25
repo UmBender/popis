@@ -309,6 +309,89 @@ const ORDERS_TEXT = [
   ["havel-hakimi", /Erd[őo]s.{1,3}Gallai/i],
 ] as const;
 
+// The signatures each T181 template defines and what its example has to call.
+const DYNAMIC = [
+  [
+    "maximal-cliques",
+    "algorithm",
+    [
+      /\btemplate\s*<size_t\s+N,\s*class\s+F>\s*void\s+maximalCliques\s*\(\s*const\s+vector<bitset<N>>\s*&\s*g\s*,\s*F\s+f\s*\)/g,
+    ],
+    [/\bmaximalCliques\s*\(/],
+  ],
+  [
+    "maximum-clique",
+    "algorithm",
+    [
+      /\bvector<int>\s+maximumClique\s*\(\s*const\s+vector<bitset<N>>\s*&\s*g\s*\)/g,
+      /\bvector<int>\s+maximumIndependentSet\s*\(\s*const\s+vector<bitset<N>>\s*&\s*g\s*\)/g,
+    ],
+    [/\bmaximumClique\s*\(/, /\bmaximumIndependentSet\s*\(/],
+  ],
+  [
+    "binary-lifting",
+    "algorithm",
+    [
+      /\bstruct\s+BinaryLifting\b/g,
+      /\bBinaryLifting\s*\(\s*const\s+vector<int>\s*&\s*par\s*\)/g,
+      /\bint\s+kth\s*\(\s*int\s+v\s*,\s*int\s+k\s*\)\s*const/g,
+      /\bint\s+lca\s*\(\s*int\s+u\s*,\s*int\s+v\s*\)\s*const/g,
+      /\bint\s+firstTrue\s*\(\s*int\s+v\s*,\s*P\s+pred\s*\)\s*const/g,
+    ],
+    [/\bBinaryLifting\b/, /\.kth\s*\(/, /\.lca\s*\(/, /\.firstTrue\s*\(/],
+  ],
+  [
+    "link-cut-tree",
+    "structure",
+    [
+      /\btemplate\s*<class\s+T,\s*T\s*\(\*op\)\(T,\s*T\),\s*T\s*\(\*e\)\(\)>\s*struct\s+LinkCutTree\b/g,
+      /\bbool\s+link\s*\(\s*int\s+u\s*,\s*int\s+v\s*\)/g,
+      /\bbool\s+cut\s*\(\s*int\s+u\s*,\s*int\s+v\s*\)/g,
+      /\bbool\s+connected\s*\(\s*int\s+u\s*,\s*int\s+v\s*\)/g,
+      /\bvoid\s+set\s*\(\s*int\s+u\s*,\s*const\s+T\s*&\s*x\s*\)/g,
+      /\bT\s+query\s*\(\s*int\s+u\s*,\s*int\s+v\s*\)/g,
+    ],
+    [/\bLinkCutTree</, /\.link\s*\(/, /\.cut\s*\(/, /\.connected\s*\(/, /\.query\s*\(/],
+  ],
+  [
+    "tree-distance-histogram",
+    "algorithm",
+    [
+      /\bvector<long long>\s+distanceHistogram\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*\)/g,
+      /\bstruct\s+CentroidTree\b/g,
+      /\bvoid\s+fft\s*\(/g,
+    ],
+    [/\bdistanceHistogram\s*\(/],
+  ],
+] as const;
+
+// What the text of each T181 entry has to mention.
+const DYNAMIC_TEXT = [
+  ["maximal-cliques", /maximal não é (a )?máxima/i],
+  ["maximal-cliques", /explod/i],
+  ["maximal-cliques", /maximum-clique/],
+  ["maximum-clique", /150/],
+  ["maximum-clique", /dens[oa]/i],
+  ["maximum-clique", /bipartido/i],
+  ["maximum-clique", /hopcroft-karp/],
+  ["binary-lifting", /floresta/i],
+  ["binary-lifting", /qualquer ordem/i],
+  ["binary-lifting", /O\(n log n\)/],
+  ["binary-lifting", /`lca`/],
+  ["binary-lifting", /`hld`/],
+  ["link-cut-tree", /amortiza/i],
+  ["link-cut-tree", /invertid/i],
+  ["link-cut-tree", /subárvore/i],
+  ["link-cut-tree", /não muda/i],
+  ["link-cut-tree", /`hld`/],
+  ["tree-distance-histogram", /centroide/i],
+  ["tree-distance-histogram", /convolu/i],
+  ["tree-distance-histogram", /mesma subárvore/i],
+  ["tree-distance-histogram", /precisão/i],
+  ["tree-distance-histogram", /2e5/],
+  ["tree-distance-histogram", /(uma|única) (só |única )?distância/i],
+] as const;
+
 const WITH_GRAPH = ["dijkstra", "topo-sort", "scc", "dinic"] as const;
 
 const find = (id: string) => libraryEntries.find((e) => e.id === id);
@@ -351,11 +434,13 @@ describe("graph library entries", () => {
     }
   });
 
-  it("graphs hold the thirty-five entries in page order", () => {
+  it("graphs hold the forty entries in page order", () => {
     const ids = libraryEntries.filter((e) => e.group === "graphs").map((e) => e.id);
 
     expect(ids).toEqual(
-      [...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS, ...MATCHING, ...ORDERS].map(([id]) => id),
+      [...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS, ...MATCHING, ...ORDERS, ...DYNAMIC].map(
+        ([id]) => id,
+      ),
     );
   });
 
@@ -557,5 +642,41 @@ describe("graph library entries", () => {
 
   it.each(ORDERS_TEXT)("T180 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(DYNAMIC)(
+    "T181 AC-1 entry %s defines its template",
+    (id, archetype, signatures, calls) => {
+      expect(find(id)).toMatchObject({
+        group: "graphs",
+        origin: "popis",
+        archetype,
+        stress: `graphs/${id}.cpp`,
+      });
+      for (const signature of signatures) {
+        expect(codeOf(id).match(signature)).toHaveLength(1);
+      }
+      expect(find(id)!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+      for (const call of calls) {
+        expect(find(id)!.example.code).toMatch(call);
+      }
+    },
+  );
+
+  it.each(DYNAMIC)("T181 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = find(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(DYNAMIC_TEXT)("T181 AC-2 entry %s text covers %s", (id, topic) => {
+    const complexity = find(id)?.complexity;
+
+    expect([textOf(id), complexity?.time, complexity?.memory].join("\n")).toMatch(topic);
   });
 });

@@ -1,7 +1,7 @@
 ---
 id: T181
 title: Biblioteca - cliques e árvores dinâmicas
-status: todo
+status: review
 branch: task/T181-library-graphs-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -28,6 +28,43 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   | `binary-lifting` | `algorithm` | `BinaryLifting(par)`: `kth(v, k)`, `-1` se passa da raiz, `lca(u, v)` e `firstTrue(v, pred)`, o primeiro ancestral que cumpre um predicado monótono |
   | `link-cut-tree` | `structure` | `LinkCutTree<T, op, e>(n)`: `link(u, v)` e `cut(u, v)` (falso se inválido), `connected(u, v)`, `set(u, x)` e `query(u, v)` do caminho, com `op` não comutativa |
   | `tree-distance-histogram` | `algorithm` | `distanceHistogram(g)`: quantos pares não ordenados de vértices distintos há em cada distância, em `long long`, em O(n log² n) |
+
+  Assinaturas em C++:
+
+  ```cpp
+  template <size_t N, class F> void maximalCliques(const vector<bitset<N>> &g, F f);
+  template <size_t N> vector<int> maximumClique(const vector<bitset<N>> &g);
+  template <size_t N> vector<int> maximumIndependentSet(const vector<bitset<N>> &g);
+
+  struct BinaryLifting {
+      BinaryLifting(const vector<int> &par);
+      int kth(int v, int k) const;
+      int lca(int u, int v) const;
+      template <class P> int firstTrue(int v, P pred) const;
+  };
+
+  template <class T, T (*op)(T, T), T (*e)()>
+  struct LinkCutTree {
+      LinkCutTree(int n);
+      bool link(int u, int v);
+      bool cut(int u, int v);
+      bool connected(int u, int v);
+      void set(int u, const T &x);
+      T query(int u, int v);
+  };
+
+  vector<long long> distanceHistogram(const vector<vector<int>> &g);
+  ```
+
+  - `g` das cliques: simétrico, sem laços, `g.size() <= N`. `f` recebe um
+    `const vector<int> &` com os vértices da clique. O grafo sem vértices não
+    chama `f` e tem clique máxima vazia.
+  - `par[v] = -1` na raiz; `k >= 0`; `lca` devolve `-1` para árvores
+    diferentes; `firstTrue` testa `v` e sobe, e devolve `-1` se ninguém cumpre.
+  - `link` é falso se `u` e `v` já estão ligados; `cut`, se não há a aresta.
+    `query` inclui `u` e `v`, na ordem de `u` para `v`, e devolve `e()` se não
+    há caminho.
+  - `distanceHistogram` devolve `n` posições (`h[0] = 0`) e aceita floresta.
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
@@ -118,11 +155,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T181): specify graph algorithms 8`
-- [ ] tests — `test(T181): add failing tests for graph algorithms 8`
-- [ ] behaviour — `feat(T181): implement graph algorithms 8`
-- [ ] quality — `chore(T181): polish graph algorithms 8`
-- [ ] docs — `docs(T181): record graph algorithms 8 log`
+- [x] spec — `docs(T181): specify graph algorithms 8`
+- [x] tests — `test(T181): add failing tests for graph algorithms 8`
+- [x] behaviour — `feat(T181): implement graph algorithms 8`
+- [x] quality — sem commit (nada a mudar; ver *Log*)
+- [x] docs — `docs(T181): record graph algorithms 8 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -131,3 +168,13 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: `maximalCliques` entrega cada clique como
+  `vector<int>` (e não como `bitset`); `query` de um par desligado devolve
+  `e()`; o histograma tem `n` posições e aceita floresta.
+- **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Comportamento em um commit só, com
+  os 5 verbetes, depois de um `lib:oracle -- graphs` com todos os estresses e exemplos verdes.
+- **2026-12-25.** Sem commit de qualidade: `npm run check` verde (7340 testes, 2 pulados) e nada a
+  refatorar. Cobertura de `src/lib/entries/graphs/*.ts` em 100%. Sem E2E: nenhuma tela mudou.
+- **2026-12-25.** Conferir à mão: os diagramas dos 5 verbetes na página (no de `maximum-clique`,
+  as duas diagonais se cruzam no quadrado). A similaridade fica para a integração
+  (`src/lib/guard/pending/T181.ts`).
