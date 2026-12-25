@@ -8,8 +8,8 @@
 //   around a centre o, sort p - o;  integer T, exact for |coordinates| <= 1e9
 // Complexity: O(n log n).
 // Requires: geometry/point
-// 0: below the x axis;  1: zero;  2: angle in [0, pi);  3: angle pi
 template <class T> int angleClass(Point<T> p) {
+    // 0: below the x axis;  1: zero;  2: angle in [0, pi);  3: angle pi
     if (p.y != 0) return p.y < 0 ? 0 : 2;
     return p.x == 0 ? 1 : p.x > 0 ? 2 : 3;
 }

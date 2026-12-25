@@ -79,7 +79,7 @@ export const checks = {
     stress: "passed",
   },
   "angle-sort": {
-    source: "4a0bdefb0e92ff05eaeb14e6ccd23beb5a765e38676303fc3785a26bb2075baf",
+    source: "9179fb6e046651ee9bf15ee58b55b00627827fb9ca874e3eb7e9fd5e72d8bffb",
     stress: "passed",
   },
 } as const;
