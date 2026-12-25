@@ -1,7 +1,7 @@
 ---
 id: T182
 title: Biblioteca - árvores
-status: in-progress
+status: review
 branch: task/T182-library-graphs-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -149,9 +149,9 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 - [x] spec — `docs(T182): specify graph algorithms 9`
 - [x] tests — `test(T182): add failing tests for graph algorithms 9`
-- [ ] behaviour — `feat(T182): implement graph algorithms 9`
-- [ ] quality — `chore(T182): polish graph algorithms 9`
-- [ ] docs — `docs(T182): record graph algorithms 9 log`
+- [x] behaviour — `feat(T182): implement graph algorithms 9`
+- [x] quality — `chore(T182): polish graph algorithms 9`
+- [x] docs — `docs(T182): record graph algorithms 9 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -166,3 +166,9 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Falta, na ordem:
   `tree-diameter`, `tree-matching`, `reroot-dp`, `kruskal-tree`,
   `tree-isomorphism`, e depois qualidade e docs.
+- **2026-12-25.** Os 5 verbetes, os 5 estresses e `pending/T182.ts` entraram num
+  commit; `npm run lib:oracle -- graphs` e `npm run check` verdes. Nenhum ADR
+  novo e nenhum desvio do spec. A cobertura dos `.ts` novos é total; nenhuma
+  tela mudou, então o E2E não rodou.
+  Conferência manual: os 5 diagramas na página Referência > Biblioteca (no
+  celular, 390 px). Na integração: `npm run lib:similarity`.
