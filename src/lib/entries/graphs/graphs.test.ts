@@ -46,6 +46,83 @@ const MORE_TEXT = [
   ["virtual-tree", /\blca\b/i],
 ] as const;
 
+// The signature each T177 template defines and what its example has to call.
+const PATHS = [
+  [
+    "floyd-warshall",
+    [
+      /\bAllPairs\s+floydWarshall\s*\(\s*vector<vector<long long>>\s+d\s*\)/g,
+      /\bstruct\s+AllPairs\b/g,
+      /\bvector<int>\s+path\s*\(\s*int\s+u\s*,\s*int\s+v\s*\)\s*const\b/g,
+      /\bFW_INF\s*=/g,
+      /\bFW_NEG_INF\s*=/g,
+    ],
+    [/\bfloydWarshall\s*\(/, /\.path\s*\(/],
+  ],
+  [
+    "min-mean-cycle",
+    [
+      /\boptional<pair<long long,\s*long long>>\s+minMeanCycle\s*\(\s*int\s+n\s*,\s*const\s+vector<tuple<int,\s*int,\s*long long>>\s*&\s*edges\s*\)/g,
+    ],
+    [/\bminMeanCycle\s*\(/],
+  ],
+  [
+    "functional-graph",
+    [
+      /\bstruct\s+FunctionalGraph\b/g,
+      /\bFunctionalGraph\s*\(\s*const\s+vector<int>\s*&\s*f\s*\)/g,
+      /\bint\s+jump\s*\(\s*int\s+v\s*,\s*long long\s+k\s*\)\s*const\b/g,
+      /\bvector<vector<int>>\s+cycles\b/g,
+    ],
+    [/\bFunctionalGraph\s+\w+\s*[({]/, /\.jump\s*\(/],
+  ],
+  [
+    "complement-components",
+    [
+      /\bvector<vector<int>>\s+complementComponents\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*\)/g,
+    ],
+    [/\bcomplementComponents\s*\(/],
+  ],
+  [
+    "triangles",
+    [
+      /\btemplate\s*<\s*class\s+F\s*>\s*void\s+triangles\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*,\s*F\s*&&\s*f\s*\)/g,
+    ],
+    [/\btriangles\s*\(/],
+  ],
+] as const;
+
+// What the text of each T177 entry has to mention.
+const PATHS_TEXT = [
+  ["floyd-warshall", /ordem dos laços/i],
+  ["floyd-warshall", /diagonal/i],
+  ["floyd-warshall", /ciclo negativo/i],
+  ["floyd-warshall", /uma (só )?(origem|fonte)/i],
+  ["floyd-warshall", /dijkstra/i],
+  ["floyd-warshall", /bellman-ford/i],
+  ["min-mean-cycle", /peso total/i],
+  ["min-mean-cycle", /(quantidade|número) de arestas/i],
+  ["min-mean-cycle", /O\(n · m\)/],
+  ["min-mean-cycle", /memória/i],
+  ["min-mean-cycle", /desconex/i],
+  ["min-mean-cycle", /bellman-ford/i],
+  ["functional-graph", /grau de saída 1/i],
+  ["functional-graph", /laço/i],
+  ["functional-graph", /tamanho 1\b/i],
+  ["functional-graph", /O\(log n\)/],
+  ["functional-graph", /salto/i],
+  ["complement-components", /não visitados/i],
+  ["complement-components", /amortiz/i],
+  ["complement-components", /sem arestas/i],
+  ["complement-components", /completo/i],
+  ["complement-components", /simples/i],
+  ["complement-components", /não dirigid/i],
+  ["triangles", /orient/i],
+  ["triangles", /grau (menor|maior)|(menor|maior) grau/i],
+  ["triangles", /uma (única )?vez/i],
+  ["triangles", /long long/],
+] as const;
+
 const WITH_GRAPH = ["dijkstra", "topo-sort", "scc", "dinic"] as const;
 
 const find = (id: string) => libraryEntries.find((e) => e.id === id);
@@ -88,10 +165,10 @@ describe("graph library entries", () => {
     }
   });
 
-  it("graphs hold the seventeen entries in page order", () => {
+  it("graphs hold the twenty-two entries in page order", () => {
     const ids = libraryEntries.filter((e) => e.group === "graphs").map((e) => e.id);
 
-    expect(ids).toEqual([...CORE, ...EXTRA, ...MORE].map(([id]) => id));
+    expect(ids).toEqual([...CORE, ...EXTRA, ...MORE, ...PATHS].map(([id]) => id));
   });
 
   it.each(EXTRA)("T157 AC-1 entry %s defines its template", (id, origin, archetype, names) => {
@@ -166,5 +243,38 @@ describe("graph library entries", () => {
 
   it.each(MORE_TEXT)("T165 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(PATHS)("T177 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    expect(find(id)).toMatchObject({
+      group: "graphs",
+      origin: "popis",
+      archetype: "algorithm",
+      stress: `graphs/${id}.cpp`,
+    });
+    for (const signature of signatures) {
+      expect(codeOf(id).match(signature)).toHaveLength(1);
+    }
+    expect(find(id)!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    for (const call of calls) {
+      expect(find(id)!.example.code).toMatch(call);
+    }
+  });
+
+  it.each(PATHS)("T177 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = find(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(PATHS_TEXT)("T177 AC-2 entry %s text covers %s", (id, topic) => {
+    const complexity = find(id)?.complexity;
+
+    expect([textOf(id), complexity?.time, complexity?.memory].join("\n")).toMatch(topic);
   });
 });

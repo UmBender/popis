@@ -1,7 +1,7 @@
 ---
 id: T177
 title: Biblioteca - grafos, caminhos e estrutura
-status: todo
+status: review
 branch: task/T177-library-graphs-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -35,6 +35,50 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   *Teste:* `src/lib/entries/graphs/graphs.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T177 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
+
+  **Assinaturas** (fixadas no passo de spec):
+
+  ```cpp
+  // floyd-warshall
+  constexpr long long FW_INF = LLONG_MAX, FW_NEG_INF = LLONG_MIN;
+  struct AllPairs {
+      vector<vector<long long>> dist;  // FW_INF, FW_NEG_INF ou o menor peso
+      vector<vector<int>> next;        // vértice seguinte a u no caminho até v
+      vector<int> path(int u, int v) const;  // u..v; vazio se a distância não é finita
+  };
+  AllPairs floydWarshall(vector<vector<long long>> d);
+
+  // min-mean-cycle: aresta (u, v, peso); resposta {p, q} reduzida, com q > 0
+  optional<pair<long long, long long>> minMeanCycle(int n, const vector<tuple<int, int, long long>> &edges);
+
+  // functional-graph
+  struct FunctionalGraph {
+      vector<vector<int>> cycles;  // cycles[c], na ordem de f
+      vector<int> cyc, dist, pos;  // ciclo de v, passos até ele, posição de entrada
+      FunctionalGraph(const vector<int> &f);
+      int jump(int v, long long k) const;  // f aplicada k vezes, 0 <= k <= 1e18
+  };
+
+  // complement-components
+  vector<vector<int>> complementComponents(const vector<vector<int>> &g);
+
+  // triangles
+  template <class F> void triangles(const vector<vector<int>> &g, F &&f);
+  ```
+
+  - `floydWarshall`: `d` é n × n, `d[u][v]` é o menor peso de u a v ou `FW_INF`
+    sem aresta; a diagonal de entrada guarda os laços (vale `min(0, d[u][u])`).
+    `n · |peso| ≤ 10¹⁸`. `dist[u][v]` é `FW_NEG_INF` quando algum passeio de u a
+    v passa por um ciclo negativo. `path(u, u)` com distância finita é `{u}`.
+  - `minMeanCycle`: laços e arestas paralelas valem; `n · |peso| ≤ 10¹⁸`; a
+    média 0 sai como `{0, 1}`.
+  - `FunctionalGraph`: `pos[v]` é o índice em `cycles[cyc[v]]` do primeiro
+    vértice do ciclo que v alcança. A ordem dos ciclos e o começo de cada um são
+    livres.
+  - `complementComponents`: `g` simples e não dirigido (cada aresta nas duas
+    listas). Componentes em ordem do menor vértice, que abre a sua lista; a ordem
+    do resto é livre.
+  - `triangles`: `g` como acima. A ordem das chamadas e a de u, v, w são livres.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -109,11 +153,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T177): specify graph algorithms 4`
-- [ ] tests — `test(T177): add failing tests for graph algorithms 4`
-- [ ] behaviour — `feat(T177): implement graph algorithms 4`
-- [ ] quality — `chore(T177): polish graph algorithms 4`
-- [ ] docs — `docs(T177): record graph algorithms 4 log`
+- [x] spec — `docs(T177): specify graph algorithms 4`
+- [x] tests — `test(T177): add failing tests for graph algorithms 4`
+- [x] behaviour — `feat(T177): implement graph algorithms 4`
+- [x] quality — `chore(T177): polish graph algorithms 4`
+- [x] docs — `docs(T177): record graph algorithms 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -122,3 +166,22 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos (os tipos vêm da T144). A fase 1
+  termina aqui: 38 testes novos falham porque os 5 verbetes não existem. Falta:
+  `floyd-warshall`, `min-mean-cycle`, `functional-graph`,
+  `complement-components`, `triangles` (cada um com `.cpp`, exemplo, `.ts`,
+  estresse, registro em `index.ts`, id em `guard/pending/T177.ts` e oráculo).
+- **2026-12-24.** Os 5 verbetes entraram no grupo `graphs`, com estresse, saída
+  gravada e id em `guard/pending/T177.ts`, em um único commit de comportamento.
+  No passo de qualidade, só foram renomeadas duas variáveis locais que
+  escondiam `std::floor` e `std::less`.
+- **2026-12-24.** UNATTENDED CHOICE: o AC-2 pede no texto de `min-mean-cycle`
+  "O(n · m) e memória O(n · m)", mas a tabela de Karp usada é O(n²). O verbete
+  diz o valor exato, O(n · (n + m)) de tempo e O(n²) de memória, e que os dois
+  ficam dentro de O(n · m) quando m ≥ n.
+- **2026-12-24.** Verificação: `npm run check` verde (416 arquivos, 7222
+  testes, 2 pulados por condição já existente), `npm run test:e2e -- library`
+  verde (2 testes) e 100% das linhas de `src/lib/entries/graphs/*.ts`.
+- **Verificação manual (dono):** abrir os 5 verbetes em 390 px e conferir os
+  diagramas (setas e rótulos das arestas dos três grafos dirigidos). Na
+  integração, `npm run lib:similarity` para os ids pendentes (ADR-T163-1).

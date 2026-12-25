@@ -4,16 +4,21 @@ import { bfs01 } from "./bfs01";
 import { blockCutTree } from "./block-cut-tree";
 import { bridges } from "./bridges";
 import { centroidDecomposition } from "./centroid-decomposition";
+import { complementComponents } from "./complement-components";
 import { dijkstra } from "./dijkstra";
 import { dinic } from "./dinic";
 import { eulerianWalk } from "./eulerian-walk";
+import { floydWarshall } from "./floyd-warshall";
+import { functionalGraph } from "./functional-graph";
 import { hld } from "./hld";
 import { hopcroftKarp } from "./hopcroft-karp";
 import { hungarian } from "./hungarian";
 import { lca } from "./lca";
 import { minCostFlow } from "./min-cost-flow";
+import { minMeanCycle } from "./min-mean-cycle";
 import { scc } from "./scc";
 import { topoSort } from "./topo-sort";
+import { triangles } from "./triangles";
 import { twoSat } from "./two-sat";
 import { virtualTree } from "./virtual-tree";
 
@@ -35,4 +40,9 @@ export const entries: readonly LibraryDraft[] = [
   blockCutTree,
   hungarian,
   virtualTree,
+  floydWarshall,
+  minMeanCycle,
+  functionalGraph,
+  complementComponents,
+  triangles,
 ];
