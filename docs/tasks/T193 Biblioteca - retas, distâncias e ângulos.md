@@ -1,7 +1,7 @@
 ---
 id: T193
 title: Biblioteca - retas, distâncias e ângulos
-status: in-progress
+status: review
 branch: task/T193-library-geometry-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -142,11 +142,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T193): specify library geometry 4`
-- [ ] tests — `test(T193): add failing tests for library geometry 4`
-- [ ] behaviour — `feat(T193): implement library geometry 4`
-- [ ] quality — `chore(T193): polish library geometry 4`
-- [ ] docs — `docs(T193): record library geometry 4 log`
+- [x] spec — `docs(T193): specify library geometry 4`
+- [x] tests — `test(T193): add failing tests for library geometry 4`
+- [x] behaviour — `feat(T193): implement library geometry 4`
+- [x] quality — `chore(T193): polish library geometry 4`
+- [x] docs — `docs(T193): record library geometry 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -165,3 +165,12 @@ Sem passo de modelos: os tipos vêm da T144.
   commitados (30 falhas, todas por verbete ausente); falta o comportamento:
   `line-distance`, `line-intersection`, `line-projection`,
   `linear-transformation`, `angle-sort`.
+- **2026-12-24.** Comportamento: os 5 verbetes, com estresses e saídas gravadas
+  por `npm run lib:oracle -- geometry`; os ids estão em
+  `src/lib/guard/pending/T193.ts`.
+- **2026-12-24.** Qualidade: comentário das classes de ângulo movido para dentro
+  de `angleClass`, para não se misturar ao cabeçalho. `npm run check` verde
+  (antes dessa mudança só de comentário; depois dela, os testes da biblioteca
+  foram repetidos). Nenhuma tela mudou: sem E2E.
+- **2026-12-24.** Sem ADR novo. Conferência manual: olhar as tabelas dos 5
+  verbetes na tela; a similaridade fica para a integração.
