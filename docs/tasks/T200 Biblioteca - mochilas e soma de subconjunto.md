@@ -1,7 +1,7 @@
 ---
 id: T200
 title: Biblioteca - mochilas e soma de subconjunto
-status: todo
+status: in-progress
 branch: task/T200-library-techniques-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,6 +30,26 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  ```cpp
+  // subset-sum-bitset
+  struct SubsetSum {
+      vector<int> w;     // os pesos, todos >= 0
+      vector<bool> can;  // can[s], s em [0, total]
+      vector<int> last;  // último item de s; -1 na soma 0 e nas impossíveis
+      vector<int> subsetFor(int s) const;  // exige can[s]; índices crescentes
+  };
+  SubsetSum subsetSum(const vector<int> &w);
+
+  // bounded-subset-sum: pesos >= 0 e t >= 0
+  int boundedSubsetSum(const vector<int> &w, int t);
+
+  // bounded-knapsack: weight >= 0, count >= 0, value de qualquer sinal
+  struct Item { int weight; long long value; int count; };
+  constexpr long long UNREACHABLE = LLONG_MIN;
+  vector<long long> boundedKnapsack(const vector<Item> &items, int cap);
+  ```
+
   *Teste:* `src/lib/entries/techniques/techniques.test.ts` — a lista do grupo, renomeada
   e com 3 linhas a mais, e `T200 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -112,3 +132,9 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** UNATTENDED CHOICE: `subsetSum` devolve um `struct SubsetSum`
+  e `subsetFor(s)` é um método dele, com `can[s]` como pré-condição (vetor
+  vazio já é a resposta da soma 0). O bitset é um `vector<uint64_t>` feito à
+  mão, porque o total só se conhece na execução.
+- **2026-12-24.** UNATTENDED CHOICE: a sentinela de `bounded-knapsack` é
+  `UNREACHABLE = LLONG_MIN`, um valor que nenhuma soma válida alcança.
