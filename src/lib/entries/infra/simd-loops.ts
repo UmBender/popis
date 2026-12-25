@@ -15,7 +15,7 @@ export const simdLoops: LibraryDraft = {
   whenNot:
     "Quando o laço simples basta: o compilador já vetoriza muito com `-O3`, e os `pragma` sozinhos costumam resolver.",
   io: "Entrada: ponteiro para `n` inteiros de 32 bits.\nSaída: a soma em 64 bits e o máximo.\nBordas: `n = 0` dá soma 0 e máximo `INT_MIN`.\nEfeitos: os `pragma` valem para todo o código depois deles.",
-  complexity: { time: "O(n / 8) registradores no máximo, O(n / 4) na soma", memory: "O(1)" },
+  complexity: { time: "O(n): 8 valores por instrução no máximo, 4 na soma", memory: "O(1)" },
   example: {
     title: "Soma que passa de 32 bits e máximo",
     code: example,
