@@ -37,6 +37,9 @@ export const outputs = {
   "polynomial-roots": "-3.0000 1.0000 2.0000 \n1.4142\n",
   "power-series": "1 1 2 3 5 8 \n1 3 2 0 \n0 0 0 1 3 3 1 \n",
   "bostan-mori": "55 23849548\n",
+  "subset-zeta": "1 3 4 10 \n10 6 7 4 \n3 18 \n13 8 \n",
+  "divisor-zeta": "1 2 2 3 2 4 \n6 3 2 1 1 1 \n23 7 3 1 1 1 \n1 3 3 5 3 9 \n",
+  "subset-convolution": "5 16 22 60 \n",
 };
 export const checks = {
   modint: {
@@ -185,6 +188,18 @@ export const checks = {
   },
   "bostan-mori": {
     source: "3272f01a178a42abc4f151a038fbaa6e495b4d194e0b43139969acae40f0d3c3",
+    stress: "passed",
+  },
+  "subset-zeta": {
+    source: "434381a262ec9d06b133d0a956e2d74d571a1b79c00232ac5cfb9482d896fe78",
+    stress: "passed",
+  },
+  "divisor-zeta": {
+    source: "4762fd423571de3f5b45a9f817a1515bad850bd8f248ec7d1b451ac1e272aa86",
+    stress: "passed",
+  },
+  "subset-convolution": {
+    source: "9de5536653a84ccf23730b452d16cdd6d37ff4200a5a7e586134f50cebbc8f47",
     stress: "passed",
   },
 } as const;

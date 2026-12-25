@@ -357,6 +357,53 @@ const SERIES_TEXT = [
   ["bostan-mori", /`linear-recurrence`/],
 ] as const;
 
+/** The entries of T188, their signatures and the calls of their examples. */
+const TRANSFORMS = [
+  [
+    "subset-zeta",
+    "math",
+    [
+      "void subsetSum(vector<long long>& a, bool inverse = false)",
+      "void supersetSum(vector<long long>& a, bool inverse = false)",
+      "vector<long long> orConv(vector<long long> a, vector<long long> b)",
+      "vector<long long> andConv(vector<long long> a, vector<long long> b)",
+    ],
+    ["subsetSum(", "supersetSum(", "orConv(", "andConv("],
+  ],
+  [
+    "divisor-zeta",
+    "math",
+    [
+      "void divisorSum(vector<long long>& a, bool inverse = false)",
+      "void multipleSum(vector<long long>& a, bool inverse = false)",
+      "vector<long long> gcdConv(vector<long long> a, vector<long long> b)",
+      "vector<long long> lcmConv(vector<long long> a, vector<long long> b)",
+    ],
+    ["divisorSum(", "multipleSum(", "gcdConv(", "lcmConv("],
+  ],
+  [
+    "subset-convolution",
+    "math",
+    ["vector<T> subsetConvolution(const vector<T>& a, const vector<T>& b)"],
+    ["subsetConvolution("],
+  ],
+] as const;
+
+const TRANSFORMS_TEXT = [
+  ["subset-zeta", /\bSOS\b/],
+  ["subset-zeta", /zeta/i],
+  ["subset-zeta", /Möbius/],
+  ["subset-zeta", /potência de 2/i],
+  ["subset-zeta", /`xor-convolution`/],
+  ["divisor-zeta", /índice 0[\s\S]{0,30}ignorad/i],
+  ["divisor-zeta", /pares[\s\S]{0,30}mdc/i],
+  ["divisor-zeta", /passa de `?n`?[\s\S]{0,30}(perde|descartad)/i],
+  ["subset-convolution", /popcount/],
+  ["subset-convolution", /B · 2\^B/],
+  ["subset-convolution", /cruzar/i],
+  ["subset-convolution", /`subset-zeta`/],
+] as const;
+
 const ALL = [
   ...ENTRIES,
   ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const),
@@ -365,6 +412,7 @@ const ALL = [
   ...SEARCHES.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...RECURRENCES.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...SERIES.map(([id, archetype]) => [id, "popis", archetype] as const),
+  ...TRANSFORMS.map(([id, archetype]) => [id, "popis", archetype] as const),
 ];
 
 const IDS = ALL.map(([id]) => id);
@@ -408,6 +456,9 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "polynomial-roots": ["> realRoots("],
   "power-series": ["> nttConv(", "> seriesInv("],
   "bostan-mori": ["> nttConv(", "long long bostanMori("],
+  "subset-zeta": ["void subsetSum(", "void supersetSum(", "> orConv(", "> andConv("],
+  "divisor-zeta": ["void divisorSum(", "void multipleSum(", "> gcdConv(", "> lcmConv("],
+  "subset-convolution": ["> subsetConvolution("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
@@ -418,7 +469,7 @@ const textOf = (id: string) => {
 };
 
 describe("library math", () => {
-  it("math holds the thirty-seven entries in page order", () => {
+  it("math holds the forty entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
   });
 
@@ -594,6 +645,37 @@ describe("library math", () => {
   });
 
   it.each(SERIES_TEXT)("T187 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(TRANSFORMS)(
+    "T188 AC-1 entry %s defines its template",
+    (id, archetype, declarations, calls) => {
+      const entry = math().find((e) => e.id === id);
+
+      expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+      for (const declaration of declarations) {
+        expect(entry!.code).toContain(declaration);
+      }
+      for (const call of calls) {
+        expect(entry!.example.code).toContain(call);
+      }
+      expect(entry!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(TRANSFORMS)("T188 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(TRANSFORMS_TEXT)("T188 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 

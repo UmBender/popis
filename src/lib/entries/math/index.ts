@@ -3,6 +3,9 @@ import { polynomial } from "./polynomial";
 import { polynomialRoots } from "./polynomial-roots";
 import { powerSeries } from "./power-series";
 import { bostanMoriEntry } from "./bostan-mori";
+import { subsetZeta } from "./subset-zeta";
+import { divisorZeta } from "./divisor-zeta";
+import { subsetConvolutionEntry } from "./subset-convolution";
 import { modint } from "./modint";
 import { powMod } from "./pow-mod";
 import { modInverse } from "./mod-inverse";
@@ -75,4 +78,7 @@ export const entries: readonly LibraryDraft[] = [
   polynomialRoots,
   powerSeries,
   bostanMoriEntry,
+  subsetZeta,
+  divisorZeta,
+  subsetConvolutionEntry,
 ];
