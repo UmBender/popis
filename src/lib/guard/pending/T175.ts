@@ -1,1 +1,5 @@
-export const pending = ["wavelet-matrix", "wavelet-rectangle"];
+export const pending = [
+  "wavelet-matrix",
+  "wavelet-rectangle",
+  "persistent-treap",
+];

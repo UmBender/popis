@@ -27,6 +27,7 @@ export const outputs = {
   "xor-trie": "1 7 6 2\n1 0 2\n",
   "wavelet-matrix": "1 9\n4\n2\n4 9\n",
   "wavelet-rectangle": "70\n35\n80\n",
+  "persistent-treap": "abcde cdeab cdeabde\nd 14\n",
 };
 export const checks = {
   dsu: {
@@ -135,6 +136,10 @@ export const checks = {
   },
   "wavelet-rectangle": {
     source: "462f45a9223ab5d30a6d203d3ef06c24b9417dfa8bf974144cdaed649bfeefa8",
+    stress: "passed",
+  },
+  "persistent-treap": {
+    source: "97cb82fb5b17042614e839bcda0de7816fbd87670c24bbb9583b8aeafc2847cc",
     stress: "passed",
   },
 } as const;

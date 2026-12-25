@@ -26,6 +26,7 @@ import { sparseTable } from "./sparse-table";
 import { treap } from "./treap";
 import { waveletMatrix } from "./wavelet-matrix";
 import { waveletRectangle } from "./wavelet-rectangle";
+import { persistentTreap } from "./persistent-treap";
 
 export const entries: readonly LibraryDraft[] = [
   dsu,
@@ -55,4 +56,5 @@ export const entries: readonly LibraryDraft[] = [
   xorTrie,
   waveletMatrix,
   waveletRectangle,
+  persistentTreap,
 ];
