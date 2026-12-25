@@ -181,11 +181,77 @@ const NUMBERS_TEXT = [
   ["totient-mobius-sums", /__int128/],
 ] as const;
 
+/** The entries of T185, their signatures and the calls of their examples. */
+const SEARCHES = [
+  [
+    "continued-fractions",
+    "math",
+    ["pair<long long, long long> bestApproximation(long double x, long long n)"],
+    ["bestApproximation("],
+  ],
+  [
+    "fraction-binary-search",
+    "math",
+    ["pair<long long, long long> fractionBinarySearch(F pred, long long n)"],
+    ["fractionBinarySearch("],
+  ],
+  [
+    "fast-mod",
+    "math",
+    [
+      "struct FastMod",
+      "FastMod(unsigned long long m)",
+      "unsigned long long reduce(unsigned long long a) const",
+    ],
+    ["FastMod", ".reduce("],
+  ],
+  [
+    "segmented-sieve",
+    "math",
+    [
+      "vector<long long> segmentedSieve(long long lo, long long hi)",
+      "vector<int> primesUpTo(int n)",
+    ],
+    ["segmentedSieve(", "primesUpTo("],
+  ],
+  [
+    "permutation-index",
+    "math",
+    [
+      "long long permutationIndex(const vector<int>& p)",
+      "vector<int> permutationAt(int n, long long k)",
+    ],
+    ["permutationIndex(", "permutationAt("],
+  ],
+] as const;
+
+const SEARCHES_TEXT = [
+  ["continued-fractions", /\bconvergentes/i],
+  ["continued-fractions", /semiconvergentes/i],
+  ["continued-fractions", /long double/],
+  ["continued-fractions", /`fraction-binary-search`/],
+  ["fraction-binary-search", /Stern-Brocot/],
+  ["fraction-binary-search", /saltos[\s\S]{0,20}exponencia/i],
+  ["fraction-binary-search", /sem `?double`?/i],
+  ["fraction-binary-search", /`binary-search`/],
+  ["fast-mod", /constante[\s\S]{0,80}compilador/i],
+  ["fast-mod", /muitas reduções/i],
+  ["fast-mod", /\[0, m\)/],
+  ["segmented-sieve", /O\(√hi \+ /],
+  ["segmented-sieve", /0 e (em )?1\b/],
+  ["segmented-sieve", /`sieve`/],
+  ["permutation-index", /base fatorial/i],
+  ["permutation-index", /BFS/],
+  ["permutation-index", /módulo[\s\S]{0,20}primo/i],
+  ["permutation-index", /`fenwick-tree`/],
+] as const;
+
 const ALL = [
   ...ENTRIES,
   ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...LINEAR.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...NUMBERS.map(([id, archetype]) => [id, "popis", archetype] as const),
+  ...SEARCHES.map(([id, archetype]) => [id, "popis", archetype] as const),
 ];
 
 const IDS = ALL.map(([id]) => id);
@@ -216,6 +282,11 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "min-mod-linear": ["> minModLinear("],
   "mod-sqrt": ["long long modSqrt("],
   "totient-mobius-sums": ["> phiTable(", "> mobiusTable(", "struct TotientMobiusSums {"],
+  "continued-fractions": ["> bestApproximation("],
+  "fraction-binary-search": ["> fractionBinarySearch("],
+  "fast-mod": ["struct FastMod {"],
+  "segmented-sieve": ["> primesUpTo(", "> segmentedSieve("],
+  "permutation-index": ["long long permutationIndex(", "> permutationAt("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
@@ -226,7 +297,7 @@ const textOf = (id: string) => {
 };
 
 describe("library math", () => {
-  it("math holds the twenty-four entries in page order", () => {
+  it("math holds the twenty-nine entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
   });
 
@@ -309,6 +380,37 @@ describe("library math", () => {
   });
 
   it.each(NUMBERS_TEXT)("T184 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(SEARCHES)(
+    "T185 AC-1 entry %s defines its template",
+    (id, archetype, declarations, calls) => {
+      const entry = math().find((e) => e.id === id);
+
+      expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+      for (const declaration of declarations) {
+        expect(entry!.code).toContain(declaration);
+      }
+      for (const call of calls) {
+        expect(entry!.example.code).toContain(call);
+      }
+      expect(entry!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(SEARCHES)("T185 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(SEARCHES_TEXT)("T185 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 

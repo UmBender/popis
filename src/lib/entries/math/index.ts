@@ -23,6 +23,11 @@ import { floorSum } from "./floor-sum";
 import { minModLinear } from "./min-mod-linear";
 import { modSqrt } from "./mod-sqrt";
 import { totientMobiusSums } from "./totient-mobius-sums";
+import { continuedFractions } from "./continued-fractions";
+import { fractionBinarySearch } from "./fraction-binary-search";
+import { fastMod } from "./fast-mod";
+import { segmentedSieve } from "./segmented-sieve";
+import { permutationIndex } from "./permutation-index";
 
 export const entries: readonly LibraryDraft[] = [
   modint,
@@ -49,4 +54,9 @@ export const entries: readonly LibraryDraft[] = [
   minModLinear,
   modSqrt,
   totientMobiusSums,
+  continuedFractions,
+  fractionBinarySearch,
+  fastMod,
+  segmentedSieve,
+  permutationIndex,
 ];

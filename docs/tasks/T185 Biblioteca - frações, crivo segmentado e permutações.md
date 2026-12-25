@@ -1,7 +1,7 @@
 ---
 id: T185
 title: Biblioteca - frações, crivo segmentado e permutações
-status: todo
+status: review
 branch: task/T185-library-math-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,22 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `permutation-index` | `math` | `permutationIndex(p)`: a posição lexicográfica, em `long long`, de uma permutação de `n ≤ 20` elementos, e `permutationAt(n, k)`, a inversa |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca.
+
+  Assinaturas (`lo`, `hi` e `n` em `long long` onde passam de 32 bits):
+
+  - `pair<long long, long long> bestApproximation(long double x, long long n)`:
+    o par `(p, q)`, com `n ≥ 1`;
+  - `template <class F> pair<long long, long long> fractionBinarySearch(F pred, long long n)`:
+    `pred(p, q)` é falso antes do limiar e verdadeiro dele em diante; se nem
+    `1/1` cumpre, devolve `(1, 0)`; `1 ≤ n ≤ 1e18`;
+  - `struct FastMod` com `FastMod(unsigned long long m)` (`m ≥ 1`) e
+    `unsigned long long reduce(unsigned long long a) const`;
+  - `vector<long long> segmentedSieve(long long lo, long long hi)`, com
+    `0 ≤ lo`, e `vector<int> primesUpTo(int n)`, os primos `≤ n`;
+  - `long long permutationIndex(const vector<int>& p)`, com `p` permutação de
+    `0..n-1`, e `vector<int> permutationAt(int n, long long k)`, com `0 ≤ k < n!`.
+
   *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T185 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -113,11 +127,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T185): specify library math 5`
-- [ ] tests — `test(T185): add failing tests for library math 5`
-- [ ] behaviour — `feat(T185): implement library math 5`
-- [ ] quality — `chore(T185): polish library math 5`
-- [ ] docs — `docs(T185): record library math 5 log`
+- [x] spec — `docs(T185): specify library math 5`
+- [x] tests — `test(T185): add failing tests for library math 5`
+- [x] behaviour — `feat(T185): implement library math 5`
+- [x] quality — `chore(T185): polish library math 5`
+- [x] docs — `docs(T185): record library math 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -126,3 +140,18 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Os testes de
+  `math.test.ts` falham porque os 5 verbetes ainda não existem.
+- **2026-12-24.** `UNATTENDED CHOICE:` `fractionBinarySearch` devolve `(1, 0)`
+  quando nem `1/1` cumpre o predicado; `bestApproximation` não promete qual
+  fração sai num empate de distância; `primesUpTo(n)` inclui `n`.
+- **2026-12-24.** Os 5 verbetes, os estresses, as saídas gravadas e
+  `guard/pending/T185.ts` entraram em um só commit de comportamento.
+  `fractionBinarySearch` faz O(log n) avaliações, dentro do O(log² n) do
+  AC-1, e o verbete diz isso. `npm run check` verde (416 arquivos, 7273
+  testes, 2 pulados que já existiam); cobertura de
+  `src/lib/entries/math/*.ts` em 100%. Nenhuma tela mudou, então não rodou
+  E2E. Nenhum ADR novo.
+- **2026-12-24.** Verificação manual: ver os 5 verbetes na página da
+  biblioteca a 390 px (tabelas de passos) e rodar `npm run lib:similarity` na
+  integração.
