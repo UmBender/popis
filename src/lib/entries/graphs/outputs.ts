@@ -161,11 +161,11 @@ export const checks = {
     stress: "passed",
   },
   "tutte-matching": {
-    source: "abe9dcbcb7fbe62e3ac68b0a444b221e64276a66bb22ff600d2474b9d5d9c510",
+    source: "efee5c600126c0efbc85cf64b28e110cd60e3c8b1c43df5443c9e4a326ac0a66",
     stress: "passed",
   },
   "edge-coloring": {
-    source: "4785de0cd7238d79d2505c58d75e2ec1c35ef35842ce3d0880d8e8a15f44481e",
+    source: "4f9f036aa78c65be847874580f54a4c0fbab9a56daf49861da8e5544b9549877",
     stress: "passed",
   },
 } as const;

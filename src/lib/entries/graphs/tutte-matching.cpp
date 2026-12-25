@@ -4,7 +4,6 @@
 // Usage:
 //   int k = tutteMatchingSize(n, edges);   // vertices 0..n-1, undirected edges
 // Complexity: O(n^3). Monte Carlo: may answer too little, with probability about n / p.
-// Verify: https://judge.yosupo.jp/problem/general_matching
 int tutteMatchingSize(int n, const vector<pair<int, int>>& edges) {
     const uint64_t P = 2147483647;
     mt19937_64 rng(20261224);

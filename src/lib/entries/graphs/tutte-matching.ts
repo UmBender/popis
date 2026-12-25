@@ -43,6 +43,5 @@ export const tutteMatching: LibraryDraft = {
     "tempo estourado → n grande demais para O(n³) → use `general-matching`",
     "índice fora do intervalo → vértices numerados de 1 → subtraia 1 antes de chamar",
   ],
-  verify: "https://judge.yosupo.jp/problem/general_matching",
   stress: "graphs/tutte-matching.cpp",
 };

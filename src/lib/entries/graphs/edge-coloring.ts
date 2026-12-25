@@ -49,6 +49,5 @@ export const edgeColoring: LibraryDraft = {
     "acesso inválido → laço na entrada → retire `u == v` antes",
     "uma cor a mais no bipartido → Misra-Gries só garante Δ + 1 → use coloração própria de bipartidos",
   ],
-  verify: "https://judge.yosupo.jp/problem/bipartite_edge_coloring",
   stress: "graphs/edge-coloring.cpp",
 };

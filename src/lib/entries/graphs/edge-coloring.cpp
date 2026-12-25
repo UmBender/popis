@@ -4,7 +4,6 @@
 // Usage:
 //   auto color = edgeColoring(n, edges);   // color[i] in 0..maxdeg, for edges[i]
 // Complexity: O(V E).
-// Verify: https://judge.yosupo.jp/problem/bipartite_edge_coloring
 vector<int> edgeColoring(int n, const vector<pair<int, int>>& edges) {
     vector<int> deg(n, 0);
     for (auto [u, v] : edges) deg[u]++, deg[v]++;
@@ -13,7 +12,7 @@ vector<int> edgeColoring(int n, const vector<pair<int, int>>& edges) {
     vector<int> spare(n, 0);                        // a color unused at v
     auto firstFree = [&](int v) {
         int c = 0;
-        while (c + 1 < k && at[v][c] != -1) c++;
+        while (at[v][c] != -1) c++;  // degree < k, so one is free
         return c;
     };
     for (auto [u, v] : edges) {
