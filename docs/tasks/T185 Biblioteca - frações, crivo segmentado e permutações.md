@@ -1,7 +1,7 @@
 ---
 id: T185
 title: Biblioteca - frações, crivo segmentado e permutações
-status: in-progress
+status: review
 branch: task/T185-library-math-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -127,11 +127,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T185): specify library math 5`
-- [ ] tests — `test(T185): add failing tests for library math 5`
-- [ ] behaviour — `feat(T185): implement library math 5`
-- [ ] quality — `chore(T185): polish library math 5`
-- [ ] docs — `docs(T185): record library math 5 log`
+- [x] spec — `docs(T185): specify library math 5`
+- [x] tests — `test(T185): add failing tests for library math 5`
+- [x] behaviour — `feat(T185): implement library math 5`
+- [x] quality — `chore(T185): polish library math 5`
+- [x] docs — `docs(T185): record library math 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -145,3 +145,13 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** `UNATTENDED CHOICE:` `fractionBinarySearch` devolve `(1, 0)`
   quando nem `1/1` cumpre o predicado; `bestApproximation` não promete qual
   fração sai num empate de distância; `primesUpTo(n)` inclui `n`.
+- **2026-12-24.** Os 5 verbetes, os estresses, as saídas gravadas e
+  `guard/pending/T185.ts` entraram em um só commit de comportamento.
+  `fractionBinarySearch` faz O(log n) avaliações, dentro do O(log² n) do
+  AC-1, e o verbete diz isso. `npm run check` verde (416 arquivos, 7273
+  testes, 2 pulados que já existiam); cobertura de
+  `src/lib/entries/math/*.ts` em 100%. Nenhuma tela mudou, então não rodou
+  E2E. Nenhum ADR novo.
+- **2026-12-24.** Verificação manual: ver os 5 verbetes na página da
+  biblioteca a 390 px (tabelas de passos) e rodar `npm run lib:similarity` na
+  integração.
