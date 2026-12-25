@@ -1,7 +1,7 @@
 ---
 id: T191
 title: Biblioteca - árvore de sufixos, runs e hash por concatenação
-status: todo
+status: in-progress
 branch: task/T191-library-strings-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -28,11 +28,45 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   | `concat-hash` | `structure` | `ConcatHash`: valor de hash com comprimento, módulo 2^61 − 1; `ConcatHash()` é o vazio, `ConcatHash(c)` uma letra, `a + b` a concatenação e `==` compara hash e comprimento |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
-  *Teste:* `src/lib/entries/strings/strings.test.ts` — a lista do grupo, renomeada
-  e com 3 linhas a mais, e `T191 AC-1 entry %s defines its template` (assinaturas e
-  chamadas do exemplo).
+  biblioteca. Assinaturas exatas:
+
+  ```cpp
+  struct SuffixTree {
+      struct Node {
+          int l, r;              // letras da aresta: s[l, r)
+          int parent, depth;     // -1 na raiz; letras da raiz até o fim da aresta
+          int suffix;            // início do sufixo que termina no nó, ou -1
+          int lo, hi;            // sufixos da subárvore: sa[lo, hi)
+          vector<int> children;  // em ordem da primeira letra
+      };
+      string s;
+      vector<int> sa;
+      vector<Node> nodes;        // nodes[0] é a raiz
+      explicit SuffixTree(const string &text);
+      bool contains(const string &t) const;
+      vector<int> occurrences(const string &t) const;  // inícios, crescentes
+  };
+
+  struct Run { int p, l, r; };
+  vector<Run> stringRuns(const string &s);  // ordenados por (l, r)
+
+  struct ConcatHash {
+      uint64_t h, pw;  // hash e base^len, módulo 2^61 − 1
+      long long len;
+      ConcatHash();
+      explicit ConcatHash(char c);
+      ConcatHash operator+(const ConcatHash &other) const;
+      bool operator==(const ConcatHash &other) const;
+  };
+  ```
+
+  Os nós da árvore de sufixos são a raiz, as bifurcações e o fim de cada
+  sufixo (sem caractere terminador). O texto vazio dá só a raiz. O padrão
+  vazio está contido, e suas ocorrências são `0..n − 1`.
+  *Teste:* `src/lib/entries/strings/strings.test.ts` — `strings holds the fifteen
+  entries in page order` (a lista do grupo, renomeada e com 3 linhas a mais),
+  `T191 AC-1 entry %s defines its template`, `T191 AC-1 entry %s example calls
+  its template` e `T191 AC-1 suffix-tree embeds the suffix array`.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
@@ -121,3 +155,8 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** UNATTENDED CHOICE: `occurrences(t)` da árvore de sufixos
+  devolve os inícios em ordem crescente (não só a contagem); os nós guardam
+  `suffix`, `lo` e `hi`, e não há caractere terminador.
+- **2026-12-24.** UNATTENDED CHOICE: `stringRuns` devolve `Run{p, l, r}`
+  ordenado por `(l, r)`, e `ConcatHash::len` é `long long`.
