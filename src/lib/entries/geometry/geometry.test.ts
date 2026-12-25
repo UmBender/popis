@@ -297,8 +297,26 @@ const SWEEPS_TEXT = [
   ["planar-faces", /face externa[^\n]*sinal contrário/i],
 ] as const;
 
+const DELAUNAY = [
+  [
+    "delaunay",
+    [
+      "vector<array<int, 3>> delaunay(const vector<Point<T>> &ps)",
+      "vector<pair<int, int>> delaunayEdges(const vector<Point<T>> &ps)",
+    ],
+    ["delaunay(", "delaunayEdges("],
+  ],
+] as const;
+
+const DELAUNAY_TEXT = [
+  ["delaunay", /círculo[^\n]*(vazio|nenhum ponto)|nenhum ponto[^\n]*dentro/i],
+  ["delaunay", /__int128/],
+  ["delaunay", /cocircular[^\n]*mais de uma|mais de uma[^\n]*cocircular/i],
+  ["delaunay", /árvore geradora[^\n]*euclidiana[^\n]*arestas/i],
+] as const;
+
 describe("library geometry", () => {
-  it("geometry holds the three imported entries and then the twenty-six own ones", () => {
+  it("geometry holds the three imported entries and then the twenty-seven own ones", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["point", "math", "geometry/point.cpp"],
       ["convex-hull", "algorithm", "geometry/convex-hull.cpp"],
@@ -329,6 +347,7 @@ describe("library geometry", () => {
       ["manhattan-mst", "algorithm", "popis"],
       ["kd-tree", "structure", "popis"],
       ["planar-faces", "algorithm", "popis"],
+      ["delaunay", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -523,6 +542,34 @@ describe("library geometry", () => {
   });
 
   it.each(SWEEPS_TEXT)("T196 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(DELAUNAY)("T197 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const own = code(id);
+
+    for (const signature of signatures) {
+      expect(own).toContain(signature);
+      expect(own.indexOf("struct Point")).toBeGreaterThanOrEqual(0);
+      expect(own.indexOf("struct Point")).toBeLessThan(own.indexOf(signature));
+    }
+    expect(own.split("SPDX-License-Identifier")).toHaveLength(2);
+    for (const call of calls) expect(example(id)).toContain(call);
+    expect(example(id)).not.toContain("struct Point");
+  });
+
+  it.each(DELAUNAY)("T197 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(DELAUNAY_TEXT)("T197 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
