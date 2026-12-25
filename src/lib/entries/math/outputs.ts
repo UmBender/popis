@@ -207,7 +207,7 @@ export const checks = {
     stress: "passed",
   },
   simplex: {
-    source: "dc79997509665cd35de21a283ff9910065a26188e0d82d47db9a4b83f1c004ab",
+    source: "43ce290e03513b193fca3dc412a46b98ff0eaa0a26e832637a22e134a689be24",
     stress: "passed",
   },
   "golden-section-search": {

@@ -9,22 +9,23 @@
 struct Simplex {
     static constexpr double EPS = 1e-9;
     int m, n;
-    // row i < m: var[basic[i]] + sum_j t[i][j] * var[free[j]] = t[i][n + 1]
+    // row i < m: var[basic[i]] + sum_j t[i][j] * var[nonbasic[j]] = t[i][n + 1]
     // row m: objective, row m + 1: phase 1; variables: x, then slacks, then the artificial one
     vector<vector<double>> t;
-    vector<int> basic, free;
+    vector<int> basic, nonbasic;
 
     Simplex(const vector<vector<double>>& a, const vector<double>& b, const vector<double>& c)
-        : m((int)b.size()), n((int)c.size()), t(m + 2, vector<double>(n + 2)), basic(m), free(n + 1) {
+        : m((int)b.size()), n((int)c.size()), t(m + 2, vector<double>(n + 2)), basic(m),
+          nonbasic(n + 1) {
         for (int i = 0; i < m; i++) {
             copy(a[i].begin(), a[i].end(), t[i].begin());
             t[i][n] = -1, t[i][n + 1] = b[i], basic[i] = n + i;
         }
-        for (int j = 0; j < n; j++) t[m][j] = -c[j], free[j] = j;
-        free[n] = n + m, t[m + 1][n] = 1;
+        for (int j = 0; j < n; j++) t[m][j] = -c[j], nonbasic[j] = j;
+        nonbasic[n] = n + m, t[m + 1][n] = 1;
     }
 
-    void pivot(int r, int s) {  // swaps basic[r] and free[s]
+    void pivot(int r, int s) {  // swaps basic[r] and nonbasic[s]
         double inv = 1 / t[r][s];
         for (int i = 0; i < m + 2; i++) {
             if (i == r) continue;
@@ -34,15 +35,15 @@ struct Simplex {
         }
         for (double& v : t[r]) v *= inv;
         t[r][s] = inv;
-        swap(basic[r], free[s]);
+        swap(basic[r], nonbasic[s]);
     }
 
     bool optimize(int obj) {  // false if the objective is unbounded
         while (true) {
             int s = -1;
             for (int j = 0; j <= n; j++) {
-                if (obj == m && free[j] == n + m) continue;
-                if (t[obj][j] < -EPS && (s < 0 || free[j] < free[s])) s = j;
+                if (obj == m && nonbasic[j] == n + m) continue;
+                if (t[obj][j] < -EPS && (s < 0 || nonbasic[j] < nonbasic[s])) s = j;
             }
             if (s < 0) return true;
             int r = -1;

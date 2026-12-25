@@ -32,7 +32,7 @@ export const simplex: LibraryDraft = {
     },
   ],
   pitfalls: [
-    "resposta `-inf` num modelo que parece viável → sinal trocado numa restrição `≥`, que deixa `b` negativo e passa pela fase 1 → negue a linha inteira de `a` e o `b`",
+    "resposta `-inf` num modelo que parece viável → restrição `≥` copiada sem negar: com `b` negativo, a fase 1 procura um ponto que não existe → negue a linha inteira de `a` e o `b`",
     "o programa não termina → ciclo de pivôs em vértices degenerados → mantenha a regra de Bland, que escolhe sempre o menor índice",
     "resposta `2.5` onde se esperava um inteiro → o ótimo é um vértice e não precisa ser inteiro → não arredonde; use outro método para variáveis inteiras",
     "erro grande com coeficientes de ordens muito diferentes → o `EPS` absoluto de 1e-9 → mude a escala das linhas antes",
