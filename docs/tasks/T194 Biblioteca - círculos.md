@@ -1,7 +1,7 @@
 ---
 id: T194
 title: Biblioteca - círculos
-status: todo
+status: review
 branch: task/T194-library-geometry-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -32,6 +32,22 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas fixadas (todas `template <class T>`, pontos em `Point<T>`, raios
+  em `double`, `P` = `Point<double>`):
+
+  - `P circumcenter(Point<T> a, Point<T> b, Point<T> c)`
+  - `double circumradius(Point<T> a, Point<T> b, Point<T> c)`
+  - `pair<P, double> enclosingCircle(const vector<Point<T>> &ps)`: centro e
+    raio; embute também o `circumcircle`.
+  - `vector<P> circleLine(Point<T> c, double r, Point<T> a, Point<T> b)`
+  - `vector<P> circleCircle(Point<T> c1, double r1, Point<T> c2, double r2)`:
+    o primeiro ponto fica à esquerda de `c1 → c2`; centros iguais devolvem
+    vazio.
+  - `double circleOverlapArea(Point<T> c1, double r1, Point<T> c2, double r2)`
+  - `vector<pair<P, P>> circleTangents(Point<T> c1, double r1, Point<T> c2, double r2, bool inner)`:
+    cada par é (ponto no círculo 1, ponto no círculo 2); `inner` é o
+    `interna` da tabela.
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T194 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -112,11 +128,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T194): specify library geometry 5`
-- [ ] tests — `test(T194): add failing tests for library geometry 5`
-- [ ] behaviour — `feat(T194): implement library geometry 5`
-- [ ] quality — `chore(T194): polish library geometry 5`
-- [ ] docs — `docs(T194): record library geometry 5 log`
+- [x] spec — `docs(T194): specify library geometry 5`
+- [x] tests — `test(T194): add failing tests for library geometry 5`
+- [x] behaviour — `feat(T194): implement library geometry 5`
+- [x] quality — `chore(T194): polish library geometry 5`
+- [x] docs — `docs(T194): record library geometry 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -125,3 +141,18 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Testes vermelhos commitados (29 falham por verbete
+  ausente). Sem passo de modelos: os tipos vêm da T144. Falta, no passo 5:
+  `circumcircle`, `enclosing-circle`, `circle-line`, `circle-circle`,
+  `circle-tangents` (com estresse, `pending/T194.ts` e oráculo).
+- **2026-12-24.** Os 5 verbetes saíram num só commit de comportamento, com
+  estresses, `pending/T194.ts` e oráculo. O estresse achou um `nan` no
+  `enclosing-circle` antes do commit: com coordenadas grandes, o
+  arredondamento do circuncentro passava da tolerância. O template agora
+  trabalha relativo ao primeiro ponto e ignora trinca colinear.
+- **2026-12-24.** Qualidade: quebra de linhas longas e oráculo regravado;
+  cobertura dos arquivos alterados rodada junto dos testes da biblioteca e
+  `npm run check` verde (7274 testes, 2 pulados). Nenhuma tela mudou, por
+  isso sem E2E.
+- **Verificações manuais (dono):** `npm run lib:similarity` na integração;
+  textos e tabelas dos 5 verbetes em Referência → Biblioteca a 390 px.

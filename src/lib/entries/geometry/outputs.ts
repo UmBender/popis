@@ -16,6 +16,14 @@ export const outputs = {
   "line-projection": "1 1 | 0 2\n6 6 | 7 5\n3 3 | 3 3\n",
   "linear-transformation": "10 12\n8 10\n6 16\n",
   "angle-sort": "(-1 -1) (0 -1) (0 0) (1 0) (2 2) (1 1) (0 1) (-1 0) \n",
+  circumcircle: "2.000 3.000 3.606\n2.000 1.500 2.500\n4.000 -3.000 5.000\n",
+  "enclosing-circle": "3.000 0.000 3.000\n2.000 1.500 2.500\n5.000 5.000 0.000\nempty\n",
+  "circle-line":
+    "2 (-4.000 3.000) (4.000 3.000)\n2 (4.000 3.000) (-4.000 3.000)\n1 (5.000 0.000)\n0\n",
+  "circle-circle":
+    "2 (3.000 4.000) (3.000 -4.000) area 22.365\n1 (5.000 0.000) area 0.000\n1 (5.000 0.000) area 28.274\n0 area 3.142\n0 area 0.000\n",
+  "circle-tangents":
+    "outer 2 (0.000 3.000)-(10.000 3.000) (0.000 -3.000)-(10.000 -3.000)\ninner 2 (1.800 2.400)-(8.200 -2.400) (1.800 -2.400)-(8.200 2.400)\ninner 1 (3.000 0.000)-(3.000 0.000)\nouter 2 (1.800 2.400)-(5.000 0.000) (1.800 -2.400)-(5.000 0.000)\n",
 };
 export const checks = {
   point: {
@@ -80,6 +88,26 @@ export const checks = {
   },
   "angle-sort": {
     source: "9179fb6e046651ee9bf15ee58b55b00627827fb9ca874e3eb7e9fd5e72d8bffb",
+    stress: "passed",
+  },
+  circumcircle: {
+    source: "23ecac906b576b6173634a9dc6a25a11518f492c7238d20e5538149d0ef71ada",
+    stress: "passed",
+  },
+  "enclosing-circle": {
+    source: "c8eacee526a908968fb1af8f9ba03cc82e1c574ac9173892f839bd4b3a33293e",
+    stress: "passed",
+  },
+  "circle-line": {
+    source: "4bc1ae1f82ff0a627d6e93ba8f5d445ec86c530e86f22b6f2f015168cf4107fe",
+    stress: "passed",
+  },
+  "circle-circle": {
+    source: "be3a79339b8d3bb6506b9d918fa52b8de597394fe32be50dc41baae1afca914f",
+    stress: "passed",
+  },
+  "circle-tangents": {
+    source: "ab619b31cbb03a5c33299010b8efb2b78476996f8bd287bf500d0905770ce8d0",
     stress: "passed",
   },
 } as const;

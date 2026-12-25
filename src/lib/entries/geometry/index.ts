@@ -15,6 +15,11 @@ import { polygonArea } from "./polygon-area";
 import { polygonCenter } from "./polygon-center";
 import { polygonCut } from "./polygon-cut";
 import { segmentIntersection } from "./segment-intersection";
+import { circumcircle } from "./circumcircle";
+import { enclosingCircle } from "./enclosing-circle";
+import { circleLine } from "./circle-line";
+import { circleCircle } from "./circle-circle";
+import { circleTangents } from "./circle-tangents";
 
 export const entries: readonly LibraryDraft[] = [
   point,
@@ -33,4 +38,9 @@ export const entries: readonly LibraryDraft[] = [
   lineProjection,
   linearTransformation,
   angleSort,
+  circumcircle,
+  enclosingCircle,
+  circleLine,
+  circleCircle,
+  circleTangents,
 ];

@@ -145,8 +145,65 @@ const LINE_TEXT = [
   ["angle-sort", /dois ponteiros/i],
 ] as const;
 
+const CIRCLES = [
+  [
+    "circumcircle",
+    [
+      "Point<double> circumcenter(Point<T> a, Point<T> b, Point<T> c)",
+      "double circumradius(Point<T> a, Point<T> b, Point<T> c)",
+    ],
+    ["circumcenter(", "circumradius("],
+  ],
+  [
+    "enclosing-circle",
+    ["pair<Point<double>, double> enclosingCircle(const vector<Point<T>> &ps)"],
+    ["enclosingCircle("],
+  ],
+  [
+    "circle-line",
+    ["vector<Point<double>> circleLine(Point<T> c, double r, Point<T> a, Point<T> b)"],
+    ["circleLine("],
+  ],
+  [
+    "circle-circle",
+    [
+      "vector<Point<double>> circleCircle(Point<T> c1, double r1, Point<T> c2, double r2)",
+      "double circleOverlapArea(Point<T> c1, double r1, Point<T> c2, double r2)",
+    ],
+    ["circleCircle(", "circleOverlapArea("],
+  ],
+  [
+    "circle-tangents",
+    [
+      "vector<pair<Point<double>, Point<double>>> circleTangents(Point<T> c1, double r1, Point<T> c2, double r2, bool inner)",
+    ],
+    ["circleTangents("],
+  ],
+] as const;
+
+const CIRCLE_TEXT = [
+  ["circumcircle", /colinear/i],
+  ["circumcircle", /obtus[^\n]*fora/i],
+  ["circumcircle", /precisão[^\n]*fino|fino[^\n]*precisão/i],
+  ["enclosing-circle", /seed fixa/i],
+  ["enclosing-circle", /repetid/i],
+  ["enclosing-circle", /colinear/i],
+  ["enclosing-circle", /vazi[^\n]*(−|-)1/i],
+  ["circle-line", /tangen[^\n]*toler|toler[^\n]*tangen/i],
+  ["circle-line", /(não|e não)[^.\n]*segmento/i],
+  ["circle-line", /a (≠|!=) b/],
+  ["circle-circle", /infinitos pontos/i],
+  ["circle-circle", /por dentro/i],
+  ["circle-circle", /por fora/i],
+  ["circle-circle", /dentro do outro/i],
+  ["circle-tangents", /externas/i],
+  ["circle-tangents", /internas/i],
+  ["circle-tangents", /se tocam/i],
+  ["circle-tangents", /centros iguais/i],
+] as const;
+
 describe("library geometry", () => {
-  it("geometry holds the three imported entries and then the thirteen own ones", () => {
+  it("geometry holds the three imported entries and then the eighteen own ones", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["point", "math", "geometry/point.cpp"],
       ["convex-hull", "algorithm", "geometry/convex-hull.cpp"],
@@ -164,6 +221,11 @@ describe("library geometry", () => {
       ["line-projection", "math", "popis"],
       ["linear-transformation", "math", "popis"],
       ["angle-sort", "algorithm", "popis"],
+      ["circumcircle", "math", "popis"],
+      ["enclosing-circle", "algorithm", "popis"],
+      ["circle-line", "math", "popis"],
+      ["circle-circle", "math", "popis"],
+      ["circle-tangents", "math", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -274,6 +336,34 @@ describe("library geometry", () => {
   });
 
   it.each(LINE_TEXT)("T193 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(CIRCLES)("T194 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const own = code(id);
+
+    for (const signature of signatures) {
+      expect(own).toContain(signature);
+      expect(own.indexOf("struct Point")).toBeGreaterThanOrEqual(0);
+      expect(own.indexOf("struct Point")).toBeLessThan(own.indexOf(signature));
+    }
+    expect(own.split("SPDX-License-Identifier")).toHaveLength(2);
+    for (const call of calls) expect(example(id)).toContain(call);
+    expect(example(id)).not.toContain("struct Point");
+  });
+
+  it.each(CIRCLES)("T194 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(CIRCLE_TEXT)("T194 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
