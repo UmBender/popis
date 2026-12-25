@@ -1,7 +1,7 @@
 ---
 id: T184
 title: Biblioteca - teoria dos números
-status: todo
+status: in-progress
 branch: task/T184-library-math-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -32,6 +32,24 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+  Assinaturas:
+
+  ```cpp
+  long long eulerPhi(long long n);               // n >= 1
+  vector<int> phiTable(int n);                   // índices 0..n, phi[0] = 0
+  vector<int> mobiusTable(int n);                // índices 0..n, mu[0] = 0
+  long long floorSum(long long n, long long m, long long a, long long b);  // m >= 1
+  long long modSum(long long n, long long m, long long a, long long b);    // m >= 1
+  // {valor mínimo, primeiro i}; n >= 1, m >= 1, a e b de qualquer sinal
+  pair<long long, long long> minModLinear(long long n, long long m, long long a, long long b);
+  long long modSqrt(long long a, long long p);   // p primo, a de qualquer sinal
+  struct TotientMobiusSums {                     // embute o `.cpp` de euler-phi
+      explicit TotientMobiusSums(int b);         // b = limite do crivo
+      __int128 phi(long long n);                 // phi(0) = 0
+      long long mobius(long long n);             // mobius(0) = 0
+  };
+  ```
+
   *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T184 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
