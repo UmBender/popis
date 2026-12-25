@@ -45,7 +45,10 @@ int main() {
         }
         CHECK(area.a.empty() || area.a[0] == Mint(0));
         same(area.derivative(), p);
-        for (size_t i = 1; i < p.a.size(); i++) CHECK_EQ(slope.a.size() >= i ? slope.a[i - 1] : Mint(0), p.a[i] * Mint((int)i));
+        for (size_t i = 1; i < p.a.size(); i++) {
+            Mint got = i <= slope.a.size() ? slope.a[i - 1] : Mint(0);
+            CHECK_EQ(got, p.a[i] * Mint((int)i));
+        }
         if (q.a.empty()) continue;
         auto [d, m] = p.divmod(q);
         CHECK(m.a.size() < q.a.size());

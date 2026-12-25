@@ -172,7 +172,7 @@ export const checks = {
     stress: "passed",
   },
   polynomial: {
-    source: "f9a7ef117fb16abd3af05f8e5a6b718e31f77f97027b8fc6cfdd446ba16621df",
+    source: "f6d9d550a18cc45e81ef19dca09a6f45a61769587d246665995d8b6f883ae0f4",
     stress: "passed",
   },
   "polynomial-roots": {
