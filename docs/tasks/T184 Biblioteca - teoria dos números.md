@@ -139,3 +139,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Testes commitados vermelhos (36 falhas em `math.test.ts`,
+  todas por verbete ausente). Sem passo de modelos: os tipos vêm da T144; o
+  próximo é o comportamento.
