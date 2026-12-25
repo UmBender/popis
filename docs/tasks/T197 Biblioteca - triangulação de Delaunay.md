@@ -1,7 +1,7 @@
 ---
 id: T197
 title: Biblioteca - triangulação de Delaunay
-status: todo
+status: in-progress
 branch: task/T197-library-geometry-8
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -27,6 +27,18 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas (as duas em `template <class T>`, depois de `struct Point`):
+
+  - `vector<array<int, 3>> delaunay(const vector<Point<T>> &ps)`
+  - `vector<pair<int, int>> delaunayEdges(const vector<Point<T>> &ps)`
+
+  Contrato: `ps` tem pontos inteiros distintos, com `|x|, |y| ≤ 5·10⁸` (o teste
+  do círculo cabe em `__int128`). `delaunay` devolve os triângulos anti-horários,
+  em qualquer ordem, e `{}` se n < 3 ou se todos os pontos são colineares.
+  `delaunayEdges` devolve cada aresta uma vez, com `u < v`; para pontos
+  colineares, são as n − 1 arestas entre vizinhos na reta.
+
   *Teste:* `src/lib/entries/geometry/geometry.test.ts` — a lista do grupo, renomeada
   e com 1 linha a mais, e `T197 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
