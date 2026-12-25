@@ -161,3 +161,7 @@ Sem passo de modelos: os tipos vêm da T144.
   quebraria a transitividade). Mesma direção mantém a ordem da entrada.
 - **2026-12-24.** UNATTENDED CHOICE: `line-distance` embute o
   `segment-intersection` em vez de repetir o teste de cruzamento.
+- **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Testes vermelhos
+  commitados (30 falhas, todas por verbete ausente); falta o comportamento:
+  `line-distance`, `line-intersection`, `line-projection`,
+  `linear-transformation`, `angle-sort`.
