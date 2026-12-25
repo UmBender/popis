@@ -39,6 +39,11 @@ import { maximumClique } from "./maximum-clique";
 import { binaryLifting } from "./binary-lifting";
 import { linkCutTree } from "./link-cut-tree";
 import { treeDistanceHistogram } from "./tree-distance-histogram";
+import { treeDiameter } from "./tree-diameter";
+import { treeMatching } from "./tree-matching";
+import { rerootDp } from "./reroot-dp";
+import { kruskalTree } from "./kruskal-tree";
+import { treeIsomorphism } from "./tree-isomorphism";
 
 export const entries: readonly LibraryDraft[] = [
   dijkstra,
@@ -81,4 +86,9 @@ export const entries: readonly LibraryDraft[] = [
   binaryLifting,
   linkCutTree,
   treeDistanceHistogram,
+  treeDiameter,
+  treeMatching,
+  rerootDp,
+  kruskalTree,
+  treeIsomorphism,
 ];
