@@ -293,6 +293,70 @@ const RECURRENCES_TEXT = [
   ["linear-recurrence", /`bostan-mori`/],
 ] as const;
 
+/** The entries of T187, their signatures and the calls of their examples. */
+const SERIES = [
+  [
+    "polynomial",
+    "math",
+    [
+      "struct Polynomial {",
+      "T eval(T x) const",
+      "Polynomial operator+(const Polynomial& o) const",
+      "Polynomial operator*(const Polynomial& o) const",
+      "Polynomial derivative() const",
+      "Polynomial integral() const",
+      "pair<Polynomial, T> divRoot(T r) const",
+      "pair<Polynomial, Polynomial> divmod(const Polynomial& q) const",
+    ],
+    [".eval(", ".derivative()", ".integral()", ".divRoot(", ".divmod("],
+  ],
+  [
+    "polynomial-roots",
+    "math",
+    ["vector<double> realRoots(const vector<double>& p, double lo, double hi)"],
+    ["realRoots("],
+  ],
+  [
+    "power-series",
+    "math",
+    [
+      "vector<long long> seriesInv(const vector<long long>& a, int n)",
+      "vector<long long> seriesLog(const vector<long long>& a, int n)",
+      "vector<long long> seriesExp(const vector<long long>& a, int n)",
+      "vector<long long> seriesPow(const vector<long long>& a, long long k, int n)",
+    ],
+    ["seriesInv(", "seriesLog(", "seriesExp(", "seriesPow("],
+  ],
+  [
+    "bostan-mori",
+    "math",
+    ["long long bostanMori(vector<long long> p, vector<long long> q, long long k)"],
+    ["bostanMori("],
+  ],
+] as const;
+
+const SERIES_TEXT = [
+  ["polynomial", /grau[\s\S]{0,20}pequeno/i],
+  ["polynomial", /zeros? à esquerda/i],
+  ["polynomial", /grau[\s\S]{0,20}grande/i],
+  ["polynomial", /`ntt`/],
+  ["polynomial", /`fft`/],
+  ["polynomial-roots", /raiz dupla/i],
+  ["polynomial-roots", /sinal/i],
+  ["polynomial-roots", /grau[\s\S]{0,30}\b20\b/i],
+  ["polynomial-roots", /polinômio nulo/i],
+  ["power-series", /termo constante/i],
+  ["power-series", /Newton/],
+  ["power-series", /conjuntos rotulados/i],
+  ["power-series", /partições/i],
+  ["power-series", /zeros? na frente/i],
+  ["power-series", /\bk`? = `?0\b/],
+  ["bostan-mori", /recorrência/i],
+  ["bostan-mori", /fração/i],
+  ["bostan-mori", /Q\(0\)`? ?(≠|!=|diferente de) ?`?0/],
+  ["bostan-mori", /`linear-recurrence`/],
+] as const;
+
 const ALL = [
   ...ENTRIES,
   ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const),
@@ -300,6 +364,7 @@ const ALL = [
   ...NUMBERS.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...SEARCHES.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...RECURRENCES.map(([id, archetype]) => [id, "popis", archetype] as const),
+  ...SERIES.map(([id, archetype]) => [id, "popis", archetype] as const),
 ];
 
 const IDS = ALL.map(([id]) => id);
@@ -339,6 +404,10 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "lagrange-polynomial": ["struct ModInt {", "vector<Mint> interpolate("],
   "berlekamp-massey": ["struct ModInt {", "vector<Mint> berlekampMassey("],
   "linear-recurrence": ["struct ModInt {", "Mint linearRecurrence("],
+  polynomial: ["struct Polynomial {"],
+  "polynomial-roots": ["> realRoots("],
+  "power-series": ["> nttConv(", "> seriesInv("],
+  "bostan-mori": ["> nttConv(", "long long bostanMori("],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
@@ -349,7 +418,7 @@ const textOf = (id: string) => {
 };
 
 describe("library math", () => {
-  it("math holds the thirty-three entries in page order", () => {
+  it("math holds the thirty-seven entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
   });
 
@@ -494,6 +563,37 @@ describe("library math", () => {
   });
 
   it.each(RECURRENCES_TEXT)("T186 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(SERIES)(
+    "T187 AC-1 entry %s defines its template",
+    (id, archetype, declarations, calls) => {
+      const entry = math().find((e) => e.id === id);
+
+      expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+      for (const declaration of declarations) {
+        expect(entry!.code).toContain(declaration);
+      }
+      for (const call of calls) {
+        expect(entry!.example.code).toContain(call);
+      }
+      expect(entry!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(SERIES)("T187 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(SERIES_TEXT)("T187 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 
