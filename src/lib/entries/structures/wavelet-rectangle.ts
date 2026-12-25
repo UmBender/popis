@@ -27,7 +27,7 @@ export const waveletRectangle: LibraryDraft = {
       kind: "diagram",
       title: "Uma BIT por nível",
       caption:
-        "Cada nível da wavelet matrix tem a sua própria BIT por nível: os pesos ficam na ordem em que os elementos ficam ali. A consulta soma o lado dos zeros sempre que o limite tem bit 1.",
+        "Há uma BIT por nível da wavelet matrix, com os pesos na ordem em que os elementos ficam ali. Cada nó mostra `valor:peso`; a consulta soma o lado dos zeros quando o limite tem bit 1.",
       diagram: {
         type: "tree",
         nodes: [
