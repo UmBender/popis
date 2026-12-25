@@ -1,7 +1,7 @@
 ---
 id: T191
 title: Biblioteca - árvore de sufixos, runs e hash por concatenação
-status: in-progress
+status: review
 branch: task/T191-library-strings-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -144,9 +144,9 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 - [x] spec — `docs(T191): specify library strings 4`
 - [x] tests — `test(T191): add failing tests for library strings 4`
-- [ ] behaviour — `feat(T191): implement library strings 4`
-- [ ] quality — `chore(T191): polish library strings 4`
-- [ ] docs — `docs(T191): record library strings 4 log`
+- [x] behaviour — `feat(T191): implement library strings 4`
+- [x] quality — `chore(T191): polish library strings 4`
+- [x] docs — `docs(T191): record library strings 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -163,3 +163,18 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Falta, no passo
   de comportamento: `suffix-tree`, `string-runs` e `concat-hash`, um commit por
   verbete.
+- **2026-12-24.** Comportamento em três commits, um por verbete: `suffix-tree`
+  (nós a partir do suffix array e do LCP), `string-runs` (raízes de Lyndon nas
+  duas ordens do alfabeto, determinístico, com `suffix-array` embutido) e
+  `concat-hash`. O último commit grava as saídas do oráculo e os ids em
+  `guard/pending/T191.ts`.
+- **2026-12-24.** Para caber em 390 px (o layout de árvore dá 64 px por nó), o
+  diagrama da árvore de sufixos usa `abab`, e não `banana` como o exemplo.
+  `concat-hash` ganhou um diagrama porque a rubrica pede `tree` ou `memory` em
+  `structure`.
+- **2026-12-24.** Qualidade: a ordem invertida de `stringRuns` passou a calcular
+  só os ranks, sem tabela de LCP. `npm run check` verde (7238 testes) antes
+  desse ajuste; depois dele, rodaram o estresse de `string-runs`, o oráculo de
+  `strings`, os testes da biblioteca e o Prettier.
+- **2026-12-24.** Verificações manuais: abrir as três páginas novas a 390 px; na
+  integração, `npm run lib:similarity` (ADR-T163-1).
