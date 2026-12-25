@@ -17,7 +17,7 @@ vector<int> zetaPrimes(int n) {
     for (int p = 2; p <= n; p++) {
         if (composite[p]) continue;
         primes.push_back(p);
-        for (int m = p; m <= n - p; m += p) composite[m + p] = true;
+        for (int m = 2 * p; m <= n; m += p) composite[m] = true;
     }
     return primes;
 }

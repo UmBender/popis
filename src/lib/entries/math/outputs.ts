@@ -195,7 +195,7 @@ export const checks = {
     stress: "passed",
   },
   "divisor-zeta": {
-    source: "3d270f6810ecc04bcafbb2dd76fed558c777b1b0f3a95b52d8042e0b139144c2",
+    source: "4762fd423571de3f5b45a9f817a1515bad850bd8f248ec7d1b451ac1e272aa86",
     stress: "passed",
   },
   "subset-convolution": {
