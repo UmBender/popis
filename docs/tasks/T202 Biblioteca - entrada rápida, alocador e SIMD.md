@@ -151,3 +151,6 @@ Sem passo de modelos: os tipos vêm da T144.
   (`BUMP_BYTES = 1 << 26`) e, cheio, lança `bad_alloc`.
 - 2026-12-25 — UNATTENDED CHOICE: `simdMax` de vetor vazio devolve `INT_MIN`;
   `FastInput::done()` é quem diz que a entrada acabou.
+- 2026-12-25 — Sem passo de modelos (os tipos vêm da T144). Fase 1 encerrada
+  com os testes vermelhos; falta: comportamento (`fast-input`,
+  `bump-allocator`, `simd-loops`), qualidade e docs.
