@@ -1,7 +1,7 @@
 ---
 id: T175
 title: Biblioteca - wavelet matrix e sequências persistentes
-status: in-progress
+status: review
 branch: task/T175-library-structures-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -150,9 +150,9 @@ fica vazio.
 
 - [x] spec — `docs(T175): specify library structures 6`
 - [x] tests — `test(T175): add failing tests for library structures 6`
-- [ ] behaviour — `feat(T175): implement library structures 6`
-- [ ] quality — `chore(T175): polish library structures 6`
-- [ ] docs — `docs(T175): record library structures 6 log`
+- [x] behaviour — `feat(T175): implement library structures 6`
+- [x] quality — `chore(T175): polish library structures 6`
+- [x] docs — `docs(T175): record library structures 6 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -165,3 +165,16 @@ Sem passo de modelos: os tipos vêm da T144.
   passo de modelos: os tipos vêm da T144 e não há assinatura TypeScript nova.
   Falta: um commit de comportamento por verbete (`wavelet-matrix`,
   `wavelet-rectangle`, `persistent-treap`, `static-cht`), qualidade e docs.
+- **2026-12-25.** Comportamento: um commit por verbete, na ordem da tabela, cada
+  um com `npm run lib:oracle -- structures` verde. Os 4 ids estão em
+  `src/lib/guard/pending/T175.ts`; a similaridade não foi medida (é do dono, na
+  integração). No commit do `static-cht`, o diagrama da `wavelet-matrix` foi
+  reduzido (tinha 488 px).
+- **2026-12-25.** Qualidade: `npm run check` verde (7938 testes, 2 pulados);
+  cobertura de 100% nos arquivos TypeScript novos. Sem E2E: nenhuma tela mudou.
+- **2026-12-25.** UNATTENDED CHOICE: `static-cht` ficou sem `verify`: o
+  problema do Library Checker (`line_add_get_min`) insere retas entre as
+  consultas, e a estrutura é estática. Os outros três têm link, nenhum
+  submetido.
+- **Conferir à mão:** os diagramas dos 4 verbetes na tela; submeter os links de
+  `verify`.
