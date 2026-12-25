@@ -27,7 +27,7 @@ export const continuedFractions: LibraryDraft = {
       rows: [
         { cells: ["3", "3/1"] },
         { cells: ["7", "22/7"] },
-        { cells: ["15 > 14: corta em 4", "91/29 (semiconvergente)"] },
+        { cells: ["15 > 4: corta em 4", "91/29 (semiconvergente)"] },
         { cells: ["mais próximo de π", "22/7"] },
       ],
     },
