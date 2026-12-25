@@ -25,6 +25,10 @@ export const outputs = {
   "fenwick-2d-offline": "12 2\n",
   "cartesian-tree": "1 3 1 -1 3 \n-1 2 0 4 2 \n",
   "xor-trie": "1 7 6 2\n1 0 2\n",
+  "wavelet-matrix": "1 9\n4\n2\n4 9\n",
+  "wavelet-rectangle": "70\n35\n80\n",
+  "persistent-treap": "abcde cdeab cdeabde\nd 14\n",
+  "static-cht": "5 2 7\n-inf: -1x + 0\n-1: 0x + 2\n3: 1x + 0\n",
 };
 export const checks = {
   dsu: {
@@ -125,6 +129,22 @@ export const checks = {
   },
   "xor-trie": {
     source: "2c6478262806fc9f245637134bebc0b741a9be51e7093e16789b18ee179afde5",
+    stress: "passed",
+  },
+  "wavelet-matrix": {
+    source: "3ad21d05fce9a49a295954fa40dfb55455c90cda9676fb1d07eaab7b50637363",
+    stress: "passed",
+  },
+  "wavelet-rectangle": {
+    source: "462f45a9223ab5d30a6d203d3ef06c24b9417dfa8bf974144cdaed649bfeefa8",
+    stress: "passed",
+  },
+  "persistent-treap": {
+    source: "97cb82fb5b17042614e839bcda0de7816fbd87670c24bbb9583b8aeafc2847cc",
+    stress: "passed",
+  },
+  "static-cht": {
+    source: "efb51bd778885b731c3cfb2c8c62c54e8085cb87e1645709e7d30fd4e92ff730",
     stress: "passed",
   },
 } as const;

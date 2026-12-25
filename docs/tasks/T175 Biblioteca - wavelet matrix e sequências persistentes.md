@@ -1,7 +1,7 @@
 ---
 id: T175
 title: Biblioteca - wavelet matrix e sequências persistentes
-status: todo
+status: review
 branch: task/T175-library-structures-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -29,8 +29,45 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   | `static-cht` | `structure` | `StaticCht(retas)`: máximo de `k·x + m` em `long long`; `query(x)` em O(log n) e `pieces()`, com a reta ótima e o `x` inteiro em que cada trecho começa |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas em C++:
+
+  ```cpp
+  struct WaveletMatrix {
+      explicit WaveletMatrix(const vector<long long> &a);   // a[i] >= 0
+      long long kth(int l, int r, int k) const;             // 0 <= k < r - l
+      int countLess(int l, int r, long long x) const;
+      int countEqual(int l, int r, long long x) const;
+      long long prev(int l, int r, long long x) const;      // maior < x, ou -1
+      long long next(int l, int r, long long x) const;      // menor >= x, ou -1
+  };
+
+  struct WaveletRectangle {
+      WaveletRectangle(const vector<long long> &xs, const vector<long long> &w);
+      void add(int i, long long v);                         // w[i] += v
+      long long sum(int l, int r, long long lo, long long hi) const;
+  };
+
+  template <class T> struct PersistentTreap {
+      int build(const vector<T> &a);
+      pair<int, int> split(int t, int k);                   // k primeiros, resto
+      int merge(int a, int b);
+      T get(int t, int i) const;
+      int size(int t) const;
+      vector<T> values(int t) const;
+  };
+
+  struct StaticCht {
+      struct Piece {
+          long long from, k, m;                             // reta k·x + m a partir de from
+      };
+      explicit StaticCht(vector<pair<long long, long long>> lines);   // (k, m)
+      long long query(long long x) const;                   // exige ao menos uma reta
+      const vector<Piece> &pieces() const;                  // x crescente
+  };
+  ```
+
+  Em `pieces()`, o primeiro trecho começa em `LLONG_MIN` e cada trecho vai até
+  o `from` do seguinte; sem retas, a lista é vazia.
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T175 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -111,11 +148,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T175): specify library structures 6`
-- [ ] tests — `test(T175): add failing tests for library structures 6`
-- [ ] behaviour — `feat(T175): implement library structures 6`
-- [ ] quality — `chore(T175): polish library structures 6`
-- [ ] docs — `docs(T175): record library structures 6 log`
+- [x] spec — `docs(T175): specify library structures 6`
+- [x] tests — `test(T175): add failing tests for library structures 6`
+- [x] behaviour — `feat(T175): implement library structures 6`
+- [x] quality — `chore(T175): polish library structures 6`
+- [x] docs — `docs(T175): record library structures 6 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -124,3 +161,20 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** Spec e testes (23 vermelhos, por falta dos verbetes). Sem
+  passo de modelos: os tipos vêm da T144 e não há assinatura TypeScript nova.
+  Falta: um commit de comportamento por verbete (`wavelet-matrix`,
+  `wavelet-rectangle`, `persistent-treap`, `static-cht`), qualidade e docs.
+- **2026-12-25.** Comportamento: um commit por verbete, na ordem da tabela, cada
+  um com `npm run lib:oracle -- structures` verde. Os 4 ids estão em
+  `src/lib/guard/pending/T175.ts`; a similaridade não foi medida (é do dono, na
+  integração). No commit do `static-cht`, o diagrama da `wavelet-matrix` foi
+  reduzido (tinha 488 px).
+- **2026-12-25.** Qualidade: `npm run check` verde (7938 testes, 2 pulados);
+  cobertura de 100% nos arquivos TypeScript novos. Sem E2E: nenhuma tela mudou.
+- **2026-12-25.** UNATTENDED CHOICE: `static-cht` ficou sem `verify`: o
+  problema do Library Checker (`line_add_get_min`) insere retas entre as
+  consultas, e a estrutura é estática. Os outros três têm link, nenhum
+  submetido.
+- **Conferir à mão:** os diagramas dos 4 verbetes na tela; submeter os links de
+  `verify`.
