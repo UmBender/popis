@@ -1,7 +1,7 @@
 ---
 id: T200
 title: Biblioteca - mochilas e soma de subconjunto
-status: todo
+status: review
 branch: task/T200-library-techniques-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,6 +30,26 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  ```cpp
+  // subset-sum-bitset
+  struct SubsetSum {
+      vector<int> w;     // os pesos, todos >= 0
+      vector<bool> can;  // can[s], s em [0, total]
+      vector<int> last;  // último item de s; -1 na soma 0 e nas impossíveis
+      vector<int> subsetFor(int s) const;  // exige can[s]; índices crescentes
+  };
+  SubsetSum subsetSum(const vector<int> &w);
+
+  // bounded-subset-sum: pesos >= 0 e t >= 0
+  int boundedSubsetSum(const vector<int> &w, int t);
+
+  // bounded-knapsack: weight >= 0, count >= 0, value de qualquer sinal
+  struct Item { int weight; long long value; int count; };
+  constexpr long long UNREACHABLE = LLONG_MIN;
+  vector<long long> boundedKnapsack(const vector<Item> &items, int cap);
+  ```
+
   *Teste:* `src/lib/entries/techniques/techniques.test.ts` — a lista do grupo, renomeada
   e com 3 linhas a mais, e `T200 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -99,11 +119,11 @@ vier antes). Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T200): specify library techniques 4`
-- [ ] tests — `test(T200): add failing tests for library techniques 4`
-- [ ] behaviour — `feat(T200): implement library techniques 4`
-- [ ] quality — `chore(T200): polish library techniques 4`
-- [ ] docs — `docs(T200): record library techniques 4 log`
+- [x] spec — `docs(T200): specify library techniques 4`
+- [x] tests — `test(T200): add failing tests for library techniques 4`
+- [x] behaviour — `feat(T200): implement library techniques 4`
+- [x] quality — `chore(T200): polish library techniques 4`
+- [x] docs — `docs(T200): record library techniques 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -112,3 +132,24 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** UNATTENDED CHOICE: `subsetSum` devolve um `struct SubsetSum`
+  e `subsetFor(s)` é um método dele, com `can[s]` como pré-condição (vetor
+  vazio já é a resposta da soma 0). O bitset é um `vector<uint64_t>` feito à
+  mão, porque o total só se conhece na execução.
+- **2026-12-24.** UNATTENDED CHOICE: a sentinela de `bounded-knapsack` é
+  `UNREACHABLE = LLONG_MIN`, um valor que nenhuma soma válida alcança.
+- **2026-12-24.** Fase 1 concluída: spec e testes commitados (21 falham porque
+  os 3 verbetes ainda não existem; typecheck verde). Sem passo de modelos: os
+  tipos vêm da T144. Falta: comportamento, qualidade e docs.
+- **2026-12-24.** Comportamento: os 3 verbetes, com estresse, saídas gravadas
+  e `guard/pending/T200.ts`.
+- **2026-12-24.** Bug da própria feature, achado pelo UBSan no estresse:
+  `boundedSubsetSum` estourava com um item muito maior que `t` (vetor de
+  tamanho `2 · max w`). Agora os itens maiores que `t` são descartados antes, e
+  o caso fica em `src/lib/stress/techniques/bounded-subset-sum.cpp`. Foi achado
+  antes do commit de comportamento, por isso não há arquivo em
+  `tests/regressions/`. A memória passou a O(n + max w).
+- **2026-12-24.** Qualidade: `npm run check` verde (7230 testes, 2 pulados) e
+  cobertura de 100% nos `.ts` alterados. Sem E2E: nenhuma tela mudou.
+- **2026-12-24.** Verificações manuais: ver os 3 verbetes novos na tela da
+  biblioteca; na integração, rodar `npm run lib:similarity`.
