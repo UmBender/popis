@@ -1,7 +1,7 @@
 ---
 id: T187
 title: Biblioteca - polinômios e séries
-status: in-progress
+status: review
 branch: task/T187-library-math-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -135,10 +135,10 @@ fica vazio.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T187): specify library math 7`
-- [ ] tests — `test(T187): add failing tests for library math 7`
-- [ ] behaviour — `feat(T187): implement library math 7`
-- [ ] quality — `chore(T187): polish library math 7`
-- [ ] docs — `docs(T187): record library math 7 log`
+- [x] tests — `test(T187): add failing tests for library math 7`
+- [x] behaviour — `feat(T187): implement library math 7`
+- [x] quality — `chore(T187): polish library math 7`
+- [x] docs — `docs(T187): record library math 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -153,3 +153,11 @@ Sem passo de modelos: os tipos vêm da T144.
   parâmetro `T`); `realRoots` trabalha direto em `vector<double>`.
 - **2026-12-25.** Sem passo de modelos (tipos da T144): o passo 4 não produz
   commit.
+- **2026-12-25.** Os quatro verbetes entraram num só commit de comportamento.
+  Estresses com ASan/UBSan e `npm run lib:oracle -- math` verdes; `npm run
+  check` verde (7321 testes, 2 pulados) e cobertura de 100% em
+  `src/lib/entries/math/`. Nenhuma tela mudou, então sem E2E. Os quatro ids
+  estão em `src/lib/guard/pending/T187.ts`; a similaridade fica para a
+  integração. Os diagramas são tabelas de passos, sem largura a medir.
+- **2026-12-25.** Verificação manual pendente: abrir os quatro verbetes na
+  biblioteca em 390 px e conferir as tabelas e o texto.
