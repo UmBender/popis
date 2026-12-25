@@ -1,7 +1,7 @@
 ---
 id: T179
 title: Biblioteca - matching e coloração
-status: todo
+status: in-progress
 branch: task/T179-library-graphs-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,18 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+Assinaturas exatas em C++ (fixadas no passo de spec):
+
+- `kuhn`: `pair<int, vector<int>> kuhn(const vector<vector<int>>& g, int m)`, com `g[u]` os
+  vizinhos à direita (`0..m-1`) do vértice `u` da esquerda; devolve o tamanho e `match`, de
+  tamanho `m`, com o par à esquerda de cada vértice da direita ou `-1`.
+- `general-matching`: `vector<int> generalMatching(const vector<vector<int>>& g)`, com `g` a
+  lista de adjacência não dirigida (cada aresta nas duas listas).
+- `tutte-matching`: `int tutteMatchingSize(int n, const vector<pair<int, int>>& edges)`, com
+  seed fixa dentro da função; laços e arestas repetidas não mudam o resultado.
+- `edge-coloring`: `vector<int> edgeColoring(int n, const vector<pair<int, int>>& edges)`,
+  grafo simples (sem laços nem arestas repetidas); cores em `0..Δ`, na ordem de `edges`.
+
   *Teste:* `src/lib/entries/graphs/graphs.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T179 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -118,3 +130,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** UNATTENDED CHOICE: a seed de `tutte-matching` fica fixa dentro da função (o
+  contrato `tutteMatchingSize(n, arestas)` não muda), e `edge-coloring` devolve as cores a
+  partir de 0.
