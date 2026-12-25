@@ -1,7 +1,7 @@
 ---
 id: T174
 title: Biblioteca - consultas estáticas e offline
-status: in-progress
+status: review
 branch: task/T174-library-structures-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -131,9 +131,9 @@ fica vazio.
 
 - [x] spec — `docs(T174): specify library structures 5`
 - [x] tests — `test(T174): add failing tests for library structures 5`
-- [ ] behaviour — `feat(T174): implement library structures 5`
-- [ ] quality — `chore(T174): polish library structures 5`
-- [ ] docs — `docs(T174): record library structures 5 log`
+- [x] behaviour — `feat(T174): implement library structures 5`
+- [x] quality — `chore(T174): polish library structures 5`
+- [x] docs — `docs(T174): record library structures 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -155,3 +155,11 @@ Sem passo de modelos: os tipos vêm da T144.
   passam, 2 pulados) e cobertura de 100% em `src/lib/entries/structures` e
   `src/lib/guard/pending`. Nada no código precisou mudar neste passo, e nenhum
   limiar mudou. Nenhuma tela mudou, então não houve E2E.
+- **2026-12-25.** Comportamento pronto: os 5 verbetes, num commit, com os
+  estresses (cada um em cerca de 1 s ou menos) e as saídas gravadas por
+  `npm run lib:oracle -- structures`. Os ids estão em
+  `src/lib/guard/pending/T174.ts`. Sem desvios do spec nem de *Files owned*, e
+  sem ADR novo. Status para `review`.
+- **2026-12-25.** Conferências para o dono: `npm run lib:similarity` na
+  integração; textos e diagramas dos 5 verbetes em Referência → Biblioteca a
+  390 px. Nenhum dos verbetes tem link `verify`.
