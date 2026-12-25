@@ -39,13 +39,15 @@ vector<Run> stringRuns(const string &s) {
 
     vector<int> up(s.begin(), s.end()), down(n);  // the alphabet and its reverse
     for (int i = 0; i < n; i++) down[i] = -up[i];
-    Lce fwd(up), back(vector<int>(up.rbegin(), up.rend())), inverted(down);
+    Lce fwd(up), back(vector<int>(up.rbegin(), up.rend()));
+    vector<int> sa = suffixArray(down), inverted(n);  // ranks in the reversed order
+    for (int i = 0; i < n; i++) inverted[sa[i]] = i;
 
     vector<Run> runs;
-    for (const Lce *order : {&fwd, &inverted}) {
+    for (const vector<int> *rank : {&fwd.rank, &inverted}) {
         vector<int> st;  // starts of smaller suffixes to the right of i
         for (int i = n - 1; i >= 0; i--) {
-            while (!st.empty() && order->rank[st.back()] > order->rank[i]) st.pop_back();
+            while (!st.empty() && (*rank)[st.back()] > (*rank)[i]) st.pop_back();
             // [i, j) is the longest Lyndon word that starts at i in this order
             int j = st.empty() ? n : st.back();
             st.push_back(i);
