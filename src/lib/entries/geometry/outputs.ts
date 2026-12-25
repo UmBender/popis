@@ -32,6 +32,7 @@ export const outputs = {
   "manhattan-mst": "13 4\n1-4 0-1 1-2 0-3 \n",
   "kd-tree": "1 5\n3 18\n",
   "planar-faces": "0 1 2 | 2A = 16\n0 2 3 | 2A = 16\n0 3 2 4 2 1 | 2A = -32\n",
+  delaunay: "014 043 124 234 \n8\n",
 };
 export const checks = {
   point: {
@@ -148,6 +149,10 @@ export const checks = {
   },
   "planar-faces": {
     source: "af6eea37bd444d69c20f1d12d2cb6d363743091e7cc4ddba035175b72ad3cb0a",
+    stress: "passed",
+  },
+  delaunay: {
+    source: "a80603bad99099911248567378e18a866f6d1f9f23f5ac8b4a3df8ff930c9208",
     stress: "passed",
   },
 } as const;
