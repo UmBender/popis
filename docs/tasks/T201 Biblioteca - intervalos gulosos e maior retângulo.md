@@ -1,7 +1,7 @@
 ---
 id: T201
 title: Biblioteca - intervalos gulosos e maior retângulo
-status: todo
+status: in-progress
 branch: task/T201-library-techniques-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -29,8 +29,19 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: baixa.
   | `largest-rectangle` | `algorithm` | `largestRectangle(h)`: a maior área num histograma e o trecho `[l, r)`, em O(n), e `largestRectangle(grade)`, o maior retângulo de células livres, em O(h · w) |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas em C++:
+
+  - `interval-cover`: `template <class T> optional<vector<int>> intervalCover(pair<T, T> target, const vector<pair<T, T>> &iv)`;
+    índices na ordem em que cobrem o alvo, da esquerda para a direita; alvo vazio (`r <= l`) devolve vetor vazio.
+  - `constant-intervals`: `template <class F, class G> void constantIntervals(long long lo, long long hi, F f, G g)`;
+    `g(a, b, v)` recebe os trechos maximais `[a, b)` de `[lo, hi)`, da esquerda para a direita; nada é chamado se `hi <= lo`.
+  - `distinct-intervals`: `optional<vector<long long>> distinctIntegers(const vector<pair<long long, long long>> &iv)`;
+    a posição `i` é o inteiro do intervalo `i`; um intervalo vazio torna o pedido impossível.
+  - `largest-rectangle`: `struct HistRect { long long area; int l, r; }` e
+    `HistRect largestRectangle(const vector<long long> &h)` (alturas `>= 0`);
+    `struct GridRect { long long area; int top, left, bottom, right; }` e
+    `GridRect largestRectangle(const vector<string> &grid, char freeCell = '.')`, com o retângulo
+    `[top, bottom) × [left, right)`. Sem área positiva, todos os campos são 0.
   *Teste:* `src/lib/entries/techniques/techniques.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T201 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -117,3 +128,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- 2026-12-25 — UNATTENDED CHOICE: assinaturas do AC-1; `largestRectangle` devolve
+  `struct`s nomeados (`HistRect`, `GridRect`), a grade é `vector<string>` com a célula
+  livre `'.'` por padrão, e um retângulo de área 0 zera todos os campos.
