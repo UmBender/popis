@@ -1,7 +1,7 @@
 ---
 id: T183
 title: Biblioteca - álgebra linear
-status: todo
+status: review
 branch: task/T183-library-math-3
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,26 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `semiring-matrix` | `math` | `SemiringMatrix<T, add, mul, zero, one>`: produto e potência sobre um semianel, com min-plus, max-plus e booleano como exemplos |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas fixadas:
+
+  ```cpp
+  template <class T> T determinant(vector<vector<T>> a);
+  long long determinantMod(vector<vector<long long>> a, long long m);  // m >= 1, resultado em [0, m)
+
+  template <size_t M> struct BinarySolution {
+      int rank;  bool ok;  bitset<M> x;  vector<bitset<M>> basis;
+  };
+  template <size_t M>
+  BinarySolution<M> solveLinearBinary(vector<bitset<M>> a, vector<int> b, int m);  // m <= M variáveis
+
+  template <class T> optional<vector<vector<T>>> matrixInverse(vector<vector<T>> a);
+
+  template <class T>  // sup[i] = A[i][i+1], sub[i] = A[i+1][i], n − 1 valores cada
+  vector<T> tridiagonal(vector<T> diag, const vector<T> &sup, const vector<T> &sub, vector<T> b);
+
+  template <class T, T (*add)(T, T), T (*mul)(T, T), T zero, T one>
+  struct SemiringMatrix;  // (rows, cols) cheia de zero, [i][j], *, pow(e >= 0), identity(k)
+  ```
   *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T183 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -117,11 +135,11 @@ código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T183): specify library math 3`
-- [ ] tests — `test(T183): add failing tests for library math 3`
-- [ ] behaviour — `feat(T183): implement library math 3`
-- [ ] quality — `chore(T183): polish library math 3`
-- [ ] docs — `docs(T183): record library math 3 log`
+- [x] spec — `docs(T183): specify library math 3`
+- [x] tests — `test(T183): add failing tests for library math 3`
+- [x] behaviour — `feat(T183): implement library math 3`
+- [x] quality — `chore(T183): polish library math 3`
+- [x] docs — `docs(T183): record library math 3 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -130,3 +148,8 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Fase 1 concluída (spec e testes vermelhos). Sem passo de modelos: os tipos vêm da T144. Falta: comportamento, qualidade e docs.
+- **2026-12-24.** Comportamento: os 5 verbetes, os 5 estresses e `guard/pending/T183.ts`; `npm run lib:oracle -- math` verde e digests gravados. `npm run check` verde (7213 testes, 2 pulados que a task não tocou).
+- **2026-12-24.** Qualidade: o `verify` do `tridiagonal` saiu, porque apontava para uma página de enciclopédia e o campo é para problema de juiz. Cobertura dirigida dos verbetes sem erro. Sem E2E: nenhuma tela mudou.
+- **2026-12-24.** UNATTENDED CHOICE: em `double`, `matrixInverse` trata pivô até `1e-9` como zero (como `gaussian-elimination`); `determinant` usa pivô parcial e só o zero exato, para não zerar determinantes pequenos legítimos.
+- **2026-12-24.** Verificações manuais: abrir os links `verify` (não há rede na sessão), em especial `matrix_rank_mod_2`, que cobre o posto e não o sistema inteiro; olhar os 5 verbetes na tela, em 390 px. A similaridade fica para a integração.

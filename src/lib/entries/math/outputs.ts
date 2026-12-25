@@ -14,6 +14,11 @@ export const outputs = {
   "discrete-log": "3\n3\n-1\n0\n0\n316884446\n",
   fft: "4 13 22 15 \n0.25 0.5 0.25 \n",
   "xor-convolution": "70 68 62 60 \n0 0 \n",
+  determinant: "5\n1000000006\n4\n",
+  "solve-linear-binary": "1 3 0\n1 0 1 \n",
+  "matrix-inverse": "1 -1\n-1 2\n0\n",
+  tridiagonal: "3 4 3 \n",
+  "semiring-matrix": "18 37\n10\n",
 };
 export const checks = {
   modint: {
@@ -70,6 +75,26 @@ export const checks = {
   },
   "xor-convolution": {
     source: "91482f81b128f6e2bcc774cb822892bb646238b096d914ad3f3ba79a2bda900d",
+    stress: "passed",
+  },
+  determinant: {
+    source: "4cc255329d5354f32f74a5c390435c64594a139f194db913fd9af62407785f5e",
+    stress: "passed",
+  },
+  "solve-linear-binary": {
+    source: "bc8c3e4346b7da90583c188457654aa61e2e486ad794d92ba1ad37a695babd68",
+    stress: "passed",
+  },
+  "matrix-inverse": {
+    source: "0b96f55926b8541ec1ce63b08e1f9ba72f256b4e0b9d496a9a966f562ba78969",
+    stress: "passed",
+  },
+  tridiagonal: {
+    source: "6905de41a5dec2cae8bfb757aac730754ea2ad511c1bd83d4260f6cee1ec8d94",
+    stress: "passed",
+  },
+  "semiring-matrix": {
+    source: "c1d664ec99dafaf600482abf36bc34495855703e3843cd7c9e97086605054124",
     stress: "passed",
   },
 } as const;

@@ -13,6 +13,11 @@ import { gaussianElimination } from "./gaussian-elimination";
 import { discreteLog } from "./discrete-log";
 import { fft } from "./fft";
 import { xorConvolution } from "./xor-convolution";
+import { determinant } from "./determinant";
+import { solveLinearBinary } from "./solve-linear-binary";
+import { matrixInverse } from "./matrix-inverse";
+import { tridiagonal } from "./tridiagonal";
+import { semiringMatrix } from "./semiring-matrix";
 
 export const entries: readonly LibraryDraft[] = [
   modint,
@@ -29,4 +34,9 @@ export const entries: readonly LibraryDraft[] = [
   discreteLog,
   fft,
   xorConvolution,
+  determinant,
+  solveLinearBinary,
+  matrixInverse,
+  tridiagonal,
+  semiringMatrix,
 ];
