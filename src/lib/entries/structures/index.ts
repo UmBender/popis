@@ -28,6 +28,11 @@ import { waveletMatrix } from "./wavelet-matrix";
 import { waveletRectangle } from "./wavelet-rectangle";
 import { persistentTreap } from "./persistent-treap";
 import { staticCht } from "./static-cht";
+import { orderedSet } from "./ordered-set";
+import { hashMap } from "./hash-map";
+import { mergeableHeap } from "./mergeable-heap";
+import { rope } from "./rope";
+import { gnuBitset } from "./gnu-bitset";
 
 export const entries: readonly LibraryDraft[] = [
   dsu,
@@ -59,4 +64,9 @@ export const entries: readonly LibraryDraft[] = [
   waveletRectangle,
   persistentTreap,
   staticCht,
+  orderedSet,
+  hashMap,
+  mergeableHeap,
+  rope,
+  gnuBitset,
 ];

@@ -29,6 +29,11 @@ export const outputs = {
   "wavelet-rectangle": "70\n35\n80\n",
   "persistent-treap": "abcde cdeab cdeabde\nd 14\n",
   "static-cht": "5 2 7\n-inf: -1x + 0\n-1: 0x + 2\n3: 1x + 0\n",
+  "ordered-set": "2\n20\n1\n2 e\n",
+  "hash-map": "3 3\n1 2\n5 9\n",
+  "mergeable-heap": "4 0 9\n12\n9 2\n2\n",
+  rope: "9 0 4 5 1 2 3 \n9 1\n",
+  "gnu-bitset": "3 64 99 \n5 69 \n70 0\n",
 };
 export const checks = {
   dsu: {
@@ -145,6 +150,26 @@ export const checks = {
   },
   "static-cht": {
     source: "efb51bd778885b731c3cfb2c8c62c54e8085cb87e1645709e7d30fd4e92ff730",
+    stress: "passed",
+  },
+  "ordered-set": {
+    source: "4f368fd41668676ee963968816c3a1f8a27e34a33217ffe4234f1cdc8617c05c",
+    stress: "passed",
+  },
+  "hash-map": {
+    source: "6c45f786f121e1304722cebfd8d6d574dbb17017fd35abf6bbee4397c80f3ba5",
+    stress: "passed",
+  },
+  "mergeable-heap": {
+    source: "27b62e370153740bacbc741ed3cb66372532fe28019be7452545129446b99c48",
+    stress: "passed",
+  },
+  rope: {
+    source: "a3b89e1a086a9d170860b7609b5b3a8c9f921e4fc505278744f593bc04e156dc",
+    stress: "passed",
+  },
+  "gnu-bitset": {
+    source: "a909b214460a4de5edf8d7579dd7d4ebf3ba79a8a6160bcfd9043e259200ac88",
     stress: "passed",
   },
 } as const;
