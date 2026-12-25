@@ -24,6 +24,10 @@ export const outputs = {
     "2 (3.000 4.000) (3.000 -4.000) area 22.365\n1 (5.000 0.000) area 0.000\n1 (5.000 0.000) area 28.274\n0 area 3.142\n0 area 0.000\n",
   "circle-tangents":
     "outer 2 (0.000 3.000)-(10.000 3.000) (0.000 -3.000)-(10.000 -3.000)\ninner 2 (1.800 2.400)-(8.200 -2.400) (1.800 -2.400)-(8.200 2.400)\ninner 1 (3.000 0.000)-(3.000 0.000)\nouter 2 (1.800 2.400)-(5.000 0.000) (1.800 -2.400)-(5.000 0.000)\n",
+  "halfplane-intersection": "4 0\n0 4\n0 0\n",
+  "minkowski-sum": "0 0\n3 0\n3 1\n1 3\n0 3\n",
+  "line-hull-intersection": "2\n3 0\n1 2\n",
+  "polygon-union": "28\n",
 };
 export const checks = {
   point: {
@@ -108,6 +112,22 @@ export const checks = {
   },
   "circle-tangents": {
     source: "ab619b31cbb03a5c33299010b8efb2b78476996f8bd287bf500d0905770ce8d0",
+    stress: "passed",
+  },
+  "halfplane-intersection": {
+    source: "e00870d54dc807dd79d83761d704bc4f75ca777e14d4d042ad721cafa4e925ae",
+    stress: "passed",
+  },
+  "minkowski-sum": {
+    source: "1ca91481b503d7865bb14cfd6e1838f6b7ef0523aae06797f47a9fbfd9fc6e50",
+    stress: "passed",
+  },
+  "line-hull-intersection": {
+    source: "bd29fb5acefc20a15db501f1dfb1aa42a00a896ec570e44a6ea879ec5a9aa736",
+    stress: "passed",
+  },
+  "polygon-union": {
+    source: "0a7fdc02a53884f120a7fc144d76ad139c26b1d2c65fb0131516d42b5c24b348",
     stress: "passed",
   },
 } as const;
