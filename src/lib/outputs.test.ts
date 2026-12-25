@@ -418,6 +418,83 @@ const T175_TEXT = [
   ["static-cht", "the insertions alternative", "whenNot", ["`line-container`"]],
 ] as const;
 
+// id, contract signatures, calls the example makes
+const T176 = [
+  [
+    "ordered-set",
+    [
+      "using OrderedSet = tree<K, null_type",
+      "using OrderedMap = tree<K, V",
+      "rb_tree_tag",
+      "tree_order_statistics_node_update",
+    ],
+    ["OrderedSet<", "OrderedMap<", ".order_of_key(", ".find_by_order("],
+  ],
+  [
+    "hash-map",
+    [
+      "struct SeededHash",
+      "chrono::steady_clock",
+      "size_t operator()(uint64_t x) const",
+      "size_t operator()(const pair<A, B> &",
+      "using HashMap = gp_hash_table<K, V, SeededHash>",
+    ],
+    ["HashMap<", "pair<", ".find(", ".erase("],
+  ],
+  [
+    "mergeable-heap",
+    [
+      "template <class T, class Cmp = less<T>>",
+      "struct MergeableHeap",
+      "pairing_heap_tag",
+      "Handle push(const T &v)",
+      "const T &top() const",
+      "void pop()",
+      "void modify(Handle h, const T &v)",
+      "void erase(Handle h)",
+      "void join(MergeableHeap &other)",
+      "int size() const",
+      "bool empty() const",
+    ],
+    ["MergeableHeap<", ".push(", ".top()", ".pop()", ".modify(", ".erase(", ".join("],
+  ],
+  [
+    "rope",
+    ["#include <ext/rope>", "using Rope = __gnu_cxx::rope<T>"],
+    ["Rope<", ".insert(", ".erase(", ".substr(", ".at("],
+  ],
+  [
+    "gnu-bitset",
+    [
+      "vector<int> setBits(const bitset<N> &",
+      "vector<int> setBits(const tr2::dynamic_bitset<> &",
+      "_Find_first()",
+      "_Find_next(",
+    ],
+    ["bitset<", "tr2::dynamic_bitset<>", "setBits("],
+  ],
+] as const;
+
+// id, topic, where to look, literal parts
+const T176_TEXT = [
+  ["ordered-set", "repeated values", "text", ["{valor, id}", "less_equal"]],
+  ["ordered-set", "order out of range", "text", ["find_by_order", "end()"]],
+  ["ordered-set", "the compiler", "text", ["GNU"]],
+  ["hash-map", "attacks on unordered_map", "text", ["unordered_map", "ataque"]],
+  ["hash-map", "rehash", "text", ["rehash", "referências"]],
+  ["hash-map", "the iteration order", "text", ["ordem de percurso"]],
+  ["hash-map", "the vector alternative", "whenNot", ["vetor"]],
+  ["mergeable-heap", "no small to large", "text", ["menor para o maior"]],
+  ["mergeable-heap", "handles after join", "text", ["handle", "`join`"]],
+  ["mergeable-heap", "the simpler alternative", "whenNot", ["`priority_queue`", "`modify`"]],
+  ["rope", "counts instead of ends", "text", ["quantidade", "fim"]],
+  ["rope", "the treap alternative", "whenNot", ["`treap`", "agregado", "invers"]],
+  ["rope", "the constant", "text", ["constante alta"]],
+  ["gnu-bitset", "the end of the iteration", "text", ["_Find_next", "size()"]],
+  ["gnu-bitset", "clear against reset", "text", ["clear()", "reset()"]],
+  ["gnu-bitset", "the cost", "text", ["O(n / 64)"]],
+] as const;
+
 describe("library infra and structures", () => {
   it("infra holds the contest template and the file hash", () => {
     const infra = group("infra");
@@ -438,7 +515,7 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164, T172, T173, T174 and T175 structures", () => {
+  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164, T172, T173, T174, T175 and T176 structures", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
     expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
@@ -461,6 +538,7 @@ describe("library infra and structures", () => {
       ["cartesian-tree", "structure", "popis"],
       ["xor-trie", "structure", "popis"],
       ...T175.map(([id]) => [id, "structure", "popis"]),
+      ...T176.map(([id]) => [id, "structure", "popis"]),
     ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -660,6 +738,42 @@ describe("library infra and structures", () => {
   });
 
   it.each(T175_TEXT)("T175 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+    const text = [
+      entry?.when,
+      entry?.whenNot,
+      entry?.io,
+      entry?.complexity.time,
+      entry?.complexity.memory,
+      ...(entry?.pitfalls ?? []),
+      ...(entry?.visuals ?? []).map((v) => ("caption" in v ? v.caption : "")),
+    ].join("\n");
+    const searched = where === "whenNot" ? (entry?.whenNot ?? "") : text;
+
+    expect(parts.filter((part) => !searched.includes(part))).toEqual([]);
+  });
+
+  it.each(T176)("T176 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry).toBeDefined();
+    expect(signatures.filter((part) => !entry!.code.includes(part))).toEqual([]);
+    expect(calls.filter((part) => !entry!.example.code.includes(part))).toEqual([]);
+    expect(entry!.output.trim()).not.toBe("");
+  });
+
+  it.each(T176)("T176 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = libraryEntries.find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T176_TEXT)("T176 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
     const entry = libraryEntries.find((e) => e.id === id);
     const text = [
       entry?.when,
