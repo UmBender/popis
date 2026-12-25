@@ -150,3 +150,6 @@ Sem passo de modelos: os tipos vêm da T144.
   devolve `L` coeficientes mesmo que os últimos sejam zero; `linearRecurrence`
   aceita `s` mais longo que `c` (a saída do Berlekamp-Massey entra direto) e
   devolve 0 com `c` vazio.
+- **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Testes
+  vermelhos em `math.test.ts` (25 falhas, todas por falta dos verbetes).
+  Falta: comportamento, um verbete por vez, na ordem de AC-1.
