@@ -31,6 +31,7 @@ import { kdTree } from "./kd-tree";
 import { planarFacesEntry } from "./planar-faces";
 import { point3dEntry } from "./point-3d";
 import { polyhedronVolumeEntry } from "./polyhedron-volume";
+import { hull3dEntry } from "./hull-3d";
 
 export const entries: readonly LibraryDraft[] = [
   point,
@@ -65,4 +66,5 @@ export const entries: readonly LibraryDraft[] = [
   delaunayEntry,
   point3dEntry,
   polyhedronVolumeEntry,
+  hull3dEntry,
 ];

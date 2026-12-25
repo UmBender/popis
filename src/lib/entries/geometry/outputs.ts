@@ -34,6 +34,8 @@ export const outputs = {
   "planar-faces": "0 1 2 | 2A = 16\n0 2 3 | 2A = 16\n0 3 2 4 2 1 | 2A = -32\n",
   delaunay: "014 043 124 234 \n8\n",
   "point-3d": "0\n0 0 2\n6 3 2\n4 3\n3.000 1.000 2.000\n0.577 0.577 0.577\n",
+  "polyhedron-volume": "24\n4.00\n-4.00\n",
+  "hull-3d": "12 faces, 8 vertices\n0 faces for a flat square\n",
 };
 export const checks = {
   point: {
@@ -158,6 +160,14 @@ export const checks = {
   },
   "point-3d": {
     source: "21be016a58af81c4f877b7bf61a650c042633d7fb5fd6c4a76415a9b88c4982b",
+    stress: "passed",
+  },
+  "polyhedron-volume": {
+    source: "fed7e27d85d2daad6d2aab1db920a1af282c0bc441e4b3581e0304f329e33917",
+    stress: "passed",
+  },
+  "hull-3d": {
+    source: "32326f521212050d070f37e76b62b3cc8656cc480eb8a37c0a57266fddf95ddf",
     stress: "passed",
   },
 } as const;
