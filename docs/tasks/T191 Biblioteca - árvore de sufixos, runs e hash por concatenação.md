@@ -142,8 +142,8 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T191): specify library strings 4`
-- [ ] tests — `test(T191): add failing tests for library strings 4`
+- [x] spec — `docs(T191): specify library strings 4`
+- [x] tests — `test(T191): add failing tests for library strings 4`
 - [ ] behaviour — `feat(T191): implement library strings 4`
 - [ ] quality — `chore(T191): polish library strings 4`
 - [ ] docs — `docs(T191): record library strings 4 log`
@@ -160,3 +160,6 @@ Sem passo de modelos: os tipos vêm da T144.
   `suffix`, `lo` e `hi`, e não há caractere terminador.
 - **2026-12-24.** UNATTENDED CHOICE: `stringRuns` devolve `Run{p, l, r}`
   ordenado por `(l, r)`, e `ConcatHash::len` é `long long`.
+- **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Falta, no passo
+  de comportamento: `suffix-tree`, `string-runs` e `concat-hash`, um commit por
+  verbete.
