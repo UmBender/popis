@@ -13,6 +13,11 @@ export const outputs = {
   "subset-sum-bitset": "0 3 5 6 8 9 11 14 \n1 2 \n",
   "bounded-subset-sum": "16\n24\n0\n",
   "bounded-knapsack": "0 - - 5 6 - 10 11 - \n11\n",
+  "interval-cover": "0 2 3 \nimpossivel\n",
+  "constant-intervals":
+    "[1, 2) 20\n[2, 3) 10\n[3, 4) 6\n[4, 5) 5\n[5, 6) 4\n[6, 7) 3\n[7, 11) 2\n[11, 21) 1\n",
+  "distinct-intervals": "2 1 3 1000000000000 \nimpossivel\n",
+  "largest-rectangle": "10 [2, 4)\n6 [1, 3) x [1, 4)\n",
 };
 export const checks = {
   "binary-search": {
@@ -65,6 +70,22 @@ export const checks = {
   },
   "bounded-knapsack": {
     source: "f5655250c98ce1120945e500fcc39344f79dcd53d413f750d2ac368af2b8d626",
+    stress: "passed",
+  },
+  "interval-cover": {
+    source: "fb25fdcf4be060ed70c90f0f55d40969d75de0baacfd4bf91af4acf2138387d1",
+    stress: "passed",
+  },
+  "constant-intervals": {
+    source: "e38bd4b59e809bf08d21e1c34af66d26e7e5211774eb15f7c706add405866a5e",
+    stress: "passed",
+  },
+  "distinct-intervals": {
+    source: "15b270ea0ed655f8fc55ea13cc016d954bf46894cca7b13a33e398231c20bb9d",
+    stress: "passed",
+  },
+  "largest-rectangle": {
+    source: "75328d8c7d0116e0f626d2d80b3595ea89421bde6cbf5608ccb8621ddc208e35",
     stress: "passed",
   },
 } as const;
