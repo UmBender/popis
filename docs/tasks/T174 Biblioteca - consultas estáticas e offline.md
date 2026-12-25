@@ -130,7 +130,7 @@ fica vazio.
 ## Subtasks (one commit each)
 
 - [x] spec — `docs(T174): specify library structures 5`
-- [ ] tests — `test(T174): add failing tests for library structures 5`
+- [x] tests — `test(T174): add failing tests for library structures 5`
 - [ ] behaviour — `feat(T174): implement library structures 5`
 - [ ] quality — `chore(T174): polish library structures 5`
 - [ ] docs — `docs(T174): record library structures 5 log`
@@ -142,3 +142,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Sem passo de modelos (os tipos vêm da T144). Fase 1 pronta:
+  spec e testes vermelhos (28 falhas em `src/lib/outputs.test.ts`, todas pela
+  falta dos 5 verbetes). Falta, a partir do passo 5: `prefix-sum-2d`,
+  `suffix-max`, `fenwick-2d-offline`, `cartesian-tree`, `xor-trie`.
