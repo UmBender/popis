@@ -1,5 +1,6 @@
 import type { LibraryDraft } from "../../model";
 import { ahoCorasick } from "./aho-corasick";
+import { concatHash } from "./concat-hash";
 import { kmp } from "./kmp";
 import { longestCommonSubstring } from "./longest-common-substring";
 import { lyndon } from "./lyndon";
@@ -29,4 +30,5 @@ export const entries: readonly LibraryDraft[] = [
   longestCommonSubstring,
   suffixTree,
   stringRuns,
+  concatHash,
 ];

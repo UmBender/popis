@@ -17,6 +17,12 @@ export const outputs = {
   "palindromic-tree":
     "maior sufixo de a: a\nmaior sufixo de ab: b\nmaior sufixo de aba: aba\nmaior sufixo de abaa: aa\npalíndromos distintos: 4\nsubstrings palíndromas: 6\n",
   "longest-common-substring": '3 letras, em 1 e 1: "ana"\n0 letras, em 0 e 0: ""\n',
+  "suffix-tree":
+    "nós: 7\naresta a, sufixos abaixo: 3\naresta banana, sufixos abaixo: 1\naresta na, sufixos abaixo: 2\ncontém nan: sim\nana começa em: 1 3\n",
+  "string-runs":
+    "ississi em [1, 8), período 3\nss em [2, 4), período 1\nss em [5, 7), período 1\npp em [8, 10), período 1\nocorrências de quadrados: 5\n",
+  "concat-hash":
+    "ab + ra == abra? sim\nra + ab == abra? não\nmontada em pedaços: igual, 11 letras\n",
 };
 export const checks = {
   kmp: {
@@ -65,6 +71,18 @@ export const checks = {
   },
   "longest-common-substring": {
     source: "0e46d133d61ceb68ba64d64c27918d44c858df72572be26f59f8e3df9e160607",
+    stress: "passed",
+  },
+  "suffix-tree": {
+    source: "95a1ed337c02f41f48e9e2caf54aa07d9c1780f6461c3784388ccce76339e4c6",
+    stress: "passed",
+  },
+  "string-runs": {
+    source: "d01b645b0ea2cc296fc0105c7be541e301405b9c5213844d5f57015ce02268bb",
+    stress: "passed",
+  },
+  "concat-hash": {
+    source: "918864846f73977cd280219aaac5c18d71c65f98f30a145f28cbdeb62dc873dc",
     stress: "passed",
   },
 } as const;

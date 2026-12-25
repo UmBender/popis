@@ -25,19 +25,17 @@ export const suffixTree: LibraryDraft = {
   visuals: [
     {
       kind: "diagram",
-      title: "Árvore de sufixos de banana",
+      title: "Árvore de sufixos de abab",
       caption:
-        "O rótulo é o trecho da aresta; `suf` marca o início do sufixo que termina no nó. `a` e `ana` são sufixos que também têm filhos.",
+        "O rótulo é o trecho da aresta; `suf` marca o início do sufixo que termina no nó. `ab` e `b` são sufixos que também têm filhos.",
       diagram: {
         type: "tree",
         nodes: [
           { id: "root", label: "·" },
-          { id: "a", label: "a", parent: "root", note: "suf 5" },
-          { id: "ana", label: "na", parent: "a", note: "suf 3" },
-          { id: "anana", label: "na", parent: "ana", note: "suf 1" },
-          { id: "banana", label: "banana", parent: "root", note: "suf 0" },
-          { id: "na", label: "na", parent: "root", note: "suf 4" },
-          { id: "nana", label: "na", parent: "na", note: "suf 2" },
+          { id: "ab", label: "ab", parent: "root", note: "suf 2" },
+          { id: "abab", label: "ab", parent: "ab", note: "suf 0" },
+          { id: "b", label: "b", parent: "root", note: "suf 3" },
+          { id: "bab", label: "ab", parent: "b", note: "suf 1" },
         ],
       },
     },
