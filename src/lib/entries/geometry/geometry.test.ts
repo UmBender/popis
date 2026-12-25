@@ -250,8 +250,55 @@ const CONVEX_TEXT = [
   ["polygon-union", /rectangle-union/],
 ] as const;
 
+const SWEEPS = [
+  [
+    "rectangle-union",
+    ["__int128 rectangleUnionArea(const vector<pair<Point<T>, Point<T>>> &rs)"],
+    ["rectangleUnionArea("],
+  ],
+  [
+    "manhattan-mst",
+    ["pair<long long, vector<pair<int, int>>> manhattanMst(const vector<Point<T>> &ps)"],
+    ["manhattanMst("],
+  ],
+  [
+    "kd-tree",
+    [
+      "template <class T> struct KdTree",
+      "pair<int, long long> nearest(Point<T> p, int skip = -1) const",
+    ],
+    ["KdTree", ".nearest("],
+  ],
+  [
+    "planar-faces",
+    ["vector<vector<int>> planarFaces(const vector<Point<T>> &ps, const vector<vector<int>> &g)"],
+    ["planarFaces("],
+  ],
+] as const;
+
+const SWEEPS_TEXT = [
+  ["rectangle-union", /contagem de cobertura/i],
+  ["rectangle-union", /segment tree/i],
+  ["rectangle-union", /(sem|não precisa)[^\n]*push/i],
+  ["rectangle-union", /ret[âa]ngulos? vazios?/i],
+  ["rectangle-union", /repetid/i],
+  ["manhattan-mst", /4n[^\n]*candidat|candidat[^\n]*4n/i],
+  ["manhattan-mst", /oito octantes/i],
+  ["manhattan-mst", /pontos repetidos/i],
+  ["manhattan-mst", /euclidian[^\n]*delaunay/i],
+  ["kd-tree", /O\(log n\)[^\n]*esperad|esperad[^\n]*O\(log n\)/i],
+  ["kd-tree", /O\(n\)[^\n]*pior caso|pior caso[^\n]*O\(n\)/i],
+  ["kd-tree", /círculo/i],
+  ["kd-tree", /closest-pair/],
+  ["planar-faces", /ângulo/i],
+  ["planar-faces", /V\s*[−-]\s*E\s*\+\s*F\s*=\s*2/],
+  ["planar-faces", /desconex[^\n]*componente|componente[^\n]*desconex/i],
+  ["planar-faces", /árvore[^\n]*uma (só face|face só)/i],
+  ["planar-faces", /face externa[^\n]*sinal contrário/i],
+] as const;
+
 describe("library geometry", () => {
-  it("geometry holds the three imported entries and then the twenty-two own ones", () => {
+  it("geometry holds the three imported entries and then the twenty-six own ones", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["point", "math", "geometry/point.cpp"],
       ["convex-hull", "algorithm", "geometry/convex-hull.cpp"],
@@ -278,6 +325,10 @@ describe("library geometry", () => {
       ["minkowski-sum", "algorithm", "popis"],
       ["line-hull-intersection", "algorithm", "popis"],
       ["polygon-union", "algorithm", "popis"],
+      ["rectangle-union", "algorithm", "popis"],
+      ["manhattan-mst", "algorithm", "popis"],
+      ["kd-tree", "structure", "popis"],
+      ["planar-faces", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -444,6 +495,34 @@ describe("library geometry", () => {
   });
 
   it.each(CONVEX_TEXT)("T195 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(SWEEPS)("T196 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const own = code(id);
+
+    for (const signature of signatures) {
+      expect(own).toContain(signature);
+      expect(own.indexOf("struct Point")).toBeGreaterThanOrEqual(0);
+      expect(own.indexOf("struct Point")).toBeLessThan(own.indexOf(signature));
+    }
+    expect(own.split("SPDX-License-Identifier")).toHaveLength(2);
+    for (const call of calls) expect(example(id)).toContain(call);
+    expect(example(id)).not.toContain("struct Point");
+  });
+
+  it.each(SWEEPS)("T196 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(SWEEPS_TEXT)("T196 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
