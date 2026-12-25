@@ -1,7 +1,7 @@
 ---
 id: T189
 title: Biblioteca - otimização e integração numérica
-status: todo
+status: in-progress
 branch: task/T189-library-math-9
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,10 +30,35 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
-  *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
-  e com 4 linhas a mais, e `T189 AC-1 entry %s defines its template` (assinaturas e
-  chamadas do exemplo).
+  contrato. As assinaturas:
+
+  ```cpp
+  // simplex
+  struct Simplex {
+      Simplex(const vector<vector<double>>& a, const vector<double>& b, const vector<double>& c);
+      double solve(vector<double>& x);
+  };
+  // golden-section-search
+  template <class F> double goldenSectionSearch(double lo, double hi, F f);
+  // hill-climbing
+  template <size_t D, class F>
+  array<double, D> hillClimb(F f, array<double, D> start, double step, double eps);
+  // simpson-integration
+  template <class F> double integrate(F f, double a, double b, int n);
+  template <class F>
+  double integrateAdaptive(F f, double a, double b, double eps, int depth = 40);
+  ```
+
+  `n` em `integrate` é o número de subintervalos, cada um com a sua parábola
+  (três pontos), e não precisa ser par. A busca da seção áurea olha o
+  intervalo fechado `[lo, hi]`, de reais, e faz um número fixo de passos.
+  `solve` só preenche `x` quando há um ótimo finito.
+  *Teste:* `src/lib/entries/math/math.test.ts` —
+  `math holds the forty-four entries in page order`,
+  `T189 AC-1 entry %s defines its template` (assinaturas e chamadas do
+  exemplo), `math templates bring the code they require`,
+  `every math entry names its own stress test` e
+  `every math entry records the output of its example`.
 - **AC-2** — **Padrão:** cada verbete segue o *Padrão dos verbetes* de
   [[Biblioteca e computação competitiva próprias]] e passa na rubrica (T144).
   Os diagramas cabem em 390 px. O texto cobre pelo menos:
