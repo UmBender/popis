@@ -1,7 +1,7 @@
 ---
 id: T194
 title: Biblioteca - círculos
-status: in-progress
+status: review
 branch: task/T194-library-geometry-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -128,11 +128,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T194): specify library geometry 5`
-- [ ] tests — `test(T194): add failing tests for library geometry 5`
-- [ ] behaviour — `feat(T194): implement library geometry 5`
-- [ ] quality — `chore(T194): polish library geometry 5`
-- [ ] docs — `docs(T194): record library geometry 5 log`
+- [x] spec — `docs(T194): specify library geometry 5`
+- [x] tests — `test(T194): add failing tests for library geometry 5`
+- [x] behaviour — `feat(T194): implement library geometry 5`
+- [x] quality — `chore(T194): polish library geometry 5`
+- [x] docs — `docs(T194): record library geometry 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -145,3 +145,14 @@ Sem passo de modelos: os tipos vêm da T144.
   ausente). Sem passo de modelos: os tipos vêm da T144. Falta, no passo 5:
   `circumcircle`, `enclosing-circle`, `circle-line`, `circle-circle`,
   `circle-tangents` (com estresse, `pending/T194.ts` e oráculo).
+- **2026-12-24.** Os 5 verbetes saíram num só commit de comportamento, com
+  estresses, `pending/T194.ts` e oráculo. O estresse achou um `nan` no
+  `enclosing-circle` antes do commit: com coordenadas grandes, o
+  arredondamento do circuncentro passava da tolerância. O template agora
+  trabalha relativo ao primeiro ponto e ignora trinca colinear.
+- **2026-12-24.** Qualidade: quebra de linhas longas e oráculo regravado;
+  cobertura dos arquivos alterados rodada junto dos testes da biblioteca e
+  `npm run check` verde (7274 testes, 2 pulados). Nenhuma tela mudou, por
+  isso sem E2E.
+- **Verificações manuais (dono):** `npm run lib:similarity` na integração;
+  textos e tabelas dos 5 verbetes em Referência → Biblioteca a 390 px.
