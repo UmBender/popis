@@ -164,7 +164,7 @@ export const checks = {
     stress: "passed",
   },
   "linear-recurrence": {
-    source: "7625d086dec2130ad74fb5640c13a8faf35c84d2e050f46dea9c6e7c63398af1",
+    source: "01acf85dd1002976f622dbba970c585c181dcdbaef00bc4febe3c32a95a49c82",
     stress: "passed",
   },
 } as const;

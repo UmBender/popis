@@ -25,8 +25,8 @@ export const berlekampMasseyEntry: LibraryDraft = {
       caption: "Só muda a recorrência quando ela erra o termo novo.",
       columns: ["termo", "previsto", "recorrência depois"],
       rows: [
-        { cells: ["1", "0", "s[i] = 0 · s[i-1], ordem 1"] },
-        { cells: ["2", "0", "s[i] = 2 · s[i-1]"] },
+        { cells: ["1", "0", "s[i] = s[i-1], ordem 1"] },
+        { cells: ["2", "1", "s[i] = 2 · s[i-1]"] },
         { cells: ["4", "4", "igual"] },
         { cells: ["8", "8", "igual"] },
         { cells: ["16", "16", "igual"] },

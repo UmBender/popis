@@ -10,7 +10,7 @@ template <class Mint> Mint linearRecurrence(const vector<Mint>& s, const vector<
     int n = (int)c.size();
     if (!n) return 0;
     // r is x^e modulo x^n - c[0] x^(n-1) - ... - c[n-1], so term e is sum r[i] * s[i]
-    vector<Mint> r(n), sq(2 * n - 1);
+    vector<Mint> r(n), sq(2 * n);
     r[0] = 1;
     auto reduce = [&](int d) {  // replaces the x^d of sq, d >= n, by lower powers
         for (int j = 0; j < n; j++) sq[d - 1 - j] += sq[d] * c[j];
