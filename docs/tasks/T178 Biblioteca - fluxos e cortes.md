@@ -1,7 +1,7 @@
 ---
 id: T178
 title: Biblioteca - fluxos e cortes
-status: todo
+status: review
 branch: task/T178-library-graphs-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -74,6 +74,38 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   *Teste:* `src/lib/guard/guard.test.ts` — `guard finds no library entry copied
   from the sources`.
 
+### Assinaturas
+
+`T` é `long long` por padrão. Cada template tem uma só linha SPDX.
+
+```cpp
+template <class T = long long> struct PushRelabel {
+    PushRelabel(int n);
+    int addEdge(int u, int v, T cap);      // dirigida; devolve o id (0, 1, …)
+    T flow(int s, int t);                  // s != t; devolve o fluxo acrescentado
+    T flowOn(int id) const;
+    vector<char> minCut();                 // side[v]: alcançável de s no residual
+};
+template <class T = long long> struct EdmondsKarp {
+    EdmondsKarp(int n);
+    int addEdge(int u, int v, T cap);
+    T flow(int s, int t, T limit = numeric_limits<T>::max());
+    T flowOn(int id) const;
+    vector<char> minCut();
+};
+template <class T = long long> struct BoundedFlow {  // embute Dinic
+    BoundedFlow(int n);
+    int addEdge(int u, int v, T lo, T hi); // 0 <= lo <= hi
+    bool feasible();                       // circulação
+    T flow(int s, int t);                  // s != t; -1 se inviável
+    T flowOn(int id) const;                // fluxo da última chamada viável
+};
+pair<long long, vector<int>> globalMinCut(vector<vector<long long>> w);
+    // w n×n simétrica, n >= 2; {valor, vértices de um lado}; diagonal ignorada
+vector<pair<int, long long>> gomoryHu(int n, const vector<tuple<int, int, long long>>& edges);
+    // embute Dinic; r[v] = {pai, peso}; raiz 0 = {-1, 0}
+```
+
 ### Escrito do zero
 
 O código sai do algoritmo, no estilo dos verbetes que já existem no popis. A
@@ -116,11 +148,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T178): specify graph algorithms 5`
-- [ ] tests — `test(T178): add failing tests for graph algorithms 5`
-- [ ] behaviour — `feat(T178): implement graph algorithms 5`
-- [ ] quality — `chore(T178): polish graph algorithms 5`
-- [ ] docs — `docs(T178): record graph algorithms 5 log`
+- [x] spec — `docs(T178): specify graph algorithms 5`
+- [x] tests — `test(T178): add failing tests for graph algorithms 5`
+- [x] behaviour — `feat(T178): implement graph algorithms 5`
+- [x] quality — `chore(T178): polish graph algorithms 5`
+- [x] docs — `docs(T178): record graph algorithms 5 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -129,3 +161,23 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- 2026-12-24 — UNATTENDED CHOICE: `BoundedFlow::flow(s, t)` maximiza o fluxo
+  líquido de `s` para `t` entre os fluxos com líquido `>= 0` (a aresta `t → s`
+  tem limite inferior 0); assim `-1` só significa inviável. Cada chamada de
+  `feasible` ou `flow` recomeça do zero. A soma dos `hi` precisa caber em `T`.
+- 2026-12-24 — UNATTENDED CHOICE: `globalMinCut` devolve o lado como lista de
+  vértices (não vazia e própria); `gomoryHu` usa a versão de Gusfield, que dá
+  uma árvore de fluxos equivalentes, com raiz no vértice 0.
+- 2026-12-24 — Passos de spec e testes feitos. Sem passo de modelos: os tipos
+  vêm da T144. Os testes `T178 *` e a lista do grupo falham porque os verbetes
+  ainda não existem. Falta: comportamento (5 verbetes, estresses,
+  `guard/pending/T178.ts`, oracle), qualidade e docs.
+- 2026-12-24 — Comportamento feito: os 5 verbetes, um estresse para cada,
+  `guard/pending/T178.ts` e o oracle do grupo `graphs`, num único commit.
+- 2026-12-24 — Qualidade: o estresse de `bounded-flow` passou a conferir que
+  uma chamada inviável mantém os fluxos da última viável. `npm run check`
+  verde (416 arquivos de teste; 7256 testes passaram, 2 pulados; build ok) e
+  cobertura de 100% das linhas dos `.ts` do grupo. Nenhuma tela mudou, então
+  não houve E2E. A similaridade fica para a integração (ADR-T163-1).
+- 2026-12-24 — Verificação manual pendente: ver os diagramas dos 5 verbetes na
+  página da biblioteca, em 390 px.
