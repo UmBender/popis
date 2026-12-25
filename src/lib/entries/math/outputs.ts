@@ -33,6 +33,10 @@ export const outputs = {
   "lagrange-polynomial": "1 2 3 \n",
   "berlekamp-massey": "1 1 \n",
   "linear-recurrence": "55 209783453\n",
+  polynomial: "2 3 2\n-2 0\n2 5\n",
+  "polynomial-roots": "-3.0000 1.0000 2.0000 \n1.4142\n",
+  "power-series": "1 1 2 3 5 8 \n1 3 2 0 \n0 0 0 1 3 3 1 \n",
+  "bostan-mori": "55 23849548\n",
 };
 export const checks = {
   modint: {
@@ -165,6 +169,22 @@ export const checks = {
   },
   "linear-recurrence": {
     source: "01acf85dd1002976f622dbba970c585c181dcdbaef00bc4febe3c32a95a49c82",
+    stress: "passed",
+  },
+  polynomial: {
+    source: "f6d9d550a18cc45e81ef19dca09a6f45a61769587d246665995d8b6f883ae0f4",
+    stress: "passed",
+  },
+  "polynomial-roots": {
+    source: "da6a46221ed13676ae54cc0d18f02531581392a8a69cec7fc79f11158b46b7ba",
+    stress: "passed",
+  },
+  "power-series": {
+    source: "f10d1cf7fa94d279b8ba3d8ae352ccbd4446923173cccb1a8f7273533769cc14",
+    stress: "passed",
+  },
+  "bostan-mori": {
+    source: "3272f01a178a42abc4f151a038fbaa6e495b4d194e0b43139969acae40f0d3c3",
     stress: "passed",
   },
 } as const;
