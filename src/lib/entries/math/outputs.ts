@@ -40,6 +40,10 @@ export const outputs = {
   "subset-zeta": "1 3 4 10 \n10 6 7 4 \n3 18 \n13 8 \n",
   "divisor-zeta": "1 2 2 3 2 4 \n6 3 2 1 1 1 \n23 7 3 1 1 1 \n1 3 3 5 3 9 \n",
   "subset-convolution": "5 16 22 60 \n",
+  simplex: "36.000 2.000 6.000\n",
+  "golden-section-search": "2.0000 4.0000\n",
+  "hill-climbing": "3.000 3.000 15.556\n",
+  "simpson-integration": "2.000000\n3.141593\n",
 };
 export const checks = {
   modint: {
@@ -200,6 +204,22 @@ export const checks = {
   },
   "subset-convolution": {
     source: "9de5536653a84ccf23730b452d16cdd6d37ff4200a5a7e586134f50cebbc8f47",
+    stress: "passed",
+  },
+  simplex: {
+    source: "dc79997509665cd35de21a283ff9910065a26188e0d82d47db9a4b83f1c004ab",
+    stress: "passed",
+  },
+  "golden-section-search": {
+    source: "0d2be5a300aa5c429f332f772d51cdfe5e1419512b17ed8f9f93599d88a89213",
+    stress: "passed",
+  },
+  "hill-climbing": {
+    source: "21b72b7d7695f3d0d7ea8708e7a42fa3e207cda81cad0616886b9a0b2a0af5c6",
+    stress: "passed",
+  },
+  "simpson-integration": {
+    source: "6b5a9c0f612e96627f70185b16c54572adf61fc5dc52cda9f38270544a9763a9",
     stress: "passed",
   },
 } as const;

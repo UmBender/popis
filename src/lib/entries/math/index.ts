@@ -38,6 +38,10 @@ import { permutationIndex } from "./permutation-index";
 import { lagrangeInterpolation } from "./lagrange-interpolation";
 import { lagrangePolynomial } from "./lagrange-polynomial";
 import { berlekampMasseyEntry } from "./berlekamp-massey";
+import { simplex } from "./simplex";
+import { goldenSectionSearch } from "./golden-section-search";
+import { hillClimbing } from "./hill-climbing";
+import { simpsonIntegration } from "./simpson-integration";
 import { linearRecurrenceEntry } from "./linear-recurrence";
 
 export const entries: readonly LibraryDraft[] = [
@@ -81,4 +85,8 @@ export const entries: readonly LibraryDraft[] = [
   subsetZeta,
   divisorZeta,
   subsetConvolutionEntry,
+  simplex,
+  goldenSectionSearch,
+  hillClimbing,
+  simpsonIntegration,
 ];
