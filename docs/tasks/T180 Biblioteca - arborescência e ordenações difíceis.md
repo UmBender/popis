@@ -1,7 +1,7 @@
 ---
 id: T180
 title: Biblioteca - arborescência e ordenações difíceis
-status: todo
+status: in-progress
 branch: task/T180-library-graphs-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,20 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas exatas em C++ (fixadas no passo de spec):
+
+  - `directed-mst`: `optional<pair<long long, vector<int>>> directedMst(int n, int r,
+    const vector<tuple<int, int, long long>>& edges)`, com arestas `(de, para, peso)`; devolve o custo
+    e os pais, com `-1` na raiz. Laços e arestas que entram em `r` não mudam o resultado.
+  - `dominator-tree`: `vector<int> dominatorTree(const vector<vector<int>>& g, int s)`, grafo
+    dirigido; `idom[s] == s` e `-1` para inalcançáveis.
+  - `st-numbering`: `vector<int> stNumbering(const vector<vector<int>>& g, int s, int t)`, com `g` a
+    adjacência não dirigida (cada aresta nas duas listas) e `s != t`; devolve os vértices na ordem.
+    Com `n = 2` a resposta é `{s, t}`, com ou sem a aresta.
+  - `havel-hakimi`: `optional<vector<pair<int, int>>> havelHakimi(const vector<int>& deg)`; grau
+    negativo também devolve vazio, e a sequência vazia devolve uma lista vazia de arestas.
+
   *Teste:* `src/lib/entries/graphs/graphs.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T180 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -118,3 +132,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: `dominator-tree` marca a raiz com `idom[s] == s` (leitura de
+  "`s` na raiz"), `directed-mst` marca o pai da raiz com `-1`, e `st-numbering` devolve `{s, t}`
+  com `n = 2` mesmo sem a aresta, pela condição depois de juntar `s`–`t`.
