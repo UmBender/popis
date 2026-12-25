@@ -1,7 +1,7 @@
 ---
 id: T196
 title: Biblioteca - varreduras, árvore k-d e faces
-status: in-progress
+status: review
 branch: task/T196-library-geometry-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -132,11 +132,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T196): specify library geometry 7`
-- [ ] tests — `test(T196): add failing tests for library geometry 7`
-- [ ] behaviour — `feat(T196): implement library geometry 7`
-- [ ] quality — `chore(T196): polish library geometry 7`
-- [ ] docs — `docs(T196): record library geometry 7 log`
+- [x] spec — `docs(T196): specify library geometry 7`
+- [x] tests — `test(T196): add failing tests for library geometry 7`
+- [x] behaviour — `feat(T196): implement library geometry 7`
+- [x] quality — `chore(T196): polish library geometry 7`
+- [x] docs — `docs(T196): record library geometry 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -149,3 +149,12 @@ Sem passo de modelos: os tipos vêm da T144.
   vermelhos (falhas em `geometry.test.ts` todas por verbete ausente; typecheck verde). Falta, na
   ordem: `rectangle-union`, `manhattan-mst`, `kd-tree`, `planar-faces` (cada um com `.cpp`,
   exemplo, `.ts`, estresse, `index.ts`, `guard/pending/T196.ts` e oráculo).
+- **2026-12-25.** Os 4 verbetes, os estresses, os ids em `guard/pending/T196.ts` e as saídas do
+  oráculo entraram num só commit de comportamento. O passo de qualidade só formatou os `.ts`
+  (Prettier). `npm run check` verde (416 arquivos, 7324 testes, 2 pulados) e cobertura de 100% nos
+  `.ts` do grupo. Sem E2E: nenhuma tela mudou. Sem ADR novo.
+- **2026-12-25.** Escolhas de implementação: `manhattan-mst` usa uma Fenwick por octante; a árvore
+  k-d guarda a caixa de cada subárvore e corta o lado mais largo, o que também poda pontos
+  repetidos.
+- **2026-12-25.** Checagens manuais: a similaridade dos 4 verbetes na integração
+  (`npm run lib:similarity`, ADR-T163-1) e a aparência dos verbetes em 390 px.
