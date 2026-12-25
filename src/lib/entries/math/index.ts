@@ -18,6 +18,11 @@ import { solveLinearBinary } from "./solve-linear-binary";
 import { matrixInverse } from "./matrix-inverse";
 import { tridiagonal } from "./tridiagonal";
 import { semiringMatrix } from "./semiring-matrix";
+import { eulerPhi } from "./euler-phi";
+import { floorSum } from "./floor-sum";
+import { minModLinear } from "./min-mod-linear";
+import { modSqrt } from "./mod-sqrt";
+import { totientMobiusSums } from "./totient-mobius-sums";
 
 export const entries: readonly LibraryDraft[] = [
   modint,
@@ -39,4 +44,9 @@ export const entries: readonly LibraryDraft[] = [
   matrixInverse,
   tridiagonal,
   semiringMatrix,
+  eulerPhi,
+  floorSum,
+  minModLinear,
+  modSqrt,
+  totientMobiusSums,
 ];

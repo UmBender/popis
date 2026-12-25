@@ -115,10 +115,77 @@ const LINEAR_TEXT = [
   ["semiring-matrix", /`matrix`/],
 ] as const;
 
+/** The entries of T184, their signatures and the calls of their examples. */
+const NUMBERS = [
+  [
+    "euler-phi",
+    "math",
+    [
+      "long long eulerPhi(long long n)",
+      "vector<int> phiTable(int n)",
+      "vector<int> mobiusTable(int n)",
+    ],
+    ["eulerPhi(", "phiTable(", "mobiusTable("],
+  ],
+  [
+    "floor-sum",
+    "math",
+    [
+      "long long floorSum(long long n, long long m, long long a, long long b)",
+      "long long modSum(long long n, long long m, long long a, long long b)",
+    ],
+    ["floorSum(", "modSum("],
+  ],
+  [
+    "min-mod-linear",
+    "math",
+    ["pair<long long, long long> minModLinear(long long n, long long m, long long a, long long b)"],
+    ["minModLinear("],
+  ],
+  ["mod-sqrt", "math", ["long long modSqrt(long long a, long long p)"], ["modSqrt("]],
+  [
+    "totient-mobius-sums",
+    "math",
+    [
+      "struct TotientMobiusSums",
+      "TotientMobiusSums(int b)",
+      "__int128 phi(long long n)",
+      "long long mobius(long long n)",
+    ],
+    ["TotientMobiusSums", ".phi(", ".mobius("],
+  ],
+] as const;
+
+const NUMBERS_TEXT = [
+  ["euler-phi", /teorema de Euler/i],
+  ["euler-phi", /expoente/i],
+  ["euler-phi", /não[^.]{0,30}coprim/i],
+  ["euler-phi", /φ\(1\) = 1/],
+  ["euler-phi", /fator[\s\S]{0,20}quadrado/i],
+  ["floor-sum", /pontos inteiros[\s\S]{0,60}reta/i],
+  ["floor-sum", /estour/i],
+  ["floor-sum", /O\(log m\)/],
+  ["min-mod-linear", /primeiro `?i`?[\s\S]{0,80}faixa/i],
+  ["min-mod-linear", /não é monótono/i],
+  ["min-mod-linear", /busca binária/i],
+  ["min-mod-linear", /m = 1\b/],
+  ["mod-sqrt", /critério de Euler/i],
+  ["mod-sqrt", /p [−-] x/],
+  ["mod-sqrt", /p = 2\b/],
+  ["mod-sqrt", /a = 0\b/],
+  ["mod-sqrt", /composto[\s\S]{0,80}fator/i],
+  ["totient-mobius-sums", /quocientes/i],
+  ["totient-mobius-sums", /limite do crivo/i],
+  ["totient-mobius-sums", /coprimos[\s\S]{0,40}até `?n`?/i],
+  ["totient-mobius-sums", /5e9/],
+  ["totient-mobius-sums", /__int128/],
+] as const;
+
 const ALL = [
   ...ENTRIES,
   ...EXTRA.map(([id, archetype]) => [id, "popis", archetype] as const),
   ...LINEAR.map(([id, archetype]) => [id, "popis", archetype] as const),
+  ...NUMBERS.map(([id, archetype]) => [id, "popis", archetype] as const),
 ];
 
 const IDS = ALL.map(([id]) => id);
@@ -144,6 +211,11 @@ const DEFINITIONS: Record<(typeof IDS)[number], readonly string[]> = {
   "matrix-inverse": ["> matrixInverse("],
   tridiagonal: ["> tridiagonal("],
   "semiring-matrix": ["struct SemiringMatrix {"],
+  "euler-phi": ["long long eulerPhi(", "> phiTable(", "> mobiusTable("],
+  "floor-sum": ["long long floorSum(", "long long modSum("],
+  "min-mod-linear": ["> minModLinear("],
+  "mod-sqrt": ["long long modSqrt("],
+  "totient-mobius-sums": ["> phiTable(", "> mobiusTable(", "struct TotientMobiusSums {"],
 };
 
 const math = () => libraryEntries.filter((e) => e.group === "math");
@@ -154,7 +226,7 @@ const textOf = (id: string) => {
 };
 
 describe("library math", () => {
-  it("math holds the nineteen entries in page order", () => {
+  it("math holds the twenty-four entries in page order", () => {
     expect(math().map((e) => [e.id, e.origin, e.archetype])).toEqual(ALL);
   });
 
@@ -206,6 +278,37 @@ describe("library math", () => {
   });
 
   it.each(LINEAR_TEXT)("T183 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(NUMBERS)(
+    "T184 AC-1 entry %s defines its template",
+    (id, archetype, declarations, calls) => {
+      const entry = math().find((e) => e.id === id);
+
+      expect(entry).toMatchObject({ origin: "popis", archetype, stress: `math/${id}.cpp` });
+      for (const declaration of declarations) {
+        expect(entry!.code).toContain(declaration);
+      }
+      for (const call of calls) {
+        expect(entry!.example.code).toContain(call);
+      }
+      expect(entry!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    },
+  );
+
+  it.each(NUMBERS)("T184 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = math().find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(NUMBERS_TEXT)("T184 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 

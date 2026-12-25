@@ -1,7 +1,7 @@
 ---
 id: T184
 title: Biblioteca - teoria dos números
-status: todo
+status: review
 branch: task/T184-library-math-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -32,6 +32,24 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+  Assinaturas:
+
+  ```cpp
+  long long eulerPhi(long long n);               // n >= 1
+  vector<int> phiTable(int n);                   // índices 0..n, phi[0] = 0
+  vector<int> mobiusTable(int n);                // índices 0..n, mu[0] = 0
+  long long floorSum(long long n, long long m, long long a, long long b);  // m >= 1
+  long long modSum(long long n, long long m, long long a, long long b);    // m >= 1
+  // {valor mínimo, primeiro i}; n >= 1, m >= 1, a e b de qualquer sinal
+  pair<long long, long long> minModLinear(long long n, long long m, long long a, long long b);
+  long long modSqrt(long long a, long long p);   // p primo, a de qualquer sinal
+  struct TotientMobiusSums {                     // embute o `.cpp` de euler-phi
+      explicit TotientMobiusSums(int b);         // b = limite do crivo
+      __int128 phi(long long n);                 // phi(0) = 0
+      long long mobius(long long n);             // mobius(0) = 0
+  };
+  ```
+
   *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T184 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -108,11 +126,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T184): specify library math 4`
-- [ ] tests — `test(T184): add failing tests for library math 4`
-- [ ] behaviour — `feat(T184): implement library math 4`
-- [ ] quality — `chore(T184): polish library math 4`
-- [ ] docs — `docs(T184): record library math 4 log`
+- [x] spec — `docs(T184): specify library math 4`
+- [x] tests — `test(T184): add failing tests for library math 4`
+- [x] behaviour — `feat(T184): implement library math 4`
+- [x] quality — `chore(T184): polish library math 4`
+- [x] docs — `docs(T184): record library math 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -121,3 +139,15 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-24.** Testes commitados vermelhos (36 falhas em `math.test.ts`,
+  todas por verbete ausente). Sem passo de modelos: os tipos vêm da T144; o
+  próximo é o comportamento.
+- **2026-12-24.** Comportamento: os 5 verbetes com estresse próprio, ids em
+  `guard/pending/T184.ts` e `npm run lib:oracle -- math` verde.
+- **2026-12-24.** Qualidade: nada a refatorar e nenhum `todo`. `npm run check`
+  verde (416 arquivos; 7245 testes passam, 2 pulados); cobertura de
+  `src/lib/entries/math/` em 100%. Sem E2E: nenhuma tela mudou.
+- **2026-12-24.** Docs: task em `review`, sem ADR novo. Escolha de
+  `totient-mobius-sums`: o template embute o `euler-phi` inteiro. Conferência
+  manual do dono: ver os 5 verbetes novos na tela da biblioteca; a
+  similaridade fica para a integração (`npm run lib:similarity`).
