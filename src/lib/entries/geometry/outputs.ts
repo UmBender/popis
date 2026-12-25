@@ -28,6 +28,10 @@ export const outputs = {
   "minkowski-sum": "0 0\n3 0\n3 1\n1 3\n0 3\n",
   "line-hull-intersection": "2\n3 0\n1 2\n",
   "polygon-union": "28\n",
+  "rectangle-union": "24\n24\n",
+  "manhattan-mst": "13 4\n1-4 0-1 1-2 0-3 \n",
+  "kd-tree": "1 5\n3 18\n",
+  "planar-faces": "0 1 2 | 2A = 16\n0 2 3 | 2A = 16\n0 3 2 4 2 1 | 2A = -32\n",
 };
 export const checks = {
   point: {
@@ -128,6 +132,22 @@ export const checks = {
   },
   "polygon-union": {
     source: "0a7fdc02a53884f120a7fc144d76ad139c26b1d2c65fb0131516d42b5c24b348",
+    stress: "passed",
+  },
+  "rectangle-union": {
+    source: "01da02de776c65f83db82b5b8199d8775fd5b72badb5e05794abcff9911e4118",
+    stress: "passed",
+  },
+  "manhattan-mst": {
+    source: "29646f9b8bd5bbbfdb6b4e8b75e79e172ac19960078b609fd6d3671de51e9fe2",
+    stress: "passed",
+  },
+  "kd-tree": {
+    source: "d13ac91a7264d5e07b0e535e732e440cad832f9fd1c490b8a629135734914156",
+    stress: "passed",
+  },
+  "planar-faces": {
+    source: "af6eea37bd444d69c20f1d12d2cb6d363743091e7cc4ddba035175b72ad3cb0a",
     stress: "passed",
   },
 } as const;
