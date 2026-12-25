@@ -9,6 +9,15 @@ template <class F> static vector<Run> run(ll lo, ll hi, F f) {
     return out;
 }
 
+// at most 2 bit_width(length) + 1 evaluations for each stretch, as the complexity says
+template <class F> static void checkCost(ll lo, ll hi, F f) {
+    ll calls = 0, allowed = 0;
+    constantIntervals(
+        lo, hi, [&](ll x) { return calls++, f(x); },
+        [&](ll a, ll b, ll) { allowed += 2 * bit_width(uint64_t(b - a)) + 1; });
+    CHECK(calls <= allowed);
+}
+
 // one point at a time
 template <class F> static vector<Run> naive(ll lo, ll hi, F f) {
     vector<Run> out;
@@ -31,6 +40,9 @@ int main() {
     auto half = [](ll x) { return ll(x >= 3000000000000000000LL); };
     CHECK((run(0, big, half) ==
            vector<Run>{{{0, 3000000000000000000LL}, 0}, {{3000000000000000000LL, big}, 1}}));
+    checkCost(0, big, one);
+    checkCost(0, big, half);
+    checkCost(1, 1000001, [](ll i) { return 1000000 / i; });
     for (int it = 0; it < 5000; it++) {
         ll lo = test::rnd(-20, 20), hi = lo + test::rnd(0, 80);
         vector<ll> values = test::rndVec<ll>(hi - lo, 0, test::rnd(0, 30));

@@ -77,7 +77,7 @@ export const checks = {
     stress: "passed",
   },
   "constant-intervals": {
-    source: "e38bd4b59e809bf08d21e1c34af66d26e7e5211774eb15f7c706add405866a5e",
+    source: "8bfbf6fbabb34215b5ff97f3e88f2f4e909e92c0259e87b8e47710a1b9cfa6d0",
     stress: "passed",
   },
   "distinct-intervals": {
