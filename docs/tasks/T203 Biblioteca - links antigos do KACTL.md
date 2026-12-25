@@ -1,7 +1,7 @@
 ---
 id: T203
 title: Biblioteca - links antigos do KACTL
-status: todo
+status: in-progress
 branch: task/T203-library-kactl-redirects
 depends_on: [T172, T173, T174, T175, T176, T177, T178, T179, T180, T181, T182, T183, T184, T185, T186, T187, T188, T189, T190, T191, T192, T193, T194, T195, T196, T197, T198, T199, T200, T201, T202]
 adrs: [ADR-T153-1]
@@ -157,6 +157,8 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: baixa.
 ## Files owned
 
 - `src/lib/kactlRedirect.ts`, `src/lib/kactlRedirect.test.ts`
+- `src/ui/App.library.test.tsx`, `src/ui/LibraryScreen.test.tsx`,
+  `tests/e2e/library.spec.ts` (só o endereço sem destino)
 
 ## Subtasks (one commit each)
 
@@ -172,3 +174,8 @@ Sem passo de modelos: nenhum tipo novo.
 
 - **2026-12-24.** Nota criada a pedido do dono, junto com as T172 a T202. Fazer
   depois de integrar as que ficarem.
+- **2026-12-25.** Spec (batch). *Files owned* ganhou `App.library.test.tsx`,
+  `LibraryScreen.test.tsx` e `library.spec.ts`: os três usam
+  `#kactl/numerical/simplex` como endereço sem destino, que passa a ter um.
+  Trocam para `#kactl/various/unrolling` (AC-2), com todas as asserções.
+  A tabela entra inteira (nenhuma task cortada). Sem passo de modelos.
