@@ -1,1 +1,1 @@
-export const pending = ["suffix-tree"] as const;
+export const pending = ["suffix-tree", "string-runs"] as const;

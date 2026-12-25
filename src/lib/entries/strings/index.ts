@@ -8,6 +8,7 @@ import { minRotation } from "./min-rotation";
 import { palindromicTree } from "./palindromic-tree";
 import { stringHashing } from "./string-hashing";
 import { suffixArray } from "./suffix-array";
+import { stringRuns } from "./string-runs";
 import { suffixAutomaton } from "./suffix-automaton";
 import { suffixTree } from "./suffix-tree";
 import { trie } from "./trie";
@@ -27,4 +28,5 @@ export const entries: readonly LibraryDraft[] = [
   palindromicTree,
   longestCommonSubstring,
   suffixTree,
+  stringRuns,
 ];
