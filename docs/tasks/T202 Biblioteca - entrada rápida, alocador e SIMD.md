@@ -1,7 +1,7 @@
 ---
 id: T202
 title: Biblioteca - entrada rápida, alocador e SIMD
-status: in-progress
+status: review
 branch: task/T202-library-infra-2
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -134,11 +134,11 @@ vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T202): specify library infra 2`
-- [ ] tests — `test(T202): add failing tests for library infra 2`
-- [ ] behaviour — `feat(T202): implement library infra 2`
-- [ ] quality — `chore(T202): polish library infra 2`
-- [ ] docs — `docs(T202): record library infra 2 log`
+- [x] spec — `docs(T202): specify library infra 2`
+- [x] tests — `test(T202): add failing tests for library infra 2`
+- [x] behaviour — `feat(T202): implement library infra 2`
+- [x] quality — `chore(T202): polish library infra 2`
+- [x] docs — `docs(T202): record library infra 2 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -154,3 +154,12 @@ Sem passo de modelos: os tipos vêm da T144.
 - 2026-12-25 — Sem passo de modelos (os tipos vêm da T144). Fase 1 encerrada
   com os testes vermelhos; falta: comportamento (`fast-input`,
   `bump-allocator`, `simd-loops`), qualidade e docs.
+- 2026-12-25 — Comportamento em um commit: `fast-input`, `bump-allocator` e
+  `simd-loops` (a máquina tem AVX2), com os estresses e
+  `npm run lib:oracle -- infra` verde. Os ids estão em
+  `src/lib/guard/pending/T202.ts`.
+- 2026-12-25 — Qualidade: a complexidade de `simd-loops` passou a ser dita como
+  O(n). `npm run check` verde (7976 testes, 2 pulados). Sem tela alterada, sem
+  E2E.
+- 2026-12-25 — Pendências do dono: `npm run lib:similarity` na integração e ler
+  os três textos em Referência → Biblioteca a 390 px.
