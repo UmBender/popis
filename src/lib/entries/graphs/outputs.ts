@@ -42,6 +42,7 @@ export const outputs = {
   "general-matching": "0 - 1\n2 - 3\n4 - 5\n",
   "tutte-matching": "triângulo: 1\ntriângulo com caudas: 3\n",
   "edge-coloring": "0 - 1: cor 1\n1 - 2: cor 0\n2 - 0: cor 2\n0 - 3: cor 0\n",
+  "directed-mst": "custo: 14\npais: -1 0 1 1\nraiz 3 sem a aresta 3-0: não existe\n",
 };
 export const checks = {
   dijkstra: {
@@ -166,6 +167,10 @@ export const checks = {
   },
   "edge-coloring": {
     source: "4f9f036aa78c65be847874580f54a4c0fbab9a56daf49861da8e5544b9549877",
+    stress: "passed",
+  },
+  "directed-mst": {
+    source: "12509a2ce0309cb15b144a9986eddd059af52ae4d8269bd9b2344c2041f1ef9c",
     stress: "passed",
   },
 } as const;
