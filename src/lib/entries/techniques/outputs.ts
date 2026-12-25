@@ -10,6 +10,9 @@ export const outputs = {
   "knuth-dp": "190\n13\n",
   "offline-deletions": "1\n0\n1\n",
   "lis-3d": "0 1 3 \n7\n0\n",
+  "subset-sum-bitset": "0 3 5 6 8 9 11 14 \n1 2 \n",
+  "bounded-subset-sum": "16\n24\n0\n",
+  "bounded-knapsack": "0 - - 5 6 - 10 11 - \n11\n",
 };
 export const checks = {
   "binary-search": {
@@ -50,6 +53,18 @@ export const checks = {
   },
   "lis-3d": {
     source: "0585c69c4c2dbafbb65a866a3dfaf6df254cdafa4f6a74f64eacfe2d7d7d6939",
+    stress: "passed",
+  },
+  "subset-sum-bitset": {
+    source: "7db9673ea36daf142bfbb10f7902911ba0d4551e3f8b372a701dc032f4b9ef16",
+    stress: "passed",
+  },
+  "bounded-subset-sum": {
+    source: "38d099dd47d61da3e0162d797d0aee0a7fd508b1b39559c7c61a6e01f1786d58",
+    stress: "passed",
+  },
+  "bounded-knapsack": {
+    source: "f966aeecf095040936e2c5004f57dfb62e78d1b424179f25479cbded67ce668e",
     stress: "passed",
   },
 } as const;
