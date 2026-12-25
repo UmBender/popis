@@ -138,3 +138,6 @@ Sem passo de modelos: os tipos vêm da T144.
   mão, porque o total só se conhece na execução.
 - **2026-12-24.** UNATTENDED CHOICE: a sentinela de `bounded-knapsack` é
   `UNREACHABLE = LLONG_MIN`, um valor que nenhuma soma válida alcança.
+- **2026-12-24.** Fase 1 concluída: spec e testes commitados (21 falham porque
+  os 3 verbetes ainda não existem; typecheck verde). Sem passo de modelos: os
+  tipos vêm da T144. Falta: comportamento, qualidade e docs.
