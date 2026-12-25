@@ -27,6 +27,9 @@ import { boundedFlow } from "./bounded-flow";
 import { globalMinCut } from "./global-min-cut";
 import { gomoryHu } from "./gomory-hu";
 import { kuhn } from "./kuhn";
+import { generalMatching } from "./general-matching";
+import { tutteMatching } from "./tutte-matching";
+import { edgeColoring } from "./edge-coloring";
 
 export const entries: readonly LibraryDraft[] = [
   dijkstra,
@@ -57,4 +60,7 @@ export const entries: readonly LibraryDraft[] = [
   globalMinCut,
   gomoryHu,
   kuhn,
+  generalMatching,
+  tutteMatching,
+  edgeColoring,
 ];

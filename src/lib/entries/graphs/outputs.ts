@@ -39,6 +39,9 @@ export const outputs = {
   "global-min-cut": "corte mínimo: 3\num lado: 3 4\n",
   "gomory-hu": "1 - 0 (corte 9)\n2 - 1 (corte 11)\n3 - 2 (corte 3)\n4 - 3 (corte 7)\n",
   kuhn: "emparelhamento: 3\nL1 - R0\nL0 - R1\nL2 - R2\n",
+  "general-matching": "0 - 1\n2 - 3\n4 - 5\n",
+  "tutte-matching": "triângulo: 1\ntriângulo com caudas: 3\n",
+  "edge-coloring": "0 - 1: cor 1\n1 - 2: cor 0\n2 - 0: cor 2\n0 - 3: cor 0\n",
 };
 export const checks = {
   dijkstra: {
@@ -151,6 +154,18 @@ export const checks = {
   },
   kuhn: {
     source: "5910380e19813d233610ffdd9a12af7d8d908b4d33ed49c2102b61f5577d2438",
+    stress: "passed",
+  },
+  "general-matching": {
+    source: "2927bcb39b696082324fd70e7e07b8ea68444ea05c82c5b31ee12bdec0557388",
+    stress: "passed",
+  },
+  "tutte-matching": {
+    source: "abe9dcbcb7fbe62e3ac68b0a444b221e64276a66bb22ff600d2474b9d5d9c510",
+    stress: "passed",
+  },
+  "edge-coloring": {
+    source: "4785de0cd7238d79d2505c58d75e2ec1c35ef35842ce3d0880d8e8a15f44481e",
     stress: "passed",
   },
 } as const;
