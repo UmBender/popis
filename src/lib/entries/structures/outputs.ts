@@ -20,6 +20,11 @@ export const outputs = {
   "segtree-beats": "12 3\n43 2 13\n",
   "dynamic-segtree-beats": "80 5\n2000010 3\n",
   "rollback-segtree": "3 3\n6\n3\n1\n",
+  "prefix-sum-2d": "28 45 0\n",
+  "suffix-max": "9 6 2 - \n",
+  "fenwick-2d-offline": "12 2\n",
+  "cartesian-tree": "1 3 1 -1 3 \n-1 2 0 4 2 \n",
+  "xor-trie": "1 7 6 2\n1 0 2\n",
 };
 export const checks = {
   dsu: {
@@ -100,6 +105,26 @@ export const checks = {
   },
   "rollback-segtree": {
     source: "e1e03d05b4f342453275d2a6a2fabdc6c71a065a3025faccdd6c2ba4d59755ea",
+    stress: "passed",
+  },
+  "prefix-sum-2d": {
+    source: "9a58abcd477b26b2715ba9a85d0ea538720885984a5a93ca47dd3cfa1a4d1b0a",
+    stress: "passed",
+  },
+  "suffix-max": {
+    source: "455cae98d210d19202e78c92564eb2ee503d90a669d89787540162693f0649b6",
+    stress: "passed",
+  },
+  "fenwick-2d-offline": {
+    source: "e2535954afbf139ee29da7b4352d5ae4a88fd5b4db3b07f48ccd2cecc660a5f3",
+    stress: "passed",
+  },
+  "cartesian-tree": {
+    source: "33466d06176d4d98321becc99f3ea4c3dc882a55873db6a45243a08d617ecde9",
+    stress: "passed",
+  },
+  "xor-trie": {
+    source: "2c6478262806fc9f245637134bebc0b741a9be51e7093e16789b18ee179afde5",
     stress: "passed",
   },
 } as const;
