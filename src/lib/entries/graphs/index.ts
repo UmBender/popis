@@ -30,6 +30,10 @@ import { kuhn } from "./kuhn";
 import { generalMatching } from "./general-matching";
 import { tutteMatching } from "./tutte-matching";
 import { edgeColoring } from "./edge-coloring";
+import { directedMst } from "./directed-mst";
+import { dominatorTree } from "./dominator-tree";
+import { stNumbering } from "./st-numbering";
+import { havelHakimi } from "./havel-hakimi";
 
 export const entries: readonly LibraryDraft[] = [
   dijkstra,
@@ -63,4 +67,8 @@ export const entries: readonly LibraryDraft[] = [
   generalMatching,
   tutteMatching,
   edgeColoring,
+  directedMst,
+  dominatorTree,
+  stNumbering,
+  havelHakimi,
 ];

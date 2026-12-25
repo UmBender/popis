@@ -1,7 +1,7 @@
 ---
 id: T180
 title: Biblioteca - arborescência e ordenações difíceis
-status: todo
+status: review
 branch: task/T180-library-graphs-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -31,6 +31,20 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   Intervalos são semiabertos e índices começam em 0, como no resto da
   biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
   contrato.
+
+  Assinaturas exatas em C++ (fixadas no passo de spec):
+
+  - `directed-mst`: `optional<pair<long long, vector<int>>> directedMst(int n, int r,
+    const vector<tuple<int, int, long long>>& edges)`, com arestas `(de, para, peso)`; devolve o custo
+    e os pais, com `-1` na raiz. Laços e arestas que entram em `r` não mudam o resultado.
+  - `dominator-tree`: `vector<int> dominatorTree(const vector<vector<int>>& g, int s)`, grafo
+    dirigido; `idom[s] == s` e `-1` para inalcançáveis.
+  - `st-numbering`: `vector<int> stNumbering(const vector<vector<int>>& g, int s, int t)`, com `g` a
+    adjacência não dirigida (cada aresta nas duas listas) e `s != t`; devolve os vértices na ordem.
+    Com `n = 2` a resposta é `{s, t}`, com ou sem a aresta.
+  - `havel-hakimi`: `optional<vector<pair<int, int>>> havelHakimi(const vector<int>& deg)`; grau
+    negativo também devolve vazio, e a sequência vazia devolve uma lista vazia de arestas.
+
   *Teste:* `src/lib/entries/graphs/graphs.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T180 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -105,11 +119,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T180): specify graph algorithms 7`
-- [ ] tests — `test(T180): add failing tests for graph algorithms 7`
-- [ ] behaviour — `feat(T180): implement graph algorithms 7`
-- [ ] quality — `chore(T180): polish graph algorithms 7`
-- [ ] docs — `docs(T180): record graph algorithms 7 log`
+- [x] spec — `docs(T180): specify graph algorithms 7`
+- [x] tests — `test(T180): add failing tests for graph algorithms 7`
+- [x] behaviour — `feat(T180): implement graph algorithms 7`
+- [x] quality — sem commit (nada a mudar; ver *Log*)
+- [x] docs — `docs(T180): record graph algorithms 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -118,3 +132,17 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: `dominator-tree` marca a raiz com `idom[s] == s` (leitura de
+  "`s` na raiz"), `directed-mst` marca o pai da raiz com `-1`, e `st-numbering` devolve `{s, t}`
+  com `n = 2` mesmo sem a aresta, pela condição depois de juntar `s`–`t`.
+- **2026-12-25.** Sem passo de modelos: os tipos vêm da T144. Fase 1 termina nos testes (27 falham
+  por verbete ausente). Falta, um commit por verbete: `directed-mst`, `dominator-tree`,
+  `st-numbering`, `havel-hakimi`.
+- **2026-12-25.** Comportamento em dois commits: `directed-mst`, e depois `dominator-tree`,
+  `st-numbering` e `havel-hakimi`, cada um com a rodada do `lib:oracle -- graphs`. Estresses e
+  exemplos verdes; nenhum bug achado nos verbetes que já existiam.
+- **2026-12-25.** Sem commit de qualidade: `npm run check` verde (7307 testes, 2 pulados, fora dos
+  testes desta task) e nada a refatorar. Sem E2E: nenhuma tela mudou.
+- **2026-12-25.** Conferir à mão: os diagramas dos 4 verbetes na página (no de
+  `dominator-tree`, um grafo dirigido com 8 arestas, ver se nenhuma se sobrepõe). A similaridade
+  fica para a integração (`src/lib/guard/pending/T180.ts`).

@@ -42,6 +42,10 @@ export const outputs = {
   "general-matching": "0 - 1\n2 - 3\n4 - 5\n",
   "tutte-matching": "triângulo: 1\ntriângulo com caudas: 3\n",
   "edge-coloring": "0 - 1: cor 1\n1 - 2: cor 0\n2 - 0: cor 2\n0 - 3: cor 0\n",
+  "directed-mst": "custo: 14\npais: -1 0 1 1\nraiz 3 sem a aresta 3-0: não existe\n",
+  "dominator-tree": "idom: 0 0 1 1 1 4 -1\nobrigatórios até o 5: 4 1\n",
+  "st-numbering": "ordem de 0 a 2: 0 4 3 1 2\nestrela: não existe\n",
+  "havel-hakimi": "arestas: 0-3 0-2 0-1 4-3 2-1\n3 3 1 1: não é gráfica\n",
 };
 export const checks = {
   dijkstra: {
@@ -166,6 +170,22 @@ export const checks = {
   },
   "edge-coloring": {
     source: "4f9f036aa78c65be847874580f54a4c0fbab9a56daf49861da8e5544b9549877",
+    stress: "passed",
+  },
+  "directed-mst": {
+    source: "12509a2ce0309cb15b144a9986eddd059af52ae4d8269bd9b2344c2041f1ef9c",
+    stress: "passed",
+  },
+  "dominator-tree": {
+    source: "4b297bfce4bed4ed1f586b2d8a7a1cfde7cc197fdfd0fa79334ce3061f793314",
+    stress: "passed",
+  },
+  "st-numbering": {
+    source: "b8b17f50fa6d8445aba28c1b483fc72708e4b9af4252b6af96a4a83ce8ae1632",
+    stress: "passed",
+  },
+  "havel-hakimi": {
+    source: "149ac4fa9273ed14960c101c77a40a3ecd1b4a0d4f3fcb93e7c84d84e658f882",
     stress: "passed",
   },
 } as const;

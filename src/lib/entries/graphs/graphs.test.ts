@@ -255,6 +255,60 @@ const MATCHING_TEXT = [
   ["edge-coloring", /bipartido[^.]*Δ cores/i],
 ] as const;
 
+// The signatures each T180 template defines and what its example has to call.
+const ORDERS = [
+  [
+    "directed-mst",
+    [
+      /\boptional<pair<long long,\s*vector<int>>>\s+directedMst\s*\(\s*int\s+n\s*,\s*int\s+r\s*,\s*const\s+vector<tuple<int,\s*int,\s*long long>>\s*&\s*edges\s*\)/g,
+    ],
+    [/\bdirectedMst\s*\(/],
+  ],
+  [
+    "dominator-tree",
+    [
+      /\bvector<int>\s+dominatorTree\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*,\s*int\s+s\s*\)/g,
+    ],
+    [/\bdominatorTree\s*\(/],
+  ],
+  [
+    "st-numbering",
+    [
+      /\bvector<int>\s+stNumbering\s*\(\s*const\s+vector<vector<int>>\s*&\s*g\s*,\s*int\s+s\s*,\s*int\s+t\s*\)/g,
+    ],
+    [/\bstNumbering\s*\(/],
+  ],
+  [
+    "havel-hakimi",
+    [
+      /\boptional<vector<pair<int,\s*int>>>\s+havelHakimi\s*\(\s*const\s+vector<int>\s*&\s*deg\s*\)/g,
+    ],
+    [/\bhavelHakimi\s*\(/],
+  ],
+] as const;
+
+// What the text of each T180 entry has to mention.
+const ORDERS_TEXT = [
+  ["directed-mst", /contra(i|ç|ir)[^.]*ciclo|ciclos?[^.]*contra(i|ç|ir)/i],
+  ["directed-mst", /desfa(z|ç)/i],
+  ["directed-mst", /negativo/i],
+  ["directed-mst", /kruskal/i],
+  ["dominator-tree", /domina /i],
+  ["dominator-tree", /todo caminho/i],
+  ["dominator-tree", /inalcançáve/i],
+  ["dominator-tree", /block-cut-tree/i],
+  ["st-numbering", /biconexo/i],
+  ["st-numbering", /aresta s ?[–-] ?t/i],
+  ["st-numbering", /acíclic/i],
+  ["st-numbering", /(uma|única) (só )?fonte/i],
+  ["st-numbering", /sorvedouro/i],
+  ["st-numbering", /n ?= ?2/],
+  ["havel-hakimi", /soma ímpar/i],
+  ["havel-hakimi", /n ?[−-] ?1/],
+  ["havel-hakimi", /não é único/i],
+  ["havel-hakimi", /Erd[őo]s.{1,3}Gallai/i],
+] as const;
+
 const WITH_GRAPH = ["dijkstra", "topo-sort", "scc", "dinic"] as const;
 
 const find = (id: string) => libraryEntries.find((e) => e.id === id);
@@ -297,11 +351,11 @@ describe("graph library entries", () => {
     }
   });
 
-  it("graphs hold the thirty-one entries in page order", () => {
+  it("graphs hold the thirty-five entries in page order", () => {
     const ids = libraryEntries.filter((e) => e.group === "graphs").map((e) => e.id);
 
     expect(ids).toEqual(
-      [...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS, ...MATCHING].map(([id]) => id),
+      [...CORE, ...EXTRA, ...MORE, ...PATHS, ...FLOWS, ...MATCHING, ...ORDERS].map(([id]) => id),
     );
   });
 
@@ -471,6 +525,37 @@ describe("graph library entries", () => {
   });
 
   it.each(MATCHING_TEXT)("T179 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(ORDERS)("T180 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    expect(find(id)).toMatchObject({
+      group: "graphs",
+      origin: "popis",
+      archetype: "algorithm",
+      stress: `graphs/${id}.cpp`,
+    });
+    for (const signature of signatures) {
+      expect(codeOf(id).match(signature)).toHaveLength(1);
+    }
+    expect(find(id)!.code.match(/SPDX-License-Identifier/g)).toHaveLength(1);
+    for (const call of calls) {
+      expect(find(id)!.example.code).toMatch(call);
+    }
+  });
+
+  it.each(ORDERS)("T180 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = find(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(ORDERS_TEXT)("T180 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
