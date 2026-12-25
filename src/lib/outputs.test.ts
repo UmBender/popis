@@ -495,13 +495,71 @@ const T176_TEXT = [
   ["gnu-bitset", "the cost", "text", ["O(n / 64)"]],
 ] as const;
 
+// id, contract signatures, calls the example makes
+const T202 = [
+  [
+    "fast-input",
+    [
+      "struct FastInput",
+      "FastInput(FILE *in = stdin)",
+      "bool done()",
+      "long long readInt()",
+      "string readWord()",
+      "fread(",
+    ],
+    ["FastInput ", ".done()", ".readInt()", ".readWord()"],
+  ],
+  [
+    "bump-allocator",
+    [
+      "constexpr size_t BUMP_BYTES = 1 << 26",
+      "void *bumpAlloc(size_t bytes, size_t align)",
+      "struct BumpAllocator",
+      "using value_type = T",
+      "T *allocate(size_t n)",
+      "void deallocate(T *, size_t)",
+      "struct SmallPtr",
+      "SmallPtr(T *p = nullptr)",
+      "T &operator*() const",
+      "T *operator->() const",
+      "explicit operator bool() const",
+    ],
+    ["BumpAllocator<", "SmallPtr<"],
+  ],
+  [
+    "simd-loops",
+    [
+      "#pragma GCC optimize",
+      '#pragma GCC target("avx2")',
+      "#include <immintrin.h>",
+      "long long simdSum(const int *a, int n)",
+      "int simdMax(const int *a, int n)",
+    ],
+    ["simdSum(", "simdMax("],
+  ],
+] as const;
+
+// id, topic, where to look, literal parts
+const T202_TEXT = [
+  ["fast-input", "when cin is not enough", "text", ["sync_with_stdio(false)"]],
+  ["fast-input", "no mixing with cin", "text", ["misturar", "`cin`"]],
+  ["fast-input", "the terminal", "text", ["terminal", "fim da entrada"]],
+  ["bump-allocator", "memory for time", "text", ["memória", "tempo"]],
+  ["bump-allocator", "the fixed block", "text", ["bloco", "fixo"]],
+  ["bump-allocator", "several test cases", "text", ["vários testes", "acumul"]],
+  ["simd-loops", "auto vectorization", "text", ["-O3", "vetoriza"]],
+  ["simd-loops", "a judge without AVX2", "text", ["AVX2", "erro de execução"]],
+  ["simd-loops", "alignment and tail", "text", ["alinhamento", "resto"]],
+] as const;
+
 describe("library infra and structures", () => {
-  it("infra holds the contest template and the file hash", () => {
+  it("infra holds the contest template, the file hash and the T202 entries", () => {
     const infra = group("infra");
 
     expect(infra.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["contest-template", "infra", "templates/cp.cpp"],
       ["file-hash", "infra", "popis"],
+      ...T202.map(([id]) => [id, "infra", "popis"]),
     ]);
     expect(infra[0]!.code).toContain("void solve()");
     expect(infra[0]!.code).toContain("#define dbg(");
@@ -787,5 +845,30 @@ describe("library infra and structures", () => {
     const searched = where === "whenNot" ? (entry?.whenNot ?? "") : text;
 
     expect(parts.filter((part) => !searched.includes(part))).toEqual([]);
+  });
+
+  it.each(T202)("T202 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry).toBeDefined();
+    expect(signatures.filter((part) => !entry!.code.includes(part))).toEqual([]);
+    expect(calls.filter((part) => !entry!.example.code.includes(part))).toEqual([]);
+    expect(entry!.output.trim()).not.toBe("");
+  });
+
+  it.each(T202_TEXT)("T202 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+    const text = [
+      entry?.when,
+      entry?.whenNot,
+      entry?.io,
+      entry?.complexity.time,
+      entry?.complexity.memory,
+      ...(entry?.pitfalls ?? []),
+      ...(entry?.visuals ?? []).map((v) => ("caption" in v ? v.caption : "")),
+    ].join("\n");
+
+    expect(where).toBe("text");
+    expect(parts.filter((part) => !text.includes(part))).toEqual([]);
   });
 });
