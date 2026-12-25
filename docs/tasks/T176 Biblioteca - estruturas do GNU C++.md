@@ -1,7 +1,7 @@
 ---
 id: T176
 title: Biblioteca - estruturas do GNU C++
-status: todo
+status: review
 branch: task/T176-library-structures-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,27 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: baixa.
   | `gnu-bitset` | `structure` | iteração dos bits ligados com `_Find_first` e `_Find_next` em `bitset<N>`, e `tr2::dynamic_bitset` com tamanho em tempo de execução |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. As assinaturas exatas:
+
+  - `ordered-set`: `template <class K> using OrderedSet = tree<K, null_type, …>` e
+    `template <class K, class V> using OrderedMap = tree<K, V, …>`, com `less<K>`,
+    `rb_tree_tag` e `tree_order_statistics_node_update`.
+  - `hash-map`: `struct SeededHash` (semente de `chrono::steady_clock`;
+    `size_t operator()(uint64_t x) const` e
+    `size_t operator()(const pair<A, B> &p) const`) e
+    `template <class K, class V> using HashMap = gp_hash_table<K, V, SeededHash>`.
+  - `mergeable-heap`:
+    `template <class T, class Cmp = less<T>> struct MergeableHeap` (o topo é o
+    maior, como no `std`), com o tipo `Handle`, `Handle push(const T &v)`,
+    `const T &top() const`, `void pop()`, `void modify(Handle h, const T &v)`,
+    `void erase(Handle h)`, `void join(MergeableHeap &other)`,
+    `int size() const` e `bool empty() const`.
+  - `rope`: `template <class T> using Rope = __gnu_cxx::rope<T>`. A API é a do
+    GNU: `insert`, `erase(pos, n)`, `substr(pos, n)`, `+`, `at(i)` e cópia.
+  - `gnu-bitset`:
+    `template <size_t N> vector<int> setBits(const bitset<N> &b)` e
+    `vector<int> setBits(const tr2::dynamic_bitset<> &b)`: os índices dos bits
+    ligados, em ordem crescente.
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T176 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -113,11 +132,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T176): specify library structures 7`
-- [ ] tests — `test(T176): add failing tests for library structures 7`
-- [ ] behaviour — `feat(T176): implement library structures 7`
-- [ ] quality — `chore(T176): polish library structures 7`
-- [ ] docs — `docs(T176): record library structures 7 log`
+- [x] spec — `docs(T176): specify library structures 7`
+- [x] tests — `test(T176): add failing tests for library structures 7`
+- [x] behaviour — `feat(T176): implement library structures 7`
+- [x] quality — `chore(T176): polish library structures 7`
+- [x] docs — `docs(T176): record library structures 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -126,3 +145,15 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- 2026-12-25 — Fase 1 (passos 1–3): spec e testes vermelhos, 27 falhas em
+  `src/lib/outputs.test.ts`, todas porque os verbetes ainda não existem. Sem
+  passo de modelos: os tipos vêm da T144.
+- 2026-12-25 — Fase 2 (passos 5 e 6): os 5 verbetes, os estresses e
+  `pending/T176.ts`; `npm run lib:oracle -- structures` verde. Os diagramas de
+  memória ficaram com 3 células, o máximo que cabe em 390 px. Sem links
+  `verify`, que são opcionais. Qualidade sem mudança de código: cobertura de
+  100% nos `.ts` alterados e `npm run check` verde (416 arquivos, 7964 testes,
+  2 pulados). Sem E2E: nenhuma tela mudou.
+- 2026-12-25 — Pronta para revisão. Verificação manual: ver os 5 diagramas
+  novos na tela da biblioteca. A similaridade fica para a integração
+  (`npm run lib:similarity`).
