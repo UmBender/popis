@@ -1,7 +1,7 @@
 ---
 id: T174
 title: Biblioteca - consultas estáticas e offline
-status: todo
+status: in-progress
 branch: task/T174-library-structures-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,29 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `xor-trie` | `structure` | `XorTrie<B = 30>`: multiconjunto de inteiros em `[0, 2^B)`: `insert(x)`, `erase(x)` (falso se não há), `size()`, `minXor(x)`, `maxXor(x)`, `kth(x, k)` (o `k`-ésimo menor valor de XOR com `x`) e `countLess(x, y)` (quantos têm XOR com `x` menor que `y`) |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. Assinaturas em C++:
+
+  - `template <class T> struct PrefixSum2D`:
+    `PrefixSum2D(const vector<vector<T>> &a)`, `a[x][y]` com linhas do mesmo
+    tamanho, e `T sum(int x1, int y1, int x2, int y2) const`;
+  - `template <class K, class V> struct SuffixMax`: `void add(K k, V v)` e
+    `optional<V> query(K k) const`;
+  - `template <class T> struct OfflineFenwick2D`:
+    `OfflineFenwick2D(const vector<pair<long long, long long>> &pts)`,
+    `void add(long long x, long long y, T v)`,
+    `T sum(long long x, long long y) const` e
+    `T sum(long long x1, long long y1, long long x2, long long y2) const`;
+  - `template <class T, class Cmp = less<T>>`
+    `vector<int> cartesianTree(const vector<T> &a, Cmp cmp = Cmp())`;
+  - `template <int B = 30> struct XorTrie`, com chaves `long long` e `B` de 1 a
+    63: `void insert(long long x)`, `bool erase(long long x)`, `int size() const`,
+    `long long minXor(long long x) const`, `long long maxXor(long long x) const`,
+    `long long kth(long long x, int k) const` (`k` a partir de 0) e
+    `int countLess(long long x, long long y) const` (`y ≥ 0`; com `y ≥ 2^B`
+    devolve `size()`).
+
+  `minXor` e `maxXor` pedem o multiconjunto não vazio, e `kth` pede
+  `0 ≤ k < size()`.
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T174 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -108,7 +129,7 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T174): specify library structures 5`
+- [x] spec — `docs(T174): specify library structures 5`
 - [ ] tests — `test(T174): add failing tests for library structures 5`
 - [ ] behaviour — `feat(T174): implement library structures 5`
 - [ ] quality — `chore(T174): polish library structures 5`
