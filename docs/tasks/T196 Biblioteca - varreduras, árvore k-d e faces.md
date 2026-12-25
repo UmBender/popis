@@ -145,3 +145,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** Sem passo de modelos: os tipos vêm da T144. Fase 1 encerrada com os testes
+  vermelhos (falhas em `geometry.test.ts` todas por verbete ausente; typecheck verde). Falta, na
+  ordem: `rectangle-union`, `manhattan-mst`, `kd-tree`, `planar-faces` (cada um com `.cpp`,
+  exemplo, `.ts`, estresse, `index.ts`, `guard/pending/T196.ts` e oráculo).
