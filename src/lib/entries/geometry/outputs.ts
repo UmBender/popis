@@ -6,6 +6,11 @@ export const outputs = {
   "segment-intersection": "1: (2 2)\n1: (2 0)\n1: (2 0) (3 0)\n0:\n",
   "point-in-polygon": "1 2: 1\n3 2: 0\n3 3: -1\n",
   "closest-pair": "5 2 3\n0 4 5\n",
+  "polygon-cut": "(0 0) (1 0) (1 4) (0 4) \n(1 0) (4 0) (4 4) (1 4) \n",
+  "polygon-center": "1.3571 1.3571\n1.3571 1.3571\n",
+  "point-in-convex": "3 2: 1\n5 1: 0\n6 4: -1\n",
+  "hull-diameter": "45 0 2\n",
+  "circle-polygon-area": "3.1416\n3.1416\n16.0000\n",
 };
 export const checks = {
   point: {
@@ -30,6 +35,26 @@ export const checks = {
   },
   "closest-pair": {
     source: "05d66730c92a6bdd803e92b9368deba37365e7718d0767dfe0cff02322019ab3",
+    stress: "passed",
+  },
+  "polygon-cut": {
+    source: "165f4e280edc3852f45c0c0674e85b8f749179607f3f17fa0227169ef1998186",
+    stress: "passed",
+  },
+  "polygon-center": {
+    source: "001b223ba539ab784379f602408cd168310b2366b6f3f862e3be671c06fcbe94",
+    stress: "passed",
+  },
+  "point-in-convex": {
+    source: "bd81887d26f22265b7e7a0c695e733f70a5ab57f2ee514f0def70f8549856721",
+    stress: "passed",
+  },
+  "hull-diameter": {
+    source: "5247dd585567d602751905c4db6cad60b24742ff5c8ab0643b97a2b861b4c8b3",
+    stress: "passed",
+  },
+  "circle-polygon-area": {
+    source: "a9cc4d4d39298516b0505a205d3ad8eff9ca41b26e4c076959d475c99875cadd",
     stress: "passed",
   },
 } as const;
