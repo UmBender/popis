@@ -1,7 +1,7 @@
 ---
 id: T176
 title: Biblioteca - estruturas do GNU C++
-status: in-progress
+status: review
 branch: task/T176-library-structures-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -136,7 +136,7 @@ fica vazio.
 - [x] tests — `test(T176): add failing tests for library structures 7`
 - [x] behaviour — `feat(T176): implement library structures 7`
 - [x] quality — `chore(T176): polish library structures 7`
-- [ ] docs — `docs(T176): record library structures 7 log`
+- [x] docs — `docs(T176): record library structures 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -154,3 +154,6 @@ Sem passo de modelos: os tipos vêm da T144.
   `verify`, que são opcionais. Qualidade sem mudança de código: cobertura de
   100% nos `.ts` alterados e `npm run check` verde (416 arquivos, 7964 testes,
   2 pulados). Sem E2E: nenhuma tela mudou.
+- 2026-12-25 — Pronta para revisão. Verificação manual: ver os 5 diagramas
+  novos na tela da biblioteca. A similaridade fica para a integração
+  (`npm run lib:similarity`).
