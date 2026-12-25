@@ -133,3 +133,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** UNATTENDED CHOICE: a seed de `tutte-matching` fica fixa dentro da função (o
   contrato `tutteMatchingSize(n, arestas)` não muda), e `edge-coloring` devolve as cores a
   partir de 0.
+- **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Fase 1 termina nos testes (26 falham
+  por verbete ausente). Falta, um commit por verbete: `kuhn`, `general-matching`,
+  `tutte-matching`, `edge-coloring`.
