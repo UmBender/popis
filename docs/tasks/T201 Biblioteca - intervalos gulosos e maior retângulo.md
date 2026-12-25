@@ -131,3 +131,5 @@ Sem passo de modelos: os tipos vêm da T144.
 - 2026-12-25 — UNATTENDED CHOICE: assinaturas do AC-1; `largestRectangle` devolve
   `struct`s nomeados (`HistRect`, `GridRect`), a grade é `vector<string>` com a célula
   livre `'.'` por padrão, e um retângulo de área 0 zera todos os campos.
+- 2026-12-25 — Sem passo de modelos: os tipos vêm da T144. Fase 1 feita (spec e testes
+  vermelhos, 25 falhas por verbete ausente).
