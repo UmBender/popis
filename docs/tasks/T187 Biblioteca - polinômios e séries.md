@@ -1,7 +1,7 @@
 ---
 id: T187
 title: Biblioteca - polinômios e séries
-status: todo
+status: in-progress
 branch: task/T187-library-math-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -29,8 +29,31 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: alta.
   | `bostan-mori` | `math` | `bostanMori(p, q, k)`: o coeficiente de `x^k` em `P/Q`, com `k` até 1e18, em O(d log d log k) |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca (o `[lo, hi]` de `realRoots` é fechado, como na tabela). Em todos,
+  `a[i]` é o coeficiente de `x^i`. Assinaturas:
+
+  ```cpp
+  template <class T> struct Polynomial {
+      vector<T> a;                              // vazio = polinômio nulo
+      Polynomial(vector<T> c = {});             // apara os zeros à esquerda
+      T eval(T x) const;
+      Polynomial operator+(const Polynomial& o) const;
+      Polynomial operator*(const Polynomial& o) const;
+      Polynomial derivative() const;
+      Polynomial integral() const;              // constante 0
+      pair<Polynomial, T> divRoot(T r) const;   // quociente e resto
+      pair<Polynomial, Polynomial> divmod(const Polynomial& q) const;  // q != 0
+  };
+  vector<double> realRoots(const vector<double>& p, double lo, double hi);
+  vector<long long> seriesInv(const vector<long long>& a, int n);   // a[0] != 0
+  vector<long long> seriesLog(const vector<long long>& a, int n);   // a[0] == 1
+  vector<long long> seriesExp(const vector<long long>& a, int n);   // a[0] == 0
+  vector<long long> seriesPow(const vector<long long>& a, long long k, int n);
+  long long bostanMori(vector<long long> p, vector<long long> q, long long k);
+  ```
+
+  Os coeficientes das séries e de `bostanMori` são módulo 998244353;
+  `bostanMori` pede `q[0] != 0`. `Polynomial` e `realRoots` compilam sozinhos.
   *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
   e com 4 linhas a mais, e `T187 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
@@ -111,7 +134,7 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T187): specify library math 7`
+- [x] spec — `docs(T187): specify library math 7`
 - [ ] tests — `test(T187): add failing tests for library math 7`
 - [ ] behaviour — `feat(T187): implement library math 7`
 - [ ] quality — `chore(T187): polish library math 7`
@@ -124,3 +147,9 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** UNATTENDED CHOICE: assinaturas do AC-1. `divRoot` devolve
+  quociente e resto, sem mudar o polinômio; `seriesPow` recebe `(a, k, n)`;
+  `Polynomial` apara os zeros no construtor e não embute `ModInt` (o corpo é o
+  parâmetro `T`); `realRoots` trabalha direto em `vector<double>`.
+- **2026-12-25.** Sem passo de modelos (tipos da T144): o passo 4 não produz
+  commit.
