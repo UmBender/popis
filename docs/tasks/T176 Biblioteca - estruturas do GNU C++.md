@@ -1,7 +1,7 @@
 ---
 id: T176
 title: Biblioteca - estruturas do GNU C++
-status: todo
+status: in-progress
 branch: task/T176-library-structures-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,27 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: baixa.
   | `gnu-bitset` | `structure` | iteração dos bits ligados com `_Find_first` e `_Find_next` em `bitset<N>`, e `tr2::dynamic_bitset` com tamanho em tempo de execução |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca. As assinaturas exatas:
+
+  - `ordered-set`: `template <class K> using OrderedSet = tree<K, null_type, …>` e
+    `template <class K, class V> using OrderedMap = tree<K, V, …>`, com `less<K>`,
+    `rb_tree_tag` e `tree_order_statistics_node_update`.
+  - `hash-map`: `struct SeededHash` (semente de `chrono::steady_clock`;
+    `size_t operator()(uint64_t x) const` e
+    `size_t operator()(const pair<A, B> &p) const`) e
+    `template <class K, class V> using HashMap = gp_hash_table<K, V, SeededHash>`.
+  - `mergeable-heap`:
+    `template <class T, class Cmp = less<T>> struct MergeableHeap` (o topo é o
+    maior, como no `std`), com o tipo `Handle`, `Handle push(const T &v)`,
+    `const T &top() const`, `void pop()`, `void modify(Handle h, const T &v)`,
+    `void erase(Handle h)`, `void join(MergeableHeap &other)`,
+    `int size() const` e `bool empty() const`.
+  - `rope`: `template <class T> using Rope = __gnu_cxx::rope<T>`. A API é a do
+    GNU: `insert`, `erase(pos, n)`, `substr(pos, n)`, `+`, `at(i)` e cópia.
+  - `gnu-bitset`:
+    `template <size_t N> vector<int> setBits(const bitset<N> &b)` e
+    `vector<int> setBits(const tr2::dynamic_bitset<> &b)`: os índices dos bits
+    ligados, em ordem crescente.
   *Teste:* `src/lib/outputs.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T176 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
