@@ -29,6 +29,10 @@ export const outputs = {
   "fast-mod": "383419790\n932051909 0\n",
   "segmented-sieve": "999999999937 999999999959 999999999961 999999999989 \n78498 999983\n",
   "permutation-index": "4\n4 0 3 1 2 \n1234567890123456789\n",
+  "lagrange-interpolation": "101\n163183\n",
+  "lagrange-polynomial": "1 2 3 \n",
+  "berlekamp-massey": "1 1 \n",
+  "linear-recurrence": "55 209783453\n",
 };
 export const checks = {
   modint: {
@@ -145,6 +149,22 @@ export const checks = {
   },
   "permutation-index": {
     source: "3e526c86e60e0dbf7591d776a6c08eabaa1eb3feb25156be3764a893bcc7ba6d",
+    stress: "passed",
+  },
+  "lagrange-interpolation": {
+    source: "6823563bfe75cc71b310963110c236dc2e5383120ff951f9f812fa0f28ddd5d9",
+    stress: "passed",
+  },
+  "lagrange-polynomial": {
+    source: "3d1b156d2bb1efe0c675208e1d3b78f3d12a66828f16787a76197a4001826ca2",
+    stress: "passed",
+  },
+  "berlekamp-massey": {
+    source: "ed30eb51ef2dcd51c1b4b29e5ed3a0e129588e7376627bf59590d133441aa447",
+    stress: "passed",
+  },
+  "linear-recurrence": {
+    source: "7625d086dec2130ad74fb5640c13a8faf35c84d2e050f46dea9c6e7c63398af1",
     stress: "passed",
   },
 } as const;
