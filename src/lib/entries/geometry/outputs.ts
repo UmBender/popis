@@ -91,7 +91,7 @@ export const checks = {
     stress: "passed",
   },
   circumcircle: {
-    source: "41a022899f9048f3438572330ecc8d58b46ca083f3d10d7a704b84b576f5292a",
+    source: "23ecac906b576b6173634a9dc6a25a11518f492c7238d20e5538149d0ef71ada",
     stress: "passed",
   },
   "enclosing-circle": {
@@ -103,7 +103,7 @@ export const checks = {
     stress: "passed",
   },
   "circle-circle": {
-    source: "cc5da7d4310332040a9730d4cfb9ce3998118b9be27683cd46478f3f626ac292",
+    source: "be3a79339b8d3bb6506b9d918fa52b8de597394fe32be50dc41baae1afca914f",
     stress: "passed",
   },
   "circle-tangents": {

@@ -7,5 +7,7 @@ int main() {
         {P{0, 0}, P{8, 0}, P{4, 2}},  // obtuse: the center is outside
     };
     cout << fixed << setprecision(3);
-    for (auto [a, b, c] : triangles) cout << circumcenter(a, b, c) << ' ' << circumradius(a, b, c) << '\n';
+    for (auto [a, b, c] : triangles) {
+        cout << circumcenter(a, b, c) << ' ' << circumradius(a, b, c) << '\n';
+    }
 }

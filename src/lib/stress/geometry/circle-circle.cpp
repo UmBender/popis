@@ -16,7 +16,8 @@ double slices(P a, long long r, P b, long long s) {
     double w = (hi - lo) / N, sum = 0;
     for (int i = 0; i < N; i++) {
         double x = lo + (i + 0.5) * w;
-        double h = sqrt(max(0.0, r * r - (x - a.x) * (x - a.x))), g = sqrt(max(0.0, s * s - (x - b.x) * (x - b.x)));
+        double h = sqrt(max(0.0, r * r - (x - a.x) * (x - a.x)));
+        double g = sqrt(max(0.0, s * s - (x - b.x) * (x - b.x)));
         sum += max(0.0, min(a.y + h, b.y + g) - max(a.y - h, b.y - g));
     }
     return sum * w;
