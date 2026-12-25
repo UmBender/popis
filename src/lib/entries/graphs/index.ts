@@ -26,6 +26,7 @@ import { edmondsKarp } from "./edmonds-karp";
 import { boundedFlow } from "./bounded-flow";
 import { globalMinCut } from "./global-min-cut";
 import { gomoryHu } from "./gomory-hu";
+import { kuhn } from "./kuhn";
 
 export const entries: readonly LibraryDraft[] = [
   dijkstra,
@@ -55,4 +56,5 @@ export const entries: readonly LibraryDraft[] = [
   boundedFlow,
   globalMinCut,
   gomoryHu,
+  kuhn,
 ];

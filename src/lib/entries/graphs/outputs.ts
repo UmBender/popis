@@ -38,6 +38,7 @@ export const outputs = {
     "circulação viável: não\nfluxo máximo: 5\n0->1: 3 em [1, 3]\n0->2: 2 em [0, 2]\n1->2: 1 em [1, 2]\n1->3: 2 em [0, 2]\n2->3: 3 em [1, 3]\n",
   "global-min-cut": "corte mínimo: 3\num lado: 3 4\n",
   "gomory-hu": "1 - 0 (corte 9)\n2 - 1 (corte 11)\n3 - 2 (corte 3)\n4 - 3 (corte 7)\n",
+  kuhn: "emparelhamento: 3\nL1 - R0\nL0 - R1\nL2 - R2\n",
 };
 export const checks = {
   dijkstra: {
@@ -146,6 +147,10 @@ export const checks = {
   },
   "gomory-hu": {
     source: "cd3b7cc070e16ed25f94cabea47fa49e197726a889d6e7d61bc5c59a3f017683",
+    stress: "passed",
+  },
+  kuhn: {
+    source: "5910380e19813d233610ffdd9a12af7d8d908b4d33ed49c2102b61f5577d2438",
     stress: "passed",
   },
 } as const;
