@@ -135,3 +135,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** UNATTENDED CHOICE: `dominator-tree` marca a raiz com `idom[s] == s` (leitura de
   "`s` na raiz"), `directed-mst` marca o pai da raiz com `-1`, e `st-numbering` devolve `{s, t}`
   com `n = 2` mesmo sem a aresta, pela condição depois de juntar `s`–`t`.
+- **2026-12-25.** Sem passo de modelos: os tipos vêm da T144. Fase 1 termina nos testes (27 falham
+  por verbete ausente). Falta, um commit por verbete: `directed-mst`, `dominator-tree`,
+  `st-numbering`, `havel-hakimi`.
