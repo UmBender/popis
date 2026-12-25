@@ -9,6 +9,7 @@ import { palindromicTree } from "./palindromic-tree";
 import { stringHashing } from "./string-hashing";
 import { suffixArray } from "./suffix-array";
 import { suffixAutomaton } from "./suffix-automaton";
+import { suffixTree } from "./suffix-tree";
 import { trie } from "./trie";
 import { zFunction } from "./z-function";
 
@@ -25,4 +26,5 @@ export const entries: readonly LibraryDraft[] = [
   lyndon,
   palindromicTree,
   longestCommonSubstring,
+  suffixTree,
 ];
