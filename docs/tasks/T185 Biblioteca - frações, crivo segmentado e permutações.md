@@ -1,7 +1,7 @@
 ---
 id: T185
 title: Biblioteca - frações, crivo segmentado e permutações
-status: todo
+status: in-progress
 branch: task/T185-library-math-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -30,8 +30,22 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: média.
   | `permutation-index` | `math` | `permutationIndex(p)`: a posição lexicográfica, em `long long`, de uma permutação de `n ≤ 20` elementos, e `permutationAt(n, k)`, a inversa |
 
   Intervalos são semiabertos e índices começam em 0, como no resto da
-  biblioteca. O passo de spec fixa as assinaturas exatas em C++, sem reduzir o
-  contrato.
+  biblioteca.
+
+  Assinaturas (`lo`, `hi` e `n` em `long long` onde passam de 32 bits):
+
+  - `pair<long long, long long> bestApproximation(long double x, long long n)`:
+    o par `(p, q)`, com `n ≥ 1`;
+  - `template <class F> pair<long long, long long> fractionBinarySearch(F pred, long long n)`:
+    `pred(p, q)` é falso antes do limiar e verdadeiro dele em diante; se nem
+    `1/1` cumpre, devolve `(1, 0)`; `1 ≤ n ≤ 1e18`;
+  - `struct FastMod` com `FastMod(unsigned long long m)` (`m ≥ 1`) e
+    `unsigned long long reduce(unsigned long long a) const`;
+  - `vector<long long> segmentedSieve(long long lo, long long hi)`, com
+    `0 ≤ lo`, e `vector<int> primesUpTo(int n)`, os primos `≤ n`;
+  - `long long permutationIndex(const vector<int>& p)`, com `p` permutação de
+    `0..n-1`, e `vector<int> permutationAt(int n, long long k)`, com `0 ≤ k < n!`.
+
   *Teste:* `src/lib/entries/math/math.test.ts` — a lista do grupo, renomeada
   e com 5 linhas a mais, e `T185 AC-1 entry %s defines its template` (assinaturas e
   chamadas do exemplo).
