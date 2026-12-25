@@ -1,7 +1,7 @@
 ---
 id: T180
 title: Biblioteca - arborescência e ordenações difíceis
-status: in-progress
+status: review
 branch: task/T180-library-graphs-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -119,11 +119,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T180): specify graph algorithms 7`
-- [ ] tests — `test(T180): add failing tests for graph algorithms 7`
-- [ ] behaviour — `feat(T180): implement graph algorithms 7`
-- [ ] quality — `chore(T180): polish graph algorithms 7`
-- [ ] docs — `docs(T180): record graph algorithms 7 log`
+- [x] spec — `docs(T180): specify graph algorithms 7`
+- [x] tests — `test(T180): add failing tests for graph algorithms 7`
+- [x] behaviour — `feat(T180): implement graph algorithms 7`
+- [x] quality — sem commit (nada a mudar; ver *Log*)
+- [x] docs — `docs(T180): record graph algorithms 7 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -138,3 +138,11 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** Sem passo de modelos: os tipos vêm da T144. Fase 1 termina nos testes (27 falham
   por verbete ausente). Falta, um commit por verbete: `directed-mst`, `dominator-tree`,
   `st-numbering`, `havel-hakimi`.
+- **2026-12-25.** Comportamento em dois commits: `directed-mst`, e depois `dominator-tree`,
+  `st-numbering` e `havel-hakimi`, cada um com a rodada do `lib:oracle -- graphs`. Estresses e
+  exemplos verdes; nenhum bug achado nos verbetes que já existiam.
+- **2026-12-25.** Sem commit de qualidade: `npm run check` verde (7307 testes, 2 pulados, fora dos
+  testes desta task) e nada a refatorar. Sem E2E: nenhuma tela mudou.
+- **2026-12-25.** Conferir à mão: os diagramas dos 4 verbetes na página (no de
+  `dominator-tree`, um grafo dirigido com 8 arestas, ver se nenhuma se sobrepõe). A similaridade
+  fica para a integração (`src/lib/guard/pending/T180.ts`).
