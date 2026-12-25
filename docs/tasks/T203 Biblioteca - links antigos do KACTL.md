@@ -1,7 +1,7 @@
 ---
 id: T203
 title: Biblioteca - links antigos do KACTL
-status: in-progress
+status: review
 branch: task/T203-library-kactl-redirects
 depends_on: [T172, T173, T174, T175, T176, T177, T178, T179, T180, T181, T182, T183, T184, T185, T186, T187, T188, T189, T190, T191, T192, T193, T194, T195, T196, T197, T198, T199, T200, T201, T202]
 adrs: [ADR-T153-1]
@@ -162,11 +162,11 @@ Origem: [[Cobertura da biblioteca - KACTL e notebook]]. Dificuldade: baixa.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T203): specify the KACTL redirects`
-- [ ] tests — `test(T203): add failing tests for the KACTL redirects`
-- [ ] behaviour — `feat(T203): map old KACTL links to library entries`
-- [ ] quality — `chore(T203): …`
-- [ ] docs — `docs(T203): record the KACTL redirects log`
+- [x] spec — `docs(T203): specify the KACTL redirects`
+- [x] tests — `test(T203): add failing tests for the KACTL redirects`
+- [x] behaviour — `feat(T203): map old KACTL links to library entries`
+- [x] quality — `refactor(T203): group the redirect table by KACTL topic`
+- [x] docs — `docs(T203): record the KACTL redirects log`
 
 Sem passo de modelos: nenhum tipo novo.
 
@@ -179,3 +179,11 @@ Sem passo de modelos: nenhum tipo novo.
   `#kactl/numerical/simplex` como endereço sem destino, que passa a ter um.
   Trocam para `#kactl/various/unrolling` (AC-2), com todas as asserções.
   A tabela entra inteira (nenhuma task cortada). Sem passo de modelos.
+- **2026-12-25.** Implementado (batch). As 114 linhas entraram: 112 novas e duas
+  trocas de destino (`fasteratosthenes`, `fastknapsack`); todos os destinos
+  existem na base. No passo de qualidade a tabela foi agrupada por tópico.
+  Gates: `npm run check` verde (8091 testes, 2 ignorados já existentes) no
+  commit do comportamento; depois do reagrupamento, só `kactlRedirect.test.ts`,
+  `tsc`, ESLint e Prettier no arquivo. Cobertura de `kactlRedirect.ts` 100%;
+  `tests/e2e/library.spec.ts` passou (2/2).
+  Verificação manual: abrir um link antigo.
