@@ -85,8 +85,68 @@ const POLYGON_TEXT = [
   ["circle-polygon-area", /circle-circle/],
 ] as const;
 
+const LINES = [
+  [
+    "line-distance",
+    [
+      "double lineDistance(Point<T> a, Point<T> b, Point<T> p)",
+      "double segmentDistance(Point<T> a, Point<T> b, Point<T> p)",
+      "double segmentsDistance(Point<T> a, Point<T> b, Point<T> c, Point<T> d)",
+      "int sideOf(Point<T> a, Point<T> b, Point<T> p, double eps)",
+    ],
+    ["lineDistance(", "segmentDistance(", "segmentsDistance(", "sideOf("],
+  ],
+  [
+    "line-intersection",
+    ["pair<int, Point<double>> lineIntersection(Point<T> a, Point<T> b, Point<T> c, Point<T> d)"],
+    ["lineIntersection("],
+  ],
+  [
+    "line-projection",
+    [
+      "Point<double> project(Point<T> a, Point<T> b, Point<T> p)",
+      "Point<double> reflect(Point<T> a, Point<T> b, Point<T> p)",
+    ],
+    ["project(", "reflect("],
+  ],
+  [
+    "linear-transformation",
+    [
+      "Point<double> linearTransformation(Point<T> p0, Point<T> p1, Point<T> q0, Point<T> q1, Point<T> r)",
+    ],
+    ["linearTransformation("],
+  ],
+  [
+    "angle-sort",
+    ["bool angleLess(Point<T> a, Point<T> b)", "void angleSort(vector<Point<T>> &ps)"],
+    ["angleSort("],
+  ],
+] as const;
+
+const LINE_TEXT = [
+  ["line-distance", /\breta\b/i],
+  ["line-distance", /segmento/i],
+  ["line-distance", /a ==? b/],
+  ["line-distance", /quadrad/i],
+  ["line-distance", /(tolerância|eps)[^.\n]*distância/i],
+  ["line-intersection", /quase (exatamente )?paralel|paralelas quase/i],
+  ["line-intersection", /(não|nem)[^.\n]*inteir/i],
+  ["line-intersection", /segment-intersection/],
+  ["line-projection", /a (≠|!=) b/],
+  ["line-projection", /fora do segmento/i],
+  ["line-projection", /(normaliz|divid|divisão)[^.\n]*(fim|final)/i],
+  ["linear-transformation", /semelhança/i],
+  ["linear-transformation", /(sem|não)[^.\n]*(reflex|reflet|espelh)/i],
+  ["linear-transformation", /p0 (≠|!=) p1/],
+  ["linear-transformation", /complexo/i],
+  ["angle-sort", /(metade|semiplano)[^\n]*produto vetorial/i],
+  ["angle-sort", /vetor (zero|nulo)/i],
+  ["angle-sort", /mesma direção/i],
+  ["angle-sort", /dois ponteiros/i],
+] as const;
+
 describe("library geometry", () => {
-  it("geometry holds the three imported entries and then the eight own ones", () => {
+  it("geometry holds the three imported entries and then the thirteen own ones", () => {
     expect(group.map((e) => [e.id, e.archetype, e.origin])).toEqual([
       ["point", "math", "geometry/point.cpp"],
       ["convex-hull", "algorithm", "geometry/convex-hull.cpp"],
@@ -99,6 +159,11 @@ describe("library geometry", () => {
       ["point-in-convex", "algorithm", "popis"],
       ["hull-diameter", "algorithm", "popis"],
       ["circle-polygon-area", "algorithm", "popis"],
+      ["line-distance", "math", "popis"],
+      ["line-intersection", "math", "popis"],
+      ["line-projection", "math", "popis"],
+      ["linear-transformation", "math", "popis"],
+      ["angle-sort", "algorithm", "popis"],
     ]);
     expect(group.filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -181,6 +246,34 @@ describe("library geometry", () => {
   });
 
   it.each(POLYGON_TEXT)("T192 AC-2 entry %s text covers %s", (id, topic) => {
+    expect(textOf(id)).toMatch(topic);
+  });
+
+  it.each(LINES)("T193 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const own = code(id);
+
+    for (const signature of signatures) {
+      expect(own).toContain(signature);
+      expect(own.indexOf("struct Point")).toBeGreaterThanOrEqual(0);
+      expect(own.indexOf("struct Point")).toBeLessThan(own.indexOf(signature));
+    }
+    expect(own.split("SPDX-License-Identifier")).toHaveLength(2);
+    for (const call of calls) expect(example(id)).toContain(call);
+    expect(example(id)).not.toContain("struct Point");
+  });
+
+  it.each(LINES)("T193 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = entry(id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(LINE_TEXT)("T193 AC-2 entry %s text covers %s", (id, topic) => {
     expect(textOf(id)).toMatch(topic);
   });
 });
