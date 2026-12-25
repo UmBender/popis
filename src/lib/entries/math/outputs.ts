@@ -24,6 +24,11 @@ export const outputs = {
   "min-mod-linear": "1 1\n10358159 999929\n",
   "mod-sqrt": "3 -1\n5\n116195171 2\n",
   "totient-mobius-sums": "303963552392 212\n607927104783\n",
+  "continued-fractions": "3/1 22/7 355/113 \n3/8\n",
+  "fraction-binary-search": "5/7\n577/816\n665857/941664\n",
+  "fast-mod": "383419790\n932051909 0\n",
+  "segmented-sieve": "999999999937 999999999959 999999999961 999999999989 \n78498 999983\n",
+  "permutation-index": "4\n4 0 3 1 2 \n1234567890123456789\n",
 };
 export const checks = {
   modint: {
@@ -120,6 +125,26 @@ export const checks = {
   },
   "totient-mobius-sums": {
     source: "a3731893b30c4f38c1e0dfddb02c8daf87c8e41c648261238824391621342ec0",
+    stress: "passed",
+  },
+  "continued-fractions": {
+    source: "57508c31c908c543948ad14532393183127b3a626a746f912720ed5bdc5e060f",
+    stress: "passed",
+  },
+  "fraction-binary-search": {
+    source: "18cbd060a06214e3315bbd976c551d7c7ff653784826760f4b40f8a008498d24",
+    stress: "passed",
+  },
+  "fast-mod": {
+    source: "0266c7597f84e0c0aec412b6c0e06300a6862b73a7178b0aac9ae13c5916d350",
+    stress: "passed",
+  },
+  "segmented-sieve": {
+    source: "01e9d2c2f19bcd03c5429db94698aa60d1de6437b41550e9dd19292c3194c652",
+    stress: "passed",
+  },
+  "permutation-index": {
+    source: "3e526c86e60e0dbf7591d776a6c08eabaa1eb3feb25156be3764a893bcc7ba6d",
     stress: "passed",
   },
 } as const;
