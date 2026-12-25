@@ -1,7 +1,7 @@
 ---
 id: T186
 title: Biblioteca - interpolação e recorrências
-status: in-progress
+status: review
 branch: task/T186-library-math-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -132,11 +132,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T186): specify library math 6`
-- [ ] tests — `test(T186): add failing tests for library math 6`
-- [ ] behaviour — `feat(T186): implement library math 6`
-- [ ] quality — `chore(T186): polish library math 6`
-- [ ] docs — `docs(T186): record library math 6 log`
+- [x] spec — `docs(T186): specify library math 6`
+- [x] tests — `test(T186): add failing tests for library math 6`
+- [x] behaviour — `feat(T186): implement library math 6`
+- [x] quality — `chore(T186): polish library math 6`
+- [x] docs — `docs(T186): record library math 6 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -153,3 +153,14 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-25.** Sem passo de modelos (os tipos vêm da T144). Testes
   vermelhos em `math.test.ts` (25 falhas, todas por falta dos verbetes).
   Falta: comportamento, um verbete por vez, na ordem de AC-1.
+- **2026-12-25.** Comportamento: os 4 verbetes num commit, com estresses,
+  `guard/pending/T186.ts` e `npm run lib:oracle -- math` verde.
+- **2026-12-25.** Qualidade: a primeira linha da tabela do Berlekamp-Massey
+  dizia `c = 0` (o código dá `c = 1`) e o buffer do `linear-recurrence` passou a
+  nascer com o tamanho final. `npm run check` verde (416 arquivos, 7294 testes,
+  2 pulados); cobertura de `src/lib/entries/math` em 100%. Sem E2E: nenhuma tela
+  mudou. Nenhum ADR novo.
+- **2026-12-25.** Verificação manual pendente: ver os 4 verbetes e suas tabelas
+  na tela da biblioteca, em 390 px. A similaridade fica para a integração
+  (`npm run lib:similarity`). O link `verify` de `berlekamp-massey` não foi
+  aberto (sem rede).
