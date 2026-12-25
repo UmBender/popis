@@ -164,7 +164,7 @@ export const checks = {
     stress: "passed",
   },
   "polyhedron-volume": {
-    source: "fed7e27d85d2daad6d2aab1db920a1af282c0bc441e4b3581e0304f329e33917",
+    source: "dff305f5c78d3ab561c172e8767a6cbb689df300e869f924d82000a6b97ab8b0",
     stress: "passed",
   },
   "hull-3d": {

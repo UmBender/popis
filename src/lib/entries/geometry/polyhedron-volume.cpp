@@ -13,13 +13,12 @@ template <class T> using Volume = conditional_t<is_floating_point_v<T>, long dou
 template <class T>
 Volume<T> volume6(const vector<Point3<T>> &ps, const vector<array<int, 3>> &faces) {
     using V = Point3<Volume<T>>;
+    auto from = [&](int i) {
+        Point3<T> p = ps[i], o = ps[0];
+        return V{Volume<T>(p.x) - o.x, Volume<T>(p.y) - o.y, Volume<T>(p.z) - o.z};
+    };
     Volume<T> total = 0;
-    for (auto [a, b, c] : faces) {
-        auto from = [&](int i) {
-            return V{Volume<T>(ps[i].x) - ps[0].x, Volume<T>(ps[i].y) - ps[0].y, Volume<T>(ps[i].z) - ps[0].z};
-        };
-        total += from(a).dot(from(b).cross(from(c)));
-    }
+    for (auto [a, b, c] : faces) total += from(a).dot(from(b).cross(from(c)));
     return total;
 }
 
