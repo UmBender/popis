@@ -1,7 +1,7 @@
 ---
 id: T184
 title: Biblioteca - teoria dos números
-status: in-progress
+status: review
 branch: task/T184-library-math-4
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -126,11 +126,11 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T184): specify library math 4`
-- [ ] tests — `test(T184): add failing tests for library math 4`
-- [ ] behaviour — `feat(T184): implement library math 4`
-- [ ] quality — `chore(T184): polish library math 4`
-- [ ] docs — `docs(T184): record library math 4 log`
+- [x] spec — `docs(T184): specify library math 4`
+- [x] tests — `test(T184): add failing tests for library math 4`
+- [x] behaviour — `feat(T184): implement library math 4`
+- [x] quality — `chore(T184): polish library math 4`
+- [x] docs — `docs(T184): record library math 4 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -147,3 +147,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Qualidade: nada a refatorar e nenhum `todo`. `npm run check`
   verde (416 arquivos; 7245 testes passam, 2 pulados); cobertura de
   `src/lib/entries/math/` em 100%. Sem E2E: nenhuma tela mudou.
+- **2026-12-24.** Docs: task em `review`, sem ADR novo. Escolha de
+  `totient-mobius-sums`: o template embute o `euler-phi` inteiro. Conferência
+  manual do dono: ver os 5 verbetes novos na tela da biblioteca; a
+  similaridade fica para a integração (`npm run lib:similarity`).
