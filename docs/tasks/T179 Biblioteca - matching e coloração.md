@@ -1,7 +1,7 @@
 ---
 id: T179
 title: Biblioteca - matching e coloração
-status: in-progress
+status: review
 branch: task/T179-library-graphs-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
@@ -117,11 +117,11 @@ Não é dependência de código: por isso `depends_on` fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T179): specify graph algorithms 6`
-- [ ] tests — `test(T179): add failing tests for graph algorithms 6`
-- [ ] behaviour — `feat(T179): implement graph algorithms 6`
-- [ ] quality — `chore(T179): polish graph algorithms 6`
-- [ ] docs — `docs(T179): record graph algorithms 6 log`
+- [x] spec — `docs(T179): specify graph algorithms 6`
+- [x] tests — `test(T179): add failing tests for graph algorithms 6`
+- [x] behaviour — `feat(T179): implement graph algorithms 6`
+- [x] quality — `chore(T179): polish graph algorithms 6`
+- [x] docs — `docs(T179): record graph algorithms 6 log`
 
 Sem passo de modelos: os tipos vêm da T144.
 
@@ -136,3 +136,13 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Sem passo de modelos: os tipos vêm da T144. Fase 1 termina nos testes (26 falham
   por verbete ausente). Falta, um commit por verbete: `kuhn`, `general-matching`,
   `tutte-matching`, `edge-coloring`.
+- **2026-12-24.** Comportamento em dois commits: `kuhn` sozinho e os outros três juntos.
+  `npm run lib:oracle -- graphs` verde; nenhum teste da fase 1 foi alterado.
+- **2026-12-24.** UNATTENDED CHOICE: `edge-coloring` e `tutte-matching` ficam sem `verify`. O juiz
+  de coloração bipartida exige Δ cores e o de matching geral pede os pares, então os dois
+  verbetes não passariam neles.
+- **2026-12-24.** Na qualidade, `npm run check` verde (7281 testes, 2 pulados) e cobertura de
+  100% nos arquivos `.ts` novos. Nenhuma tela mudou: sem E2E. A similaridade fica para a
+  integração (`src/lib/guard/pending/T179.ts`).
+- **2026-12-24.** Conferência manual: abrir os 4 verbetes e ver os diagramas de `kuhn` e
+  `general-matching`.
