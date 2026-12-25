@@ -343,6 +343,81 @@ const T174_TEXT = [
   ["xor-trie", "memory and 64-bit keys", "text", ["B · n", "B = 63", "long long"]],
 ] as const;
 
+// id, contract signatures, calls the example makes
+const T175 = [
+  [
+    "wavelet-matrix",
+    [
+      "struct WaveletMatrix",
+      "WaveletMatrix(const vector<long long> &",
+      "long long kth(int l, int r, int k) const",
+      "int countLess(int l, int r, long long x) const",
+      "int countEqual(int l, int r, long long x) const",
+      "long long prev(int l, int r, long long x) const",
+      "long long next(int l, int r, long long x) const",
+    ],
+    ["WaveletMatrix ", ".kth(", ".countLess(", ".countEqual(", ".prev(", ".next("],
+  ],
+  [
+    "wavelet-rectangle",
+    [
+      "struct WaveletRectangle",
+      "WaveletRectangle(const vector<long long> &",
+      "void add(int i, long long v)",
+      "long long sum(int l, int r, long long lo, long long hi) const",
+    ],
+    ["WaveletRectangle ", ".add(", ".sum("],
+  ],
+  [
+    "persistent-treap",
+    [
+      "template <class T> struct PersistentTreap",
+      "int build(const vector<T> &",
+      "pair<int, int> split(int t, int k)",
+      "int merge(int a, int b)",
+      "T get(int t, int i) const",
+      "int size(int t) const",
+      "vector<T> values(int t) const",
+    ],
+    ["PersistentTreap<", ".build(", ".split(", ".merge(", ".get(", ".size(", ".values("],
+  ],
+  [
+    "static-cht",
+    [
+      "struct StaticCht",
+      "struct Piece",
+      "StaticCht(vector<pair<long long, long long>>",
+      "long long query(long long x) const",
+      "const vector<Piece> &pieces() const",
+      "__int128",
+    ],
+    ["StaticCht ", ".query(", ".pieces()"],
+  ],
+] as const;
+
+// id, topic, where to look, literal parts
+const T175_TEXT = [
+  [
+    "wavelet-matrix",
+    "the cost against the merge sort tree",
+    "text",
+    ["O(log C)", "O(log² n)", "`merge-sort-tree`"],
+  ],
+  ["wavelet-matrix", "negative values", "text", ["comprim", "negativ"]],
+  ["wavelet-matrix", "the static vector", "text", ["estático"]],
+  ["wavelet-rectangle", "one BIT per level", "text", ["BIT por nível"]],
+  ["wavelet-rectangle", "fixed values", "text", ["valores", "fixos", "pesos"]],
+  ["wavelet-rectangle", "the unweighted alternative", "whenNot", ["peso", "`wavelet-matrix`"]],
+  ["persistent-treap", "copy and paste", "text", ["copiar e colar", "própria sequência"]],
+  ["persistent-treap", "choosing by size", "text", ["por tamanho", "prioridade"]],
+  ["persistent-treap", "memory per operation", "text", ["O(log n) por operação"]],
+  ["persistent-treap", "the no versions alternative", "whenNot", ["`treap`"]],
+  ["static-cht", "lines known beforehand", "text", ["conhecidas antes"]],
+  ["static-cht", "equal slopes", "text", ["inclinações iguais"]],
+  ["static-cht", "floor division", "text", ["piso", "negativ"]],
+  ["static-cht", "the insertions alternative", "whenNot", ["`line-container`"]],
+] as const;
+
 describe("library infra and structures", () => {
   it("infra holds the contest template and the file hash", () => {
     const infra = group("infra");
@@ -363,7 +438,7 @@ describe("library infra and structures", () => {
     expect(entry?.output).toMatch(/^[0-9a-f]{8}\n$/);
   });
 
-  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164, T172, T173 and T174 structures", () => {
+  it("structures hold the imported entries, the merge sort tree, Li Chao and the T164, T172, T173, T174 and T175 structures", () => {
     const ids = ["dsu", "fenwick-tree", "segtree", "lazy-segtree", "sparse-table"];
 
     expect(group("structures").map((e) => [e.id, e.archetype, e.origin])).toEqual([
@@ -385,6 +460,7 @@ describe("library infra and structures", () => {
       ["fenwick-2d-offline", "structure", "popis"],
       ["cartesian-tree", "structure", "popis"],
       ["xor-trie", "structure", "popis"],
+      ...T175.map(([id]) => [id, "structure", "popis"]),
     ]);
     expect(group("structures").filter((e) => e.output.trim() === "")).toEqual([]);
   });
@@ -548,6 +624,42 @@ describe("library infra and structures", () => {
   });
 
   it.each(T174_TEXT)("T174 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+    const text = [
+      entry?.when,
+      entry?.whenNot,
+      entry?.io,
+      entry?.complexity.time,
+      entry?.complexity.memory,
+      ...(entry?.pitfalls ?? []),
+      ...(entry?.visuals ?? []).map((v) => ("caption" in v ? v.caption : "")),
+    ].join("\n");
+    const searched = where === "whenNot" ? (entry?.whenNot ?? "") : text;
+
+    expect(parts.filter((part) => !searched.includes(part))).toEqual([]);
+  });
+
+  it.each(T175)("T175 AC-1 entry %s defines its template", (id, signatures, calls) => {
+    const entry = libraryEntries.find((e) => e.id === id);
+
+    expect(entry).toBeDefined();
+    expect(signatures.filter((part) => !entry!.code.includes(part))).toEqual([]);
+    expect(calls.filter((part) => !entry!.example.code.includes(part))).toEqual([]);
+    expect(entry!.output.trim()).not.toBe("");
+  });
+
+  it.each(T175)("T175 AC-2 entry %s has a visual that fits 390 px", (id) => {
+    const visuals = libraryEntries.find((e) => e.id === id)?.visuals ?? [];
+
+    expect(visuals.length).toBeGreaterThan(0);
+    for (const block of visuals) {
+      if (block.kind === "diagram") {
+        expect(layoutDiagram(block.diagram).width).toBeLessThanOrEqual(390);
+      }
+    }
+  });
+
+  it.each(T175_TEXT)("T175 AC-2 entry %s text covers %s", (id, _topic, where, parts) => {
     const entry = libraryEntries.find((e) => e.id === id);
     const text = [
       entry?.when,
