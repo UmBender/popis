@@ -26,6 +26,7 @@ export const outputs = {
   "cartesian-tree": "1 3 1 -1 3 \n-1 2 0 4 2 \n",
   "xor-trie": "1 7 6 2\n1 0 2\n",
   "wavelet-matrix": "1 9\n4\n2\n4 9\n",
+  "wavelet-rectangle": "70\n35\n80\n",
 };
 export const checks = {
   dsu: {
@@ -130,6 +131,10 @@ export const checks = {
   },
   "wavelet-matrix": {
     source: "3ad21d05fce9a49a295954fa40dfb55455c90cda9676fb1d07eaab7b50637363",
+    stress: "passed",
+  },
+  "wavelet-rectangle": {
+    source: "462f45a9223ab5d30a6d203d3ef06c24b9417dfa8bf974144cdaed649bfeefa8",
     stress: "passed",
   },
 } as const;

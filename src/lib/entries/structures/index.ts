@@ -25,6 +25,7 @@ import { xorTrie } from "./xor-trie";
 import { sparseTable } from "./sparse-table";
 import { treap } from "./treap";
 import { waveletMatrix } from "./wavelet-matrix";
+import { waveletRectangle } from "./wavelet-rectangle";
 
 export const entries: readonly LibraryDraft[] = [
   dsu,
@@ -53,4 +54,5 @@ export const entries: readonly LibraryDraft[] = [
   cartesianTreeEntry,
   xorTrie,
   waveletMatrix,
+  waveletRectangle,
 ];
