@@ -1,7 +1,7 @@
 ---
 id: T202
 title: Biblioteca - entrada rápida, alocador e SIMD
-status: review
+status: done
 branch: task/T202-library-infra-2
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

@@ -1,7 +1,7 @@
 ---
 id: T203
 title: Biblioteca - links antigos do KACTL
-status: review
+status: done
 branch: task/T203-library-kactl-redirects
 depends_on: [T172, T173, T174, T175, T176, T177, T178, T179, T180, T181, T182, T183, T184, T185, T186, T187, T188, T189, T190, T191, T192, T193, T194, T195, T196, T197, T198, T199, T200, T201, T202]
 adrs: [ADR-T153-1]

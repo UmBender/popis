@@ -1,7 +1,7 @@
 ---
 id: T175
 title: Biblioteca - wavelet matrix e sequências persistentes
-status: review
+status: done
 branch: task/T175-library-structures-6
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

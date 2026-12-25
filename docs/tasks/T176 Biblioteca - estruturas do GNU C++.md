@@ -1,7 +1,7 @@
 ---
 id: T176
 title: Biblioteca - estruturas do GNU C++
-status: review
+status: done
 branch: task/T176-library-structures-7
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]

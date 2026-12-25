@@ -1,7 +1,7 @@
 ---
 id: T174
 title: Biblioteca - consultas estáticas e offline
-status: review
+status: done
 branch: task/T174-library-structures-5
 depends_on: []
 adrs: [ADR-T144-1, ADR-T163-1]
