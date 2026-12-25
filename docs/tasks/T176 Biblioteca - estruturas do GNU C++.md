@@ -132,8 +132,8 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T176): specify library structures 7`
-- [ ] tests — `test(T176): add failing tests for library structures 7`
+- [x] spec — `docs(T176): specify library structures 7`
+- [x] tests — `test(T176): add failing tests for library structures 7`
 - [ ] behaviour — `feat(T176): implement library structures 7`
 - [ ] quality — `chore(T176): polish library structures 7`
 - [ ] docs — `docs(T176): record library structures 7 log`
@@ -145,3 +145,6 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- 2026-12-25 — Fase 1 (passos 1–3): spec e testes vermelhos, 27 falhas em
+  `src/lib/outputs.test.ts`, todas porque os verbetes ainda não existem. Sem
+  passo de modelos: os tipos vêm da T144.
