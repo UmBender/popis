@@ -148,8 +148,8 @@ fica vazio.
 
 ## Subtasks (one commit each)
 
-- [ ] spec — `docs(T175): specify library structures 6`
-- [ ] tests — `test(T175): add failing tests for library structures 6`
+- [x] spec — `docs(T175): specify library structures 6`
+- [x] tests — `test(T175): add failing tests for library structures 6`
 - [ ] behaviour — `feat(T175): implement library structures 6`
 - [ ] quality — `chore(T175): polish library structures 6`
 - [ ] docs — `docs(T175): record library structures 6 log`
@@ -161,3 +161,7 @@ Sem passo de modelos: os tipos vêm da T144.
 - **2026-12-24.** Nota criada a pedido do dono, a partir da comparação da
   biblioteca com o KACTL e o notebook do time: código do zero, com a
   similaridade conferida só na integração.
+- **2026-12-25.** Spec e testes (23 vermelhos, por falta dos verbetes). Sem
+  passo de modelos: os tipos vêm da T144 e não há assinatura TypeScript nova.
+  Falta: um commit de comportamento por verbete (`wavelet-matrix`,
+  `wavelet-rectangle`, `persistent-treap`, `static-cht`), qualidade e docs.
