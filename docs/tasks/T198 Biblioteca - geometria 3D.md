@@ -159,3 +159,8 @@ Sem passo de modelos: os tipos vêm da T144.
   `p.normal(a, b).unit()`.
 - **2026-12-25.** UNATTENDED CHOICE: `hull3d` só aceita coordenadas inteiras
   (predicado exato, sem EPS), e `polyhedron-volume` expõe também `volume6`.
+- **2026-12-25.** Sem passo de modelos: os tipos das entradas vêm da T144. Os
+  testes novos falham porque os quatro verbetes não existem (24 casos).
+  Falta, um commit por verbete: `point-3d` (com `with-point-3d.ts`),
+  `polyhedron-volume`, `hull-3d`, `spherical-distance`; cada um com exemplo,
+  estresse, `index.ts`, `guard/pending/T198.ts` e `lib:oracle -- geometry`.
